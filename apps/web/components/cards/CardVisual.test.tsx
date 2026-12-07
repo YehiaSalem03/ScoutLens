@@ -88,8 +88,8 @@ describe('CardVisual', () => {
   );
 
   it('says so for a type the screen cannot draw yet', () => {
-    render(<CardVisual card={makeCard({ type: 'shot_map', rows: [{ x: 1 }] })} />);
-    expect(screen.getByRole('status')).toHaveTextContent('shot_map');
+    render(<CardVisual card={makeCard({ type: 'pass_network', rows: [{ x: 1 }] })} />);
+    expect(screen.getByRole('status')).toHaveTextContent('pass_network');
   });
 });
 

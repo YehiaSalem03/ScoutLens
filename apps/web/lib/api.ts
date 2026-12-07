@@ -5,10 +5,16 @@
  * parameter is a compile error here rather than a runtime 400. On the server we call the API
  * directly (API_URL); in the browser we call `/api/*`, which next.config.mjs rewrites to the API.
  */
-import { createApiClient, type Meta, type PlayerSearchPage } from '@scoutlens/api-client';
+import { createApiClient, type components, type Meta, type PlayerSearchPage } from '@scoutlens/api-client';
+import type { Card, Dashboard } from '@scoutlens/shared';
 
 export type { Meta, PlayerSearchPage };
 export type PlayerSearchRow = PlayerSearchPage['items'][number];
+export type PlayerHeader = components['schemas']['PlayerHeaderDto_Output'];
+
+/** The four pitch views of the profile (GET /players/:id/pitch/:kind). */
+export const PITCH_KINDS = ['shots', 'touches', 'passes', 'defensive'] as const;
+export type PitchKind = (typeof PITCH_KINDS)[number];
 
 /** Query accepted by GET /players/search (the generated contract is the source of truth). */
 export interface SearchParams {
@@ -58,6 +64,39 @@ export async function fetchPlayerSearch(params: SearchParams): Promise<PlayerSea
   });
   if (!data) throw new ApiError(JSON.stringify(error), response.status);
   return data;
+}
+
+/** Header of one player; null when the id is unknown (404), so the page can show not-found. */
+export async function fetchPlayerHeader(id: number, comp?: string): Promise<PlayerHeader | null> {
+  const { data, error, response } = await client().GET('/players/{id}', {
+    params: { path: { id }, query: comp ? { comp } : {} },
+    cache: 'no-store',
+  });
+  if (data) return data;
+  if (response.status === 404) return null;
+  throw new ApiError(JSON.stringify(error), response.status);
+}
+
+/**
+ * The profile dashboard. The generated type is structurally the shared zod type (the API
+ * validates its response with it), so it is narrowed here once instead of at every call site.
+ */
+export async function fetchPlayerDashboard(id: number, comp?: string): Promise<Dashboard> {
+  const { data, error, response } = await client().GET('/players/{id}/dashboard', {
+    params: { path: { id }, query: comp ? { comp } : {} },
+    cache: 'no-store',
+  });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data as unknown as Dashboard;
+}
+
+export async function fetchPitchCard(id: number, kind: PitchKind, comp?: string): Promise<Card> {
+  const { data, error, response } = await client().GET('/players/{id}/pitch/{kind}', {
+    params: { path: { id, kind }, query: comp ? { comp } : {} },
+    cache: 'no-store',
+  });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data as unknown as Card;
 }
 
 function withoutUndefined<T extends object>(value: T): Partial<T> {

@@ -1,7 +1,7 @@
 'use client';
 
 import type { Card } from '@scoutlens/shared';
-import { Suspense } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { strings } from '@/lib/strings';
 import { CardErrorBoundary } from './CardErrorBoundary';
 import { CardSkeleton } from './CardSkeleton';
@@ -10,9 +10,10 @@ import { CardVisual } from './CardVisual';
 /**
  * Card chrome: title, subtitle, caveats (limits on the figures, shown apart from the insight),
  * the visual, and the deterministic insight sentence. Wrapped in an error boundary + Suspense so
- * one card's failure or loading never affects its neighbours.
+ * one card's failure or loading never affects its neighbours. `visual` replaces the generic
+ * renderer for a card whose row shape only one screen understands (profile form trend).
  */
-export function ChartCard({ card }: { card: Card }) {
+export function ChartCard({ card, visual }: { card: Card; visual?: ReactNode }) {
   return (
     <section
       aria-labelledby={`card-${card.id}-title`}
@@ -25,7 +26,7 @@ export function ChartCard({ card }: { card: Card }) {
       <div className="mt-3">
         <CardErrorBoundary cardId={card.id}>
           <Suspense fallback={<CardSkeleton />}>
-            <CardVisual card={card} />
+            {visual ?? <CardVisual card={card} />}
           </Suspense>
         </CardErrorBoundary>
       </div>
