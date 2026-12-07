@@ -20,3 +20,11 @@ catalog:
   typescript-eslint: ^8.74.0
   vitest: ^5.1.2
   zod: ^4.6.7
+
+# Dependency install scripts are denied by default; each one is a decision.
+# onnxruntime-node: explicitly NOT built. Its postinstall only fetches optional
+# GPU/execution-provider binaries; the bundled CPU binary is all the pipeline
+# uses (the ONNX parity test passes without the script). Running a third-party
+# install script on every install, in CI and in Docker, buys nothing here.
+allowBuilds:
+  onnxruntime-node: false
