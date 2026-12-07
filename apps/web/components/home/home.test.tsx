@@ -1,0 +1,119 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { NuqsTestingAdapter, type OnUrlUpdateFunction } from 'nuqs/adapters/testing';
+import type { ReactNode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as api from '@/lib/api';
+import { makePage, makeRow } from '@/test/factories';
+import { FilterBar } from './FilterBar';
+import { ResultsTable } from './ResultsTable';
+import { SearchBar } from './SearchBar';
+
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('next/link', () => ({
+  default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+function wrap(
+  ui: ReactNode,
+  opts: { searchParams?: string; onUrlUpdate?: OnUrlUpdateFunction } = {},
+) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <NuqsTestingAdapter searchParams={opts.searchParams ?? ''} onUrlUpdate={opts.onUrlUpdate}>
+      <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+    </NuqsTestingAdapter>,
+  );
+}
+
+beforeEach(() => {
+  push.mockReset();
+  vi.restoreAllMocks();
+});
+
+describe('ResultsTable', () => {
+  it('renders the server page without refetching and navigates on row click', async () => {
+    const fetchSpy = vi.spyOn(api, 'fetchPlayerSearch');
+    const page = makePage([makeRow(7, 'Jamie Vardy'), makeRow(8, 'Riyad Mahrez')]);
+    wrap(<ResultsTable dataVersion="v1" initialPage={page} />);
+
+    expect(screen.getByText('2 players')).toBeInTheDocument();
+    expect(screen.getAllByTestId('player-row')).toHaveLength(2);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getAllByText('Synthetic FC')[0]!);
+    expect(push).toHaveBeenCalledWith('/players/7?comp=2%2F27');
+  });
+
+  it('shows a percentile bar per key metric', () => {
+    wrap(<ResultsTable dataVersion="v1" initialPage={makePage([makeRow(7, 'Jamie Vardy')])} />);
+    expect(screen.getByRole('meter', { name: 'npxG / 90' })).toHaveAttribute('aria-valuenow', '82');
+  });
+
+  it('explains an empty result with the active filters', () => {
+    wrap(<ResultsTable dataVersion="v1" initialPage={makePage([], { total: 0 })} />, {
+      searchParams: '?pos=ST&minMinutes=900',
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'No strikers with ≥ 900 min match these filters.',
+    );
+  });
+
+  it('fetches when the URL differs from the server page and shows an error with retry', async () => {
+    vi.spyOn(api, 'fetchPlayerSearch').mockRejectedValue(new api.ApiError('down', 503));
+    wrap(<ResultsTable dataVersion="v1" initialPage={null} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load players');
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  });
+
+  it('sorts by a column through the URL', async () => {
+    const updates: string[] = [];
+    vi.spyOn(api, 'fetchPlayerSearch').mockResolvedValue(makePage([makeRow(7, 'Jamie Vardy')]));
+    wrap(<ResultsTable dataVersion="v1" initialPage={makePage([makeRow(7, 'Jamie Vardy')])} />, {
+      onUrlUpdate: ({ queryString }) => updates.push(queryString),
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Player' }));
+    await waitFor(() => expect(updates.at(-1)).toContain('sort=name'));
+    expect(updates.at(-1)).toContain('dir=asc');
+  });
+});
+
+describe('FilterBar', () => {
+  it('round-trips position, age and minutes through the URL', async () => {
+    const updates: string[] = [];
+    wrap(<FilterBar ageUnknownExcluded={4} />, {
+      onUrlUpdate: ({ queryString }) => updates.push(queryString),
+    });
+    expect(screen.getByText('Unknown age excluded: 4')).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText('Position'), 'ST');
+    await waitFor(() => expect(updates.at(-1)).toContain('pos=ST'));
+
+    await userEvent.type(screen.getByLabelText('Min age'), '21');
+    await waitFor(() => expect(updates.at(-1)).toContain('ageMin=21'));
+  });
+
+  it('reads initial values from the URL', () => {
+    wrap(<FilterBar ageUnknownExcluded={null} />, {
+      searchParams: '?pos=CB&ageMax=23&minMinutes=900',
+    });
+    expect(screen.getByLabelText('Position')).toHaveValue('CB');
+    expect(screen.getByLabelText('Max age')).toHaveValue(23);
+    expect(screen.getByLabelText('Min minutes')).toHaveValue(900);
+  });
+});
+
+describe('SearchBar', () => {
+  it('writes the query to the URL after the debounce', async () => {
+    const updates: string[] = [];
+    wrap(<SearchBar />, { onUrlUpdate: ({ queryString }) => updates.push(queryString) });
+    await userEvent.type(within(document.body).getByRole('searchbox'), 'vardy');
+    await waitFor(() => expect(updates.at(-1)).toContain('q=vardy'), { timeout: 2000 });
+  });
+});

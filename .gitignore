@@ -24,3 +24,8 @@ data/review/
 data/ml/.venv/
 __pycache__/
 .pytest_cache/
+
+# Web / Playwright artefacts
+test-results/
+playwright-report/
+*.tsbuildinfo

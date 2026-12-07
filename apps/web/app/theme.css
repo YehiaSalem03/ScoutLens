@@ -1,0 +1,108 @@
+/*
+ * Design tokens. Names follow the dashboard house style (canvas surface ink line brand-*
+ * chart-1..6 positive negative warning) so every screen reads from one palette.
+ *
+ * Contrast (WCAG 2.x, computed from the hex values below):
+ *   dark  : ink 16.0:1 on canvas, muted 8.5:1, brand 10.7:1, ai-accent 8.3:1, every chart
+ *           colour >= 7.0:1 on canvas and >= 6.4:1 on surface (marks need 3:1, text 4.5:1).
+ *   light : ink 17.9:1 on canvas, muted 7.5:1, brand 5.4:1, ai-accent 7.1:1, every chart
+ *           colour >= 4.9:1 on canvas and >= 4.6:1 on surface.
+ *   line  : decorative separators only (2.0:1 by design); no information rides on it alone.
+ *
+ * Dark is the default (`<html class="dark">`). The light variant is the print palette: it applies
+ * under `@media print` and under `.print` (the report route forces it on screen too, so what
+ * the user previews is what the PDF contains).
+ *
+ * `--ai-accent` is reserved for text written by a model. A reader must be able to tell at a
+ * glance which sentences are computed and which are generated; never use it for chrome.
+ */
+:root,
+:root.dark {
+  --canvas: #0b1020;
+  --surface: #131a2e;
+  --surface-raised: #1b2540;
+  --ink: #e8ecf6;
+  --ink-muted: #a3aecb;
+  --line: #3a4668;
+  --brand-500: #3ddc97;
+  --brand-600: #2bb37b;
+  --positive: #4ade80;
+  --negative: #ff7b7b;
+  --warning: #fbbf24;
+  --chart-1: #4cc9f0;
+  --chart-2: #f9c74f;
+  --chart-3: #f9844a;
+  --chart-4: #90be6d;
+  --chart-5: #c77dff;
+  --chart-6: #ff6b9d;
+  --ai-accent: #b79cff;
+  color-scheme: dark;
+}
+
+@media print {
+  :root,
+  :root.dark {
+    --canvas: #ffffff;
+    --surface: #f6f7fb;
+    --surface-raised: #eceef6;
+    --ink: #11162a;
+    --ink-muted: #4a5472;
+    --line: #c3c9dc;
+    --brand-500: #0b7a4b;
+    --brand-600: #086339;
+    --positive: #157a3b;
+    --negative: #b42323;
+    --warning: #8a5a00;
+    --chart-1: #0a79a1;
+    --chart-2: #8a6a00;
+    --chart-3: #b4501a;
+    --chart-4: #3f7a1f;
+    --chart-5: #7a2fc0;
+    --chart-6: #b3225f;
+    --ai-accent: #5b3fc4;
+    color-scheme: light;
+  }
+}
+
+:root.print {
+  --canvas: #ffffff;
+  --surface: #f6f7fb;
+  --surface-raised: #eceef6;
+  --ink: #11162a;
+  --ink-muted: #4a5472;
+  --line: #c3c9dc;
+  --brand-500: #0b7a4b;
+  --brand-600: #086339;
+  --positive: #157a3b;
+  --negative: #b42323;
+  --warning: #8a5a00;
+  --chart-1: #0a79a1;
+  --chart-2: #8a6a00;
+  --chart-3: #b4501a;
+  --chart-4: #3f7a1f;
+  --chart-5: #7a2fc0;
+  --chart-6: #b3225f;
+  --ai-accent: #5b3fc4;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-ai-accent: var(--ai-accent);
+}
