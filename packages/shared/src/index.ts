@@ -1,2 +1,8 @@
-/** Placeholder entry for @scoutlens/shared; real modules arrive in later phases. */
+/** Public surface of @scoutlens/shared: zod schemas are the single source of truth. */
 export const PACKAGE_NAME = '@scoutlens/shared';
+
+export * from './card';
+export * from './dashboard';
+export * from './facts';
+export * from './tunables';
+export * from './windows';
