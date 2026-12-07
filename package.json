@@ -21,7 +21,8 @@
     "data:standardise": "pnpm --filter @scoutlens/pipeline data:standardise",
     "data:build": "pnpm --filter @scoutlens/pipeline data:build",
     "data:check": "pnpm --filter @scoutlens/pipeline data:check",
-    "data:enrich-age": "pnpm --filter @scoutlens/pipeline data:enrich-age"
+    "data:enrich-age": "pnpm --filter @scoutlens/pipeline data:enrich-age",
+    "gen:client": "pnpm --filter @scoutlens/api gen:openapi && pnpm --filter @scoutlens/api-client gen"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",

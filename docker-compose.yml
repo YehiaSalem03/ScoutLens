@@ -1,5 +1,5 @@
-# ScoutLens stack. Today: the data pipeline only; api and web services are added by
-# phases 3a and 3b and will `depends_on: pipeline: condition: service_completed_successfully`.
+# ScoutLens stack: pipeline (one-shot data build) -> api. The web service is added by phase 3b and
+# will `depends_on: api: condition: service_healthy`.
 #
 # DATA_SCOPE defaults to pl1516 (Premier League 2015/16, ~1.2 GB download once into the
 # raw_cache volume). Never default it to big4_1516 or full: see docs/DATA_EXPANSION.md.
@@ -19,6 +19,25 @@ services:
       # Mount order matters: the data volume first, raw_cache nested inside it.
       - data:/data
       - raw_cache:/data/raw
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully
+    environment:
+      DATA_DIR: /data
+      DATA_SCOPE: ${DATA_SCOPE:-pl1516}
+      PORT: 3001
+      # Browser origins allowed to call the API (the web app).
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+    ports:
+      - '3001:3001'
+    volumes:
+      # Read-only: the API never writes data (DuckDB is opened READ_ONLY).
+      - data:/data:ro
 
 volumes:
   # Downloaded StatsBomb JSON. Kept apart from the built data so rebuilding never re-downloads.

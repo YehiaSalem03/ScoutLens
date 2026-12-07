@@ -48,10 +48,41 @@ export interface ValidationResult {
 }
 
 const NUMBER_WORDS = [
-  'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
-  'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty',
-  'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety', 'hundred', 'thousand',
-  'million', 'billion', 'dozen', 'half', 'twice', 'doubl(?:e|ed|es)', 'tripl(?:e|ed|es)',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+  'thirteen',
+  'fourteen',
+  'fifteen',
+  'sixteen',
+  'seventeen',
+  'eighteen',
+  'nineteen',
+  'twenty',
+  'thirty',
+  'forty',
+  'fifty',
+  'sixty',
+  'seventy',
+  'eighty',
+  'ninety',
+  'hundred',
+  'thousand',
+  'million',
+  'billion',
+  'dozen',
+  'half',
+  'twice',
+  'doubl(?:e|ed|es)',
+  'tripl(?:e|ed|es)',
 ];
 const NUMBER_WORD_RE = new RegExp(`\\b(?:${NUMBER_WORDS.join('|')})\\b`, 'gi');
 const ONE_RE = /\bone\b/gi;
@@ -158,7 +189,8 @@ export function validate(text: string, ctx: ValidationContext): ValidationResult
   const sentences = splitSentences(text);
   for (const sentence of sentences) {
     const cited = placeholderIds(sentence).filter((id) => ctx.registry.has(id));
-    const cites = (kind: 'cause' | 'action'): boolean => cited.some((id) => ctx.registry.kindOf(id) === kind);
+    const cites = (kind: 'cause' | 'action'): boolean =>
+      cited.some((id) => ctx.registry.kindOf(id) === kind);
     const plain = stripPlaceholders(sentence);
 
     // Rule 5: causal language needs a cause fact in the same sentence.
@@ -232,7 +264,11 @@ function findNumberWord(prose: string): string | null {
   for (const match of prose.matchAll(NUMBER_WORD_RE)) {
     const before = prose.slice(0, match.index);
     const after = prose.slice(match.index + match[0].length);
-    if (match[0].toLowerCase() === 'half' && (HALF_OK_BEFORE.test(before) || HALF_OK_AFTER.test(after))) continue;
+    if (
+      match[0].toLowerCase() === 'half' &&
+      (HALF_OK_BEFORE.test(before) || HALF_OK_AFTER.test(after))
+    )
+      continue;
     return match[0];
   }
   for (const match of prose.matchAll(ONE_RE)) {

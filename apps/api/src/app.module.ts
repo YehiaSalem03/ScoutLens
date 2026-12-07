@@ -1,0 +1,68 @@
+import { randomUUID } from 'node:crypto';
+import { Module, type DynamicModule } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { LoggerModule } from 'nestjs-pino';
+import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
+import { ResponseCacheInterceptor } from './cache/response-cache.interceptor';
+import { AllExceptionsFilter } from './common/http-exception.filter';
+import { APP_CONFIG, ConfigModule } from './config/config.module';
+import type { Env } from './config/env';
+import { DataModule } from './data/data.module';
+import { HealthModule } from './health/health.module';
+import { MetaModule } from './meta/meta.module';
+import { SearchModule } from './search/search.module';
+
+/** Caller-supplied ids are echoed back, so accept only a short safe token (no log or header injection). */
+const REQUEST_ID_PATTERN = /^[\w.-]{1,64}$/;
+
+@Module({})
+export class AppModule {
+  /** `env` is raw strings (process.env) or an already-parsed Env; see ConfigModule. */
+  static forRoot(env: Record<string, string | undefined> | Env): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [
+        ConfigModule.forRoot(env),
+        LoggerModule.forRootAsync({
+          inject: [APP_CONFIG],
+          useFactory: (cfg: Env) => ({
+            pinoHttp: {
+              level: cfg.LOG_LEVEL,
+              genReqId: (req, res) => {
+                const incoming = req.headers['x-request-id'];
+                const id =
+                  typeof incoming === 'string' && REQUEST_ID_PATTERN.test(incoming)
+                    ? incoming
+                    : randomUUID();
+                res.setHeader('x-request-id', id);
+                return id;
+              },
+              redact: ['req.headers.authorization', 'req.headers.cookie'],
+              // Probes would otherwise drown real traffic in the log.
+              autoLogging: { ignore: (req) => req.url === '/health' },
+            },
+          }),
+        }),
+        ThrottlerModule.forRootAsync({
+          inject: [APP_CONFIG],
+          useFactory: (cfg: Env) => ({
+            throttlers: [{ name: 'default', ttl: 60_000, limit: cfg.RATE_LIMIT_DEFAULT_PER_MIN }],
+          }),
+        }),
+        DataModule,
+        HealthModule,
+        MetaModule,
+        SearchModule,
+      ],
+      providers: [
+        { provide: APP_FILTER, useClass: AllExceptionsFilter },
+        { provide: APP_PIPE, useClass: ZodValidationPipe },
+        { provide: APP_GUARD, useClass: ThrottlerGuard },
+        // Order matters: the cache is outermost so it stores the already-serialised body.
+        { provide: APP_INTERCEPTOR, useClass: ResponseCacheInterceptor },
+        { provide: APP_INTERCEPTOR, useClass: ZodSerializerInterceptor },
+      ],
+    };
+  }
+}

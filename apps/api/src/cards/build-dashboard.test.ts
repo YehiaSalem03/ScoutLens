@@ -3,7 +3,8 @@ import { MatchWindow } from '@scoutlens/shared';
 import { CardBuilder } from './card';
 import { buildDashboard, type BuilderDescriptor } from './build-dashboard';
 
-const ok = (id: string): CardBuilder => new CardBuilder({ id, title: id, type: 'kpi', kpis: [{ v: 1 }] });
+const ok = (id: string): CardBuilder =>
+  new CardBuilder({ id, title: id, type: 'kpi', kpis: [{ v: 1 }] });
 
 type Ctx = { player: string };
 const ctx: Ctx = { player: 'p1' };
@@ -13,7 +14,13 @@ describe('buildDashboard: isolation', () => {
     const onFailure = vi.fn();
     const descriptors: BuilderDescriptor<Ctx>[] = [
       { id: 'radar', scope: 'snapshot', build: () => ok('radar') },
-      { id: 'form_trend', scope: 'window', build: () => { throw new Error('query failed'); } },
+      {
+        id: 'form_trend',
+        scope: 'window',
+        build: () => {
+          throw new Error('query failed');
+        },
+      },
       { id: 'highlights', scope: 'snapshot', build: async () => ok('highlights') },
     ];
     const dash = await buildDashboard(descriptors, ctx, { onFailure });
@@ -25,7 +32,13 @@ describe('buildDashboard: isolation', () => {
 
   it('treats an empty card with no reason as a failure rather than shipping a blank card', async () => {
     const dash = await buildDashboard<Ctx>(
-      [{ id: 'blank', scope: 'snapshot', build: () => new CardBuilder({ id: 'blank', title: 'b', type: 'bar' }) }],
+      [
+        {
+          id: 'blank',
+          scope: 'snapshot',
+          build: () => new CardBuilder({ id: 'blank', title: 'b', type: 'bar' }),
+        },
+      ],
       ctx,
     );
     expect(dash.failed_charts).toEqual(['blank']);
@@ -35,7 +48,14 @@ describe('buildDashboard: isolation', () => {
 
   it('keeps an empty card that states its reason, and reports has_data false', async () => {
     const dash = await buildDashboard<Ctx>(
-      [{ id: 'e', scope: 'snapshot', build: () => new CardBuilder({ id: 'e', title: 'e', type: 'bar', emptyReason: 'No data.' }) }],
+      [
+        {
+          id: 'e',
+          scope: 'snapshot',
+          build: () =>
+            new CardBuilder({ id: 'e', title: 'e', type: 'bar', emptyReason: 'No data.' }),
+        },
+      ],
       ctx,
     );
     expect(dash.failed_charts).toEqual([]);
@@ -70,7 +90,16 @@ describe('buildDashboard: period scope', () => {
   it('does not hand a snapshot builder the window', async () => {
     const seen: unknown[] = [];
     await buildDashboard<Ctx>(
-      [{ id: 'radar', scope: 'snapshot', build: (_c, w) => { seen.push(w); return ok('radar'); } }],
+      [
+        {
+          id: 'radar',
+          scope: 'snapshot',
+          build: (_c, w) => {
+            seen.push(w);
+            return ok('radar');
+          },
+        },
+      ],
       ctx,
       { window },
     );
@@ -97,7 +126,9 @@ describe('buildDashboard: period scope', () => {
 
   it('declares a scope on every card', async () => {
     const dash = await buildDashboard(descriptors, ctx, { window });
-    expect(dash.charts.every((c) => ['filtered', 'snapshot', 'unfiltered'].includes(c.period_scope))).toBe(true);
+    expect(
+      dash.charts.every((c) => ['filtered', 'snapshot', 'unfiltered'].includes(c.period_scope)),
+    ).toBe(true);
   });
 });
 
@@ -109,7 +140,10 @@ describe('buildDashboard: output', () => {
 
   it('accepts a pre-built card envelope', async () => {
     const card = ok('pre').toCard();
-    const dash = await buildDashboard<Ctx>([{ id: 'pre', scope: 'snapshot', build: () => card }], ctx);
+    const dash = await buildDashboard<Ctx>(
+      [{ id: 'pre', scope: 'snapshot', build: () => card }],
+      ctx,
+    );
     expect(dash.charts).toHaveLength(1);
   });
 });

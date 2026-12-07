@@ -1,0 +1,642 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/meta": {
+      "get": {
+        "operationId": "MetaController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetaDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/players/search": {
+      "get": {
+        "operationId": "SearchController_get",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Name or nickname fragment; accent- and case-insensitive.",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "comp",
+            "required": false,
+            "in": "query",
+            "description": "Competition-season id, e.g. `2/27`.",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 40,
+              "type": "string"
+            }
+          },
+          {
+            "name": "pos",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GK",
+                "CB",
+                "FB",
+                "DM_CM",
+                "AM_W",
+                "ST"
+              ]
+            }
+          },
+          {
+            "name": "ageMin",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 10,
+              "maximum": 60,
+              "type": "number"
+            }
+          },
+          {
+            "name": "ageMax",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 10,
+              "maximum": 60,
+              "type": "number"
+            }
+          },
+          {
+            "name": "minMinutes",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "maximum": 10000,
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "minutes",
+              "type": "string",
+              "enum": [
+                "name",
+                "minutes",
+                "matches",
+                "age",
+                "np_goals",
+                "np_shots",
+                "npxg",
+                "xa",
+                "key_passes",
+                "assists",
+                "box_touches",
+                "dribbles_completed",
+                "dribble_success_pct",
+                "progressive_passes",
+                "progressive_carries",
+                "pass_completion_pct",
+                "xt_added",
+                "tackles_won",
+                "tackle_win_pct",
+                "interceptions",
+                "blocks",
+                "clearances",
+                "ball_recoveries",
+                "pressures",
+                "fouls_committed",
+                "fouls_won",
+                "dispossessed",
+                "miscontrols",
+                "dribbled_past",
+                "gk_actions"
+              ]
+            }
+          },
+          {
+            "name": "dir",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "desc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerSearchPageDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "players"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "ScoutLens API",
+    "description": "Read-only football scouting API over StatsBomb Open Data. Data provided by StatsBomb.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "schemas": {
+      "HealthDto_Output": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ]
+          },
+          "checks": {
+            "type": "object",
+            "properties": {
+              "duckdb": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "fail"
+                ],
+                "description": "The database opens read-only and answers a query."
+              },
+              "data_version": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "fail"
+                ],
+                "description": "meta.data_version is readable."
+              }
+            },
+            "required": [
+              "duckdb",
+              "data_version"
+            ],
+            "additionalProperties": false
+          },
+          "data_version": {
+            "type": "string",
+            "nullable": true
+          },
+          "scope": {
+            "type": "string"
+          },
+          "uptime_s": {
+            "type": "number"
+          },
+          "llm": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "not_configured"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "status",
+          "checks",
+          "data_version",
+          "scope",
+          "uptime_s",
+          "llm"
+        ],
+        "additionalProperties": false
+      },
+      "MetaDto_Output": {
+        "type": "object",
+        "properties": {
+          "data_version": {
+            "type": "string"
+          },
+          "built_at": {
+            "type": "string",
+            "description": "UTC timestamp of the database build."
+          },
+          "pipeline_version": {
+            "type": "string"
+          },
+          "xg_model_id": {
+            "type": "string"
+          },
+          "xt_grid_id": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string",
+            "description": "The data scope the API serves (DATA_SCOPE)."
+          },
+          "competitions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "comp_season": {
+                  "type": "string"
+                },
+                "competition": {
+                  "type": "string"
+                },
+                "season": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "league",
+                    "tournament"
+                  ]
+                },
+                "matches_claimed": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "matches_ingested": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "comp_season",
+                "competition",
+                "season",
+                "kind",
+                "matches_claimed",
+                "matches_ingested"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "comp_season": {
+                  "type": "string"
+                },
+                "claimed": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "listed": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "retrieved": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "comp_season",
+                "claimed",
+                "listed",
+                "retrieved"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Matches the source claims vs. matches listed vs. matches retrieved, per competition-season."
+          },
+          "age_coverage": {
+            "type": "object",
+            "properties": {
+              "players": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "players_with_age": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pct": {
+                "type": "number",
+                "description": "Share of players with a known age, 0-100. Age is enrichment, never guaranteed."
+              }
+            },
+            "required": [
+              "players",
+              "players_with_age",
+              "pct"
+            ],
+            "additionalProperties": false
+          },
+          "attribution": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "logo_required": {
+                "type": "boolean",
+                "description": "StatsBomb licence section 1.4: publications must carry the logo."
+              }
+            },
+            "required": [
+              "text",
+              "url",
+              "logo_required"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "data_version",
+          "built_at",
+          "pipeline_version",
+          "xg_model_id",
+          "xt_grid_id",
+          "scope",
+          "competitions",
+          "coverage",
+          "age_coverage",
+          "attribution"
+        ],
+        "additionalProperties": false
+      },
+      "PlayerSearchPageDto_Output": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "player_id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "nickname": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "comp_season": {
+                  "type": "string"
+                },
+                "team_id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "nullable": true
+                },
+                "team_name": {
+                  "description": "The team the player spent most minutes with in this competition-season.",
+                  "type": "string",
+                  "nullable": true
+                },
+                "position_group": {
+                  "type": "string",
+                  "enum": [
+                    "GK",
+                    "CB",
+                    "FB",
+                    "DM_CM",
+                    "AM_W",
+                    "ST",
+                    null
+                  ],
+                  "nullable": true
+                },
+                "role_label": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "minutes": {
+                  "type": "number"
+                },
+                "matches": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "age": {
+                  "description": "Age at the start of the competition-season; NULL when unknown (enrichment).",
+                  "type": "number",
+                  "nullable": true
+                },
+                "key_metrics": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "metric_id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "unit": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "per90",
+                          "rate"
+                        ]
+                      },
+                      "polarity": {
+                        "type": "string",
+                        "enum": [
+                          "higher_better",
+                          "lower_better",
+                          "neutral"
+                        ]
+                      },
+                      "total": {
+                        "type": "number",
+                        "nullable": true
+                      },
+                      "per90": {
+                        "description": "NULL for rate metrics: their value is `total` (a percentage).",
+                        "type": "number",
+                        "nullable": true
+                      },
+                      "percentile": {
+                        "description": "0-100 within the position group, direction-adjusted (high = good). NULL when the pool is too small.",
+                        "type": "number",
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "metric_id",
+                      "label",
+                      "unit",
+                      "kind",
+                      "polarity",
+                      "total",
+                      "per90",
+                      "percentile"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "The key metrics of the player's position group, in catalog order."
+                }
+              },
+              "required": [
+                "player_id",
+                "name",
+                "nickname",
+                "comp_season",
+                "team_id",
+                "team_name",
+                "position_group",
+                "role_label",
+                "minutes",
+                "matches",
+                "age",
+                "key_metrics"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "sort": {
+            "type": "string"
+          },
+          "dir": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ]
+          },
+          "age_unknown_excluded": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Players left out only because their age is unknown; null when no age filter is applied.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "sort",
+          "dir",
+          "age_unknown_excluded"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

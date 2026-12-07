@@ -26,7 +26,9 @@ COPY evals/package.json evals/
 COPY discovery/package.json discovery/
 RUN pnpm install --frozen-lockfile --filter @scoutlens/pipeline...
 
-COPY packages/shared/src/tunables.ts packages/shared/src/tunables.ts
+COPY packages/shared/src/tunables.ts packages/shared/src/metrics-catalog.ts packages/shared/src/
+# Trained model exports (xG coefficients + ONNX, xT grid) the build applies; see apply-models/.
+COPY data/ml/exports data/ml/exports
 COPY data/pipeline data/pipeline
 
 # One data directory, mounted as volumes (raw_cache at /data/raw, data at /data).

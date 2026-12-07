@@ -1,0 +1,60 @@
+/**
+ * Environment contract, validated once at boot.
+ *
+ * Design position: a misconfigured process must refuse to start with a message naming
+ * every bad variable, not fail on the first request. The schema also holds the safe
+ * defaults: DATA_SCOPE defaults to `pl1516` and never to a larger scope (the Premier
+ * League season is the demo; bigger scopes are an explicit opt-in, docs/DATA_EXPANSION.md).
+ */
+import { z } from 'zod';
+
+const bool = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1');
+
+export const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  HOST: z.string().min(1).default('0.0.0.0'),
+  /** Directory holding build/ (resolved against the working directory). */
+  DATA_DIR: z.string().min(1).default('../../data'),
+  DATA_SCOPE: z.enum(['fixture', 'pl1516', 'big4_1516', 'full']).default('pl1516'),
+  /** Which synthetic set the `fixture` scope uses (a = one competition, b = two). */
+  FIXTURE_VARIANT: z.enum(['a', 'b']).default('a'),
+  /** Explicit database file; overrides the DATA_DIR/DATA_SCOPE derivation. */
+  DUCKDB_PATH: z.string().min(1).optional(),
+  DUCKDB_MEMORY_LIMIT: z
+    .string()
+    .regex(/^\d+(\.\d+)?\s?(MB|GB|MiB|GiB)$/i)
+    .default('1GB'),
+  DUCKDB_THREADS: z.coerce.number().int().min(1).max(32).default(2),
+  /** Comma-separated browser origins allowed by CORS. */
+  CORS_ORIGINS: z.string().default('http://localhost:3000'),
+  /** Set behind a proxy (Cloud Run, a Compose VM with a reverse proxy) so throttling sees the client IP. */
+  TRUST_PROXY: bool.default(false),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /** Swagger UI at /docs and the OpenAPI JSON at /docs-json. */
+  DOCS_ENABLED: bool.default(true),
+  /** Requests per minute per IP for the `default` throttler (PLAN.md section 7: 120). */
+  RATE_LIMIT_DEFAULT_PER_MIN: z.coerce.number().int().min(1).default(120),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+export class EnvError extends Error {
+  constructor(public readonly issues: string[]) {
+    super(`Invalid environment:\n${issues.map((i) => `  - ${i}`).join('\n')}`);
+    this.name = 'EnvError';
+  }
+}
+
+/** Parses `source` (normally process.env). Unknown variables are ignored; bad ones are all listed. */
+export function loadEnv(source: Record<string, string | undefined>): Env {
+  // Empty strings (an unset line in a .env file) count as unset so defaults apply.
+  const cleaned = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== ''));
+  const parsed = envSchema.safeParse(cleaned);
+  if (!parsed.success) {
+    throw new EnvError(
+      parsed.error.issues.map((i) => `${i.path.join('.') || '(env)'}: ${i.message}`),
+    );
+  }
+  return parsed.data;
+}

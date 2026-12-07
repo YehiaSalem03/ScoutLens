@@ -6,12 +6,20 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "gen": "openapi-typescript openapi.json -o src/schema.ts"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "eslint": "catalog:",
-    "typescript": "catalog:",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.3",
     "vitest": "catalog:"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "exports": {
+    ".": "./src/index.ts"
   }
 }
