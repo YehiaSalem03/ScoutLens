@@ -6,8 +6,10 @@
  * build leaves the previous good file untouched. The schema is created from
  * sql/schema.sql first and data is inserted BY NAME, so a column added to a Parquet file
  * without being added to the schema fails loudly instead of landing in the wrong column.
- * Metrics tables exist but are empty until their phases fill them. xG and xT are applied
- * here, from the files data/ml exports, so the API never loads a model.
+ * xG and xT are applied here, from the files data/ml exports, so the API never loads a
+ * model. The player and team metric tables are then computed from the finished events,
+ * shots and lineups (player first: position_strength reads the player percentiles), so the
+ * API only ever reads precomputed rows.
  */
 import { readFile, rename, rm, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -20,6 +22,8 @@ import { applyAgeStateFile } from '../enrich/wikidata-enrich.ts';
 import type { AppliedModels } from '../apply-models/index.ts';
 import { applyXg } from '../apply-models/xg-apply.ts';
 import { xtAddedSql } from '../apply-models/xt.ts';
+import { applyPlayerMetrics } from '../transforms/player/index.ts';
+import { applyTeamMetrics } from '../transforms/team/index.ts';
 import { openDuck, rows, sqlString } from './duck.ts';
 
 const SCHEMA_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'sql', 'schema.sql');
@@ -115,6 +119,12 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       log(`applied ${xgModelId} to ${n} shot(s) and ${xtGridId} to events`);
     }
 
+    const player = await applyPlayerMetrics(duck.conn);
+    const team = await applyTeamMetrics(duck.conn);
+    log(
+      `metrics: ${player.playerSeasons} player-seasons, ${player.metricRows} metric rows, ${team.teamMatches} team-matches, ${team.teamSeasons} team-seasons, ${team.positionStrengths} position strengths`,
+    );
+
     const coverage = manifest.compSeasons.map((c) => ({
       comp_season: c.compSeason,
       claimed: c.claimed,
@@ -139,6 +149,13 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       'events',
       'shots',
       'substitutions',
+      'player_season',
+      'player_season_metric',
+      'player_vector',
+      'heatmap_bins',
+      'team_match',
+      'team_season',
+      'position_strength',
     ]) {
       const r = await rows<{ n: string }>(duck.conn, `SELECT count(*)::VARCHAR AS n FROM ${table}`);
       counts[table] = Number(r[0]?.n ?? 0);

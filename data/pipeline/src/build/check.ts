@@ -7,6 +7,7 @@
  * A score mismatch is a warn because upstream data has rare genuine inconsistencies;
  * the count is printed so a jump is visible.
  */
+import { BRIDGE_TOLERANCE, bridgeTotal, gdBridge } from '../transforms/team/bridge.ts';
 import { openDuck, rows } from './duck.ts';
 
 export type CheckStatus = 'pass' | 'warn' | 'fail';
@@ -16,6 +17,34 @@ export interface CheckResult {
   status: CheckStatus;
   detail: string;
 }
+
+/**
+ * Final Premier League 2015/16 points (a public fact, not provider data), keyed by the
+ * StatsBomb team name. A build that disagrees has a wrong score, a missing match or a wrong
+ * pts rule; this is the end-to-end check on real data that the synthetic fixtures cannot give.
+ */
+const PL_1516_FINAL_POINTS: Readonly<Record<string, number>> = {
+  'Leicester City': 81,
+  Arsenal: 71,
+  'Tottenham Hotspur': 70,
+  'Manchester City': 66,
+  'Manchester United': 66,
+  Southampton: 63,
+  'West Ham United': 62,
+  Liverpool: 60,
+  'Stoke City': 51,
+  Chelsea: 50,
+  Everton: 47,
+  'Swansea City': 47,
+  Watford: 45,
+  'West Bromwich Albion': 43,
+  'Crystal Palace': 42,
+  'AFC Bournemouth': 42,
+  Sunderland: 39,
+  'Newcastle United': 37,
+  'Norwich City': 34,
+  'Aston Villa': 17,
+};
 
 /** A player cannot have played more than a full extra-time match plus stoppage. */
 const MAX_PLAUSIBLE_MINUTES = 135;
@@ -113,6 +142,67 @@ export async function runChecks(duckdbPath: string): Promise<CheckResult[]> {
       frame === 0 ? 'pass' : 'fail',
       `wrong=${frame}`,
     );
+
+    const teamRows = await num('SELECT count(*) AS n FROM team_match');
+    const sidedMatches = await num(
+      'SELECT count(*) * 2 AS n FROM matches WHERE home_score IS NOT NULL AND away_score IS NOT NULL',
+    );
+    add(
+      'team_match has two rows per scored match',
+      teamRows === sidedMatches ? 'pass' : 'fail',
+      `rows=${teamRows} expected=${sidedMatches}`,
+    );
+
+    // 3 points per decisive match and 2 per draw: a team-season total that breaks this has a wrong pts.
+    const pointsOff = await num(
+      `SELECT abs((SELECT coalesce(sum(pts), 0) FROM team_season)
+              - (SELECT coalesce(sum(CASE WHEN home_score = away_score THEN 2 ELSE 3 END), 0)
+                 FROM matches WHERE home_score IS NOT NULL AND away_score IS NOT NULL)) AS n`,
+    );
+    add(
+      'team_season points equal 3 per decisive match and 2 per draw',
+      pointsOff === 0 ? 'pass' : 'fail',
+      `difference=${pointsOff}`,
+    );
+
+    const seasons = await rows<Record<string, number | null>>(
+      duck.conn,
+      'SELECT gf, ga, own_goals_for, own_goals_against, xg_for, xg_against FROM team_season WHERE xg_for IS NOT NULL AND xg_against IS NOT NULL',
+    );
+    const unclosed = seasons.filter((r) => {
+      const b = gdBridge({
+        gf: Number(r['gf']),
+        ga: Number(r['ga']),
+        ownGoalsFor: Number(r['own_goals_for']),
+        ownGoalsAgainst: Number(r['own_goals_against']),
+        xgFor: Number(r['xg_for']),
+        xgAgainst: Number(r['xg_against']),
+      });
+      return Math.abs(bridgeTotal(b) - b.goalDifference) > BRIDGE_TOLERANCE;
+    }).length;
+    add(
+      'goal-difference bridge closes for every team season',
+      unclosed === 0 ? 'pass' : 'fail',
+      `unclosed=${unclosed} of ${seasons.length}`,
+    );
+
+    // Only when the whole season is loaded: a partial scope would legitimately differ.
+    const plRows = await rows<{ name: string; pts: number; matches: number }>(
+      duck.conn,
+      `SELECT t.name, s.pts, s.matches FROM team_season s
+       JOIN teams t ON t.team_id = s.team_id AND t.comp_season = s.comp_season
+       WHERE s.comp_season = '2_27'`,
+    );
+    if (plRows.length === 20 && plRows.every((r) => r.matches === 38)) {
+      const wrong = plRows.filter((r) => PL_1516_FINAL_POINTS[r.name] !== r.pts);
+      add(
+        'Premier League 2015/16 points match the real final table',
+        wrong.length === 0 ? 'pass' : 'fail',
+        wrong.length === 0
+          ? 'all 20 teams'
+          : wrong.map((r) => `${r.name} ${r.pts} (real ${PL_1516_FINAL_POINTS[r.name] ?? '?'})`).join(', '),
+      );
+    }
   } finally {
     duck.close();
   }

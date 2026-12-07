@@ -78,23 +78,39 @@ CREATE TABLE heatmap_bins (
   comp_season TEXT, player_id INT, bx INT, "by" INT, touches INT
 );
 
--- later (phase 2d). The plan leaves the aggregate columns open ("...aggregates..."); these
--- are the ones the team cards need. Phase 2d may extend them.
+-- Team tables (phase 2d). The plan leaves the aggregate columns open; these extend the
+-- section 6 list with (a) own_goals_against, so the goal-difference bridge closes from one row,
+-- (b) xpts_poisson, the Poisson-on-total comparison, and (c) the raw components of each ratio
+-- (ppda_*, final_third_*, fwd_gain/move_distance, np_shots/npxg), so a season ratio is
+-- sum(numerator) / sum(denominator) and never a mean of per-match ratios. xG-, xT- and
+-- xPts-derived columns are NULL, not 0, when the model was not applied.
 CREATE TABLE team_match (
-  match_id INT, team_id INT, opp_id INT, gf INT, ga INT, own_goals_for INT, xg_for DOUBLE,
-  xg_against DOUBLE, xpts DOUBLE, pts INT, p_win DOUBLE, p_draw DOUBLE, p_loss DOUBLE,
-  ppda DOUBLE NULL, field_tilt DOUBLE, directness DOUBLE, npxg_per_shot DOUBLE NULL, xt_for DOUBLE
+  match_id INT, team_id INT, opp_id INT, gf INT, ga INT, own_goals_for INT, own_goals_against INT,
+  xg_for DOUBLE, xg_against DOUBLE, xpts DOUBLE, xpts_poisson DOUBLE, pts INT,
+  p_win DOUBLE, p_draw DOUBLE, p_loss DOUBLE,
+  ppda DOUBLE NULL, field_tilt DOUBLE NULL, directness DOUBLE NULL, npxg_per_shot DOUBLE NULL, xt_for DOUBLE,
+  np_shots INT, npxg DOUBLE, ppda_passes INT, ppda_actions INT,
+  final_third_passes INT, opp_final_third_passes INT, fwd_gain DOUBLE, move_distance DOUBLE,
+  PRIMARY KEY (match_id, team_id)
 );
 
+-- League ranks: 1 = highest value, except xg_against and ppda where 1 = lowest (best defence,
+-- most intense press). NULL when the value is NULL.
 CREATE TABLE team_season (
-  comp_season TEXT, team_id INT, matches INT, pts INT, gf INT, ga INT, xg_for DOUBLE, xg_against DOUBLE,
-  xpts DOUBLE, ppda DOUBLE NULL, field_tilt DOUBLE, directness DOUBLE, npxg_per_shot DOUBLE NULL, xt_for DOUBLE,
+  comp_season TEXT, team_id INT, matches INT, pts INT, gf INT, ga INT,
+  own_goals_for INT, own_goals_against INT, xg_for DOUBLE, xg_against DOUBLE, xpts DOUBLE, xpts_poisson DOUBLE,
+  ppda DOUBLE NULL, field_tilt DOUBLE NULL, directness DOUBLE NULL, npxg_per_shot DOUBLE NULL, xt_for DOUBLE,
   league_rank_pts INT, league_rank_xg_for INT, league_rank_xg_against INT, league_rank_ppda INT,
+  league_rank_xpts INT, league_rank_field_tilt INT, league_rank_directness INT,
+  league_rank_npxg_per_shot INT, league_rank_xt_for INT,
   PRIMARY KEY (comp_season, team_id)
 );
 
+-- weighted_percentile is NULL when the group has fewer than minGroupMinutes of minutes with a
+-- published percentile; the row stays so a screen can say why instead of hiding the group.
 CREATE TABLE position_strength (
-  comp_season TEXT, team_id INT, position_group TEXT, weighted_percentile DOUBLE, minutes DOUBLE
+  comp_season TEXT, team_id INT, position_group TEXT, weighted_percentile DOUBLE, minutes DOUBLE,
+  PRIMARY KEY (comp_season, team_id, position_group)
 );
 
 -- Every event in the HOME team's frame: home events as recorded, away events flipped

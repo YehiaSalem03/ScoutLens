@@ -115,6 +115,31 @@ export const TUNABLES = {
       'Wyscout definition (PLAN §9): 10 m closer to goal inside the opponent half.',
     ),
   },
+  /**
+   * Team-metric rules (PLAN §9 PPDA..weak positions rows). Read by the pipeline's team
+   * transforms, so this block must stay import-free like the rest of the file.
+   */
+  team: {
+    /** Opponent's own share of the pitch in which their passes count toward PPDA, as an x ceiling in their frame. */
+    ppdaZoneMaxX: tunable(72, 'PLAN §9 PPDA row: the opponent own 60% of a 120-yard pitch (x <= 72 in their frame).'),
+    /** x floor (acting-team frame) of the final third, for field tilt. */
+    finalThirdMinX: tunable(80, 'PLAN §9 field-tilt row: the final third of a 120-yard pitch starts at x = 80.'),
+    /** Play patterns that are set pieces; directness measures open play only. */
+    setPiecePlayPatterns: tunable(
+      ['From Corner', 'From Free Kick', 'From Throw In', 'From Goal Kick', 'From Kick Off'] as readonly string[],
+      'PLAN §9 directness row (open-play passes and carries); the listed StatsBomb play patterns are the dead-ball restarts.',
+    ),
+    /** Goals above which the Poisson-total comparison folds its tail into one bucket. */
+    poissonMaxGoals: tunable(
+      20,
+      'Design choice (2d): a team total above 20 goals has probability below 1e-8 at any realistic xG; the tail is folded in, not dropped.',
+    ),
+    /** Minutes a team position group needs before a strength is published. */
+    minGroupMinutes: tunable(
+      450,
+      'PLAN §9 weak-positions row (groups with < 450 total minutes are not scored): five full matches of one player.',
+    ),
+  },
   heatmap: {
     /** Bin edge in yards: 5 gives the 24 x 16 grid of PLAN §6 over the 120 x 80 pitch. */
     binYards: tunable(5, 'PLAN §6 heatmap_bins is 24 x 16 over 120 x 80 yards.'),
