@@ -1,0 +1,65 @@
+/**
+ * Typed API access for server components and the browser.
+ *
+ * Design position: one openapi-fetch client built from the generated paths, so a renamed query
+ * parameter is a compile error here rather than a runtime 400. On the server we call the API
+ * directly (API_URL); in the browser we call `/api/*`, which next.config.mjs rewrites to the API.
+ */
+import { createApiClient, type Meta, type PlayerSearchPage } from '@scoutlens/api-client';
+
+export type { Meta, PlayerSearchPage };
+export type PlayerSearchRow = PlayerSearchPage['items'][number];
+
+/** Query accepted by GET /players/search (the generated contract is the source of truth). */
+export interface SearchParams {
+  q?: string;
+  comp?: string;
+  pos?: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST';
+  ageMin?: number;
+  ageMax?: number;
+  minMinutes: number;
+  sort: string;
+  dir: 'asc' | 'desc';
+  page: number;
+  pageSize: number;
+}
+
+/** A failed request, carrying the HTTP status so screens can tell "down" from "bad filter". */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+function baseUrl(): string {
+  return typeof window === 'undefined' ? (process.env.API_URL ?? 'http://localhost:3001') : '/api';
+}
+
+function client() {
+  return createApiClient({ baseUrl: baseUrl() });
+}
+
+export async function fetchMeta(): Promise<Meta> {
+  // Uncached: the page that calls this is already dynamic (it reads searchParams), and the
+  // API answers /meta from its own per-data_version cache.
+  const { data, error, response } = await client().GET('/meta', { cache: 'no-store' });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data;
+}
+
+export async function fetchPlayerSearch(params: SearchParams): Promise<PlayerSearchPage> {
+  const { data, error, response } = await client().GET('/players/search', {
+    params: { query: withoutUndefined(params) as never },
+    cache: 'no-store',
+  });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data;
+}
+
+function withoutUndefined<T extends object>(value: T): Partial<T> {
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as Partial<T>;
+}

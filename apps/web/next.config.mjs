@@ -1,0 +1,26 @@
+/**
+ * Design position: the browser only ever talks to its own origin (`/api/*`), which Next rewrites
+ * to the Nest API. That keeps CORS out of the browser path and lets one Compose network name
+ * (`http://api:3001`) serve both server components and client fetches.
+ *
+ * API_URL is read when `next build` runs (rewrites are baked into the routes manifest), so the
+ * Dockerfile takes it as a build arg rather than a runtime variable.
+ */
+import { fileURLToPath } from 'node:url';
+
+const API_URL = process.env.API_URL ?? 'http://localhost:3001';
+
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  output: 'standalone',
+  // Monorepo: trace dependencies from the repo root so workspace packages land in the standalone output.
+  outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)),
+  // The workspace packages ship TypeScript source with extensionless imports.
+  transpilePackages: ['@scoutlens/shared', '@scoutlens/api-client'],
+  poweredByHeader: false,
+  async rewrites() {
+    return [{ source: '/api/:path*', destination: `${API_URL}/:path*` }];
+  },
+};
+
+export default nextConfig;

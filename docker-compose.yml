@@ -1,5 +1,4 @@
-# ScoutLens stack: pipeline (one-shot data build) -> api. The web service is added by phase 3b and
-# will `depends_on: api: condition: service_healthy`.
+# ScoutLens stack: pipeline (one-shot data build) -> api -> web (Next.js, http://localhost:3000).
 #
 # DATA_SCOPE defaults to pl1516 (Premier League 2015/16, ~1.2 GB download once into the
 # raw_cache volume). Never default it to big4_1516 or full: see docs/DATA_EXPANSION.md.
@@ -38,6 +37,19 @@ services:
     volumes:
       # Read-only: the API never writes data (DuckDB is opened READ_ONLY).
       - data:/data:ro
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        # Baked into the Next rewrite at build time: the API's name on the Compose network.
+        API_URL: http://api:3001
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '3000:3000'
 
 volumes:
   # Downloaded StatsBomb JSON. Kept apart from the built data so rebuilding never re-downloads.
