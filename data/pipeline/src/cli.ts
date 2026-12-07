@@ -13,6 +13,7 @@ import type { FixtureVariant, Scope } from '../config/scopes.ts';
 import { buildDuckDb } from './build/build.ts';
 import { runChecks } from './build/check.ts';
 import { CoercionStats } from './coerce.ts';
+import { ageStatePath } from './enrich/wikidata-enrich.ts';
 import { scopePaths, STATSBOMB_BASE_URL } from './paths.ts';
 import type { ScopePaths } from './paths.ts';
 import type { DataProvider } from './providers/data-provider.ts';
@@ -151,6 +152,9 @@ export async function run(args: CliArgs): Promise<number> {
     parquetDir: paths.parquetDir,
     duckdbPath: paths.duckdbPath,
     manifest,
+    ...(scope.source === 'fixture'
+      ? {}
+      : { ageState: { path: ageStatePath(paths, scope.name), scopeName: scope.name } }),
     log,
   });
   log(

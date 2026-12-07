@@ -15,6 +15,7 @@ import { matchStamps, sourceManifestSha } from '../sync.ts';
 import type { Manifest } from '../sync.ts';
 import { NO_MODEL_ID, PIPELINE_VERSION } from '../version.ts';
 import { computeDataVersion, tunablesHash } from './data-version.ts';
+import { applyAgeStateFile } from '../enrich/wikidata-enrich.ts';
 import { openDuck, rows, sqlString } from './duck.ts';
 
 const SCHEMA_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'sql', 'schema.sql');
@@ -25,6 +26,8 @@ export interface BuildOptions {
   manifest: Manifest;
   xgModelId?: string;
   xtGridId?: string;
+  /** Reviewed Wikidata age mapping to re-apply on every rebuild (absent for fixtures). */
+  ageState?: { path: string; scopeName: string };
   now?: () => Date;
   log?: (line: string) => void;
 }
@@ -84,6 +87,14 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
     for (const table of LOAD_ORDER) {
       // VARCHAR dates, timestamps and UUIDs from Parquet are cast by the INSERT into the typed column.
       await duck.conn.run(`INSERT INTO ${table} BY NAME SELECT * FROM read_parquet(${pq(table)})`);
+    }
+    if (options.ageState) {
+      const n = await applyAgeStateFile(
+        duck.conn,
+        options.ageState.path,
+        options.ageState.scopeName,
+      );
+      if (n > 0) log(`applied ${n} Wikidata birth date(s) from the reviewed mapping`);
     }
     await duck.conn.run(
       `INSERT INTO events BY NAME SELECT * EXCLUDE (comp_season) FROM read_parquet(${sqlString(

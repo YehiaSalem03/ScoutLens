@@ -11,6 +11,7 @@
     "data:standardise": "node src/cli.ts standardise",
     "data:build": "node src/cli.ts build",
     "data:check": "node src/cli.ts check",
+    "data:enrich-age": "node src/enrich/wikidata-cli.ts",
     "fixtures:generate": "node fixtures/generate.ts"
   },
   "devDependencies": {

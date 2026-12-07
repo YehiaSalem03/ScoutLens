@@ -1,0 +1,20 @@
+# Keep the build context small and licence-clean: raw StatsBomb data, builds and
+# secrets must never be sent to a Docker build.
+.git
+.github
+.plan
+.turbo
+**/node_modules
+**/dist
+**/.next
+data/raw
+data/build
+data/review
+data/ml/.venv
+**/*.duckdb
+**/*.duckdb.wal
+**/*.parquet
+.env
+.env.*
+!.env.example
+ScoutLens_Claude_Code_Planning_Prompt.md

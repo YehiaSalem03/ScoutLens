@@ -20,7 +20,8 @@
     "data:fetch": "pnpm --filter @scoutlens/pipeline data:fetch",
     "data:standardise": "pnpm --filter @scoutlens/pipeline data:standardise",
     "data:build": "pnpm --filter @scoutlens/pipeline data:build",
-    "data:check": "pnpm --filter @scoutlens/pipeline data:check"
+    "data:check": "pnpm --filter @scoutlens/pipeline data:check",
+    "data:enrich-age": "pnpm --filter @scoutlens/pipeline data:enrich-age"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",
