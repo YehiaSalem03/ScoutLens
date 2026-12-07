@@ -1,0 +1,142 @@
+/**
+ * Player profile reads: the header, the dashboard and the pitch cards.
+ *
+ * Design position: one connection per request, one resolved player-season per request. The
+ * unit is (player, competition-season) because percentiles exist per competition-season; when
+ * the caller names no season the one with most minutes is used and echoed back in the header,
+ * so a client never has to guess which season a figure came from. A mid-season transfer
+ * collapses to one row (team with most minutes, summed minutes), as in search.
+ */
+import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { MatchWindow, type Card, type Dashboard, type PositionGroupId } from '@scoutlens/shared';
+import { DuckDbService, type Db } from '../data/duckdb.service';
+import { buildDashboard } from '../cards/build-dashboard';
+import { PLAYER_BUILDERS } from './builders';
+import type { PlayerCtx, PlayerMetricRow, TeamMatch } from './context';
+import { buildPitchCard } from './pitch';
+import type { PitchKind, PlayerHeader } from './players.schemas';
+
+interface SeasonRow {
+  comp_season: string;
+  competition_name: string | null;
+  season_name: string | null;
+  team_id: number | null;
+  team_name: string | null;
+  position_group: PositionGroupId | null;
+  role_label: string | null;
+  minutes: number;
+  matches: number;
+  age_at_start: number | null;
+}
+
+const SEASONS_SQL = `
+  SELECT ps.comp_season, c.name AS competition_name, c.season_name,
+         arg_max(ps.team_id, ps.minutes) AS team_id, arg_max(t.name, ps.minutes) AS team_name,
+         arg_max(ps.position_group, ps.minutes) AS position_group,
+         arg_max(ps.role_label, ps.minutes) AS role_label,
+         sum(ps.minutes) AS minutes, sum(ps.matches)::INTEGER AS matches, max(ps.age_at_start) AS age_at_start
+  FROM player_season ps
+  LEFT JOIN competitions c ON c.comp_season = ps.comp_season
+  LEFT JOIN teams t ON t.team_id = ps.team_id AND t.comp_season = ps.comp_season
+  WHERE ps.player_id = ?
+  GROUP BY ps.comp_season, c.name, c.season_name
+  ORDER BY sum(ps.minutes) DESC, ps.comp_season`;
+
+@Injectable()
+export class PlayersService {
+  private readonly logger = new Logger(PlayersService.name);
+
+  constructor(@Inject(DuckDbService) private readonly duck: DuckDbService) {}
+
+  header(playerId: number, comp?: string): Promise<PlayerHeader> {
+    return this.duck.withConnection(async (db) => {
+      const { player, seasons, season } = await this.resolve(db, playerId, comp);
+      return {
+        player_id: playerId,
+        name: player.name,
+        nickname: player.nickname,
+        country: player.country,
+        comp_season: season.comp_season,
+        competition_name: season.competition_name,
+        season_name: season.season_name,
+        team_id: season.team_id,
+        team_name: season.team_name,
+        position_group: season.position_group,
+        role_label: season.role_label,
+        minutes: season.minutes,
+        matches: season.matches,
+        age_at_start: season.age_at_start,
+        age_source: season.age_at_start === null ? null : player.birth_date_source,
+        seasons: seasons.map(({ role_label: _r, age_at_start: _a, ...s }) => s),
+      };
+    });
+  }
+
+  dashboard(playerId: number, comp?: string, preset?: string): Promise<Dashboard> {
+    return this.duck.withConnection(async (db) => {
+      const { player, season } = await this.resolve(db, playerId, comp);
+      const ctx = this.context(db, playerId, player.name, season);
+      const matches = await ctx.teamMatches();
+      return buildDashboard(PLAYER_BUILDERS, ctx, {
+        view: 'player',
+        window: MatchWindow.resolve(preset ?? 'last_5', matches.length),
+        onFailure: (id, error) => this.logger.error(`player card "${id}" failed: ${String(error)}`),
+      });
+    });
+  }
+
+  pitch(playerId: number, kind: PitchKind, comp?: string): Promise<Card> {
+    return this.duck.withConnection(async (db) => {
+      const { player, season } = await this.resolve(db, playerId, comp);
+      const builder = await buildPitchCard(this.context(db, playerId, player.name, season), kind);
+      return builder.asSnapshot().toCard();
+    });
+  }
+
+  private async resolve(db: Db, playerId: number, comp?: string) {
+    const [player] = await db.all<{
+      name: string;
+      nickname: string | null;
+      country: string | null;
+      birth_date_source: string | null;
+    }>('SELECT name, nickname, country, birth_date_source FROM players WHERE player_id = ?', [playerId]);
+    const seasons = player ? await db.all<SeasonRow>(SEASONS_SQL, [playerId]) : [];
+    if (!player || seasons.length === 0) throw new NotFoundException(`No player with id ${playerId}.`);
+    const season = comp ? seasons.find((s) => s.comp_season === comp) : seasons[0];
+    if (!season) {
+      throw new NotFoundException(`Player ${playerId} has no minutes in competition-season "${comp}".`);
+    }
+    return { player, seasons, season: season as SeasonRow };
+  }
+
+  private context(db: Db, playerId: number, name: string, season: SeasonRow): PlayerCtx {
+    let metrics: Promise<PlayerMetricRow[]> | undefined;
+    let teamMatches: Promise<TeamMatch[]> | undefined;
+    return {
+      db,
+      playerId,
+      name,
+      compSeason: season.comp_season,
+      positionGroup: season.position_group,
+      minutes: season.minutes,
+      metrics: () =>
+        (metrics ??= db.all<PlayerMetricRow>(
+          `SELECT metric_id, total, per90, percentile, pool_size::INTEGER AS pool_size
+           FROM player_season_metric WHERE player_id = ? AND comp_season = ?`,
+          [playerId, season.comp_season],
+        )),
+      teamMatches: () =>
+        (teamMatches ??= db
+          .all<{ match_id: string; match_date: string }>(
+            `SELECT m.match_id::VARCHAR AS match_id, m.match_date::VARCHAR AS match_date
+             FROM matches m
+             WHERE m.comp_season = ?
+               AND (m.home_team_id IN (SELECT team_id FROM player_season WHERE player_id = ? AND comp_season = ?)
+                 OR m.away_team_id IN (SELECT team_id FROM player_season WHERE player_id = ? AND comp_season = ?))
+             ORDER BY m.match_date, m.match_id`,
+            [season.comp_season, playerId, season.comp_season, playerId, season.comp_season],
+          )
+          .then((rows) => rows.map((r, i) => ({ matchId: r.match_id, number: i + 1, date: r.match_date })))),
+    };
+  }
+}

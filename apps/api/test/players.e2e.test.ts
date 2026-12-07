@@ -1,0 +1,154 @@
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTestApp } from './test-app';
+
+interface Card {
+  id: string;
+  type: string;
+  has_data: boolean;
+  empty_reason: string | null;
+  caveats: string[];
+  rows: Record<string, unknown>[];
+  kpis: Record<string, unknown>[];
+  series: Record<string, unknown>[];
+  meta: Record<string, unknown>;
+  period_scope: string;
+  period: { preset: string } | null;
+}
+interface Dashboard {
+  charts: Card[];
+  failed_charts: string[];
+  period_applied_to: number;
+  period: { preset: string; matches: number } | null;
+}
+
+/** Synthetic fixture players (fixture A, comp-season 9001_1): a GK, a CB and a ST with shots. */
+const GK = 90101;
+const CB = 90103;
+const ST = 90110;
+const FIXTURE_PLAYERS = Array.from({ length: 13 }, (_, i) => 90101 + i);
+
+let app: INestApplication;
+beforeAll(async () => {
+  app = await createTestApp();
+});
+afterAll(async () => {
+  await app.close();
+});
+const http = () => request(app.getHttpServer());
+
+describe('GET /players/:id', () => {
+  it('returns the header for the default competition-season, cached per data version', async () => {
+    const res = await http().get(`/players/${ST}`).expect(200);
+    expect(res.body).toMatchObject({
+      player_id: ST,
+      comp_season: '9001_1',
+      position_group: 'ST',
+      matches: 2,
+      age_at_start: null,
+      age_source: null,
+    });
+    expect(res.body.seasons).toHaveLength(1);
+    expect(res.headers['etag']).toBeDefined();
+    const again = await http().get(`/players/${ST}`).set('If-None-Match', res.headers['etag']!).expect(304);
+    expect(again.status).toBe(304);
+  });
+
+  it('answers 404 for an unknown player or a competition-season the player is not in, 400 for a bad id', async () => {
+    await http().get('/players/999999').expect(404);
+    await http().get(`/players/${ST}?comp=nope`).expect(404);
+    await http().get('/players/abc').expect(400);
+  });
+
+  it('does not capture /players/search as an id', async () => {
+    const res = await http().get('/players/search?q=Noor').expect(200);
+    expect(res.body.items[0].player_id).toBe(ST);
+  });
+});
+
+describe('GET /players/:id/dashboard', () => {
+  it('builds all five cards, none failed, with the scope declared on each', async () => {
+    const dash = (await http().get(`/players/${ST}/dashboard`).expect(200)).body as Dashboard;
+    expect(dash.charts.map((c) => c.id)).toEqual(['highlights', 'radar', 'form_trend', 'key_metrics_table', 'similar_preview']);
+    expect(dash.failed_charts).toEqual([]);
+    expect(dash.period?.preset).toBe('last_5');
+    expect(dash.period_applied_to).toBe(1);
+    const scopes = Object.fromEntries(dash.charts.map((c) => [c.id, c.period_scope]));
+    expect(scopes).toEqual({
+      highlights: 'snapshot',
+      radar: 'snapshot',
+      form_trend: 'filtered',
+      key_metrics_table: 'snapshot',
+      similar_preview: 'snapshot',
+    });
+  });
+
+  it('smoke-tests every builder over every fixture player: nothing fails, nothing is silently empty', async () => {
+    for (const id of FIXTURE_PLAYERS) {
+      const dash = (await http().get(`/players/${id}/dashboard`).expect(200)).body as Dashboard;
+      expect(dash.failed_charts, `player ${id}`).toEqual([]);
+      for (const card of dash.charts) {
+        if (card.has_data) continue;
+        expect(card.empty_reason?.trim(), `player ${id} card ${card.id}`).toBeTruthy();
+      }
+    }
+  });
+
+  it('explains why highlights and the radar are empty on a pool too small to rank', async () => {
+    const dash = (await http().get(`/players/${ST}/dashboard`).expect(200)).body as Dashboard;
+    const byId = Object.fromEntries(dash.charts.map((c) => [c.id, c]));
+    expect(byId['highlights']?.has_data).toBe(false);
+    expect(byId['highlights']?.empty_reason).toMatch(/percentile/i);
+    expect(byId['radar']?.has_data).toBe(false);
+    expect(byId['similar_preview']?.empty_reason).toBeTruthy();
+    expect(byId['key_metrics_table']?.rows.length).toBeGreaterThan(0);
+  });
+
+  it('draws the form trend over the team matches and says why there is no comparison with 2 matches', async () => {
+    const dash = (await http().get(`/players/${ST}/dashboard`).expect(200)).body as Dashboard;
+    const form = dash.charts.find((c) => c.id === 'form_trend')!;
+    expect(form.has_data).toBe(true);
+    const points = (form.series[0] as { points: { match_number: number; played: boolean }[] }).points;
+    expect(points.map((p) => p.match_number)).toEqual([1, 2]);
+    expect(form.meta['comparison']).toMatchObject({ available: false });
+    expect(form.caveats.join(' ')).toMatch(/needs at least/);
+  });
+
+  it('gives a goalkeeper a reasoned empty form trend, and falls back to the season for an unknown window', async () => {
+    const dash = (await http().get(`/players/${GK}/dashboard?window=bogus`).expect(200)).body as Dashboard;
+    expect(dash.period?.preset).toBe('season');
+    const form = dash.charts.find((c) => c.id === 'form_trend')!;
+    expect(form.has_data).toBe(false);
+    expect(form.empty_reason).toMatch(/goalkeepers/);
+  });
+});
+
+describe('GET /players/:id/pitch/:kind', () => {
+  it('returns the shot map with one row per shot and the truncation stated as false', async () => {
+    const card = (await http().get(`/players/${ST}/pitch/shots`).expect(200)).body as Card;
+    expect(card).toMatchObject({ id: 'shot_map', type: 'shot_map', has_data: true, period_scope: 'snapshot' });
+    expect(card.rows).toHaveLength(3);
+    expect(card.meta).toMatchObject({ total_rows: 3, shown_rows: 3, truncated: false });
+    expect(card.meta['pitch']).toMatchObject({ length: 120, width: 80 });
+  });
+
+  it('returns the heatmap bins, the pass map and a defensive map with a reason when empty', async () => {
+    const heat = (await http().get(`/players/${ST}/pitch/touches`).expect(200)).body as Card;
+    expect(heat).toMatchObject({ type: 'heatmap', has_data: true });
+    expect(heat.meta['grid']).toEqual({ cols: 24, rows: 16 });
+    const passes = (await http().get(`/players/${ST}/pitch/passes`).expect(200)).body as Card;
+    expect(passes).toMatchObject({ type: 'pass_map', has_data: true });
+    const none = (await http().get(`/players/${GK}/pitch/shots`).expect(200)).body as Card;
+    expect(none.has_data).toBe(false);
+    expect(none.empty_reason).toMatch(/no shots/i);
+    const def = (await http().get(`/players/${CB}/pitch/defensive`).expect(200)).body as Card;
+    expect(def.type).toBe('defensive_map');
+    expect(def.has_data || !!def.empty_reason).toBe(true);
+  });
+
+  it('rejects an unknown kind and a missing player', async () => {
+    await http().get(`/players/${ST}/pitch/nope`).expect(400);
+    await http().get('/players/999999/pitch/shots').expect(404);
+  });
+});

@@ -52,6 +52,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/players/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PlayersController_header"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/players/{id}/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PlayersController_dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/players/{id}/pitch/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PlayersController_pitch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -158,6 +206,133 @@ export interface components {
             /** @description Players left out only because their age is unknown; null when no age filter is applied. */
             age_unknown_excluded: number | null;
         };
+        PlayerHeaderDto_Output: {
+            player_id: number;
+            name: string;
+            nickname: string | null;
+            country: string | null;
+            /** @description The competition-season every figure on the profile is read from. */
+            comp_season: string;
+            competition_name: string | null;
+            season_name: string | null;
+            team_id: number | null;
+            /** @description The team with most minutes in this competition-season. */
+            team_name: string | null;
+            /** @enum {string|null} */
+            position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
+            role_label: string | null;
+            minutes: number;
+            matches: number;
+            /** @description NULL when unknown (Wikidata enrichment); never guessed. */
+            age_at_start: number | null;
+            age_source: string | null;
+            /** @description Every competition-season the player appears in, most minutes first. */
+            seasons: {
+                comp_season: string;
+                competition_name: string | null;
+                season_name: string | null;
+                team_id: number | null;
+                team_name: string | null;
+                /** @enum {string|null} */
+                position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
+                minutes: number;
+                matches: number;
+            }[];
+        };
+        PlayerDashboardDto_Output: {
+            view: string;
+            charts: {
+                id: string;
+                title: string;
+                /** @enum {string} */
+                type: "bar" | "line" | "donut" | "kpi" | "table" | "radar" | "shot_map" | "heatmap" | "pass_map" | "pass_network" | "defensive_map" | "xg_timeline" | "waterfall" | "percentile_bars";
+                subtitle: string;
+                labels: string[];
+                series: {
+                    [key: string]: unknown;
+                }[];
+                kpis: {
+                    [key: string]: unknown;
+                }[];
+                rows: {
+                    [key: string]: unknown;
+                }[];
+                insight: string;
+                /** @enum {string} */
+                insight_source: "deterministic" | "ai";
+                insight_basis: string;
+                suggested_questions: string[];
+                has_data: boolean;
+                empty_reason: string | null;
+                caveats: string[];
+                meta: {
+                    [key: string]: unknown;
+                };
+                /** @enum {string} */
+                period_scope: "filtered" | "snapshot" | "unfiltered";
+                period: {
+                    /** @enum {string} */
+                    preset: "last_5" | "last_10" | "season";
+                    label: string;
+                    start_match: number;
+                    end_match: number;
+                    matches: number;
+                    partial: boolean;
+                } | null;
+            }[];
+            failed_charts: string[];
+            has_data: boolean;
+            period: {
+                /** @enum {string} */
+                preset: "last_5" | "last_10" | "season";
+                label: string;
+                start_match: number;
+                end_match: number;
+                matches: number;
+                partial: boolean;
+            } | null;
+            period_applied_to: number;
+            period_scopes: ("filtered" | "snapshot" | "unfiltered")[];
+        };
+        PitchCardDto_Output: {
+            id: string;
+            title: string;
+            /** @enum {string} */
+            type: "bar" | "line" | "donut" | "kpi" | "table" | "radar" | "shot_map" | "heatmap" | "pass_map" | "pass_network" | "defensive_map" | "xg_timeline" | "waterfall" | "percentile_bars";
+            subtitle: string;
+            labels: string[];
+            series: {
+                [key: string]: unknown;
+            }[];
+            kpis: {
+                [key: string]: unknown;
+            }[];
+            rows: {
+                [key: string]: unknown;
+            }[];
+            insight: string;
+            /** @enum {string} */
+            insight_source: "deterministic" | "ai";
+            insight_basis: string;
+            suggested_questions: string[];
+            has_data: boolean;
+            empty_reason: string | null;
+            caveats: string[];
+            meta: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            period_scope: "filtered" | "snapshot" | "unfiltered";
+            period: {
+                /** @enum {string} */
+                preset: "last_5" | "last_10" | "season";
+                label: string;
+                start_match: number;
+                end_match: number;
+                matches: number;
+                partial: boolean;
+            } | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -233,6 +408,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlayerSearchPageDto_Output"];
+                };
+            };
+        };
+    };
+    PlayersController_header: {
+        parameters: {
+            query?: {
+                /** @description Competition-season id; defaults to the one the player has most minutes in. */
+                comp?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerHeaderDto_Output"];
+                };
+            };
+        };
+    };
+    PlayersController_dashboard: {
+        parameters: {
+            query?: {
+                /** @description Competition-season id; defaults to the one the player has most minutes in. */
+                comp?: string;
+                /** @description `last_5`, `last_10` or `season`. An unknown value falls back to `season`. Default `last_5`. */
+                window?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerDashboardDto_Output"];
+                };
+            };
+        };
+    };
+    PlayersController_pitch: {
+        parameters: {
+            query?: {
+                /** @description Competition-season id; defaults to the one the player has most minutes in. */
+                comp?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+                kind: "shots" | "touches" | "passes" | "defensive";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PitchCardDto_Output"];
                 };
             };
         };

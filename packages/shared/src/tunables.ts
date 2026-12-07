@@ -68,6 +68,47 @@ export const TUNABLES = {
     last10Matches: tunable(10, 'Medium-form window used by the form trend (PLAN §4 periods row).'),
   },
   /**
+   * Step detection over a labelled series (core/anomalies.py behaviour, PLAN §4 anomalies row).
+   * Constants are the reference module's; the form trend overrides the floor (see player.formStepMinAbs).
+   */
+  anomalies: {
+    /** Share of the series' typical magnitude below which a step is noise. */
+    scaleFraction: tunable(0.05, 'Ported from the skill anomalies module (SCALE_FRACTION); revisit with real form series.'),
+    /** A step must be this many times the median step to be flagged. */
+    relativeFactor: tunable(2, 'Ported from the skill anomalies module (RELATIVE_FACTOR).'),
+    /** Smallest step ever flagged when the series has no scale (all zero). */
+    defaultFloor: tunable(1, 'Ported from the skill anomalies module (DEFAULT_FLOOR); suits counts, so per-90 series pass their own minAbs.'),
+    /** Multiples of sqrt(typical) a count step needs to clear Poisson-style noise. */
+    countNoiseFactor: tunable(2, 'Ported from the skill anomalies module (COUNT_NOISE_FACTOR): two standard deviations of a count.'),
+    /** Share (percent) of the total at which one category is called dominant. */
+    dominanceSharePct: tunable(55, 'Ported from the skill anomalies module (DOMINANCE_SHARE_PCT).'),
+    /** Largest-to-second ratio at which one category is called dominant. */
+    dominanceRatio: tunable(2, 'Ported from the skill anomalies module (DOMINANCE_RATIO).'),
+    /** Share (percent) of a swing the named causes must explain before the evidence needs no coverage caveat. */
+    evidenceCoveragePct: tunable(50, 'PLAN §4 evidence row: a coverage caveat when named contributors cover < 50%.'),
+  },
+  /** Player profile (PLAN §7 player endpoints, §9 form trend). */
+  player: {
+    /** Matches in the rolling form window. */
+    formRollingMatches: tunable(5, 'PLAN §9 form-trend row: rolling 5-match xG + xA per 90.'),
+    /** Minutes a rolling or comparison window needs before its per-90 figure is shown. */
+    formMinWindowMinutes: tunable(180, 'Design choice (3c): two full matches; a per-90 over less is one chance away from doubling. Revisit on pl1516 form series.'),
+    /** Smallest rolling-form step (xG + xA per 90) worth flagging; the reference floor of 1 would never fire on per-90 xG. */
+    formStepMinAbs: tunable(0.15, 'Design choice (3c): about a quarter of a typical forward xG + xA per 90 (0.6); revisit against the pl1516 step distribution.'),
+    /** Percentile at or above which a metric is highlighted as a strength. */
+    highlightStrengthPercentile: tunable(75, 'Design choice (3c): top quartile of the position group.'),
+    /** Percentile at or below which a metric is highlighted as a weakness. */
+    highlightWeaknessPercentile: tunable(25, 'Design choice (3c): bottom quartile of the position group.'),
+    /** Most strengths and most weaknesses shown in the highlights card. */
+    highlightCount: tunable(3, 'Design choice (3c): three fit a card without scrolling.'),
+    /** Most axes on the season radar. */
+    radarMaxAxes: tunable(8, 'Design choice (3c): more than eight spokes stop being readable (PLAN §8 radar).'),
+    /** Fewest axes with a percentile for a radar to be drawn. */
+    radarMinAxes: tunable(3, 'A polygon needs three vertices.'),
+    /** Rows a pitch card returns; beyond it the selection rule applies and truncation is stated. */
+    pitchMaxRows: tunable(300, 'Design choice (3c): a season of shots is under 150; passes are the only kind that exceeds it, and 300 marks keeps the SVG responsive.'),
+  },
+  /**
    * Player-metric eligibility. Read by the pipeline's player transforms, so it must stay
    * import-free (Node loads this file directly, see transforms/player/config.ts).
    */
