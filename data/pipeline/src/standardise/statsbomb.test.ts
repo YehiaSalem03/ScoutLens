@@ -1,0 +1,188 @@
+import { describe, expect, it } from 'vitest';
+import { CoercionStats } from '../coerce.ts';
+import { loadRawFixtureMatch } from '../test-support.ts';
+import { periodTimings, standardiseStatsBomb } from './statsbomb.ts';
+
+const A1 = standardiseStatsBomb(loadRawFixtureMatch('a', 9000001), '9001_1');
+const A2 = standardiseStatsBomb(loadRawFixtureMatch('a', 9000002), '9001_1');
+const pm = (d: typeof A1, id: number) => d.playerMatches.find((p) => p.player_id === id);
+
+describe('match info', () => {
+  it('maps teams, score, stage, date and the re-ingest stamp', () => {
+    expect(A1.match).toMatchObject({
+      matchId: 9000001,
+      compSeason: '9001_1',
+      matchDate: '2099-08-10',
+      stage: 'Regular Season',
+      homeTeamId: 901,
+      awayTeamId: 902,
+      homeScore: 2,
+      awayScore: 1,
+      lastUpdated: '2099-09-01T12:00:00.000000',
+    });
+  });
+});
+
+describe('absent fields (coerce rules)', () => {
+  const passes = A1.events.filter((e) => e.type === 'Pass');
+  it('an absent pass outcome is Complete; failures carry their outcome', () => {
+    expect(passes.every((p) => p.outcome !== null)).toBe(true);
+    expect(passes.filter((p) => p.outcome === 'Incomplete')).toHaveLength(8);
+    expect(passes.filter((p) => p.outcome === 'Complete')).toHaveLength(passes.length - 8);
+  });
+  it('an absent body_part is NULL, not a default foot', () => {
+    expect(passes.filter((p) => p.body_part === null)).toHaveLength(8);
+    expect(passes.filter((p) => p.body_part === 'Right Foot').length).toBeGreaterThan(30);
+  });
+  it('under_pressure is true only where present', () => {
+    expect(passes.filter((p) => p.under_pressure)).toHaveLength(16);
+    expect(A1.events.filter((e) => e.type === 'Carry').some((c) => c.under_pressure)).toBe(false);
+  });
+  it('records NULL rates for the coerced fields', () => {
+    const stats = new CoercionStats();
+    standardiseStatsBomb(loadRawFixtureMatch('a', 9000001), '9001_1', stats);
+    const rate = stats.report().find((r) => r.field === 'pass.body_part');
+    expect(rate).toMatchObject({ total: 49, nulls: 8 });
+  });
+});
+
+describe('coordinates', () => {
+  it('keeps the acting team frame and the opponent presses in its own frame (flip needed to compare)', () => {
+    // Away pass at (18, 12) is pressed by the home team at (102, 68): the same spot, two frames.
+    const press = A1.events.find(
+      (e) => e.type === 'Pressure' && e.team_id === 901 && e.x === 102 && e.y === 68,
+    );
+    expect(press).toBeDefined();
+  });
+});
+
+describe('time axis', () => {
+  it('reads real period lengths from Half End events', () => {
+    const t = periodTimings(loadRawFixtureMatch('a', 9000001).events);
+    expect(t.durationMs).toEqual({ 1: 2_830_000, 2: 2_920_000 });
+    expect(t.endClockS).toEqual({ 1: 2830, 2: 5620 });
+  });
+  it('stacks periods so t_ms is elapsed play time and monotonic', () => {
+    const ends = A1.events.filter((e) => e.type === 'Half End' && e.period === 2);
+    expect(ends[0]?.t_ms).toBe(5_750_000);
+    const ts = A1.events.map((e) => e.t_ms);
+    expect([...ts].sort((a, b) => a - b)).toEqual(ts);
+  });
+});
+
+describe('shots', () => {
+  it('maps all 6 shots with 3 goals; period-5 and malformed shots would be excluded', () => {
+    expect(A1.shots).toHaveLength(6);
+    expect(A1.shots.filter((s) => s.is_goal)).toHaveLength(3);
+    expect(A1.shots.every((s) => s.xg === null && s.xg_statsbomb !== null)).toBe(true);
+  });
+  it('derives freeze-frame features for the hand-built shot', () => {
+    const s = A1.shots[0]!;
+    expect(s).toMatchObject({
+      x: 108,
+      y: 38,
+      xg_statsbomb: 0.34,
+      defenders_in_cone: 2,
+      is_goal: true,
+      shot_type: 'Open Play',
+      first_time: false,
+      under_pressure: false,
+    });
+    expect(s.gk_off_line).toBeCloseTo(1, 10);
+    expect(s.gk_distance).toBeCloseTo(Math.hypot(11, 2.2), 10);
+    expect(s.key_pass_id).not.toBeNull();
+    expect(s.assist_type).toBe('Regular Play');
+  });
+  it('flags penalties, first-time and under-pressure shots, and headers', () => {
+    const second = A1.shots.find((s) => s.minute === 30);
+    const pen = A1.shots.find((s) => s.is_penalty);
+    const header = A1.shots.find((s) => s.body_part === 'Head');
+    expect(A1.shots.filter((s) => s.is_penalty)).toHaveLength(1);
+    expect(second).toMatchObject({
+      under_pressure: true,
+      first_time: true,
+      outcome: 'Saved',
+      body_part: 'Left Foot',
+    });
+    expect(pen).toMatchObject({
+      is_penalty: true,
+      shot_type: 'Penalty',
+      key_pass_id: null,
+      assist_type: null,
+      xg_statsbomb: 0.78,
+    });
+    expect(header).toMatchObject({ body_part: 'Head', outcome: 'Off T', is_goal: false });
+  });
+  it('keeps own goals out of shots but in events, and the score includes them', () => {
+    expect(A2.shots).toHaveLength(4);
+    expect(A2.shots.filter((s) => s.is_goal)).toHaveLength(1);
+    expect(A2.events.filter((e) => e.type === 'Own Goal For')).toMatchObject([{ team_id: 901 }]);
+    expect(A2.events.filter((e) => e.type === 'Own Goal Against')).toMatchObject([
+      { team_id: 902 },
+    ]);
+    expect(A2.match).toMatchObject({ homeScore: 0, awayScore: 2 });
+  });
+});
+
+describe('minutes from positions (full match 95.83, stoppage and substitutions)', () => {
+  it('full-match players get real elapsed time', () => {
+    expect(pm(A1, 90101)?.minutes).toBeCloseTo(5750 / 60, 6);
+  });
+  it('a period-2 substitute-off and his replacement', () => {
+    expect(pm(A1, 90108)?.minutes).toBeCloseTo(3750 / 60, 6);
+    expect(pm(A1, 90112)).toMatchObject({ started: false });
+    expect(pm(A1, 90112)?.minutes).toBeCloseTo(2000 / 60, 6);
+  });
+  it('a first-half stoppage substitution (46:30) counts the extra minutes', () => {
+    expect(pm(A1, 90109)?.minutes).toBeCloseTo(46.5, 6);
+    expect(pm(A1, 90113)?.minutes).toBeCloseTo(2960 / 60, 6);
+  });
+  it('the away team has its own substitution timeline', () => {
+    expect(pm(A1, 90210)?.minutes).toBeCloseTo(4630 / 60, 6);
+    expect(pm(A1, 90213)?.minutes).toBeCloseTo(1120 / 60, 6);
+  });
+  it('an unused substitute has no player_match row but is still a player', () => {
+    expect(pm(A1, 90114)).toBeUndefined();
+    expect(A1.players.some((p) => p.player_id === 90114)).toBe(true);
+  });
+  it('records starters', () => {
+    expect(pm(A1, 90101)?.started).toBe(true);
+  });
+});
+
+describe('position group = mode by minutes', () => {
+  it('a right back who moved to centre back after 30 minutes is a CB for the match', () => {
+    const spells = A1.spells.filter((s) => s.player_id === 90102);
+    expect(spells.map((s) => [s.position_group, Math.round(s.minutes * 100) / 100])).toEqual([
+      ['FB', 30],
+      ['CB', 65.83],
+    ]);
+    expect(pm(A1, 90102)?.position_group).toBe('CB');
+    expect(pm(A1, 90101)?.position_group).toBe('GK');
+  });
+});
+
+describe('substitutions', () => {
+  it('maps off/on players with elapsed time', () => {
+    const subs = A1.substitutions.filter((s) => s.team_id === 901);
+    expect(subs).toContainEqual({
+      match_id: 9000001,
+      team_id: 901,
+      t_ms: 3_750_000,
+      minute: 60,
+      player_off: 90108,
+      player_on: 90112,
+    });
+    expect(A1.substitutions).toHaveLength(3);
+  });
+});
+
+describe('text', () => {
+  it('keeps non-ASCII names intact (UTF-8, trap 3)', () => {
+    expect(A1.players.find((p) => p.player_id === 90101)).toMatchObject({
+      name: 'Ñandú Synthetic901x1',
+      nickname: 'Synth 1',
+    });
+    expect(A1.players.find((p) => p.player_id === 90102)?.nickname).toBeNull();
+  });
+});

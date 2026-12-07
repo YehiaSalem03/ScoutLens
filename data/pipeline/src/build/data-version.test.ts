@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { computeDataVersion, tunablesHash } from './data-version.ts';
+
+const base = {
+  pipelineVersion: '0.1.0',
+  matchStamps: ['2:b', '1:a'],
+  xgModelId: 'none',
+  xtGridId: 'none',
+  tunablesHash: 't1',
+};
+
+describe('computeDataVersion', () => {
+  it('is 12 hex chars and independent of stamp order', () => {
+    expect(computeDataVersion(base)).toMatch(/^[0-9a-f]{12}$/);
+    expect(computeDataVersion({ ...base, matchStamps: ['1:a', '2:b'] })).toBe(
+      computeDataVersion(base),
+    );
+  });
+  it('changes when any ingredient changes', () => {
+    const v = computeDataVersion(base);
+    for (const change of [
+      { pipelineVersion: '0.2.0' },
+      { matchStamps: ['1:a', '2:c'] },
+      { xgModelId: 'lr-1' },
+      { xtGridId: 'xt-1' },
+      { tunablesHash: 't2' },
+    ]) {
+      expect(computeDataVersion({ ...base, ...change })).not.toBe(v);
+    }
+  });
+  it('hashes the shared tunables file, or reports none when it is absent', async () => {
+    expect(await tunablesHash()).toMatch(/^[0-9a-f]{16}$/);
+    expect(await tunablesHash('Z:/does/not/exist')).toBe('none');
+  });
+});

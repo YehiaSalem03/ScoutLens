@@ -1,0 +1,27 @@
+# ScoutLens stack. Today: the data pipeline only; api and web services are added by
+# phases 3a and 3b and will `depends_on: pipeline: condition: service_completed_successfully`.
+#
+# DATA_SCOPE defaults to pl1516 (Premier League 2015/16, ~1.2 GB download once into the
+# raw_cache volume). Never default it to big4_1516 or full: see docs/DATA_EXPANSION.md.
+# Quick start without the download: DATA_SCOPE=fixture docker compose up --build
+
+services:
+  pipeline:
+    build:
+      context: .
+      dockerfile: data/pipeline/Dockerfile
+    # One-shot job: runs, writes the database into the data volume and exits.
+    restart: 'no'
+    environment:
+      DATA_SCOPE: ${DATA_SCOPE:-pl1516}
+      ENRICH_AGE: ${ENRICH_AGE:-1}
+    volumes:
+      # Mount order matters: the data volume first, raw_cache nested inside it.
+      - data:/data
+      - raw_cache:/data/raw
+
+volumes:
+  # Downloaded StatsBomb JSON. Kept apart from the built data so rebuilding never re-downloads.
+  raw_cache:
+  # Parquet, scoutlens.duckdb and the Wikidata review files (the API mounts this read-only).
+  data:

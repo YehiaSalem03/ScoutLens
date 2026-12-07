@@ -184,8 +184,26 @@ the risk is recorded in `docs/DATA_LICENCES.md` and `docs/PLAN.md` section 11.
 
 ## 12. Wikidata age coverage
 
-Filled in by Phase 1e after `pnpm data:build --scope=pl1516`: coverage %, ambiguous count
-(sent to the review CSV) and unknown count (kept NULL).
+Measured 2026-12-07 on `pl1516` (`pnpm data:enrich-age --scope=pl1516`, 644 players):
+
+| Outcome | Players | Share |
+|---|---|---|
+| Birth date applied (name + country and/or club corroborated, one candidate) | 589 | **91.5%** |
+| Ambiguous: sent to `data/review/wikidata-ambiguous.csv` (kept NULL until a reviewer picks) | 27 | 4.2% |
+| Unknown: no Wikidata footballer with that name (kept NULL) | 28 | 4.3% |
+
+Of the 446 players with at least 90 minutes played, 426 (95.5%) have an age. Of the 589
+matches, 406 were corroborated by country and club, 150 by country only and 33 by club only.
+Ambiguous reasons: 11 name-only (no country or club agreed, for example Dutch players whose
+Wikidata citizenship is "Kingdom of the Netherlands" and a few Irish/Northern Irish players),
+10 where Wikidata holds two birth dates for one person, 6 with two or three same-name
+candidates. A wrong age is worse than none, so none of these is guessed.
+
+How it works: `data/pipeline/src/enrich/wikidata*.ts`. The decision for every player is kept in
+`data/review/wikidata-state.<scope>.json` (the reviewed mapping, gitignored: back it up) and
+re-applied by every `data:build`, so ages survive a rebuild. To resolve a review row, fill
+`chosen_qid` (and `chosen_birth_date` when that item holds several dates) and run the command
+again; a blank row stays unknown.
 
 ## Corrections to earlier assumptions
 
