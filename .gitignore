@@ -1,3 +1,26 @@
 .plan/
 # Private planning brief (personal context, not for the public repo)
 ScoutLens_Claude_Code_Planning_Prompt.md
+
+# Dependencies and build output
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+
+# Data: never commit StatsBomb JSON/Parquet/DuckDB (licence, docs/DATA_LICENCES.md)
+data/raw/
+data/build/
+data/review/
+*.duckdb
+*.duckdb.wal
+*.parquet
+
+# Secrets and Python env
+.env
+.env.*
+!.env.example
+data/ml/.venv/
+__pycache__/
+.pytest_cache/
