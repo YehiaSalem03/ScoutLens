@@ -1,0 +1,13 @@
+node_modules
+dist
+.next
+.turbo
+coverage
+pnpm-lock.yaml
+data/raw
+data/build
+data/review
+data/ml/.venv
+.plan
+ScoutLens_Claude_Code_Planning_Prompt.md
+docs
