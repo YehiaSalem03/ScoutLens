@@ -1,6 +1,6 @@
 /**
  * data_version = sha256(pipeline_version + sorted(match_id:last_updated) + xg_model_id
- * + xt_grid_id + tunables hash)[:12] (docs/PLAN.md s6).
+ * + xt_grid_id + tunables hash [+ roles_id])[:12] (docs/PLAN.md s6).
  *
  * Design position: it changes when, and only when, the data an answer was computed
  * from changes, so every API cache and AI narration keyed on it invalidates by itself.
@@ -19,6 +19,8 @@ export interface DataVersionInput {
   matchStamps: string[];
   xgModelId: string;
   xtGridId: string;
+  /** Content id of the exported role centroids; 'none' (or absent) leaves the hash as it was before roles existed. */
+  rolesId?: string;
   tunablesHash: string;
 }
 
@@ -29,6 +31,7 @@ export function computeDataVersion(input: DataVersionInput): string {
     input.xgModelId,
     input.xtGridId,
     input.tunablesHash,
+    ...(input.rolesId && input.rolesId !== 'none' ? [input.rolesId] : []),
   ].join('|');
   return createHash('sha256').update(text).digest('hex').slice(0, 12);
 }

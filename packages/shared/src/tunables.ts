@@ -108,6 +108,33 @@ export const TUNABLES = {
     /** Rows a pitch card returns; beyond it the selection rule applies and truncation is stated. */
     pitchMaxRows: tunable(300, 'Design choice (3c): a season of shots is under 150; passes are the only kind that exceeds it, and 300 marks keeps the SVG responsive.'),
   },
+  /** Player similarity and the compare screen (PLAN §9 similarity row, §7 /compare). */
+  similarity: {
+    /**
+     * Weight on a dimension that is a key metric of the position group (keyMetricIds); other
+     * dimensions weigh 1. The "role weights per position in config" of PLAN §9: a striker is
+     * more like another striker for shots and box presence than for fouls won.
+     */
+    keyMetricWeight: tunable(
+      1.5,
+      'Design choice (4a): key metrics count half again as much as the rest; revisit once the Similar screen shows which neighbours look wrong.',
+    ),
+    /** Smallest z (both players) for a metric to count as a shared strength. */
+    sharedMinZ: tunable(0.5, 'PLAN §9 similarity row: top dims by min(z_a, z_b) > 0.5.'),
+    /** Shared strengths named per neighbour. */
+    sharedCount: tunable(3, 'PLAN §9 similarity row: top 3 dims by min(z_a, z_b).'),
+    /** Neighbours returned by default and at most (the endpoint limit). */
+    defaultLimit: tunable(5, 'Design choice (4a): five rows fit the Profile preview card.'),
+    maxLimit: tunable(10, 'PLAN §7: /players/:id/similar limit <= 10.'),
+    /** Decimal places a cosine score is rounded to in responses. */
+    scorePlaces: tunable(3, 'Three places separate neighbours without implying precision the 14-18 dimension vectors do not have.'),
+  },
+  compare: {
+    minPlayers: tunable(2, 'PLAN §7: /compare ids (2-3).'),
+    maxPlayers: tunable(3, 'PLAN §7: /compare ids (2-3); three overlaid polygons are the readable limit.'),
+    /** Shots per player drawn on the compare shot maps. */
+    shotMapMaxRowsPerPlayer: tunable(150, 'Design choice (4a): three players x 150 shots keeps the compare pitch under 450 marks; the highest-xG shots are kept.'),
+  },
   /**
    * Player-metric eligibility. Read by the pipeline's player transforms, so it must stay
    * import-free (Node loads this file directly, see transforms/player/config.ts).
