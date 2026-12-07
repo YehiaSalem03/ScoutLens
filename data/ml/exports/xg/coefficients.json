@@ -1,0 +1,105 @@
+{
+  "model_id": "xg-lr-3aa4f082",
+  "kind": "logistic_regression",
+  "spec": {
+    "feature_names": [
+      "distance",
+      "angle",
+      "defenders_in_cone",
+      "gk_distance",
+      "gk_off_line",
+      "ff_missing",
+      "first_time",
+      "under_pressure",
+      "body_part=Right Foot",
+      "body_part=Left Foot",
+      "body_part=Head",
+      "body_part=Other",
+      "shot_type=Open Play",
+      "shot_type=Free Kick",
+      "assist_type=Regular Play",
+      "assist_type=Cross",
+      "assist_type=Corner",
+      "assist_type=Through Ball",
+      "assist_type=Free Kick",
+      "assist_type=Recovery",
+      "assist_type=Throw-in",
+      "assist_type=Cut-back",
+      "assist_type=Switch"
+    ],
+    "numeric": [
+      "distance",
+      "angle",
+      "defenders_in_cone",
+      "gk_distance",
+      "gk_off_line",
+      "ff_missing",
+      "first_time",
+      "under_pressure"
+    ],
+    "impute": {
+      "defenders_in_cone": 1.0,
+      "gk_distance": 15.300162447675575,
+      "gk_off_line": 2.200000000000003
+    },
+    "categorical": {
+      "body_part": [
+        "Right Foot",
+        "Left Foot",
+        "Head",
+        "Other"
+      ],
+      "shot_type": [
+        "Open Play",
+        "Free Kick"
+      ],
+      "assist_type": [
+        "Regular Play",
+        "Cross",
+        "Corner",
+        "Through Ball",
+        "Free Kick",
+        "Recovery",
+        "Throw-in",
+        "Cut-back",
+        "Switch"
+      ]
+    },
+    "geometry": {
+      "pitch_length": 120.0,
+      "goal_centre_y": 40.0,
+      "goal_half_width": 4.0
+    }
+  },
+  "intercept": -1.179253303453252,
+  "coefficients": {
+    "distance": -0.04841201734320389,
+    "angle": 1.4135635499261399,
+    "defenders_in_cone": -0.20873005198595415,
+    "gk_distance": -0.037424834599400825,
+    "gk_off_line": 0.10135812914545528,
+    "ff_missing": 1.786676029191412,
+    "first_time": 0.09585986112410469,
+    "under_pressure": -0.2038728412553039,
+    "body_part=Right Foot": 0.12326636942200703,
+    "body_part=Left Foot": 0.0969956970887642,
+    "body_part=Head": -0.3810972727088321,
+    "body_part=Other": 1.3123049354331036,
+    "shot_type=Open Play": -0.6341417745320107,
+    "shot_type=Free Kick": 0.38159390684766425,
+    "assist_type=Regular Play": -0.09921888281771421,
+    "assist_type=Cross": -0.2748062286300818,
+    "assist_type=Corner": -0.4000985900232714,
+    "assist_type=Through Ball": 0.555819114902122,
+    "assist_type=Free Kick": -0.166329179781853,
+    "assist_type=Recovery": -0.1543058967379922,
+    "assist_type=Throw-in": 0.6843773983195502,
+    "assist_type=Cut-back": -1.5300066712369769,
+    "assist_type=Switch": -0.24741101109298613
+  },
+  "regularisation_c": 0.01,
+  "penalty_xg": {
+    "value": 0.7868852459016393,
+    "provenance": "empirical penalty conversion in the pl1516 training split (61 penalties); penalties are excluded from fitting"
+  }
+}
