@@ -7,7 +7,12 @@ describe('FactRegistry', () => {
   it('assigns sequential f-ids', () => {
     const reg = new FactRegistry();
     const a = reg.register({ kind: 'number', value: 0.42, display: '0.42', evidence });
-    const b = reg.register({ kind: 'player', value: 'Jamie Vardy', display: 'Jamie Vardy', evidence });
+    const b = reg.register({
+      kind: 'player',
+      value: 'Jamie Vardy',
+      display: 'Jamie Vardy',
+      evidence,
+    });
     expect([a.id, b.id]).toEqual(['f1', 'f2']);
     expect(reg.size).toBe(2);
   });
@@ -23,7 +28,12 @@ describe('FactRegistry', () => {
   it('keeps the same value from different evidence as separate facts', () => {
     const reg = new FactRegistry();
     reg.register({ kind: 'number', value: 3, display: '3', evidence });
-    reg.register({ kind: 'number', value: 3, display: '3', evidence: { ...evidence, field: 'goals' } });
+    reg.register({
+      kind: 'number',
+      value: 3,
+      display: '3',
+      evidence: { ...evidence, field: 'goals' },
+    });
     expect(reg.size).toBe(2);
   });
 

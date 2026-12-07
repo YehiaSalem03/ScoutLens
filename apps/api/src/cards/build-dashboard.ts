@@ -15,7 +15,13 @@
  * cannot be implied to apply where it did nothing. A `window` descriptor that
  * is not handed a window is reported `unfiltered`.
  */
-import { CardSchema, DashboardSchema, type Card, type Dashboard, type MatchWindow } from '@scoutlens/shared';
+import {
+  CardSchema,
+  DashboardSchema,
+  type Card,
+  type Dashboard,
+  type MatchWindow,
+} from '@scoutlens/shared';
 import { CardBuilder } from './card';
 
 export type BuilderScope = 'snapshot' | 'window';
@@ -45,7 +51,10 @@ export async function buildDashboard<Ctx>(
 
   for (const descriptor of descriptors) {
     try {
-      const built = await descriptor.build(ctx, descriptor.scope === 'window' ? (window ?? undefined) : undefined);
+      const built = await descriptor.build(
+        ctx,
+        descriptor.scope === 'window' ? (window ?? undefined) : undefined,
+      );
       charts.push(finalise(built, descriptor, window));
     } catch (error) {
       // One card must not take the page down; it is named instead.

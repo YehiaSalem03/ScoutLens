@@ -37,7 +37,11 @@ export interface RenderResult {
 }
 
 /** Renders, then runs the Corpus check against `evidence` (what the model was shown). */
-export function renderGrounded(text: string, registry: FactRegistry, evidence: Corpus): RenderResult {
+export function renderGrounded(
+  text: string,
+  registry: FactRegistry,
+  evidence: Corpus,
+): RenderResult {
   const rendered = render(text, registry);
   const introduced = [...evidence.introduced(rendered)];
   return { ok: introduced.length === 0, text: rendered, introduced };

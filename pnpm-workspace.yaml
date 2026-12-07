@@ -28,3 +28,7 @@ catalog:
 # install script on every install, in CI and in Docker, buys nothing here.
 allowBuilds:
   onnxruntime-node: false
+  # @scarf/scarf (pulled in by swagger-ui via @nestjs/swagger) only posts install telemetry.
+  '@scarf/scarf': false
+  # @swc/core's postinstall only prints a notice; the platform binary arrives as an optional package.
+  '@swc/core': false

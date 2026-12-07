@@ -69,3 +69,33 @@ jobs:
           restore-keys: turbo-test-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo run test
+
+  # Supertest against the real DuckDB built from the synthetic fixture (the e2e suite builds it).
+  api-e2e:
+    runs-on: ubuntu-latest
+    env:
+      DATA_SCOPE: fixture
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @scoutlens/api test:e2e
+
+  # The committed OpenAPI document and generated client must match the API's zod schemas.
+  client-drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm gen:client
+      - name: Fail if the generated client is stale
+        run: git diff --exit-code -- packages/api-client || (echo "Run 'pnpm gen:client' and commit the result." && exit 1)

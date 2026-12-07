@@ -18,9 +18,12 @@ describe('digits', () => {
 describe('Corpus: formatting is not invention', () => {
   const corpus = Corpus.of({ total: 9925961.5 });
 
-  it.each(['9,925,961.50', '9.93', '9.9', '9925961.5'])('accepts %s as a rendering of 9925961.5', (written) => {
-    expect(corpus.supports(`Total of ${written}m`)).toBe(true);
-  });
+  it.each(['9,925,961.50', '9.93', '9.9', '9925961.5'])(
+    'accepts %s as a rendering of 9925961.5',
+    (written) => {
+      expect(corpus.supports(`Total of ${written}m`)).toBe(true);
+    },
+  );
 
   it('accepts a thousands-grouped integer', () => {
     expect(Corpus.of({ minutes: 1234.0 }).supports('played 1,234 minutes')).toBe(true);
@@ -98,7 +101,10 @@ describe('Corpus: small integers and structure', () => {
   });
 
   it('reads numbers nested in dicts, lists and strings', () => {
-    const corpus = Corpus.of({ rows: [{ label: 'Match 31', value: 47.5 }], note: 'ranked 17th of 20' });
+    const corpus = Corpus.of({
+      rows: [{ label: 'Match 31', value: 47.5 }],
+      note: 'ranked 17th of 20',
+    });
     expect(corpus.supports('31 and 47.5 and 17 and 20')).toBe(true);
   });
 
