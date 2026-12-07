@@ -6,7 +6,10 @@
  * build leaves the previous good file untouched. The schema is created from
  * sql/schema.sql first and data is inserted BY NAME, so a column added to a Parquet file
  * without being added to the schema fails loudly instead of landing in the wrong column.
- * Metrics tables exist but are empty until their phases fill them.
+ * xG and xT are applied here, from the files data/ml exports, so the API never loads a
+ * model. The player and team metric tables are then computed from the finished events,
+ * shots and lineups (player first: position_strength reads the player percentiles), so the
+ * API only ever reads precomputed rows.
  */
 import { readFile, rename, rm, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -16,6 +19,11 @@ import type { Manifest } from '../sync.ts';
 import { NO_MODEL_ID, PIPELINE_VERSION } from '../version.ts';
 import { computeDataVersion, tunablesHash } from './data-version.ts';
 import { applyAgeStateFile } from '../enrich/wikidata-enrich.ts';
+import type { AppliedModels } from '../apply-models/index.ts';
+import { applyXg } from '../apply-models/xg-apply.ts';
+import { xtAddedSql } from '../apply-models/xt.ts';
+import { applyPlayerMetrics } from '../transforms/player/index.ts';
+import { applyTeamMetrics } from '../transforms/team/index.ts';
 import { openDuck, rows, sqlString } from './duck.ts';
 
 const SCHEMA_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'sql', 'schema.sql');
@@ -24,8 +32,11 @@ export interface BuildOptions {
   parquetDir: string;
   duckdbPath: string;
   manifest: Manifest;
-  xgModelId?: string;
-  xtGridId?: string;
+  /**
+   * The exported models to apply (shots.xg, events.xt_added). Absent = columns stay NULL and
+   * both ids stay 'none', which is what the model-free unit tests build.
+   */
+  models?: AppliedModels;
   /** Reviewed Wikidata age mapping to re-apply on every rebuild (absent for fixtures). */
   ageState?: { path: string; scopeName: string };
   now?: () => Date;
@@ -67,8 +78,8 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
   await mkdir(dirname(duckdbPath), { recursive: true });
   for (const p of [tmpPath, `${tmpPath}.wal`]) await rm(p, { force: true });
 
-  const xgModelId = options.xgModelId ?? NO_MODEL_ID;
-  const xtGridId = options.xtGridId ?? NO_MODEL_ID;
+  const xgModelId = options.models?.xg.modelId ?? NO_MODEL_ID;
+  const xtGridId = options.models?.xt.grid_id ?? NO_MODEL_ID;
   const dataVersion = computeDataVersion({
     pipelineVersion: PIPELINE_VERSION,
     matchStamps: matchStamps(manifest),
@@ -97,9 +108,21 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       if (n > 0) log(`applied ${n} Wikidata birth date(s) from the reviewed mapping`);
     }
     await duck.conn.run(
-      `INSERT INTO events BY NAME SELECT * EXCLUDE (comp_season) FROM read_parquet(${sqlString(
+      `INSERT INTO events BY NAME SELECT * EXCLUDE (comp_season), ${
+        options.models ? xtAddedSql(options.models.xt) : 'NULL::DOUBLE'
+      } AS xt_added FROM read_parquet(${sqlString(
         join(parquetDir, 'events', '*', '*.parquet'),
       )}, hive_partitioning = true)`,
+    );
+    if (options.models) {
+      const n = await applyXg(duck.conn, options.models.xg);
+      log(`applied ${xgModelId} to ${n} shot(s) and ${xtGridId} to events`);
+    }
+
+    const player = await applyPlayerMetrics(duck.conn);
+    const team = await applyTeamMetrics(duck.conn);
+    log(
+      `metrics: ${player.playerSeasons} player-seasons, ${player.metricRows} metric rows, ${team.teamMatches} team-matches, ${team.teamSeasons} team-seasons, ${team.positionStrengths} position strengths`,
     );
 
     const coverage = manifest.compSeasons.map((c) => ({
@@ -126,6 +149,13 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       'events',
       'shots',
       'substitutions',
+      'player_season',
+      'player_season_metric',
+      'player_vector',
+      'heatmap_bins',
+      'team_match',
+      'team_season',
+      'position_strength',
     ]) {
       const r = await rows<{ n: string }>(duck.conn, `SELECT count(*)::VARCHAR AS n FROM ${table}`);
       counts[table] = Number(r[0]?.n ?? 0);

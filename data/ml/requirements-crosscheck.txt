@@ -1,0 +1,5 @@
+# Cross-check only (tests/test_xt.py). socceraction 1.5.3 declares Python <3.13 and old pandera/numpy/pandas pins,
+# so install it WITHOUT its dependencies:
+#   pip install --no-deps --ignore-requires-python -r requirements-crosscheck.txt
+# The test stubs the schema layer and runs only socceraction's xthreat solver; it skips if this is absent.
+socceraction==1.5.3

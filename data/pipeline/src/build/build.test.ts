@@ -10,6 +10,7 @@ import { scopePaths } from '../paths.ts';
 import type { ScopePaths } from '../paths.ts';
 import { standardiseScope } from '../standardise/index.ts';
 import { readManifest, syncScope, writeManifest } from '../sync.ts';
+import { loadAppliedModels } from '../apply-models/index.ts';
 import { buildDuckDb, schemaStatements } from './build.ts';
 import { runChecks } from './check.ts';
 import { openDuck, rows } from './duck.ts';
@@ -54,7 +55,7 @@ describe('schema', () => {
 });
 
 describe('fixture A build', () => {
-  it('builds in under 30 s with the section 6 tables populated and the metric tables empty', async () => {
+  it('builds in under 30 s with the section 6 tables and the player and team metric tables populated', async () => {
     const started = Date.now();
     const { paths, counts } = await build(resolveScope('fixture', 'a'));
     expect(Date.now() - started).toBeLessThan(30_000);
@@ -65,23 +66,29 @@ describe('fixture A build', () => {
       matches: 2,
       shots: 10,
       substitutions: 3,
+      // Two matches, two sides each; one competition-season, two teams.
+      team_match: 4,
+      team_season: 2,
     });
     expect(counts['events']).toBe(325);
-    for (const t of [
-      'player_season',
-      'player_season_metric',
-      'player_vector',
-      'heatmap_bins',
-      'team_match',
-      'team_season',
-      'position_strength',
-    ]) {
-      const [n] = await query<{ n: string }>(
-        paths.duckdbPath,
-        `SELECT count(*)::VARCHAR AS n FROM ${t}`,
-      );
-      expect(n?.n).toBe('0');
-    }
+    for (const t of ['player_season', 'player_season_metric', 'heatmap_bins'])
+      expect(counts[t], t).toBeGreaterThan(0);
+    // Fixture players are well under the 900-minute bar: no vectors, but the tables exist and are queryable.
+    const [v] = await query<{ n: string }>(
+      paths.duckdbPath,
+      'SELECT count(*)::VARCHAR AS n FROM player_vector',
+    );
+    expect(v?.n).toBe('0');
+  });
+
+  it('team points match the recorded scores', async () => {
+    const paths = scopePaths(resolveScope('fixture', 'a'), dataDir);
+    const [r] = await query<{ bad: string }>(
+      paths.duckdbPath,
+      `SELECT count(*)::VARCHAR AS bad FROM team_match t JOIN matches m USING (match_id)
+       WHERE t.gf <> CASE WHEN t.team_id = m.home_team_id THEN m.home_score ELSE m.away_score END`,
+    );
+    expect(r?.bad).toBe('0');
   });
 
   it('writes meta.data_version and the claimed/listed/retrieved coverage', async () => {
@@ -210,5 +217,67 @@ describe('fixture B build (two competitions)', () => {
     const real = scopePaths(resolveScope('pl1516'), dataDir);
     expect(fixture.duckdbPath).not.toBe(real.duckdbPath);
     expect(fixture.rawDir).not.toBe(real.rawDir);
+  });
+});
+
+describe('build with the exported xG and xT models', () => {
+  it('populates shots.xg and events.xt_added and records both ids in meta', async () => {
+    const scope = resolveScope('fixture', 'a');
+    const paths = scopePaths(scope, await mkdtemp(join(tmpdir(), 'scoutlens-models-')));
+    const provider = createProvider(scope, paths, { offline: false, stats: new CoercionStats() });
+    await writeManifest(paths.manifestPath, await syncScope(scope, provider));
+    await standardiseScope({ scope, provider, parquetDir: paths.parquetDir });
+    const models = await loadAppliedModels();
+    const manifest = await readManifest(paths.manifestPath);
+    const built = await buildDuckDb({
+      parquetDir: paths.parquetDir,
+      duckdbPath: paths.duckdbPath,
+      manifest,
+      models,
+    });
+    const plain = await buildDuckDb({
+      parquetDir: paths.parquetDir,
+      duckdbPath: `${paths.duckdbPath}.plain`,
+      manifest,
+    });
+    expect(built.dataVersion).not.toBe(plain.dataVersion);
+
+    const [meta] = await query<{ xg_model_id: string; xt_grid_id: string }>(
+      paths.duckdbPath,
+      'SELECT xg_model_id, xt_grid_id FROM meta',
+    );
+    expect(meta?.xg_model_id).toBe(models.xg.modelId);
+    expect(meta?.xt_grid_id).toBe(models.xt.grid_id);
+
+    const [shots] = await query<{ n: string; missing: string; bad: string }>(
+      paths.duckdbPath,
+      `SELECT count(*)::VARCHAR AS n, count(*) FILTER (WHERE xg IS NULL)::VARCHAR AS missing,
+              count(*) FILTER (WHERE xg <= 0 OR xg >= 1)::VARCHAR AS bad FROM shots`,
+    );
+    expect(shots).toEqual({ n: '10', missing: '0', bad: '0' });
+
+    const [ev] = await query<{
+      moves: string;
+      unset: string;
+      failed_nonzero: string;
+      other_set: string;
+    }>(
+      paths.duckdbPath,
+      `SELECT count(*) FILTER (WHERE type IN ('Pass','Carry'))::VARCHAR AS moves,
+              count(*) FILTER (WHERE type IN ('Pass','Carry') AND xt_added IS NULL)::VARCHAR AS unset,
+              count(*) FILTER (WHERE type = 'Pass' AND outcome <> 'Complete' AND xt_added <> 0)::VARCHAR AS failed_nonzero,
+              count(*) FILTER (WHERE type NOT IN ('Pass','Carry') AND xt_added IS NOT NULL)::VARCHAR AS other_set
+       FROM events`,
+    );
+    expect(Number(ev?.moves)).toBeGreaterThan(0);
+    expect(ev?.failed_nonzero).toBe('0');
+    expect(ev?.other_set).toBe('0');
+    // A move can only be NULL if the source gave it no end point.
+    const [nulls] = await query<{ n: string }>(
+      paths.duckdbPath,
+      `SELECT count(*)::VARCHAR AS n FROM events WHERE type IN ('Pass','Carry') AND xt_added IS NULL
+         AND (outcome = 'Complete' OR type = 'Carry') AND end_x IS NOT NULL AND end_y IS NOT NULL AND x IS NOT NULL`,
+    );
+    expect(nulls?.n).toBe('0');
   });
 });

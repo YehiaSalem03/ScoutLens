@@ -10,6 +10,7 @@
 import { pathToFileURL } from 'node:url';
 import { isFixtureVariant, resolveScope } from '../config/scopes.ts';
 import type { FixtureVariant, Scope } from '../config/scopes.ts';
+import { loadAppliedModels } from './apply-models/index.ts';
 import { buildDuckDb } from './build/build.ts';
 import { runChecks } from './build/check.ts';
 import { CoercionStats } from './coerce.ts';
@@ -152,6 +153,7 @@ export async function run(args: CliArgs): Promise<number> {
     parquetDir: paths.parquetDir,
     duckdbPath: paths.duckdbPath,
     manifest,
+    models: await loadAppliedModels(),
     ...(scope.source === 'fixture'
       ? {}
       : { ageState: { path: ageStatePath(paths, scope.name), scopeName: scope.name } }),
