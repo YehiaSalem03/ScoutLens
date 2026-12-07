@@ -2,13 +2,20 @@
 
 import type { Card } from '@scoutlens/shared';
 import { strings } from '@/lib/strings';
+import {
+  DefensiveMapCard,
+  HeatmapCard,
+  PassMapCard,
+  RadarCard,
+  ShotMapCard,
+} from '../pitch/cards';
 import { EmptyState } from '../ui/EmptyState';
 import { BarVisual, KpiVisual, LineVisual, PercentileBarsVisual, TableVisual } from './visuals';
 
 /**
  * The universal card renderer: one switch on `card.type` (PLAN section 4, FE rows). A card with
  * no data shows its `empty_reason`; a type this screen cannot draw says so instead of rendering
- * nothing (the pitch visuals arrive with the pitch library).
+ * nothing (pass_network, xg_timeline and waterfall arrive with the screens that use them).
  */
 export function CardVisual({ card }: { card: Card }) {
   if (!card.has_data) {
@@ -25,6 +32,16 @@ export function CardVisual({ card }: { card: Card }) {
       return <TableVisual card={card} />;
     case 'percentile_bars':
       return <PercentileBarsVisual card={card} />;
+    case 'radar':
+      return <RadarCard card={card} />;
+    case 'shot_map':
+      return <ShotMapCard card={card} />;
+    case 'heatmap':
+      return <HeatmapCard card={card} />;
+    case 'pass_map':
+      return <PassMapCard card={card} />;
+    case 'defensive_map':
+      return <DefensiveMapCard card={card} />;
     default:
       return <EmptyState>{strings.card.unsupported(card.type)}</EmptyState>;
   }

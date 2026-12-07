@@ -1,0 +1,213 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { makeCard } from '@/test/factories';
+import { CardVisual } from '../cards/CardVisual';
+import { DefensiveMap } from './DefensiveMap';
+import { Heatmap } from './Heatmap';
+import { PassMap } from './PassMap';
+import { PercentileBar } from './PercentileBar';
+import { Radar } from './Radar';
+import { classifyShot, readBins, readPasses, readShots } from './parse';
+import { ShotMap, shotRadius } from './ShotMap';
+import { cumulativeXg, XgTimeline } from './XgTimeline';
+
+const shot = (o: Record<string, unknown> = {}) => ({
+  event_id: 's1',
+  minute: 12,
+  x: 108,
+  y: 40,
+  xg: 0.25,
+  outcome: 'Saved',
+  is_goal: false,
+  is_penalty: false,
+  body_part: 'Right Foot',
+  ...o,
+});
+
+describe('parse', () => {
+  it('drops malformed rows instead of throwing', () => {
+    expect(readShots([shot(), { x: 'a', y: 1 }, { x: 200, y: 10 }])).toHaveLength(1);
+  });
+  it('treats a pass with no outcome as complete', () => {
+    const [p] = readPasses([{ x: 10, y: 10, end_x: 40, end_y: 20, outcome: null, is_progressive: true }]);
+    expect(p?.complete).toBe(true);
+    expect(p?.progressive).toBe(true);
+  });
+  it('classifies shot outcomes', () => {
+    expect(classifyShot('Goal', false)).toBe('goal');
+    expect(classifyShot('Saved', true)).toBe('goal');
+    expect(classifyShot('Saved', false)).toBe('on_target');
+    expect(classifyShot('Blocked', false)).toBe('blocked');
+    expect(classifyShot('Off T', false)).toBe('off_target');
+  });
+  it('ignores bins outside the grid and empty bins', () => {
+    const bins = readBins([{ bx: 0, by: 0, touches: 3 }, { bx: 99, by: 0, touches: 3 }, { bx: 1, by: 1, touches: 0 }], {
+      cols: 24,
+      rows: 16,
+    });
+    expect(bins).toEqual([{ bx: 0, by: 0, touches: 3 }]);
+  });
+});
+
+describe('ShotMap', () => {
+  it('has an aria-label summary and a data table', () => {
+    render(<ShotMap rows={[shot(), shot({ event_id: 's2', outcome: 'Goal', is_goal: true, xg: 0.5 })]} />);
+    expect(screen.getByRole('img', { name: /2 shots, 1 goal, 0\.75 xG/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(3);
+  });
+
+  it('shows a tooltip when a mark takes keyboard focus and moves with the arrow keys', async () => {
+    const user = userEvent.setup();
+    render(<ShotMap rows={[shot(), shot({ event_id: 's2', minute: 44, xg: 0.1, outcome: 'Blocked' })]} />);
+    await user.tab();
+    // Biggest chance is drawn (and focused) first.
+    expect(screen.getByRole('tooltip')).toHaveTextContent("12' Saved");
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tooltip')).toHaveTextContent("44' Blocked");
+  });
+
+  it('sizes marks by the square root of xG with a visible floor', () => {
+    expect(shotRadius(0.25)).toBeCloseTo(2, 5);
+    expect(shotRadius(0)).toBeGreaterThan(0.5);
+    expect(shotRadius(null)).toBeGreaterThan(0.5);
+  });
+
+  it('draws with no rows without crashing', () => {
+    render(<ShotMap rows={[]} />);
+    expect(screen.getByRole('img', { name: /0 shots/ })).toBeInTheDocument();
+  });
+});
+
+describe('PassMap', () => {
+  const rows = [
+    { event_id: 'p1', minute: 3, x: 40, y: 40, end_x: 80, end_y: 30, outcome: null, is_progressive: true, xt_added: 0.02 },
+    { event_id: 'p2', minute: 5, x: 20, y: 40, end_x: 25, end_y: 30, outcome: 'Incomplete', is_progressive: false, xt_added: 0 },
+  ];
+  it('labels the counts and focuses a pass with a tooltip', async () => {
+    const user = userEvent.setup();
+    render(<PassMap rows={rows} />);
+    expect(screen.getByRole('img', { name: /2 passes, 1 progressive/ })).toBeInTheDocument();
+    await user.tab(); // the progressive-only checkbox comes first
+    await user.tab();
+    expect(screen.getByRole('tooltip')).toHaveTextContent("3' pass, complete, progressive");
+  });
+  it('can show progressive passes only', async () => {
+    const user = userEvent.setup();
+    render(<PassMap rows={rows} />);
+    await user.click(screen.getByRole('checkbox'));
+    expect(screen.getByRole('img', { name: /1 pass, 1 progressive/ })).toBeInTheDocument();
+  });
+});
+
+describe('Heatmap', () => {
+  it('summarises touches and shows the count on focus', async () => {
+    const user = userEvent.setup();
+    render(<Heatmap rows={[{ bx: 20, by: 8, touches: 7 }, { bx: 2, by: 3, touches: 1 }]} />);
+    expect(screen.getByRole('img', { name: 'Touch heatmap: 8 touches' })).toBeInTheDocument();
+    await user.tab();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('7 touches');
+  });
+});
+
+describe('DefensiveMap', () => {
+  it('labels and describes an action on focus', async () => {
+    const user = userEvent.setup();
+    render(<DefensiveMap rows={[{ event_id: 'd1', minute: 70, x: 30, y: 20, type: 'Interception', outcome: 'Success In Play' }]} />);
+    expect(screen.getByRole('img', { name: /1 marked on the pitch/ })).toBeInTheDocument();
+    await user.tab();
+    expect(screen.getByRole('tooltip')).toHaveTextContent("70' Interception, success in play");
+  });
+});
+
+describe('Radar', () => {
+  const axes = ['Goals', 'Shots', 'Passes', 'Tackles'];
+  it('labels the polygon and describes a vertex on focus', async () => {
+    const user = userEvent.setup();
+    render(<Radar title="Season radar" axes={axes} series={[{ name: 'A Player', values: [90, 40, null, 10] }]} />);
+    expect(screen.getByRole('img', { name: /Season radar: A Player across 4 metrics/ })).toBeInTheDocument();
+    await user.tab();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('A Player: Goals, 90th percentile');
+    await user.keyboard('{End}');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Tackles, 10th percentile');
+  });
+  it('overlays at most three players and states a missing value', () => {
+    const s = (name: string) => ({ name, values: [10, 20, 30, null] });
+    render(<Radar title="Compare" axes={axes} series={[s('A'), s('B'), s('C'), s('D')]} />);
+    const table = screen.getByRole('table');
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(4);
+    expect(within(table).getAllByText('n/a').length).toBe(3);
+  });
+});
+
+describe('XgTimeline', () => {
+  it('accumulates xG in minute order', () => {
+    const steps = cumulativeXg([
+      { minute: 30, xg: 0.3 },
+      { minute: 10, xg: 0.1, isGoal: true },
+    ]);
+    expect(steps.map((s) => s.total)).toEqual([0.1, 0.4]);
+    expect(steps[0]?.isGoal).toBe(true);
+  });
+  it('summarises both teams and shows a goal marker tooltip on focus', async () => {
+    const user = userEvent.setup();
+    render(
+      <XgTimeline
+        series={[
+          { name: 'Home', shots: [{ minute: 10, xg: 0.5, isGoal: true }] },
+          { name: 'Away', shots: [{ minute: 55, xg: 0.2 }] },
+        ]}
+      />,
+    );
+    expect(screen.getByRole('img', { name: /Home 0\.50, Away 0\.20/ })).toBeInTheDocument();
+    await user.tab();
+    expect(screen.getByRole('tooltip')).toHaveTextContent("Home: 10' goal, 0.50 xG");
+  });
+});
+
+describe('PercentileBar', () => {
+  it('prints the number next to the bar', () => {
+    render(<PercentileBar label="npxG / 90" percentile={82.4} display="0.40 /90" />);
+    const meter = screen.getByRole('meter', { name: 'npxG / 90' });
+    expect(meter).toHaveAttribute('aria-valuenow', '82.4');
+    expect(meter).toHaveTextContent('82');
+  });
+  it('says n/a instead of drawing an empty bar for an unknown percentile', () => {
+    render(<PercentileBar label="Tackles" percentile={null} />);
+    expect(screen.getByRole('meter')).toHaveAttribute('aria-valuetext', 'n/a');
+    expect(screen.getByRole('meter')).not.toHaveAttribute('aria-valuenow');
+  });
+});
+
+describe('pitch card types through CardVisual', () => {
+  it.each(['shot_map', 'heatmap', 'pass_map', 'defensive_map', 'radar'] as const)(
+    'shows the empty reason for an empty %s card',
+    (type) => {
+      render(<CardVisual card={makeCard({ type, has_data: false, empty_reason: 'Nothing recorded here.' })} />);
+      expect(screen.getByRole('status')).toHaveTextContent('Nothing recorded here.');
+    },
+  );
+
+  it('renders a radar card from its series', () => {
+    render(
+      <CardVisual
+        card={makeCard({
+          type: 'radar',
+          title: 'Season radar',
+          labels: ['A', 'B', 'C'],
+          series: [{ name: 'P', values: [10, 20, 30] }],
+        })}
+      />,
+    );
+    expect(screen.getByRole('img', { name: /Season radar: P across 3 metrics/ })).toBeInTheDocument();
+  });
+
+  it('reads the heatmap grid from meta', () => {
+    render(
+      <CardVisual
+        card={makeCard({ type: 'heatmap', rows: [{ bx: 5, by: 2, touches: 4 }], meta: { grid: { cols: 6, rows: 4 } } })}
+      />,
+    );
+    expect(screen.getByRole('img', { name: 'Touch heatmap: 4 touches' })).toBeInTheDocument();
+  });
+});

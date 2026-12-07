@@ -11,6 +11,7 @@ import type { Env } from './config/env';
 import { DataModule } from './data/data.module';
 import { HealthModule } from './health/health.module';
 import { MetaModule } from './meta/meta.module';
+import { PlayersModule } from './players/players.module';
 import { SearchModule } from './search/search.module';
 
 /** Caller-supplied ids are echoed back, so accept only a short safe token (no log or header injection). */
@@ -54,6 +55,8 @@ export class AppModule {
         HealthModule,
         MetaModule,
         SearchModule,
+        // After SearchModule: `/players/search` must be registered before `/players/:id`.
+        PlayersModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: AllExceptionsFilter },
