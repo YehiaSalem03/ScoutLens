@@ -1,0 +1,299 @@
+/**
+ * SQL for the player metric tables (player_season, player_season_metric, player_vector,
+ * heatmap_bins). Each statement is a pure string builder, so the whole transform is one
+ * readable pipeline of temp tables run by apply.ts.
+ *
+ * Design position: the metrics live in SQL, once. A TypeScript twin of the percentile or
+ * progressive rule would be a second definition that can drift from the one that fills the
+ * database, so the unit tests run the SQL itself over hand-placed events instead.
+ * Coordinates are in the ACTING team's frame (trap 1), which is what every player metric
+ * needs: a player's own actions are always measured attacking left to right.
+ */
+import { PITCH_LENGTH, PITCH_WIDTH } from '../../standardise/geometry.ts';
+import type { PlayerMetricConfig } from './config.ts';
+
+/**
+ * On-ball actions whose location counts as a "touch". Receipts and carries are left out on
+ * purpose: a receive-carry-pass sequence is one touch, and counting all three would triple
+ * it. The standardised events carry no pass subtype, so this is the cleanest unique set.
+ */
+export const TOUCH_TYPES = [
+  'Pass',
+  'Shot',
+  'Dribble',
+  'Miscontrol',
+  'Dispossessed',
+  'Clearance',
+  'Interception',
+  'Ball Recovery',
+  'Block',
+  'Goal Keeper',
+] as const;
+
+/** The penalty area as StatsBomb draws it: x from 102, y from 18 to 62. */
+const BOX_X_MIN = 102;
+const BOX_Y_MIN = 18;
+const BOX_Y_MAX = 62;
+
+/** Tackle outcomes that count as won. Only tackles carry an outcome on a Duel (aerials do not). */
+const WON = `('Won', 'Success In Play', 'Success Out')`;
+
+const evCount = (where: string): string =>
+  `SELECT comp_season, player_id, count(*)::DOUBLE AS total FROM _ev WHERE ${where} GROUP BY comp_season, player_id`;
+
+/** Shots a player's passes created, joined through shots.key_pass_id. */
+const assisted = (agg: string, where = 'TRUE'): string =>
+  `SELECT p.comp_season, p.player_id, ${agg}::DOUBLE AS total FROM _shots s JOIN _ev p ON p.event_id = s.key_pass_id WHERE ${where} GROUP BY p.comp_season, p.player_id`;
+
+const shotAgg = (agg: string, where: string): string =>
+  `SELECT comp_season, player_id, ${agg}::DOUBLE AS total FROM _shots WHERE ${where} GROUP BY comp_season, player_id`;
+
+/**
+ * One query per count metric (published or support), each returning
+ * (comp_season, player_id, total) for players with at least one such action. Zero-fill and
+ * the unavailable-model NULLs are applied later, in the metric table.
+ */
+export const COUNT_SQL: Readonly<Record<string, string>> = {
+  np_goals: shotAgg('count(*)', 'is_goal AND NOT is_penalty'),
+  np_shots: shotAgg('count(*)', 'NOT is_penalty'),
+  npxg: shotAgg('sum(xg)', 'NOT is_penalty'),
+  xa: assisted('sum(s.xg)'),
+  key_passes: assisted('count(*)'),
+  assists: assisted('count(*)', 's.is_goal'),
+  box_touches: evCount(
+    `is_touch AND x >= ${BOX_X_MIN} AND y BETWEEN ${BOX_Y_MIN} AND ${BOX_Y_MAX}`,
+  ),
+  dribbles_completed: evCount(`type = 'Dribble' AND outcome = 'Complete'`),
+  dribbles_attempted: evCount(`type = 'Dribble'`),
+  progressive_passes: evCount('is_prog_pass'),
+  progressive_carries: evCount('is_prog_carry'),
+  passes_attempted: evCount(`type = 'Pass' AND outcome <> 'Injury Clearance'`),
+  passes_completed: evCount(`type = 'Pass' AND outcome = 'Complete'`),
+  xt_added: `SELECT comp_season, player_id, sum(xt_added)::DOUBLE AS total FROM _ev WHERE type IN ('Pass', 'Carry') GROUP BY comp_season, player_id`,
+  tackles: evCount(`type = 'Duel' AND outcome IS NOT NULL`),
+  tackles_won: evCount(`type = 'Duel' AND outcome IN ${WON}`),
+  interceptions: evCount(`type = 'Interception' AND outcome IN ${WON}`),
+  blocks: evCount(`type = 'Block'`),
+  clearances: evCount(`type = 'Clearance'`),
+  ball_recoveries: evCount(`type = 'Ball Recovery'`),
+  pressures: evCount(`type = 'Pressure'`),
+  fouls_committed: evCount(`type = 'Foul Committed'`),
+  fouls_won: evCount(`type = 'Foul Won'`),
+  dispossessed: evCount(`type = 'Dispossessed'`),
+  miscontrols: evCount(`type = 'Miscontrol'`),
+  dribbled_past: evCount(`type = 'Dribbled Past'`),
+  gk_actions: evCount(`type = 'Goal Keeper'`),
+};
+
+const list = (items: readonly string[]): string => items.map((i) => `'${i}'`).join(', ');
+
+/**
+ * Every player event with the Wyscout progressive flags and heatmap bin precomputed.
+ *
+ * Progressive: gain = distance to the goal centre at the start minus at the end, compared
+ * with a threshold chosen by which halves the move starts and ends in. A throw-in is the
+ * FIRST pass of a possession whose play pattern is "From Throw In" (the pattern is
+ * possession-wide, so excluding every such pass would drop whole attacks).
+ */
+export function createEvSql(cfg: PlayerMetricConfig): string {
+  const half = PITCH_LENGTH / 2;
+  const goalY = PITCH_WIDTH / 2;
+  const nx = Math.round(PITCH_LENGTH / cfg.binYards);
+  const ny = Math.round(PITCH_WIDTH / cfg.binYards);
+  const dist = (x: string, y: string): string =>
+    `sqrt(pow(${PITCH_LENGTH} - ${x}, 2) + pow(${goalY} - ${y}, 2))`;
+  return `CREATE TEMP TABLE _ev AS
+WITH base AS (
+  SELECT m.comp_season, e.player_id, e.match_id, e.event_id, e.type, e.outcome, e.x, e.y,
+         e.end_x, e.end_y, e.xt_added,
+         COALESCE(e.type = 'Pass' AND e.play_pattern = 'From Throw In'
+          AND row_number() OVER (PARTITION BY e.match_id, e.possession, e.type ORDER BY e.idx) = 1, FALSE) AS is_throw_in
+  FROM events e JOIN matches m ON m.match_id = e.match_id
+  WHERE e.player_id IS NOT NULL
+), geo AS (
+  SELECT *,
+    CASE WHEN x IS NULL OR y IS NULL OR end_x IS NULL OR end_y IS NULL THEN NULL
+         ELSE ${dist('x', 'y')} - ${dist('end_x', 'end_y')} END AS gain,
+    CASE WHEN x < ${half} AND end_x < ${half} THEN ${cfg.progressiveYards.own}
+         WHEN x < ${half} AND end_x >= ${half} THEN ${cfg.progressiveYards.cross}
+         WHEN x >= ${half} AND end_x >= ${half} THEN ${cfg.progressiveYards.opp} END AS need
+  FROM base
+)
+SELECT comp_season, player_id, match_id, event_id, type, outcome, x, y, xt_added,
+  COALESCE(type = 'Pass' AND outcome = 'Complete' AND NOT is_throw_in AND gain >= need, FALSE) AS is_prog_pass,
+  COALESCE(type = 'Carry' AND gain >= need, FALSE) AS is_prog_carry,
+  (type IN (${list(TOUCH_TYPES)}) AND x IS NOT NULL) AS is_touch,
+  LEAST(GREATEST(floor(x / ${cfg.binYards})::INTEGER, 0), ${nx - 1}) AS bin_x,
+  LEAST(GREATEST(floor(y / ${cfg.binYards})::INTEGER, 0), ${ny - 1}) AS bin_y
+FROM geo`;
+}
+
+export const CREATE_SHOTS_SQL = `CREATE TEMP TABLE _shots AS
+SELECT m.comp_season, s.player_id, s.event_id, s.key_pass_id, s.is_goal, s.is_penalty, s.xg
+FROM shots s JOIN matches m ON m.match_id = s.match_id`;
+
+/**
+ * One player_season row per (comp_season, player, team) with at least one minute. The
+ * position group is the season mode by minutes over ALL the player's teams that season, and
+ * age is measured at the first match of the competition season.
+ */
+export const INSERT_PLAYER_SEASON_SQL = `INSERT INTO player_season
+  (comp_season, player_id, team_id, minutes, matches, position_group, age_at_start)
+WITH team_rows AS (
+  SELECT m.comp_season, pm.player_id, pm.team_id,
+         sum(COALESCE(pm.minutes, 0)) AS minutes,
+         (count(*) FILTER (WHERE COALESCE(pm.minutes, 0) > 0))::INTEGER AS n_matches
+  FROM player_match pm JOIN matches m ON m.match_id = pm.match_id
+  GROUP BY m.comp_season, pm.player_id, pm.team_id
+  HAVING sum(COALESCE(pm.minutes, 0)) > 0
+), spell AS (
+  SELECT m.comp_season, s.player_id, s.position_group, sum(s.minutes) AS minutes,
+         min(m.match_date) AS first_date, min(m.match_id) AS first_match
+  FROM player_match_position s JOIN matches m ON m.match_id = s.match_id
+  WHERE s.position_group IS NOT NULL
+  GROUP BY m.comp_season, s.player_id, s.position_group
+), season_mode AS (
+  SELECT comp_season, player_id, position_group FROM spell
+  QUALIFY row_number() OVER (PARTITION BY comp_season, player_id
+          ORDER BY minutes DESC, first_date, first_match, position_group) = 1
+), season_start AS (
+  SELECT comp_season, min(match_date) AS start_date FROM matches GROUP BY comp_season
+)
+SELECT t.comp_season, t.player_id, t.team_id, t.minutes, t.n_matches, sm.position_group,
+  CASE WHEN p.birth_date IS NULL THEN NULL
+       ELSE date_diff('day', p.birth_date, ss.start_date) / 365.25 END
+FROM team_rows t
+LEFT JOIN season_mode sm ON sm.comp_season = t.comp_season AND sm.player_id = t.player_id
+LEFT JOIN players p ON p.player_id = t.player_id
+LEFT JOIN season_start ss ON ss.comp_season = t.comp_season`;
+
+/** Per (comp_season, player): total minutes over all teams and whether they clear the per-90 bar. */
+export function createSeasonSql(cfg: PlayerMetricConfig): string {
+  return `CREATE TEMP TABLE _season AS
+SELECT ps.comp_season, ps.player_id, sum(ps.minutes) AS minutes,
+  any_value(ps.position_group) AS position_group,
+  sum(ps.minutes) >= CASE c.kind WHEN 'tournament' THEN ${cfg.minMinutesTournament}
+                                 ELSE ${cfg.minMinutesLeague} END AS eligible
+FROM player_season ps JOIN competitions c ON c.comp_season = ps.comp_season
+GROUP BY ps.comp_season, ps.player_id, c.kind`;
+}
+
+export interface CatalogRow {
+  id: string;
+  ord: number;
+  kind: string;
+  polarity: string;
+  groups: readonly string[];
+  num: string | null;
+  den: string | null;
+  minAttempts: number;
+  needs: string | null;
+}
+
+const lit = (v: string | null): string => (v === null ? 'NULL' : `'${v}'`);
+
+/** The catalog as a temp table, so the SQL joins it instead of generating one query per metric. */
+export function createCatalogSql(rows: readonly CatalogRow[]): string[] {
+  const values = rows
+    .map(
+      (r) =>
+        `('${r.id}', ${r.ord}, '${r.kind}', '${r.polarity}', [${list(r.groups)}]::VARCHAR[], ${lit(r.num)}, ${lit(r.den)}, ${r.minAttempts}, ${lit(r.needs)})`,
+    )
+    .join(',\n');
+  return [
+    `CREATE TEMP TABLE _catalog (metric_id VARCHAR, ord INTEGER, kind VARCHAR, polarity VARCHAR,
+      grp VARCHAR[], num VARCHAR, den VARCHAR, min_attempts INTEGER, needs VARCHAR)`,
+    `INSERT INTO _catalog VALUES ${values}`,
+  ];
+}
+
+export function createTotalsSql(ids: readonly string[]): string {
+  return `CREATE TEMP TABLE _totals AS\n${ids
+    .map((id) => {
+      const sql = COUNT_SQL[id];
+      if (!sql) throw new Error(`no COUNT_SQL for metric ${id}`);
+      return `SELECT '${id}' AS metric_id, t.* FROM (${sql}) t`;
+    })
+    .join('\nUNION ALL\n')}`;
+}
+
+/**
+ * Totals, per-90 and the ranking value `v` for every player x catalog metric.
+ * `v` is per-90 for count metrics and the percentage for rate metrics; it is NULL when the
+ * player has too few minutes (or a rate has too few attempts), which keeps them out of the
+ * percentile pool as well as unranked.
+ */
+export function createMetricSql(available: { xg: boolean; xt: boolean }): string {
+  return `CREATE TEMP TABLE _metric AS
+WITH j AS (
+  SELECT s.comp_season, s.player_id, s.position_group, s.minutes, s.eligible,
+         c.metric_id, c.ord, c.kind, c.polarity, c.min_attempts, c.needs,
+         COALESCE(list_contains(c.grp, s.position_group), FALSE) AS applicable,
+         t.total AS t_total, tn.total AS t_num, td.total AS t_den
+  FROM _season s CROSS JOIN _catalog c
+  LEFT JOIN _totals t ON t.comp_season = s.comp_season AND t.player_id = s.player_id AND t.metric_id = c.metric_id
+  LEFT JOIN _totals tn ON tn.comp_season = s.comp_season AND tn.player_id = s.player_id AND tn.metric_id = c.num
+  LEFT JOIN _totals td ON td.comp_season = s.comp_season AND td.player_id = s.player_id AND td.metric_id = c.den
+), tot AS (
+  SELECT *,
+    CASE WHEN kind = 'rate' THEN CASE WHEN COALESCE(t_den, 0) > 0 THEN 100.0 * COALESCE(t_num, 0) / t_den END
+         WHEN needs = 'xg' AND NOT ${available.xg} THEN NULL
+         WHEN needs = 'xt' AND NOT ${available.xt} THEN NULL
+         ELSE COALESCE(t_total, 0) END AS total
+  FROM j
+)
+SELECT *,
+  CASE WHEN kind = 'per90' AND eligible AND total IS NOT NULL THEN total * 90.0 / minutes END AS per90,
+  CASE WHEN kind = 'per90' THEN CASE WHEN eligible AND total IS NOT NULL THEN total * 90.0 / minutes END
+       WHEN eligible AND COALESCE(t_den, 0) >= min_attempts THEN total END AS v
+FROM tot`;
+}
+
+/**
+ * Percentile = (below + 0.5 x ties) / n x 100, where ties include the player. `lower_better`
+ * metrics rank on the negated value, so a HIGH percentile always means GOOD (neutral metrics
+ * rank by raw value). NULL when the value is missing, the metric is not ranked for the group,
+ * or the pool is under minPoolSize.
+ */
+export function insertMetricSql(cfg: PlayerMetricConfig): string {
+  return `INSERT INTO player_season_metric
+  (comp_season, player_id, metric_id, total, per90, percentile, pool_size)
+WITH ranked AS (
+  SELECT comp_season, player_id, position_group, metric_id, applicable, total, per90, v,
+    count(v) OVER (PARTITION BY comp_season, position_group, metric_id) AS n,
+    rank() OVER (PARTITION BY comp_season, position_group, metric_id
+      ORDER BY CASE WHEN polarity = 'lower_better' THEN -v ELSE v END NULLS LAST) AS rk,
+    count(*) OVER (PARTITION BY comp_season, position_group, metric_id, v) AS ties
+  FROM _metric
+)
+SELECT comp_season, player_id, metric_id, total, per90,
+  CASE WHEN v IS NOT NULL AND applicable AND position_group IS NOT NULL AND n >= ${cfg.minPoolSize}
+       THEN ((rk - 1) + 0.5 * ties) / n * 100.0 END,
+  CASE WHEN position_group IS NULL THEN 0 ELSE n::INTEGER END
+FROM ranked`;
+}
+
+/**
+ * z-scores of each player's per-90 metrics, pooled over every loaded competition-season of
+ * the position group (population sd; a zero-variance dimension is 0, not NaN). Dimension
+ * order is the catalog order of vectorMetricIds(group).
+ */
+export const INSERT_VECTOR_SQL = `INSERT INTO player_vector (comp_season, player_id, position_group, z)
+SELECT comp_season, player_id, position_group, list(z ORDER BY ord) AS z
+FROM (
+  SELECT comp_season, player_id, position_group, ord,
+    CASE WHEN sd = 0 THEN 0.0 ELSE (per90 - mean) / sd END AS z
+  FROM (
+    SELECT *, avg(per90) OVER (PARTITION BY position_group, metric_id) AS mean,
+              stddev_pop(per90) OVER (PARTITION BY position_group, metric_id) AS sd
+    FROM _metric
+    WHERE eligible AND applicable AND kind = 'per90' AND per90 IS NOT NULL AND position_group IS NOT NULL
+  )
+)
+GROUP BY comp_season, player_id, position_group`;
+
+export const INSERT_HEATMAP_SQL = `INSERT INTO heatmap_bins (comp_season, player_id, bx, "by", touches)
+SELECT comp_season, player_id, bin_x, bin_y, count(*)::INTEGER
+FROM _ev
+WHERE is_touch AND (comp_season, player_id) IN (SELECT comp_season, player_id FROM _season)
+GROUP BY comp_season, player_id, bin_x, bin_y`;

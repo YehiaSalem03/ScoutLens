@@ -1,0 +1,129 @@
+/**
+ * The player-metric catalog: which metrics exist, which way is "good", and which
+ * position groups each applies to (docs/METRICS.md is the prose spec).
+ *
+ * Design position: the pipeline computes from this list and the API/web read it, so a
+ * metric cannot be added to one side only. Polarity carries a provenance string, like a
+ * tunable: "fouls are bad" is a judgement, and an unexplained one is how highlights end
+ * up praising a player for losing the ball. This file is import-free on purpose: the
+ * pipeline loads it with plain Node, which cannot resolve extensionless TS imports.
+ */
+
+export const POSITION_GROUPS = ['GK', 'CB', 'FB', 'DM_CM', 'AM_W', 'ST'] as const;
+export type PositionGroupId = (typeof POSITION_GROUPS)[number];
+
+/** `neutral` metrics are shown but never highlighted or used for weak-position scoring. */
+export type MetricPolarity = 'higher_better' | 'lower_better' | 'neutral';
+
+export interface MetricDef {
+  id: string;
+  label: string;
+  /** `per90`: total x 90 / minutes. `rate`: a percentage of attempts, stored in `total`. */
+  kind: 'per90' | 'rate';
+  unit: string;
+  polarity: MetricPolarity;
+  /** Why this direction is "good" (never empty). */
+  polarityProvenance: string;
+  /** Position groups the metric is ranked and vectorised for. */
+  groups: readonly PositionGroupId[];
+  /** Position groups for which it is a key metric (weak positions, key-metrics table). */
+  keyFor: readonly PositionGroupId[];
+  /** Needs the xG model or the xT grid to have been applied; NULL when it has not. */
+  needs: 'xg' | 'xt' | null;
+  /** Rate metrics: ids of the two count metrics the percentage divides. */
+  rate?: { numerator: string; denominator: string };
+}
+
+const OUTFIELD = ['CB', 'FB', 'DM_CM', 'AM_W', 'ST'] as const;
+
+const MORE = 'More is better: a volume of useful actions (design choice, 2c).';
+const FEWER = 'Fewer is better: the action costs the team possession or a set piece (design choice, 2c).';
+
+function def(
+  id: string,
+  label: string,
+  kind: MetricDef['kind'],
+  polarity: MetricPolarity,
+  polarityProvenance: string,
+  groups: readonly PositionGroupId[],
+  keyFor: readonly PositionGroupId[] = [],
+  extra: { needs?: 'xg' | 'xt'; rate?: MetricDef['rate'] } = {},
+): MetricDef {
+  return {
+    id,
+    label,
+    kind,
+    unit: kind === 'rate' ? '%' : 'per 90',
+    polarity,
+    polarityProvenance,
+    groups,
+    keyFor,
+    needs: extra.needs ?? null,
+    ...(extra.rate ? { rate: extra.rate } : {}),
+  };
+}
+
+/** Order matters: it is the vector dimension order (vectorMetricIds) and the display order. */
+export const METRICS_CATALOG: readonly MetricDef[] = [
+  def('np_goals', 'Non-penalty goals', 'per90', 'higher_better', 'Goals are the outcome of attacking play; penalties are removed so a taker is not rewarded for the award.', ['AM_W', 'ST'], ['ST']),
+  def('np_shots', 'Non-penalty shots', 'per90', 'higher_better', MORE, ['DM_CM', 'AM_W', 'ST'], ['ST']),
+  def('npxg', 'Non-penalty xG', 'per90', 'higher_better', 'Chance quality created for the shooter, independent of finishing luck.', ['DM_CM', 'AM_W', 'ST'], ['AM_W', 'ST'], { needs: 'xg' }),
+  def('xa', 'Expected assists (xA)', 'per90', 'higher_better', 'xG of the shots a player\'s passes created.', ['FB', 'DM_CM', 'AM_W', 'ST'], ['FB', 'AM_W', 'ST'], { needs: 'xg' }),
+  def('key_passes', 'Key passes', 'per90', 'higher_better', MORE, ['FB', 'DM_CM', 'AM_W', 'ST'], ['AM_W']),
+  def('assists', 'Assists', 'per90', 'higher_better', 'Passes that led directly to a goal.', ['FB', 'DM_CM', 'AM_W', 'ST']),
+  def('box_touches', 'Touches in the box', 'per90', 'higher_better', 'On-ball actions inside the penalty area are the strongest proxy for presence in dangerous zones.', ['AM_W', 'ST'], ['ST']),
+  def('dribbles_completed', 'Dribbles completed', 'per90', 'higher_better', MORE, ['FB', 'DM_CM', 'AM_W', 'ST'], ['AM_W']),
+  def('dribble_success_pct', 'Dribble success', 'rate', 'higher_better', 'Share of take-ons that beat the opponent.', ['FB', 'AM_W', 'ST'], [], { rate: { numerator: 'dribbles_completed', denominator: 'dribbles_attempted' } }),
+  def('progressive_passes', 'Progressive passes', 'per90', 'higher_better', 'Wyscout definition: completed passes that move the ball decisively toward goal.', ['GK', 'CB', 'FB', 'DM_CM', 'AM_W'], ['GK', 'CB', 'FB', 'DM_CM']),
+  def('progressive_carries', 'Progressive carries', 'per90', 'higher_better', 'Wyscout definition applied to carries.', [...OUTFIELD], ['FB', 'AM_W']),
+  def('pass_completion_pct', 'Pass completion', 'rate', 'higher_better', 'Share of attempted passes that reach a teammate.', ['GK', ...OUTFIELD], ['GK', 'CB', 'DM_CM'], { rate: { numerator: 'passes_completed', denominator: 'passes_attempted' } }),
+  def('xt_added', 'xT added', 'per90', 'higher_better', 'Sum of the threat added by completed passes and carries.', [...OUTFIELD], ['DM_CM'], { needs: 'xt' }),
+  def('tackles_won', 'Tackles won', 'per90', 'higher_better', MORE, ['CB', 'FB', 'DM_CM', 'AM_W'], ['FB', 'DM_CM']),
+  def('tackle_win_pct', 'Tackle success', 'rate', 'higher_better', 'Share of tackles that win the ball or the duel.', ['CB', 'FB', 'DM_CM'], ['CB'], { rate: { numerator: 'tackles_won', denominator: 'tackles' } }),
+  def('interceptions', 'Interceptions', 'per90', 'higher_better', MORE, ['CB', 'FB', 'DM_CM'], ['CB', 'FB', 'DM_CM']),
+  def('blocks', 'Blocks', 'per90', 'higher_better', MORE, ['CB', 'FB', 'DM_CM']),
+  def('clearances', 'Clearances', 'per90', 'neutral', 'Volume mixes good defending with a team under pressure, so no direction is asserted.', ['CB', 'FB']),
+  def('ball_recoveries', 'Ball recoveries', 'per90', 'higher_better', MORE, ['CB', 'FB', 'DM_CM', 'AM_W']),
+  def('pressures', 'Pressures', 'per90', 'higher_better', 'Pressing intensity; whether it is wanted is a style call, so it is not a key metric.', ['FB', 'DM_CM', 'AM_W', 'ST']),
+  def('fouls_committed', 'Fouls committed', 'per90', 'lower_better', FEWER, ['CB', 'FB', 'DM_CM']),
+  def('fouls_won', 'Fouls won', 'per90', 'higher_better', 'Fouls drawn win the team a restart.', ['FB', 'DM_CM', 'AM_W', 'ST']),
+  def('dispossessed', 'Dispossessed', 'per90', 'lower_better', FEWER, ['FB', 'DM_CM', 'AM_W', 'ST']),
+  def('miscontrols', 'Miscontrols', 'per90', 'lower_better', FEWER, ['FB', 'DM_CM', 'AM_W', 'ST']),
+  def('dribbled_past', 'Dribbled past', 'per90', 'lower_better', 'Being beaten one-v-one is a defensive failure.', ['CB', 'FB', 'DM_CM', 'AM_W']),
+  def('gk_actions', 'Goalkeeper actions', 'per90', 'neutral', 'The standardised events do not keep the goalkeeper event subtype, so volume alone says nothing about quality.', ['GK']),
+];
+
+/** Count metrics a rate divides but that are not published themselves. */
+export const SUPPORT_COUNT_IDS = [
+  'tackles',
+  'dribbles_attempted',
+  'passes_attempted',
+  'passes_completed',
+] as const;
+
+export function metricById(id: string): MetricDef | undefined {
+  return METRICS_CATALOG.find((m) => m.id === id);
+}
+
+/** Key metrics for a position group, in catalog order. */
+export function keyMetricIds(group: PositionGroupId): string[] {
+  return METRICS_CATALOG.filter((m) => m.keyFor.includes(group)).map((m) => m.id);
+}
+
+export interface ModelAvailability {
+  xg: boolean;
+  xt: boolean;
+}
+
+/**
+ * The z-vector dimensions for a group, in order: per-90 metrics ranked for the group whose
+ * model dependency is available. player_vector.z has no column names, so this is the key to it.
+ */
+export function vectorMetricIds(group: PositionGroupId, available: ModelAvailability): string[] {
+  return METRICS_CATALOG.filter(
+    (m) =>
+      m.kind === 'per90' &&
+      m.groups.includes(group) &&
+      (m.needs === null || available[m.needs]),
+  ).map((m) => m.id);
+}

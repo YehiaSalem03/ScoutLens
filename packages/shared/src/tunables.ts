@@ -67,6 +67,58 @@ export const TUNABLES = {
     /** Matches in the `last_10` window preset. */
     last10Matches: tunable(10, 'Medium-form window used by the form trend (PLAN §4 periods row).'),
   },
+  /**
+   * Player-metric eligibility. Read by the pipeline's player transforms, so it must stay
+   * import-free (Node loads this file directly, see transforms/player/config.ts).
+   */
+  metrics: {
+    /** Minutes a league player needs before a per-90 figure or percentile is published. */
+    minMinutesLeague: tunable(
+      900,
+      'PLAN §9 per-90 row (league 900 = ten full matches); revisit if the pl1516 pool looks thin at the cut.',
+    ),
+    /** Minutes a tournament player needs; tournaments are 3-7 matches, so the bar is lower. */
+    minMinutesTournament: tunable(
+      270,
+      'PLAN §9 per-90 row (tournament 270 = three full matches, a group stage).',
+    ),
+    /** Smallest position-group pool a percentile is published for; below it the rank is noise. */
+    minPoolSize: tunable(
+      20,
+      'PLAN §9 percentile row (NULL if pool < 20); a rank among fewer than 20 players moves by 5 points per place.',
+    ),
+    /**
+     * Attempts a rate metric needs before it ranks, keyed by metric id. A 100% pass rate
+     * from 3 passes must not top the table.
+     */
+    minRateAttempts: tunable(
+      { pass_completion_pct: 200, dribble_success_pct: 20, tackle_win_pct: 20 } as Readonly<
+        Record<string, number>
+      >,
+      'Design choice (2c): about 10% of a full-time player season of the denominator event; revisit against the pl1516 attempt distribution.',
+    ),
+  },
+  /** Wyscout progressive pass/carry rule (PLAN §9), distances toward the goal centre. */
+  progressive: {
+    /** StatsBomb coordinates are yards; the Wyscout thresholds are metres. */
+    yardsPerMetre: tunable(1.0936, 'PLAN §9 progressive row: x1.0936 converts metres to yards.'),
+    /** Gain needed when start and end are both in the own half. */
+    ownHalfMetres: tunable(30, 'Wyscout definition (PLAN §9): 30 m closer to goal inside the own half.'),
+    /** Gain needed when the move crosses the halfway line. */
+    crossHalvesMetres: tunable(
+      15,
+      'Wyscout definition (PLAN §9): 15 m closer to goal when crossing halves.',
+    ),
+    /** Gain needed when start and end are both in the opponent half. */
+    oppHalfMetres: tunable(
+      10,
+      'Wyscout definition (PLAN §9): 10 m closer to goal inside the opponent half.',
+    ),
+  },
+  heatmap: {
+    /** Bin edge in yards: 5 gives the 24 x 16 grid of PLAN §6 over the 120 x 80 pitch. */
+    binYards: tunable(5, 'PLAN §6 heatmap_bins is 24 x 16 over 120 x 80 yards.'),
+  },
 } as const;
 
 export interface FlatTunable {
