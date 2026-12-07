@@ -1,0 +1,22 @@
+{
+  "competition": "La Liga 2015/2016",
+  "matches": 380,
+  "teams": 20,
+  "maxMatchesForOneTeam": 38,
+  "teamsWithTwoThirdsOfMax": 20,
+  "nullDataVersion": 0,
+  "matchStatus": {
+    "available": 380
+  },
+  "matchStatus360": {
+    "unscheduled": 347,
+    "scheduled": 33
+  },
+  "withLastUpdated": 380,
+  "firstMatchDate": "2015-08-21",
+  "lastMatchDate": "2016-05-15",
+  "competitionLevel": {
+    "match_available": "2025-04-23T13:59:22.835792",
+    "match_available_360": null
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "competition": "Premier League 2015/2016",
+  "matches": 380,
+  "teams": 20,
+  "maxMatchesForOneTeam": 38,
+  "teamsWithTwoThirdsOfMax": 20,
+  "nullDataVersion": 0,
+  "matchStatus": {
+    "available": 380
+  },
+  "matchStatus360": {
+    "scheduled": 180,
+    "processing": 200
+  },
+  "withLastUpdated": 380,
+  "firstMatchDate": "2015-08-08",
+  "lastMatchDate": "2016-05-17",
+  "competitionLevel": {
+    "match_available": "2025-12-17T14:38:00.447595",
+    "match_available_360": null
+  }
+}

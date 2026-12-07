@@ -1,0 +1,21 @@
+{
+  "competition": "UEFA Euro 2024",
+  "matches": 51,
+  "teams": 24,
+  "maxMatchesForOneTeam": 7,
+  "teamsWithTwoThirdsOfMax": 8,
+  "nullDataVersion": 0,
+  "matchStatus": {
+    "available": 51
+  },
+  "matchStatus360": {
+    "available": 51
+  },
+  "withLastUpdated": 51,
+  "firstMatchDate": "2024-06-14",
+  "lastMatchDate": "2024-07-14",
+  "competitionLevel": {
+    "match_available": "2026-05-01T19:54:25.846072",
+    "match_available_360": "2026-05-01T19:58:06.077979"
+  }
+}

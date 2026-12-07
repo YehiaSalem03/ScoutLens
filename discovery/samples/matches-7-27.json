@@ -1,0 +1,21 @@
+{
+  "competition": "Ligue 1 2015/2016",
+  "matches": 377,
+  "teams": 20,
+  "maxMatchesForOneTeam": 38,
+  "teamsWithTwoThirdsOfMax": 20,
+  "nullDataVersion": 1,
+  "matchStatus": {
+    "available": 377
+  },
+  "matchStatus360": {
+    "unscheduled": 377
+  },
+  "withLastUpdated": 377,
+  "firstMatchDate": "2015-08-07",
+  "lastMatchDate": "2016-05-14",
+  "competitionLevel": {
+    "match_available": "2026-05-12T22:46:54.722768",
+    "match_available_360": null
+  }
+}

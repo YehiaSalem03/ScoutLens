@@ -1,0 +1,567 @@
+{
+  "probedAt": "2026-12-07",
+  "competitionSeasons": 80,
+  "with360Available": 12,
+  "entries": [
+    {
+      "key": "9/281",
+      "name": "1. Bundesliga 2023/2024",
+      "gender": "male",
+      "match_available": "2024-09-28T20:46:38.893391",
+      "match_available_360": "2025-11-15T23:17:41.827093"
+    },
+    {
+      "key": "9/27",
+      "name": "1. Bundesliga 2015/2016",
+      "gender": "male",
+      "match_available": "2024-05-19T11:11:14.192381",
+      "match_available_360": null
+    },
+    {
+      "key": "1267/107",
+      "name": "African Cup of Nations 2023",
+      "gender": "male",
+      "match_available": "2026-05-12T21:18:08.827431",
+      "match_available_360": "2026-05-02T02:07:18.902396"
+    },
+    {
+      "key": "16/4",
+      "name": "Champions League 2018/2019",
+      "gender": "male",
+      "match_available": "2026-05-15T15:54:04.598614",
+      "match_available_360": null
+    },
+    {
+      "key": "16/1",
+      "name": "Champions League 2017/2018",
+      "gender": "male",
+      "match_available": "2024-02-13T02:35:28.134882",
+      "match_available_360": null
+    },
+    {
+      "key": "16/2",
+      "name": "Champions League 2016/2017",
+      "gender": "male",
+      "match_available": "2024-02-13T02:37:32.205154",
+      "match_available_360": null
+    },
+    {
+      "key": "16/27",
+      "name": "Champions League 2015/2016",
+      "gender": "male",
+      "match_available": "2024-06-12T07:45:38.786894",
+      "match_available_360": null
+    },
+    {
+      "key": "16/26",
+      "name": "Champions League 2014/2015",
+      "gender": "male",
+      "match_available": "2024-02-12T12:49:54.914228",
+      "match_available_360": null
+    },
+    {
+      "key": "16/25",
+      "name": "Champions League 2013/2014",
+      "gender": "male",
+      "match_available": "2024-02-12T12:48:48.479157",
+      "match_available_360": null
+    },
+    {
+      "key": "16/24",
+      "name": "Champions League 2012/2013",
+      "gender": "male",
+      "match_available": "2024-02-12T12:47:34.340413",
+      "match_available_360": null
+    },
+    {
+      "key": "16/23",
+      "name": "Champions League 2011/2012",
+      "gender": "male",
+      "match_available": "2024-02-13T02:36:35.698340",
+      "match_available_360": null
+    },
+    {
+      "key": "16/22",
+      "name": "Champions League 2010/2011",
+      "gender": "male",
+      "match_available": "2024-02-12T12:53:03.944320",
+      "match_available_360": null
+    },
+    {
+      "key": "16/21",
+      "name": "Champions League 2009/2010",
+      "gender": "male",
+      "match_available": "2024-02-12T12:49:25.017694",
+      "match_available_360": null
+    },
+    {
+      "key": "16/41",
+      "name": "Champions League 2008/2009",
+      "gender": "male",
+      "match_available": "2024-02-13T07:02:54.657056",
+      "match_available_360": null
+    },
+    {
+      "key": "16/39",
+      "name": "Champions League 2006/2007",
+      "gender": "male",
+      "match_available": "2024-02-12T13:48:23.967222",
+      "match_available_360": null
+    },
+    {
+      "key": "16/37",
+      "name": "Champions League 2004/2005",
+      "gender": "male",
+      "match_available": "2025-06-24T09:44:09.039471",
+      "match_available_360": null
+    },
+    {
+      "key": "16/44",
+      "name": "Champions League 2003/2004",
+      "gender": "male",
+      "match_available": "2025-06-24T13:57:37.321382",
+      "match_available_360": null
+    },
+    {
+      "key": "16/76",
+      "name": "Champions League 1999/2000",
+      "gender": "male",
+      "match_available": "2025-06-23T12:34:36.649637",
+      "match_available_360": null
+    },
+    {
+      "key": "16/277",
+      "name": "Champions League 1972/1973",
+      "gender": "male",
+      "match_available": "2024-02-13T14:25:16.532771",
+      "match_available_360": null
+    },
+    {
+      "key": "16/71",
+      "name": "Champions League 1971/1972",
+      "gender": "male",
+      "match_available": "2024-02-12T14:25:01.735880",
+      "match_available_360": null
+    },
+    {
+      "key": "16/276",
+      "name": "Champions League 1970/1971",
+      "gender": "male",
+      "match_available": "2024-02-13T14:24:12.213582",
+      "match_available_360": null
+    },
+    {
+      "key": "223/282",
+      "name": "Copa America 2024",
+      "gender": "male",
+      "match_available": "2026-05-13T12:24:48.807600",
+      "match_available_360": null
+    },
+    {
+      "key": "87/84",
+      "name": "Copa del Rey 1983/1984",
+      "gender": "male",
+      "match_available": "2024-02-13T01:54:12.946985",
+      "match_available_360": null
+    },
+    {
+      "key": "87/268",
+      "name": "Copa del Rey 1982/1983",
+      "gender": "male",
+      "match_available": "2024-02-13T14:19:57.954551",
+      "match_available_360": null
+    },
+    {
+      "key": "87/279",
+      "name": "Copa del Rey 1977/1978",
+      "gender": "male",
+      "match_available": "2024-02-13T14:26:19.978418",
+      "match_available_360": null
+    },
+    {
+      "key": "37/281",
+      "name": "FA Women's Super League 2023/2024",
+      "gender": "female",
+      "match_available": "2026-04-11T13:05:10.794831",
+      "match_available_360": null
+    },
+    {
+      "key": "37/90",
+      "name": "FA Women's Super League 2020/2021",
+      "gender": "female",
+      "match_available": "2026-04-12T16:33:48.145602",
+      "match_available_360": null
+    },
+    {
+      "key": "37/42",
+      "name": "FA Women's Super League 2019/2020",
+      "gender": "female",
+      "match_available": "2026-04-12T16:07:56.102610",
+      "match_available_360": null
+    },
+    {
+      "key": "37/4",
+      "name": "FA Women's Super League 2018/2019",
+      "gender": "female",
+      "match_available": "2026-03-28T18:13:53.368475",
+      "match_available_360": null
+    },
+    {
+      "key": "1470/274",
+      "name": "FIFA U20 World Cup 1979",
+      "gender": "male",
+      "match_available": "2024-02-13T14:20:59.825440",
+      "match_available_360": null
+    },
+    {
+      "key": "43/106",
+      "name": "FIFA World Cup 2022",
+      "gender": "male",
+      "match_available": "2026-05-04T01:48:57.914346",
+      "match_available_360": "2026-05-04T01:53:40.309717"
+    },
+    {
+      "key": "43/3",
+      "name": "FIFA World Cup 2018",
+      "gender": "male",
+      "match_available": "2026-05-15T15:48:12.789440",
+      "match_available_360": null
+    },
+    {
+      "key": "43/55",
+      "name": "FIFA World Cup 1990",
+      "gender": "male",
+      "match_available": "2023-06-28T10:58:20.137929",
+      "match_available_360": null
+    },
+    {
+      "key": "43/54",
+      "name": "FIFA World Cup 1986",
+      "gender": "male",
+      "match_available": "2026-05-04T01:30:23.212111",
+      "match_available_360": null
+    },
+    {
+      "key": "43/51",
+      "name": "FIFA World Cup 1974",
+      "gender": "male",
+      "match_available": "2026-05-15T02:20:43.439689",
+      "match_available_360": null
+    },
+    {
+      "key": "43/272",
+      "name": "FIFA World Cup 1970",
+      "gender": "male",
+      "match_available": "2026-05-04T02:09:10.916859",
+      "match_available_360": null
+    },
+    {
+      "key": "43/270",
+      "name": "FIFA World Cup 1962",
+      "gender": "male",
+      "match_available": "2026-05-04T02:05:35.653887",
+      "match_available_360": null
+    },
+    {
+      "key": "43/269",
+      "name": "FIFA World Cup 1958",
+      "gender": "male",
+      "match_available": "2026-05-04T02:02:41.853159",
+      "match_available_360": null
+    },
+    {
+      "key": "135/281",
+      "name": "Frauen Bundesliga 2023/2024",
+      "gender": "female",
+      "match_available": "2026-04-11T13:05:50.947635",
+      "match_available_360": null
+    },
+    {
+      "key": "1238/108",
+      "name": "Indian Super league 2021/2022",
+      "gender": "male",
+      "match_available": "2026-04-06T18:33:57.872951",
+      "match_available_360": null
+    },
+    {
+      "key": "11/90",
+      "name": "La Liga 2020/2021",
+      "gender": "male",
+      "match_available": "2025-11-02T03:55:19.577958",
+      "match_available_360": "2025-11-02T03:55:53.923193"
+    },
+    {
+      "key": "11/42",
+      "name": "La Liga 2019/2020",
+      "gender": "male",
+      "match_available": "2024-12-16T16:51:06.833054",
+      "match_available_360": null
+    },
+    {
+      "key": "11/4",
+      "name": "La Liga 2018/2019",
+      "gender": "male",
+      "match_available": "2026-04-06T04:49:09.959011",
+      "match_available_360": null
+    },
+    {
+      "key": "11/1",
+      "name": "La Liga 2017/2018",
+      "gender": "male",
+      "match_available": "2025-07-14T10:01:16.674864",
+      "match_available_360": null
+    },
+    {
+      "key": "11/2",
+      "name": "La Liga 2016/2017",
+      "gender": "male",
+      "match_available": "2025-03-09T16:03:54.962718",
+      "match_available_360": null
+    },
+    {
+      "key": "11/27",
+      "name": "La Liga 2015/2016",
+      "gender": "male",
+      "match_available": "2025-04-23T13:59:22.835792",
+      "match_available_360": null
+    },
+    {
+      "key": "11/26",
+      "name": "La Liga 2014/2015",
+      "gender": "male",
+      "match_available": "2025-06-24T13:39:01.068680",
+      "match_available_360": null
+    },
+    {
+      "key": "11/25",
+      "name": "La Liga 2013/2014",
+      "gender": "male",
+      "match_available": "2025-06-24T09:52:44.048585",
+      "match_available_360": null
+    },
+    {
+      "key": "11/24",
+      "name": "La Liga 2012/2013",
+      "gender": "male",
+      "match_available": "2025-06-24T13:53:14.047130",
+      "match_available_360": null
+    },
+    {
+      "key": "11/23",
+      "name": "La Liga 2011/2012",
+      "gender": "male",
+      "match_available": "2025-06-24T13:38:10.764259",
+      "match_available_360": null
+    },
+    {
+      "key": "11/22",
+      "name": "La Liga 2010/2011",
+      "gender": "male",
+      "match_available": "2025-06-24T13:51:54.910296",
+      "match_available_360": null
+    },
+    {
+      "key": "11/21",
+      "name": "La Liga 2009/2010",
+      "gender": "male",
+      "match_available": "2025-06-24T13:43:36.379754",
+      "match_available_360": null
+    },
+    {
+      "key": "11/41",
+      "name": "La Liga 2008/2009",
+      "gender": "male",
+      "match_available": "2025-09-08T13:42:24.627088",
+      "match_available_360": null
+    },
+    {
+      "key": "11/40",
+      "name": "La Liga 2007/2008",
+      "gender": "male",
+      "match_available": "2025-08-15T14:05:12.751913",
+      "match_available_360": null
+    },
+    {
+      "key": "11/39",
+      "name": "La Liga 2006/2007",
+      "gender": "male",
+      "match_available": "2025-06-24T13:52:50.824119",
+      "match_available_360": null
+    },
+    {
+      "key": "11/38",
+      "name": "La Liga 2005/2006",
+      "gender": "male",
+      "match_available": "2025-06-24T14:05:07.849675",
+      "match_available_360": null
+    },
+    {
+      "key": "11/37",
+      "name": "La Liga 2004/2005",
+      "gender": "male",
+      "match_available": "2025-06-24T13:48:43.998096",
+      "match_available_360": null
+    },
+    {
+      "key": "11/278",
+      "name": "La Liga 1973/1974",
+      "gender": "male",
+      "match_available": "2023-07-06T12:50:48.807820",
+      "match_available_360": null
+    },
+    {
+      "key": "182/281",
+      "name": "Liga F 2023/2024",
+      "gender": "female",
+      "match_available": "2026-04-11T15:32:55.463202",
+      "match_available_360": null
+    },
+    {
+      "key": "81/48",
+      "name": "Liga Profesional 1997/1998",
+      "gender": "male",
+      "match_available": "2023-06-28T11:19:54.593488",
+      "match_available_360": null
+    },
+    {
+      "key": "81/275",
+      "name": "Liga Profesional 1981",
+      "gender": "male",
+      "match_available": "2023-12-05T14:19:40.272816",
+      "match_available_360": null
+    },
+    {
+      "key": "7/235",
+      "name": "Ligue 1 2022/2023",
+      "gender": "male",
+      "match_available": "2026-04-06T18:51:07.770289",
+      "match_available_360": "2026-04-06T18:59:05.942748"
+    },
+    {
+      "key": "7/108",
+      "name": "Ligue 1 2021/2022",
+      "gender": "male",
+      "match_available": "2026-04-25T22:22:46.370056",
+      "match_available_360": "2026-04-25T22:24:04.840827"
+    },
+    {
+      "key": "7/27",
+      "name": "Ligue 1 2015/2016",
+      "gender": "male",
+      "match_available": "2026-05-12T22:46:54.722768",
+      "match_available_360": null
+    },
+    {
+      "key": "44/107",
+      "name": "Major League Soccer 2023",
+      "gender": "male",
+      "match_available": "2026-02-05T12:10:54.420133",
+      "match_available_360": "2026-02-05T12:11:58.293463"
+    },
+    {
+      "key": "116/68",
+      "name": "North American League 1977",
+      "gender": "male",
+      "match_available": "2025-02-20T11:41:45.243252",
+      "match_available_360": null
+    },
+    {
+      "key": "49/107",
+      "name": "NWSL 2023",
+      "gender": "female",
+      "match_available": "2026-04-08T09:41:46.347347",
+      "match_available_360": null
+    },
+    {
+      "key": "49/3",
+      "name": "NWSL 2018",
+      "gender": "female",
+      "match_available": "2024-12-15T12:31:48.035735",
+      "match_available_360": null
+    },
+    {
+      "key": "2/27",
+      "name": "Premier League 2015/2016",
+      "gender": "male",
+      "match_available": "2025-12-17T14:38:00.447595",
+      "match_available_360": null
+    },
+    {
+      "key": "2/44",
+      "name": "Premier League 2003/2004",
+      "gender": "male",
+      "match_available": "2025-06-24T13:53:07.585114",
+      "match_available_360": null
+    },
+    {
+      "key": "12/27",
+      "name": "Serie A 2015/2016",
+      "gender": "male",
+      "match_available": "2025-08-15T14:28:50.169562",
+      "match_available_360": null
+    },
+    {
+      "key": "12/86",
+      "name": "Serie A 1986/1987",
+      "gender": "male",
+      "match_available": "2025-11-23T11:00:00.442491",
+      "match_available_360": null
+    },
+    {
+      "key": "131/281",
+      "name": "Serie A Women 2023/2024",
+      "gender": "female",
+      "match_available": "2026-04-11T13:29:49.465639",
+      "match_available_360": null
+    },
+    {
+      "key": "55/282",
+      "name": "UEFA Euro 2024",
+      "gender": "male",
+      "match_available": "2026-05-01T19:54:25.846072",
+      "match_available_360": "2026-05-01T19:58:06.077979"
+    },
+    {
+      "key": "55/43",
+      "name": "UEFA Euro 2020",
+      "gender": "male",
+      "match_available": "2026-05-10T12:59:26.302088",
+      "match_available_360": "2026-05-10T13:00:25.564993"
+    },
+    {
+      "key": "35/75",
+      "name": "UEFA Europa League 1988/1989",
+      "gender": "male",
+      "match_available": "2026-04-11T12:48:10.012987",
+      "match_available_360": null
+    },
+    {
+      "key": "53/315",
+      "name": "UEFA Women's Euro 2025",
+      "gender": "female",
+      "match_available": "2026-04-27T22:02:42.690507",
+      "match_available_360": "2026-04-27T22:03:28.087062"
+    },
+    {
+      "key": "53/106",
+      "name": "UEFA Women's Euro 2022",
+      "gender": "female",
+      "match_available": "2026-05-05T03:03:04.199896",
+      "match_available_360": "2026-05-05T03:05:32.480837"
+    },
+    {
+      "key": "72/107",
+      "name": "Women's World Cup 2023",
+      "gender": "female",
+      "match_available": "2026-05-03T13:51:31.021141",
+      "match_available_360": "2026-05-03T13:55:52.303219"
+    },
+    {
+      "key": "72/30",
+      "name": "Women's World Cup 2019",
+      "gender": "female",
+      "match_available": "2026-05-15T15:31:40.299642",
+      "match_available_360": null
+    }
+  ]
+}
