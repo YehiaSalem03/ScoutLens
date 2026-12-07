@@ -27,9 +27,12 @@ export async function createOnnxXgScorer(
       if (shots.length === 0) return [];
       const data = new Float32Array(shots.length * width);
       shots.forEach((shot, row) => data.set(encodeShot(spec, shot), row * width));
-      const out = await session.run({ [inputName]: new ort.Tensor('float32', data, [shots.length, width]) });
+      const out = await session.run({
+        [inputName]: new ort.Tensor('float32', data, [shots.length, width]),
+      });
       const probs = out['probabilities'];
-      if (!probs) throw new Error(`ONNX output "probabilities" missing; got ${Object.keys(out).join(', ')}`);
+      if (!probs)
+        throw new Error(`ONNX output "probabilities" missing; got ${Object.keys(out).join(', ')}`);
       const flat = probs.data as Float32Array;
       return shots.map((_, row) => flat[row * 2 + 1] as number);
     },

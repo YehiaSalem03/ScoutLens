@@ -5,5 +5,5 @@
  */
 export const PIPELINE_VERSION = '0.1.0';
 
-/** Placeholder until the xG model is applied in the build (phase 2a/2b). */
+/** Placeholder until the xG model is applied in the build (no models passed to the build). */
 export const NO_MODEL_ID = 'none';
