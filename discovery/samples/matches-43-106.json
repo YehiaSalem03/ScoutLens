@@ -1,0 +1,21 @@
+{
+  "competition": "FIFA World Cup 2022",
+  "matches": 64,
+  "teams": 32,
+  "maxMatchesForOneTeam": 7,
+  "teamsWithTwoThirdsOfMax": 8,
+  "nullDataVersion": 0,
+  "matchStatus": {
+    "available": 64
+  },
+  "matchStatus360": {
+    "available": 64
+  },
+  "withLastUpdated": 64,
+  "firstMatchDate": "2022-11-20",
+  "lastMatchDate": "2022-12-18",
+  "competitionLevel": {
+    "match_available": "2026-05-04T01:48:57.914346",
+    "match_available_360": "2026-05-04T01:53:40.309717"
+  }
+}

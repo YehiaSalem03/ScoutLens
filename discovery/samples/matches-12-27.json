@@ -1,0 +1,21 @@
+{
+  "competition": "Serie A 2015/2016",
+  "matches": 380,
+  "teams": 20,
+  "maxMatchesForOneTeam": 38,
+  "teamsWithTwoThirdsOfMax": 20,
+  "nullDataVersion": 1,
+  "matchStatus": {
+    "available": 380
+  },
+  "matchStatus360": {
+    "unscheduled": 380
+  },
+  "withLastUpdated": 380,
+  "firstMatchDate": "2015-08-22",
+  "lastMatchDate": "2016-05-15",
+  "competitionLevel": {
+    "match_available": "2025-08-15T14:28:50.169562",
+    "match_available_360": null
+  }
+}

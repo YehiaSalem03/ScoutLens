@@ -15,7 +15,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "discovery:probe": "pnpm --filter discovery probe"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",
