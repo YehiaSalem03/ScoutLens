@@ -1,0 +1,108 @@
+-- ScoutLens DuckDB schema (docs/PLAN.md section 6). Rebuilt in full for every data_version:
+-- there are no migrations. Keys are StatsBomb ids; comp_season = '<competition_id>_<season_id>'.
+-- Coordinates in events/shots are in the ACTING team's frame (120 x 80, attacking left to right);
+-- use the events_home_frame view to compare two teams (trap 1).
+-- Tables marked "later" are created empty here and filled by later phases (metrics, roles, ages).
+
+CREATE TABLE meta (
+  data_version TEXT, built_at TIMESTAMP, pipeline_version TEXT, xg_model_id TEXT,
+  xt_grid_id TEXT, source_manifest_sha TEXT, coverage JSON
+);
+
+CREATE TABLE competitions (
+  comp_season TEXT PRIMARY KEY, competition_id INT, season_id INT, name TEXT, season_name TEXT,
+  kind TEXT CHECK (kind IN ('league', 'tournament')), matches_claimed INT, matches_ingested INT
+);
+
+CREATE TABLE teams (
+  team_id INT, comp_season TEXT, name TEXT, PRIMARY KEY (team_id, comp_season)
+);
+
+CREATE TABLE players (
+  player_id INT PRIMARY KEY, name TEXT, nickname TEXT, country TEXT,
+  birth_date DATE NULL, birth_date_source TEXT NULL, wikidata_qid TEXT NULL
+);
+
+CREATE TABLE matches (
+  match_id INT PRIMARY KEY, comp_season TEXT, match_date DATE, stage TEXT, home_team_id INT, away_team_id INT,
+  home_score INT, away_score INT, source_last_updated TIMESTAMP
+);
+
+CREATE TABLE player_match (
+  match_id INT, player_id INT, team_id INT, minutes DOUBLE NULL, started BOOLEAN,
+  position_group TEXT, PRIMARY KEY (match_id, player_id)
+);
+
+-- Not in the plan's list: one row per position spell, so the SEASON position group can be
+-- the mode by minutes (trap 5) without re-reading lineups.
+CREATE TABLE player_match_position (
+  match_id INT, player_id INT, team_id INT, position TEXT, position_group TEXT NULL, minutes DOUBLE
+);
+
+CREATE TABLE events (
+  event_id UUID PRIMARY KEY, match_id INT, idx INT, period INT, minute INT, second INT, t_ms BIGINT,
+  team_id INT, player_id INT NULL, possession INT, play_pattern TEXT, type TEXT, outcome TEXT NULL,
+  x DOUBLE NULL, y DOUBLE NULL, end_x DOUBLE NULL, end_y DOUBLE NULL, body_part TEXT NULL,
+  under_pressure BOOLEAN, is_progressive BOOLEAN NULL, xt_added DOUBLE NULL, recipient_id INT NULL
+);
+
+CREATE TABLE shots (
+  event_id UUID PRIMARY KEY, match_id INT, team_id INT, player_id INT, x DOUBLE, y DOUBLE, minute INT,
+  body_part TEXT NULL, technique TEXT NULL, shot_type TEXT NULL, assist_type TEXT NULL, first_time BOOLEAN,
+  under_pressure BOOLEAN, defenders_in_cone INT NULL, gk_distance DOUBLE NULL, gk_off_line DOUBLE NULL,
+  is_penalty BOOLEAN, outcome TEXT, is_goal BOOLEAN, xg DOUBLE NULL, xg_statsbomb DOUBLE NULL,
+  key_pass_id UUID NULL
+);
+
+CREATE TABLE substitutions (
+  match_id INT, team_id INT, t_ms BIGINT, minute INT, player_off INT, player_on INT
+);
+
+-- later (phase 2c)
+CREATE TABLE player_season (
+  comp_season TEXT, player_id INT, team_id INT, minutes DOUBLE, matches INT,
+  position_group TEXT, age_at_start DOUBLE NULL, role_id INT NULL, role_label TEXT NULL,
+  PRIMARY KEY (comp_season, player_id, team_id)
+);
+
+CREATE TABLE player_season_metric (
+  comp_season TEXT, player_id INT, metric_id TEXT, total DOUBLE NULL, per90 DOUBLE NULL,
+  percentile DOUBLE NULL, pool_size INT, PRIMARY KEY (comp_season, player_id, metric_id)
+);
+
+CREATE TABLE player_vector (
+  comp_season TEXT, player_id INT, position_group TEXT, z DOUBLE[]
+);
+
+CREATE TABLE heatmap_bins (
+  comp_season TEXT, player_id INT, bx INT, "by" INT, touches INT
+);
+
+-- later (phase 2d). The plan leaves the aggregate columns open ("...aggregates..."); these
+-- are the ones the team cards need. Phase 2d may extend them.
+CREATE TABLE team_match (
+  match_id INT, team_id INT, opp_id INT, gf INT, ga INT, own_goals_for INT, xg_for DOUBLE,
+  xg_against DOUBLE, xpts DOUBLE, pts INT, p_win DOUBLE, p_draw DOUBLE, p_loss DOUBLE,
+  ppda DOUBLE NULL, field_tilt DOUBLE, directness DOUBLE, npxg_per_shot DOUBLE NULL, xt_for DOUBLE
+);
+
+CREATE TABLE team_season (
+  comp_season TEXT, team_id INT, matches INT, pts INT, gf INT, ga INT, xg_for DOUBLE, xg_against DOUBLE,
+  xpts DOUBLE, ppda DOUBLE NULL, field_tilt DOUBLE, directness DOUBLE, npxg_per_shot DOUBLE NULL, xt_for DOUBLE,
+  league_rank_pts INT, league_rank_xg_for INT, league_rank_xg_against INT, league_rank_ppda INT,
+  PRIMARY KEY (comp_season, team_id)
+);
+
+CREATE TABLE position_strength (
+  comp_season TEXT, team_id INT, position_group TEXT, weighted_percentile DOUBLE, minutes DOUBLE
+);
+
+-- Every event in the HOME team's frame: home events as recorded, away events flipped
+-- (120 - x, 80 - y). Use it for anything comparing the two teams on one pitch.
+CREATE VIEW events_home_frame AS
+SELECT e.*,
+  CASE WHEN e.team_id = m.home_team_id THEN e.x ELSE 120 - e.x END AS x_home,
+  CASE WHEN e.team_id = m.home_team_id THEN e.y ELSE 80 - e.y END AS y_home,
+  CASE WHEN e.team_id = m.home_team_id THEN e.end_x ELSE 120 - e.end_x END AS end_x_home,
+  CASE WHEN e.team_id = m.home_team_id THEN e.end_y ELSE 80 - e.end_y END AS end_y_home
+FROM events e JOIN matches m ON m.match_id = e.match_id;

@@ -1,0 +1,214 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { resolveScope } from '../../config/scopes.ts';
+import type { Scope } from '../../config/scopes.ts';
+import { createProvider } from '../cli.ts';
+import { CoercionStats } from '../coerce.ts';
+import { scopePaths } from '../paths.ts';
+import type { ScopePaths } from '../paths.ts';
+import { standardiseScope } from '../standardise/index.ts';
+import { readManifest, syncScope, writeManifest } from '../sync.ts';
+import { buildDuckDb, schemaStatements } from './build.ts';
+import { runChecks } from './check.ts';
+import { openDuck, rows } from './duck.ts';
+
+let dataDir = '';
+beforeAll(async () => {
+  dataDir = await mkdtemp(join(tmpdir(), 'scoutlens-build-'));
+});
+afterAll(async () => {
+  await rm(dataDir, { recursive: true, force: true });
+});
+
+async function build(
+  scope: Scope,
+): Promise<{ paths: ScopePaths; dataVersion: string; counts: Record<string, number> }> {
+  const paths = scopePaths(scope, dataDir);
+  const provider = createProvider(scope, paths, { offline: false, stats: new CoercionStats() });
+  await writeManifest(paths.manifestPath, await syncScope(scope, provider));
+  await standardiseScope({ scope, provider, parquetDir: paths.parquetDir });
+  const r = await buildDuckDb({
+    parquetDir: paths.parquetDir,
+    duckdbPath: paths.duckdbPath,
+    manifest: await readManifest(paths.manifestPath),
+  });
+  return { paths, dataVersion: r.dataVersion, counts: r.counts };
+}
+
+async function query<T>(path: string, sql: string): Promise<T[]> {
+  const duck = await openDuck(path, true);
+  try {
+    return await rows<T>(duck.conn, sql);
+  } finally {
+    duck.close();
+  }
+}
+
+describe('schema', () => {
+  it('splits into statements for every section 6 table', () => {
+    const names = schemaStatements('CREATE TABLE a (x INT); -- c\nCREATE TABLE b (y INT);').length;
+    expect(names).toBe(2);
+  });
+});
+
+describe('fixture A build', () => {
+  it('builds in under 30 s with the section 6 tables populated and the metric tables empty', async () => {
+    const started = Date.now();
+    const { paths, counts } = await build(resolveScope('fixture', 'a'));
+    expect(Date.now() - started).toBeLessThan(30_000);
+    expect(counts).toMatchObject({
+      meta: 1,
+      competitions: 1,
+      teams: 2,
+      matches: 2,
+      shots: 10,
+      substitutions: 3,
+    });
+    expect(counts['events']).toBe(325);
+    for (const t of [
+      'player_season',
+      'player_season_metric',
+      'player_vector',
+      'heatmap_bins',
+      'team_match',
+      'team_season',
+      'position_strength',
+    ]) {
+      const [n] = await query<{ n: string }>(
+        paths.duckdbPath,
+        `SELECT count(*)::VARCHAR AS n FROM ${t}`,
+      );
+      expect(n?.n).toBe('0');
+    }
+  });
+
+  it('writes meta.data_version and the claimed/listed/retrieved coverage', async () => {
+    const paths = scopePaths(resolveScope('fixture', 'a'), dataDir);
+    const [m] = await query<{ data_version: string; xg_model_id: string; coverage: string }>(
+      paths.duckdbPath,
+      'SELECT data_version, xg_model_id, coverage::VARCHAR AS coverage FROM meta',
+    );
+    expect(m?.data_version).toMatch(/^[0-9a-f]{12}$/);
+    expect(m?.xg_model_id).toBe('none');
+    expect(JSON.parse(m?.coverage ?? '[]')).toEqual([
+      { comp_season: '9001_1', claimed: 2, listed: 2, retrieved: 2 },
+    ]);
+  });
+
+  it('rebuilding the same data gives the same data_version and skips standardise', async () => {
+    const scope = resolveScope('fixture', 'a');
+    const paths = scopePaths(scope, dataDir);
+    const first = await query<{ v: string }>(
+      paths.duckdbPath,
+      'SELECT data_version AS v FROM meta',
+    );
+    const provider = createProvider(scope, paths, { offline: true });
+    const std = await standardiseScope({ scope, provider, parquetDir: paths.parquetDir });
+    expect(std.skipped).toBe(true);
+    const again = await buildDuckDb({
+      parquetDir: paths.parquetDir,
+      duckdbPath: paths.duckdbPath,
+      manifest: await readManifest(paths.manifestPath),
+    });
+    expect(again.dataVersion).toBe(first[0]?.v);
+  });
+
+  it('keeps UTF-8 names intact end to end', async () => {
+    const paths = scopePaths(resolveScope('fixture', 'a'), dataDir);
+    const [p] = await query<{ name: string }>(
+      paths.duckdbPath,
+      'SELECT name FROM players WHERE player_id = 90101',
+    );
+    expect(p?.name).toBe('Ñandú Synthetic901x1');
+  });
+
+  it('casts dates and timestamps, and stores competition metadata', async () => {
+    const paths = scopePaths(resolveScope('fixture', 'a'), dataDir);
+    const [m] = await query<{ d: string; t: string; stage: string }>(
+      paths.duckdbPath,
+      'SELECT match_date::VARCHAR AS d, source_last_updated::VARCHAR AS t, stage FROM matches WHERE match_id = 9000001',
+    );
+    expect(m).toMatchObject({ d: '2099-08-10', stage: 'Regular Season' });
+    expect(m?.t.startsWith('2099-09-01 12:00:00')).toBe(true);
+    const [c] = await query<Record<string, unknown>>(
+      paths.duckdbPath,
+      'SELECT * FROM competitions',
+    );
+    expect(c).toMatchObject({
+      comp_season: '9001_1',
+      name: 'Synthetic League',
+      season_name: '2099/00',
+      kind: 'league',
+      matches_claimed: 2,
+      matches_ingested: 2,
+    });
+  });
+
+  it('stores minutes, started and the mode position group per player-match', async () => {
+    const paths = scopePaths(resolveScope('fixture', 'a'), dataDir);
+    const [r] = await query<{ minutes: number; started: boolean; position_group: string }>(
+      paths.duckdbPath,
+      'SELECT minutes, started, position_group FROM player_match WHERE match_id = 9000001 AND player_id = 90102',
+    );
+    expect(r?.minutes).toBeCloseTo(5750 / 60, 6);
+    expect(r).toMatchObject({ started: true, position_group: 'CB' });
+  });
+
+  it('events_home_frame flips away-team coordinates and keeps home-team ones', async () => {
+    const paths = scopePaths(resolveScope('fixture', 'a'), dataDir);
+    const r = await query<{
+      team_id: number;
+      x: number;
+      x_home: number;
+      y: number;
+      y_home: number;
+    }>(
+      paths.duckdbPath,
+      "SELECT team_id, x, x_home, y, y_home FROM events_home_frame WHERE match_id = 9000001 AND type = 'Pass' AND x IS NOT NULL",
+    );
+    expect(r.length).toBeGreaterThan(40);
+    for (const e of r) {
+      if (e.team_id === 901) expect([e.x_home, e.y_home]).toEqual([e.x, e.y]);
+      else expect([e.x_home, e.y_home]).toEqual([120 - e.x, 80 - e.y]);
+    }
+  });
+
+  it('passes the data checks', async () => {
+    const paths = scopePaths(resolveScope('fixture', 'a'), dataDir);
+    const results = await runChecks(paths.duckdbPath);
+    expect(results.filter((r) => r.status !== 'pass')).toEqual([]);
+  });
+});
+
+describe('fixture B build (two competitions)', () => {
+  it('holds both competitions, and a player shared by both is one players row with two matches', async () => {
+    const { paths } = await build(resolveScope('fixture', 'b'));
+    const comps = await query<{ comp_season: string }>(
+      paths.duckdbPath,
+      'SELECT comp_season FROM competitions ORDER BY 1',
+    );
+    expect(comps.map((c) => c.comp_season)).toEqual(['9001_1', '9002_1']);
+    const [n] = await query<{ n: string }>(
+      paths.duckdbPath,
+      'SELECT count(*)::VARCHAR AS n FROM players WHERE player_id = 90106',
+    );
+    expect(n?.n).toBe('1');
+    const pm = await query<{ match_id: number; team_id: number }>(
+      paths.duckdbPath,
+      'SELECT match_id, team_id FROM player_match WHERE player_id = 90106 ORDER BY match_id',
+    );
+    expect(pm).toEqual([
+      { match_id: 9100001, team_id: 901 },
+      { match_id: 9200001, team_id: 903 },
+    ]);
+  });
+
+  it('a fixture build never touches the real build path', () => {
+    const fixture = scopePaths(resolveScope('fixture', 'a'), dataDir);
+    const real = scopePaths(resolveScope('pl1516'), dataDir);
+    expect(fixture.duckdbPath).not.toBe(real.duckdbPath);
+    expect(fixture.rawDir).not.toBe(real.rawDir);
+  });
+});

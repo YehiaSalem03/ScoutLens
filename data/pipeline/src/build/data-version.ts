@@ -1,0 +1,44 @@
+/**
+ * data_version = sha256(pipeline_version + sorted(match_id:last_updated) + xg_model_id
+ * + xt_grid_id + tunables hash)[:12] (docs/PLAN.md s6).
+ *
+ * Design position: it changes when, and only when, the data an answer was computed
+ * from changes, so every API cache and AI narration keyed on it invalidates by itself.
+ * The tunables hash is the hash of the tunables source file: a threshold change moves
+ * the data_version without the pipeline having to import the shared package (which is
+ * TypeScript without file extensions and cannot be run by Node directly).
+ */
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { REPO_ROOT } from '../paths.ts';
+
+export interface DataVersionInput {
+  pipelineVersion: string;
+  /** "match_id:last_updated" strings; order does not matter. */
+  matchStamps: string[];
+  xgModelId: string;
+  xtGridId: string;
+  tunablesHash: string;
+}
+
+export function computeDataVersion(input: DataVersionInput): string {
+  const text = [
+    input.pipelineVersion,
+    [...input.matchStamps].sort().join(','),
+    input.xgModelId,
+    input.xtGridId,
+    input.tunablesHash,
+  ].join('|');
+  return createHash('sha256').update(text).digest('hex').slice(0, 12);
+}
+
+/** Hash of packages/shared/src/tunables.ts, or 'none' when that file is not available (e.g. a slim image). */
+export async function tunablesHash(root = REPO_ROOT): Promise<string> {
+  try {
+    const text = await readFile(join(root, 'packages', 'shared', 'src', 'tunables.ts'), 'utf8');
+    return createHash('sha256').update(text).digest('hex').slice(0, 16);
+  } catch {
+    return 'none';
+  }
+}

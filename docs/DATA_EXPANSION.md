@@ -8,9 +8,14 @@ The code handles several competitions from day one, so expanding is a
 **configuration change plus a rebuild, not a code change**. Every step below is
 safe to re-run.
 
-> **Command names will be finalised in week 2**, when the pipeline is built. If a
-> command here differs from `data/pipeline/package.json`, the package.json is
-> right: update this file in the same PR.
+> The command names below are the ones in `data/pipeline/package.json` (`data:fetch`,
+> `data:standardise`, `data:build`, `data:check`; `data:enrich-age` arrives with the
+> Wikidata step). `data:build` runs fetch, standardise and the DuckDB build in order;
+> every stage is idempotent, so it is cheap when nothing changed. Flags: `--scope=<name>`
+> (else `DATA_SCOPE`, else `pl1516`), `--offline` (use the raw cache only), `--force`
+> (re-standardise), `--fixture=b` (the two-competition synthetic set). If a command here
+> differs from `data/pipeline/package.json`, the package.json is right: update this file
+> in the same PR.
 
 ---
 

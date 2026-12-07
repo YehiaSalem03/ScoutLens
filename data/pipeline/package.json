@@ -6,12 +6,20 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "data:fetch": "node src/cli.ts fetch",
+    "data:standardise": "node src/cli.ts standardise",
+    "data:build": "node src/cli.ts build",
+    "data:check": "node src/cli.ts check",
+    "fixtures:generate": "node fixtures/generate.ts"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@duckdb/node-api": "2.0.1-r.1"
   }
 }

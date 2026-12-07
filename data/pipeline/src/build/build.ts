@@ -1,0 +1,131 @@
+/**
+ * Build step: Parquet to the read-only DuckDB file the API opens.
+ *
+ * Design position: the file is built under a temporary name and renamed into place, so
+ * the API (which opens it read-only) never sees a half-built database, and a failed
+ * build leaves the previous good file untouched. The schema is created from
+ * sql/schema.sql first and data is inserted BY NAME, so a column added to a Parquet file
+ * without being added to the schema fails loudly instead of landing in the wrong column.
+ * Metrics tables exist but are empty until their phases fill them.
+ */
+import { readFile, rename, rm, mkdir } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { matchStamps, sourceManifestSha } from '../sync.ts';
+import type { Manifest } from '../sync.ts';
+import { NO_MODEL_ID, PIPELINE_VERSION } from '../version.ts';
+import { computeDataVersion, tunablesHash } from './data-version.ts';
+import { openDuck, rows, sqlString } from './duck.ts';
+
+const SCHEMA_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'sql', 'schema.sql');
+
+export interface BuildOptions {
+  parquetDir: string;
+  duckdbPath: string;
+  manifest: Manifest;
+  xgModelId?: string;
+  xtGridId?: string;
+  now?: () => Date;
+  log?: (line: string) => void;
+}
+
+export interface BuildResult {
+  dataVersion: string;
+  duckdbPath: string;
+  counts: Record<string, number>;
+}
+
+/** Splits the schema script into statements; no statement or string in it contains `;` or `--`. */
+export function schemaStatements(sql: string): string[] {
+  return sql
+    .split('\n')
+    .map((line) => line.replace(/--.*$/, ''))
+    .join('\n')
+    .split(';')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+}
+
+const LOAD_ORDER = [
+  'competitions',
+  'teams',
+  'players',
+  'matches',
+  'player_match',
+  'player_match_position',
+  'substitutions',
+  'shots',
+] as const;
+
+export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
+  const log = options.log ?? (() => {});
+  const { parquetDir, duckdbPath, manifest } = options;
+  const tmpPath = `${duckdbPath}.building`;
+  await mkdir(dirname(duckdbPath), { recursive: true });
+  for (const p of [tmpPath, `${tmpPath}.wal`]) await rm(p, { force: true });
+
+  const xgModelId = options.xgModelId ?? NO_MODEL_ID;
+  const xtGridId = options.xtGridId ?? NO_MODEL_ID;
+  const dataVersion = computeDataVersion({
+    pipelineVersion: PIPELINE_VERSION,
+    matchStamps: matchStamps(manifest),
+    xgModelId,
+    xtGridId,
+    tunablesHash: await tunablesHash(),
+  });
+
+  const duck = await openDuck(tmpPath);
+  const counts: Record<string, number> = {};
+  try {
+    for (const stmt of schemaStatements(await readFile(SCHEMA_PATH, 'utf8')))
+      await duck.conn.run(stmt);
+    const pq = (name: string): string => sqlString(join(parquetDir, `${name}.parquet`));
+
+    for (const table of LOAD_ORDER) {
+      // VARCHAR dates, timestamps and UUIDs from Parquet are cast by the INSERT into the typed column.
+      await duck.conn.run(`INSERT INTO ${table} BY NAME SELECT * FROM read_parquet(${pq(table)})`);
+    }
+    await duck.conn.run(
+      `INSERT INTO events BY NAME SELECT * EXCLUDE (comp_season) FROM read_parquet(${sqlString(
+        join(parquetDir, 'events', '*', '*.parquet'),
+      )}, hive_partitioning = true)`,
+    );
+
+    const coverage = manifest.compSeasons.map((c) => ({
+      comp_season: c.compSeason,
+      claimed: c.claimed,
+      listed: c.listed,
+      retrieved: c.retrieved,
+    }));
+    await duck.conn.run(
+      `INSERT INTO meta VALUES (${sqlString(dataVersion)}, ${sqlString(
+        (options.now ?? (() => new Date()))().toISOString().replace('T', ' ').replace('Z', ''),
+      )}, ${sqlString(PIPELINE_VERSION)}, ${sqlString(xgModelId)}, ${sqlString(xtGridId)}, ${sqlString(
+        sourceManifestSha(manifest),
+      )}, ${sqlString(JSON.stringify(coverage))})`,
+    );
+
+    for (const table of [
+      'meta',
+      'competitions',
+      'teams',
+      'players',
+      'matches',
+      'player_match',
+      'events',
+      'shots',
+      'substitutions',
+    ]) {
+      const r = await rows<{ n: string }>(duck.conn, `SELECT count(*)::VARCHAR AS n FROM ${table}`);
+      counts[table] = Number(r[0]?.n ?? 0);
+    }
+    await duck.conn.run('CHECKPOINT');
+  } finally {
+    duck.close();
+  }
+  await rm(duckdbPath, { force: true });
+  await rm(`${duckdbPath}.wal`, { force: true });
+  await rename(tmpPath, duckdbPath);
+  log(`built ${duckdbPath} data_version=${dataVersion}`);
+  return { dataVersion, duckdbPath, counts };
+}
