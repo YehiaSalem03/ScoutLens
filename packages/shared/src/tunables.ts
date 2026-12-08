@@ -288,6 +288,46 @@ export const TUNABLES = {
     /** Concurrent replay streams one IP may hold. */
     maxStreamsPerIp: tunable(4, 'PLAN section 7: replay allows 4 concurrent streams per IP.'),
   },
+  ai: {
+    /** Share of a provider's free daily limits at which calls stop (PLAN D13: 80%), leaving headroom for other users of the same org key. */
+    budgetStopFraction: tunable(0.8, 'PLAN D13: stop at 80% of the provider free limits.'),
+    /** Groq free-plan requests per day for the gpt-oss models. */
+    groqRequestsPerDay: tunable(1000, 'Groq rate-limits docs (console.groq.com/docs/rate-limits), re-read 8 Dec 2026: gpt-oss-20b and 120b RPD 1K. Per organisation; override with LLM_GROQ_RPD. ADR 0011.'),
+    /** Groq free-plan tokens per day for the gpt-oss models. */
+    groqTokensPerDay: tunable(200_000, 'Groq rate-limits docs, 8 Dec 2026: TPD 200K. Override with LLM_GROQ_TPD. ADR 0011.'),
+    /** Gemini Flash-Lite free-tier requests per day. */
+    geminiRequestsPerDay: tunable(500, 'UNVERIFIED: the Google rate-limits page lists no Flash-Lite figure (8 Dec 2026); 500 is the third-party reading in PLAN D12. Override with LLM_GEMINI_RPD. ADR 0011.'),
+    /** Gemini free-tier tokens per day (a self-imposed cap; Google publishes no daily token limit). */
+    geminiTokensPerDay: tunable(500_000, 'Design choice (6a): Google publishes no daily token figure, so this caps the fallback at the same order as Groq x2.5; revisit with the live eval spend.'),
+    /** Failures in a row that open a provider's circuit. */
+    breakerFailureThreshold: tunable(3, 'PLAN section 10: 3 consecutive provider failures open the circuit.'),
+    /** How long an open circuit refuses calls. */
+    breakerOpenMs: tunable(300_000, 'PLAN section 10: circuit open for 5 minutes.'),
+    /** Longest wait between retries of a 429/5xx. */
+    retryBackoffCapMs: tunable(8_000, 'Skill references/llm-config.md: exponential backoff capped at 8s.'),
+    /** First retry delay; doubles each attempt up to the cap. */
+    retryBackoffBaseMs: tunable(500, 'Design choice (6a): 0.5s, 1s, 2s, 4s, 8s reaches the cap in five tries, inside the 8K TPM minute window.'),
+    /** Characters per token used to estimate a prompt before the provider reports real usage. */
+    charsPerTokenEstimate: tunable(4, 'Common English-text rule of thumb; only used by the pre-call budget check, never billed.'),
+    /** Narration/ask-why calls in flight at once; PLAN section 4 `p-limit(LLM_NARRATION_CONCURRENCY)`. */
+    narrationConcurrency: tunable(2, 'Design choice (6b): a profile page asks for about eight cards at once; two in flight stays inside the Groq free tier 8K tokens-per-minute window (ADR 0011) without serialising the page.'),
+    /** Cached narrations kept in memory (LRU, no TTL: the key already carries data_version and prompt_version). */
+    narrationCacheEntries: tunable(2_000, 'Design choice (6b): about 40 pages of cards; each entry is under 2 KB, so the cache stays under 4 MB.'),
+    /** Figures a card may offer the model as placeholders. */
+    narrationMaxFacts: tunable(60, 'Design choice (6b): the widest card (a 12-metric radar with value and percentile) offers 24 figures; 60 leaves headroom and caps the prompt near 1.5K tokens.'),
+    /** Rows of a card read for figures (table cards can hold hundreds). */
+    narrationMaxRows: tunable(25, 'Design choice (6b): same cap as the chat tool row limit (PLAN section 10, query_matches 25 rows).'),
+    /** Output cap for a narration reply, in tokens. */
+    narrationMaxOutputTokens: tunable(400, 'Design choice (6b): 320 characters is about 80 tokens; the rest is headroom for the JSON wrapper and gpt-oss reasoning.'),
+    /** Narration requests per minute per IP. */
+    narratePerMin: tunable(60, 'Design choice (6b): a profile loads about 8 cards, so 60 allows several page loads a minute; cache hits still count.'),
+    /** Ask-why requests per minute per IP. */
+    whyPerMin: tunable(12, 'Design choice (6b): user-initiated and costlier than narration; PLAN section 7 throttles AI routes harder than reads.'),
+    /** Share of a series' typical magnitude a step must reach to be named in an Ask-why answer. */
+    whyStepMinShare: tunable(0.25, 'Design choice (6b): card series have unknown units (per-90 tenths, counts), so the floor scales with the series; a quarter of the typical value skips wobble and keeps real swings (the form trend floor is 0.15 for per-90 xG).'),
+    /** Longest user question accepted by the AI routes, in characters. */
+    userInputMaxChars: tunable(500, 'PLAN section 10: user input is capped at 500 characters.'),
+  },
   heatmap: {
     /** Bin edge in yards: 5 gives the 24 x 16 grid of PLAN §6 over the 120 x 80 pitch. */
     binYards: tunable(5, 'PLAN §6 heatmap_bins is 24 x 16 over 120 x 80 yards.'),

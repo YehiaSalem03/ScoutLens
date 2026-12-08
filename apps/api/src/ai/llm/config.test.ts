@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { loadEnv } from '../../config/env';
+import { llmConfigFromEnv, modelProfile } from './config';
+
+describe('llmConfigFromEnv', () => {
+  it('has no providers and AI "configured: none" without keys; blank keys count as unset', () => {
+    const cfg = llmConfigFromEnv(loadEnv({ GROQ_API_KEY: '', GEMINI_API_KEY: '' }));
+    expect(cfg.providers).toEqual([]);
+  });
+
+  it('orders Groq before Gemini, always with explicit base URLs, and maps models per role', () => {
+    const cfg = llmConfigFromEnv(loadEnv({ GROQ_API_KEY: 'a', GEMINI_API_KEY: 'b' }));
+    expect(cfg.providers.map((p) => p.id)).toEqual(['groq', 'gemini']);
+    expect(cfg.providers[0]).toMatchObject({
+      baseURL: 'https://api.groq.com/openai/v1',
+      models: { narrate: 'openai/gpt-oss-20b', agent: 'openai/gpt-oss-120b' },
+    });
+    expect(cfg.providers[1]?.baseURL).toBe(
+      'https://generativelanguage.googleapis.com/v1beta/openai/',
+    );
+  });
+
+  it('takes limits from tunables unless overridden, and stops at 80%', () => {
+    const base = llmConfigFromEnv(loadEnv({}));
+    expect(base.limits.groq).toEqual({ requestsPerDay: 1000, tokensPerDay: 200_000 });
+    expect(base.stopFraction).toBe(0.8);
+    expect(llmConfigFromEnv(loadEnv({ LLM_GROQ_RPD: '50' })).limits.groq.requestsPerDay).toBe(50);
+  });
+
+  it('puts the ledger under DATA_DIR/llm_logs unless disabled or overridden', () => {
+    expect(llmConfigFromEnv(loadEnv({ DATA_DIR: '/data' })).ledgerDir).toBe('/data/llm_logs');
+    expect(llmConfigFromEnv(loadEnv({ LLM_USAGE_LOG_ENABLED: '0' })).ledgerDir).toBeNull();
+    expect(llmConfigFromEnv(loadEnv({ LLM_LEDGER_DIR: '/x' })).ledgerDir).toBe('/x');
+  });
+
+  it('AI_ENABLED defaults on and can be switched off', () => {
+    expect(llmConfigFromEnv(loadEnv({})).enabled).toBe(true);
+    expect(llmConfigFromEnv(loadEnv({ AI_ENABLED: '0' })).enabled).toBe(false);
+  });
+});
+
+describe('modelProfile', () => {
+  it('gpt-oss on Groq: max_completion_tokens, low reasoning, strict schema', () => {
+    expect(modelProfile('groq', 'openai/gpt-oss-20b')).toEqual({
+      tokenParam: 'max_completion_tokens',
+      reasoningEffort: 'low',
+      strictSchema: true,
+    });
+  });
+  it('Gemini: no strict schema; 2.5 uses none, newer minimal', () => {
+    expect(modelProfile('gemini', 'gemini-2.5-flash-lite')).toMatchObject({
+      reasoningEffort: 'none',
+      strictSchema: false,
+    });
+    expect(modelProfile('gemini', 'gemini-3.1-flash-lite')).toMatchObject({
+      reasoningEffort: 'minimal',
+      strictSchema: false,
+    });
+  });
+  it('detects OpenAI reasoning families by documented prefix', () => {
+    expect(modelProfile('groq', 'o3-mini').tokenParam).toBe('max_completion_tokens');
+    expect(modelProfile('groq', 'llama-3.3-70b').tokenParam).toBe('max_tokens');
+  });
+});

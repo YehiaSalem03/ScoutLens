@@ -1,6 +1,89 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/ai/status": {
+      "get": {
+        "operationId": "AiStatusController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStatusDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/ai/narrate": {
+      "post": {
+        "operationId": "NarrationController_narrate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NarrateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NarrationResultDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/ai/why": {
+      "post": {
+        "operationId": "NarrationController_askWhy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NarrationResultDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_health",
@@ -963,6 +1046,326 @@
   "servers": [],
   "components": {
     "schemas": {
+      "AiStatusDto_Output": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "AI_ENABLED kill switch."
+          },
+          "configured": {
+            "type": "boolean",
+            "description": "At least one provider key is set."
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "Why AI is unavailable right now; null when available.",
+            "type": "string",
+            "nullable": true
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "groq",
+                    "gemini"
+                  ]
+                },
+                "models": {
+                  "type": "object",
+                  "properties": {
+                    "narrate": {
+                      "type": "string"
+                    },
+                    "agent": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "narrate",
+                    "agent"
+                  ],
+                  "additionalProperties": false
+                },
+                "circuit": {
+                  "type": "string",
+                  "enum": [
+                    "closed",
+                    "open",
+                    "half_open"
+                  ]
+                },
+                "reopens_at": {
+                  "description": "ISO time an open circuit allows a probe.",
+                  "type": "string",
+                  "nullable": true
+                },
+                "requests_today": {
+                  "type": "number"
+                },
+                "request_stop": {
+                  "type": "number",
+                  "description": "Requests per day at which calls stop (80% of the free limit)."
+                },
+                "tokens_today": {
+                  "type": "number"
+                },
+                "token_stop": {
+                  "type": "number",
+                  "description": "Tokens per day at which calls stop (80% of the free limit)."
+                },
+                "within_budget": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "models",
+                "circuit",
+                "reopens_at",
+                "requests_today",
+                "request_stop",
+                "tokens_today",
+                "token_stop",
+                "within_budget"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "usage": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string"
+              },
+              "calls": {
+                "type": "number"
+              },
+              "tokens": {
+                "type": "number"
+              },
+              "spend_usd": {
+                "type": "number"
+              },
+              "budget_usd": {
+                "type": "number",
+                "nullable": true
+              },
+              "ledger": {
+                "type": "string",
+                "enum": [
+                  "file",
+                  "stdout"
+                ]
+              }
+            },
+            "required": [
+              "day",
+              "calls",
+              "tokens",
+              "spend_usd",
+              "budget_usd",
+              "ledger"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "enabled",
+          "configured",
+          "available",
+          "reason",
+          "providers",
+          "usage"
+        ],
+        "additionalProperties": false
+      },
+      "NarrateRequestDto": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "type": "string",
+            "enum": [
+              "player",
+              "team"
+            ],
+            "description": "`player` or `team`: which dashboard the card is on."
+          },
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "description": "Player or team id.",
+            "minimum": 0
+          },
+          "comp": {
+            "description": "Competition-season id; same default as the dashboard.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "window": {
+            "description": "Match window preset the dashboard was fetched with.",
+            "type": "string",
+            "maxLength": 20
+          },
+          "card_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Card id from the dashboard, e.g. `form_trend`."
+          }
+        },
+        "required": [
+          "view",
+          "id",
+          "card_id"
+        ]
+      },
+      "NarrationResultDto_Output": {
+        "type": "object",
+        "properties": {
+          "card_id": {
+            "type": "string"
+          },
+          "insight_source": {
+            "type": "string",
+            "enum": [
+              "deterministic",
+              "ai"
+            ]
+          },
+          "insight_basis": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "display": {
+                  "type": "string"
+                },
+                "card_ref": {
+                  "description": "Card the figure was read from.",
+                  "type": "string",
+                  "nullable": true
+                },
+                "field": {
+                  "type": "string",
+                  "description": "Field within that card."
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "display",
+                "card_ref",
+                "field"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "caveats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "evidenced": {
+            "type": "boolean"
+          },
+          "cached": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "card_id",
+          "insight_source",
+          "insight_basis",
+          "text",
+          "template",
+          "facts",
+          "caveats",
+          "available",
+          "reason",
+          "evidenced",
+          "cached"
+        ],
+        "additionalProperties": false
+      },
+      "WhyRequestDto": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "type": "string",
+            "enum": [
+              "player",
+              "team"
+            ],
+            "description": "`player` or `team`: which dashboard the card is on."
+          },
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "description": "Player or team id.",
+            "minimum": 0
+          },
+          "comp": {
+            "description": "Competition-season id; same default as the dashboard.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "window": {
+            "description": "Match window preset the dashboard was fetched with.",
+            "type": "string",
+            "maxLength": 20
+          },
+          "card_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Card id from the dashboard, e.g. `form_trend`."
+          },
+          "question": {
+            "description": "Optional follow-up question; capped at 500 characters and stripped of control characters.",
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "view",
+          "id",
+          "card_id"
+        ]
+      },
       "HealthDto_Output": {
         "type": "object",
         "properties": {
@@ -1015,12 +1418,34 @@
               "status": {
                 "type": "string",
                 "enum": [
-                  "not_configured"
-                ]
+                  "ok",
+                  "disabled",
+                  "not_configured",
+                  "unavailable"
+                ],
+                "description": "ok = a provider can take a call; unavailable = configured but paused or over budget."
+              },
+              "calls_today": {
+                "type": "number"
+              },
+              "spend_usd": {
+                "type": "number"
+              },
+              "budget_usd": {
+                "type": "number",
+                "nullable": true
+              },
+              "reason": {
+                "type": "string",
+                "nullable": true
               }
             },
             "required": [
-              "status"
+              "status",
+              "calls_today",
+              "spend_usd",
+              "budget_usd",
+              "reason"
             ],
             "additionalProperties": false
           }

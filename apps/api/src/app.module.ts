@@ -5,6 +5,8 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
 import { ResponseCacheInterceptor } from './cache/response-cache.interceptor';
+import { AiStatusModule } from './ai/ai-status.module';
+import { NarrationModule } from './ai/narration/narration.module';
 import { StreamsModule } from './common/stream-registry';
 import { AllExceptionsFilter } from './common/http-exception.filter';
 import { APP_CONFIG, ConfigModule } from './config/config.module';
@@ -61,6 +63,8 @@ export class AppModule {
         }),
         DataModule,
         StreamsModule,
+        AiStatusModule,
+        NarrationModule,
         HealthModule,
         MetaModule,
         SearchModule,

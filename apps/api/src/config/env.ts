@@ -40,6 +40,33 @@ export const envSchema = z.object({
   REPLAY_ENABLED: bool.default(true),
   /** Concurrent replay streams per client IP (PLAN.md section 7: 4). */
   REPLAY_MAX_STREAMS_PER_IP: z.coerce.number().int().min(1).default(TUNABLES.replay.maxStreamsPerIp.value),
+  /** Master kill switch for the AI layer (PLAN section 10); 0 serves deterministic text only. */
+  AI_ENABLED: bool.default(true),
+  /** Groq key; blank leaves Groq out of the provider chain. Secret: never logged or returned. */
+  GROQ_API_KEY: z.string().min(1).optional(),
+  GROQ_BASE_URL: z.url().default('https://api.groq.com/openai/v1'),
+  /** Gemini key; blank leaves the fallback provider out of the chain. Secret. */
+  GEMINI_API_KEY: z.string().min(1).optional(),
+  GEMINI_BASE_URL: z.url().default('https://generativelanguage.googleapis.com/v1beta/openai/'),
+  /** Model for narration and Ask-why (strict json_schema on Groq). */
+  LLM_MODEL_NARRATE: z.string().min(1).default('openai/gpt-oss-20b'),
+  /** Model for chat and investigate (tool calling). */
+  LLM_MODEL_AGENT: z.string().min(1).default('openai/gpt-oss-120b'),
+  /** Gemini model used by the fallback provider for both roles. */
+  LLM_FALLBACK_MODEL: z.string().min(1).default('gemini-3.1-flash-lite'),
+  LLM_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(300).default(60),
+  LLM_MAX_RETRIES: z.coerce.number().int().min(0).max(6).default(3),
+  /** Append every call to the JSONL ledger (stdout when the directory is not writable). */
+  LLM_USAGE_LOG_ENABLED: bool.default(true),
+  /** Ledger directory; defaults to DATA_DIR/llm_logs. */
+  LLM_LEDGER_DIR: z.string().min(1).optional(),
+  /** USD per day ceiling on top of the request/token budget; 0 = unlimited. */
+  LLM_DAILY_BUDGET_USD: z.coerce.number().min(0).default(0),
+  /** Per-organisation provider limits change; override the tunables defaults here. */
+  LLM_GROQ_RPD: z.coerce.number().int().min(1).optional(),
+  LLM_GROQ_TPD: z.coerce.number().int().min(1).optional(),
+  LLM_GEMINI_RPD: z.coerce.number().int().min(1).optional(),
+  LLM_GEMINI_TPD: z.coerce.number().int().min(1).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

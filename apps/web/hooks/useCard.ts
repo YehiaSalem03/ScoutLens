@@ -6,11 +6,14 @@
  * Design position: card states live in resolveCard.ts (shared with the server shell). Query keys carry the data version (`dv`) so a rebuilt
  * database never serves a stale card; within one version results never go stale.
  */
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type { Dashboard } from '@scoutlens/shared';
 import {
+  fetchNarration,
   fetchPitchCard,
   fetchPlayerDashboard,
+  fetchWhy,
+  type CardScope,
   type PitchKind,
 } from '@/lib/api';
 
@@ -41,6 +44,43 @@ export function usePitchCard(args: {
     queryFn: () => fetchPitchCard(args.playerId, args.kind, args.comp),
     enabled: args.enabled,
     staleTime: Infinity,
+  });
+}
+
+/**
+ * A card's AI commentary, fetched after its figures (PLAN section 4: figures first, then narration).
+ * `retry: false` because the API already degrades to deterministic text with HTTP 200; a failure here
+ * is a network problem and the card simply keeps its computed insight. Five-minute stale time.
+ */
+export function useNarration(args: {
+  scope: CardScope;
+  dataVersion: string;
+  cardId: string;
+  enabled: boolean;
+}) {
+  const { scope, dataVersion, cardId } = args;
+  return useQuery({
+    queryKey: [
+      'narration',
+      dataVersion,
+      scope.view,
+      scope.id,
+      scope.comp,
+      scope.window ?? '',
+      cardId,
+    ],
+    queryFn: () => fetchNarration(scope, cardId),
+    enabled: args.enabled,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+/** "Ask why" is user-initiated, so it is a mutation rather than a query. */
+export function useAskWhy(args: { scope: CardScope; cardId: string }) {
+  return useMutation({
+    mutationFn: (question?: string) => fetchWhy(args.scope, args.cardId, question),
+    retry: false,
   });
 }
 

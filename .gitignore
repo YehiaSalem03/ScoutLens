@@ -29,3 +29,6 @@ __pycache__/
 test-results/
 playwright-report/
 *.tsbuildinfo
+
+# LLM usage ledger (6a): runtime spend log, not source.
+data/llm_logs/
