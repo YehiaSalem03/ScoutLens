@@ -266,6 +266,24 @@ export const TUNABLES = {
     /** Standard errors either side of the estimate that the range spans. */
     rangeStdErrors: tunable(1, 'Design choice (5b): one standard error, about a two-in-three range; the panel says so.'),
   },
+  replay: {
+    /** Playback speeds the stream accepts (x real time). */
+    speeds: tunable([1, 5, 20] as readonly number[], 'PLAN D5 / section 7: speed is one of 1, 5 or 20.'),
+    /**
+     * Longest stretch of match time one gap between two events may take, in match-time ms before
+     * the speed divisor. Longer dead time (an injury stoppage, a VAR check) is compressed so a
+     * 1x stream never sits silent long enough for a proxy to drop the connection.
+     */
+    maxGapMs: tunable(15_000, 'Design choice (5c): idle proxies close SSE connections after 30-60 s; 15 s of match time keeps 1x well under that.'),
+    /** Rolling window of the momentum series (summed xT per team). */
+    momentumWindowMs: tunable(300_000, 'PLAN section 8 row 4.8: momentum is rolling xT over 5 minutes.'),
+    /** Each side of a substitution needs at least this much play before the impact is shown. */
+    subImpactMinWindowMs: tunable(600_000, 'PLAN section 8 row 4.8: sub impact is n/a with less than 10 minutes either side.'),
+    /** How often a frame refreshes the sub-impact figures while the windows grow. */
+    subImpactRefreshMs: tunable(60_000, 'Design choice (5c): the windows grow a minute at a time, and a payload per event would resend the same figures 20 times a minute.'),
+    /** Concurrent replay streams one IP may hold. */
+    maxStreamsPerIp: tunable(4, 'PLAN section 7: replay allows 4 concurrent streams per IP.'),
+  },
   heatmap: {
     /** Bin edge in yards: 5 gives the 24 x 16 grid of PLAN §6 over the 120 x 80 pitch. */
     binYards: tunable(5, 'PLAN §6 heatmap_bins is 24 x 16 over 120 x 80 yards.'),

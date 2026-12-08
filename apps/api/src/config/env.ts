@@ -6,6 +6,7 @@
  * defaults: DATA_SCOPE defaults to `pl1516` and never to a larger scope (the Premier
  * League season is the demo; bigger scopes are an explicit opt-in, docs/DATA_EXPANSION.md).
  */
+import { TUNABLES } from '@scoutlens/shared';
 import { z } from 'zod';
 
 const bool = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1');
@@ -35,6 +36,10 @@ export const envSchema = z.object({
   DOCS_ENABLED: bool.default(true),
   /** Requests per minute per IP for the `default` throttler (PLAN.md section 7: 120). */
   RATE_LIMIT_DEFAULT_PER_MIN: z.coerce.number().int().min(1).default(120),
+  /** Switch for the match replay stream (event-level data); off answers 404 within a restart (PLAN.md section 11, licence risk). */
+  REPLAY_ENABLED: bool.default(true),
+  /** Concurrent replay streams per client IP (PLAN.md section 7: 4). */
+  REPLAY_MAX_STREAMS_PER_IP: z.coerce.number().int().min(1).default(TUNABLES.replay.maxStreamsPerIp.value),
 });
 
 export type Env = z.infer<typeof envSchema>;

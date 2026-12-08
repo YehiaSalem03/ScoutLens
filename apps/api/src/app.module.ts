@@ -5,14 +5,17 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
 import { ResponseCacheInterceptor } from './cache/response-cache.interceptor';
+import { StreamsModule } from './common/stream-registry';
 import { AllExceptionsFilter } from './common/http-exception.filter';
 import { APP_CONFIG, ConfigModule } from './config/config.module';
 import type { Env } from './config/env';
 import { DataModule } from './data/data.module';
 import { HealthModule } from './health/health.module';
+import { MatchesModule } from './matches/matches.module';
 import { MetaModule } from './meta/meta.module';
 import { CompareModule } from './compare/compare.module';
 import { PlayersModule } from './players/players.module';
+import { ReplayModule } from './replay/replay.module';
 import { RolesModule } from './roles/roles.module';
 import { SimilarityModule } from './similarity/similarity.module';
 import { SearchModule } from './search/search.module';
@@ -57,6 +60,7 @@ export class AppModule {
           }),
         }),
         DataModule,
+        StreamsModule,
         HealthModule,
         MetaModule,
         SearchModule,
@@ -67,6 +71,8 @@ export class AppModule {
         RolesModule,
         TeamsModule,
         SquadLabModule,
+        MatchesModule,
+        ReplayModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: AllExceptionsFilter },

@@ -244,6 +244,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MatchesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/matches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MatchesController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/matches/{id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReplayController_stream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -945,6 +993,165 @@ export interface components {
             /** @enum {string} */
             badge: "Estimate";
         };
+        MatchListDto_Output: {
+            match_id: number;
+            comp_season: string;
+            /** @description ISO date, YYYY-MM-DD. */
+            match_date: string;
+            stage: string | null;
+            home: {
+                team_id: number;
+                name: string;
+            };
+            away: {
+                team_id: number;
+                name: string;
+            };
+            home_score: number | null;
+            away_score: number | null;
+        }[];
+        MatchDetailDto_Output: {
+            match_id: number;
+            comp_season: string;
+            /** @description ISO date, YYYY-MM-DD. */
+            match_date: string;
+            stage: string | null;
+            home: {
+                team_id: number;
+                name: string;
+            };
+            away: {
+                team_id: number;
+                name: string;
+            };
+            home_score: number | null;
+            away_score: number | null;
+            competition_name: string | null;
+            season_name: string | null;
+            /** @description Elapsed play time of the last played event (periods stacked); the replay clock runs to here. */
+            duration_ms: number;
+            lineups: {
+                home: {
+                    player_id: number;
+                    name: string;
+                    started: boolean;
+                    minutes: number | null;
+                    /** @enum {string|null} */
+                    position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
+                }[];
+                away: {
+                    player_id: number;
+                    name: string;
+                    started: boolean;
+                    minutes: number | null;
+                    /** @enum {string|null} */
+                    position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
+                }[];
+            };
+            substitutions: {
+                team_id: number;
+                /** @enum {string} */
+                side: "home" | "away";
+                minute: number;
+                t_ms: number;
+                player_off: {
+                    player_id: number;
+                    name: string | null;
+                };
+                player_on: {
+                    player_id: number;
+                    name: string | null;
+                };
+            }[];
+            /** @description False when the deployment has switched the replay stream off (REPLAY_ENABLED). */
+            replay_enabled: boolean;
+        };
+        ReplayFrameDto: {
+            /** @description Event index; also the SSE `id`, so EventSource resume works. */
+            idx: number;
+            period: number;
+            minute: number;
+            second: number;
+            /** @description Elapsed play time in ms (periods stacked), the clock the stream runs on. */
+            t_ms: number;
+            event: {
+                type: string;
+                outcome: string | null;
+                team_id: number;
+                /** @enum {string} */
+                side: "home" | "away";
+                player_id: number | null;
+                player_name: string | null;
+                /** @description Pitch coordinates are in the HOME team frame (120 x 80, home attacks left to right), so both teams share one pitch. */
+                x: number | null;
+                y: number | null;
+                end_x: number | null;
+                end_y: number | null;
+                /** @description Shots only; null when the xG model was not applied. */
+                xg: number | null;
+                xt_added: number | null;
+            };
+            /** @description Running score; penalty shoot-out kicks are not counted. */
+            score: {
+                home: number;
+                away: number;
+            };
+            /** @description Cumulative xG per side; null when the xG model was not applied to this match. */
+            xg: {
+                home: number;
+                away: number;
+            } | null;
+            /** @description xT added over the last 5 minutes per side; null when the xT grid was not applied. */
+            momentum: {
+                home: number;
+                away: number;
+            } | null;
+            /** @description Substitutions made so far. Null means unchanged since the last frame that carried it; the first frame of a connection always carries it. */
+            sub_impact: {
+                team_id: number;
+                /** @enum {string} */
+                side: "home" | "away";
+                player_off: number;
+                player_on: number;
+                minute: number;
+                t_ms: number;
+                available: boolean;
+                /** @description Why the figures are n/a; null when available. */
+                reason: string | null;
+                /** @description Length of EACH of the two windows; both sides are always equal. */
+                window_minutes: number | null;
+                before: {
+                    xg_for: number | null;
+                    xg_against: number | null;
+                    xt_for: number | null;
+                } | null;
+                after: {
+                    xg_for: number | null;
+                    xg_against: number | null;
+                    xt_for: number | null;
+                } | null;
+                /** @description after minus before. */
+                delta: {
+                    xg_for: number | null;
+                    xg_against: number | null;
+                    xt_for: number | null;
+                } | null;
+            }[] | null;
+            focus: {
+                player_id: number;
+                /** @description This event is by, or received by, the focus player. */
+                involved: boolean;
+                totals: {
+                    events: number;
+                    shots: number;
+                    goals: number;
+                    xg: number | null;
+                    xt_added: number | null;
+                };
+            } | null;
+            /** @description The last frame of the match; an `end` event follows. */
+            final: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -1317,6 +1524,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WhatIfResultDto_Output"];
+                };
+            };
+        };
+    };
+    MatchesController_list: {
+        parameters: {
+            query?: {
+                /** @description Competition-season id; defaults to the one with most matches. */
+                comp?: string;
+                /** @description Only matches this team played. */
+                team?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchListDto_Output"];
+                };
+            };
+        };
+    };
+    MatchesController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchDetailDto_Output"];
+                };
+            };
+        };
+    };
+    ReplayController_stream: {
+        parameters: {
+            query?: {
+                /** @description Event index (`idx`) to start from, inclusive. A `Last-Event-ID` header overrides it and resumes after that event. */
+                from?: number;
+                /** @description Playback speed, times real time. */
+                speed?: number;
+                /** @description A player of this match: frames then carry that player's running totals. */
+                focusPlayer?: number;
+            };
+            header: {
+                "last-event-id": string;
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A stream of `message` events whose data is a ReplayFrame (the SSE `id` is the frame `idx`), then one `end` event. Close the EventSource on `end`, or it reconnects. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ReplayFrameDto"];
                 };
             };
         };

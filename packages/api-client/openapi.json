@@ -798,6 +798,159 @@
           "squad-lab"
         ]
       }
+    },
+    "/matches": {
+      "get": {
+        "operationId": "MatchesController_list",
+        "parameters": [
+          {
+            "name": "comp",
+            "required": false,
+            "in": "query",
+            "description": "Competition-season id; defaults to the one with most matches.",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 40,
+              "type": "string"
+            }
+          },
+          {
+            "name": "team",
+            "required": false,
+            "in": "query",
+            "description": "Only matches this team played.",
+            "schema": {
+              "maximum": 9007199254740991,
+              "exclusiveMinimum": true,
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchListDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/matches/{id}": {
+      "get": {
+        "operationId": "MatchesController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "maximum": 9007199254740991,
+              "exclusiveMinimum": true,
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchDetailDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/matches/{id}/replay": {
+      "get": {
+        "operationId": "ReplayController_stream",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "maximum": 9007199254740991,
+              "exclusiveMinimum": true,
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Event index (`idx`) to start from, inclusive. A `Last-Event-ID` header overrides it and resumes after that event.",
+            "schema": {
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "default": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "speed",
+            "required": false,
+            "in": "query",
+            "description": "Playback speed, times real time.",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "focusPlayer",
+            "required": false,
+            "in": "query",
+            "description": "A player of this match: frames then carry that player's running totals.",
+            "schema": {
+              "maximum": 9007199254740991,
+              "exclusiveMinimum": true,
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "last-event-id",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A stream of `message` events whose data is a ReplayFrame (the SSE `id` is the frame `idx`), then one `end` event. Close the EventSource on `end`, or it reconnects.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayFrameDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "matches"
+        ]
+      }
     }
   },
   "info": {
@@ -3926,6 +4079,732 @@
           "badge"
         ],
         "additionalProperties": false
+      },
+      "MatchListDto_Output": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "match_id": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "comp_season": {
+              "type": "string"
+            },
+            "match_date": {
+              "type": "string",
+              "description": "ISO date, YYYY-MM-DD."
+            },
+            "stage": {
+              "type": "string",
+              "nullable": true
+            },
+            "home": {
+              "type": "object",
+              "properties": {
+                "team_id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "team_id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "away": {
+              "type": "object",
+              "properties": {
+                "team_id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "team_id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "home_score": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "nullable": true
+            },
+            "away_score": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "nullable": true
+            }
+          },
+          "required": [
+            "match_id",
+            "comp_season",
+            "match_date",
+            "stage",
+            "home",
+            "away",
+            "home_score",
+            "away_score"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "MatchDetailDto_Output": {
+        "type": "object",
+        "properties": {
+          "match_id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "comp_season": {
+            "type": "string"
+          },
+          "match_date": {
+            "type": "string",
+            "description": "ISO date, YYYY-MM-DD."
+          },
+          "stage": {
+            "type": "string",
+            "nullable": true
+          },
+          "home": {
+            "type": "object",
+            "properties": {
+              "team_id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "team_id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "away": {
+            "type": "object",
+            "properties": {
+              "team_id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "team_id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "home_score": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "away_score": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "competition_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "season_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "duration_ms": {
+            "type": "number",
+            "description": "Elapsed play time of the last played event (periods stacked); the replay clock runs to here."
+          },
+          "lineups": {
+            "type": "object",
+            "properties": {
+              "home": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "player_id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "started": {
+                      "type": "boolean"
+                    },
+                    "minutes": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "position_group": {
+                      "type": "string",
+                      "enum": [
+                        "GK",
+                        "CB",
+                        "FB",
+                        "DM_CM",
+                        "AM_W",
+                        "ST",
+                        null
+                      ],
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "player_id",
+                    "name",
+                    "started",
+                    "minutes",
+                    "position_group"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "away": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "player_id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "started": {
+                      "type": "boolean"
+                    },
+                    "minutes": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "position_group": {
+                      "type": "string",
+                      "enum": [
+                        "GK",
+                        "CB",
+                        "FB",
+                        "DM_CM",
+                        "AM_W",
+                        "ST",
+                        null
+                      ],
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "player_id",
+                    "name",
+                    "started",
+                    "minutes",
+                    "position_group"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "home",
+              "away"
+            ],
+            "additionalProperties": false
+          },
+          "substitutions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "team_id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "side": {
+                  "type": "string",
+                  "enum": [
+                    "home",
+                    "away"
+                  ]
+                },
+                "minute": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "t_ms": {
+                  "type": "number"
+                },
+                "player_off": {
+                  "type": "object",
+                  "properties": {
+                    "player_id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "player_id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "player_on": {
+                  "type": "object",
+                  "properties": {
+                    "player_id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "player_id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "team_id",
+                "side",
+                "minute",
+                "t_ms",
+                "player_off",
+                "player_on"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "replay_enabled": {
+            "type": "boolean",
+            "description": "False when the deployment has switched the replay stream off (REPLAY_ENABLED)."
+          }
+        },
+        "required": [
+          "match_id",
+          "comp_season",
+          "match_date",
+          "stage",
+          "home",
+          "away",
+          "home_score",
+          "away_score",
+          "competition_name",
+          "season_name",
+          "duration_ms",
+          "lineups",
+          "substitutions",
+          "replay_enabled"
+        ],
+        "additionalProperties": false
+      },
+      "ReplayFrameDto": {
+        "type": "object",
+        "properties": {
+          "idx": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Event index; also the SSE `id`, so EventSource resume works."
+          },
+          "period": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "minute": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "second": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "t_ms": {
+            "type": "number",
+            "description": "Elapsed play time in ms (periods stacked), the clock the stream runs on."
+          },
+          "event": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "outcome": {
+                "type": "string",
+                "nullable": true
+              },
+              "team_id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "side": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "away"
+                ]
+              },
+              "player_id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "nullable": true
+              },
+              "player_name": {
+                "type": "string",
+                "nullable": true
+              },
+              "x": {
+                "description": "Pitch coordinates are in the HOME team frame (120 x 80, home attacks left to right), so both teams share one pitch.",
+                "type": "number",
+                "nullable": true
+              },
+              "y": {
+                "type": "number",
+                "nullable": true
+              },
+              "end_x": {
+                "type": "number",
+                "nullable": true
+              },
+              "end_y": {
+                "type": "number",
+                "nullable": true
+              },
+              "xg": {
+                "description": "Shots only; null when the xG model was not applied.",
+                "type": "number",
+                "nullable": true
+              },
+              "xt_added": {
+                "type": "number",
+                "nullable": true
+              }
+            },
+            "required": [
+              "type",
+              "outcome",
+              "team_id",
+              "side",
+              "player_id",
+              "player_name",
+              "x",
+              "y",
+              "end_x",
+              "end_y",
+              "xg",
+              "xt_added"
+            ]
+          },
+          "score": {
+            "type": "object",
+            "properties": {
+              "home": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "away": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "home",
+              "away"
+            ],
+            "description": "Running score; penalty shoot-out kicks are not counted."
+          },
+          "xg": {
+            "type": "object",
+            "properties": {
+              "home": {
+                "type": "number"
+              },
+              "away": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "home",
+              "away"
+            ],
+            "description": "Cumulative xG per side; null when the xG model was not applied to this match.",
+            "nullable": true
+          },
+          "momentum": {
+            "type": "object",
+            "properties": {
+              "home": {
+                "type": "number"
+              },
+              "away": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "home",
+              "away"
+            ],
+            "description": "xT added over the last 5 minutes per side; null when the xT grid was not applied.",
+            "nullable": true
+          },
+          "sub_impact": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "team_id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "side": {
+                  "type": "string",
+                  "enum": [
+                    "home",
+                    "away"
+                  ]
+                },
+                "player_off": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "player_on": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "minute": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "t_ms": {
+                  "type": "number"
+                },
+                "available": {
+                  "type": "boolean"
+                },
+                "reason": {
+                  "description": "Why the figures are n/a; null when available.",
+                  "type": "string",
+                  "nullable": true
+                },
+                "window_minutes": {
+                  "description": "Length of EACH of the two windows; both sides are always equal.",
+                  "type": "number",
+                  "nullable": true
+                },
+                "before": {
+                  "type": "object",
+                  "properties": {
+                    "xg_for": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "xg_against": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "xt_for": {
+                      "type": "number",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "xg_for",
+                    "xg_against",
+                    "xt_for"
+                  ],
+                  "nullable": true
+                },
+                "after": {
+                  "type": "object",
+                  "properties": {
+                    "xg_for": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "xg_against": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "xt_for": {
+                      "type": "number",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "xg_for",
+                    "xg_against",
+                    "xt_for"
+                  ],
+                  "nullable": true
+                },
+                "delta": {
+                  "type": "object",
+                  "properties": {
+                    "xg_for": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "xg_against": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "xt_for": {
+                      "type": "number",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "xg_for",
+                    "xg_against",
+                    "xt_for"
+                  ],
+                  "description": "after minus before.",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "team_id",
+                "side",
+                "player_off",
+                "player_on",
+                "minute",
+                "t_ms",
+                "available",
+                "reason",
+                "window_minutes",
+                "before",
+                "after",
+                "delta"
+              ]
+            },
+            "description": "Substitutions made so far. Null means unchanged since the last frame that carried it; the first frame of a connection always carries it.",
+            "nullable": true
+          },
+          "focus": {
+            "type": "object",
+            "properties": {
+              "player_id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "involved": {
+                "type": "boolean",
+                "description": "This event is by, or received by, the focus player."
+              },
+              "totals": {
+                "type": "object",
+                "properties": {
+                  "events": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "shots": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "goals": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "xg": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "xt_added": {
+                    "type": "number",
+                    "nullable": true
+                  }
+                },
+                "required": [
+                  "events",
+                  "shots",
+                  "goals",
+                  "xg",
+                  "xt_added"
+                ]
+              }
+            },
+            "required": [
+              "player_id",
+              "involved",
+              "totals"
+            ],
+            "nullable": true
+          },
+          "final": {
+            "type": "boolean",
+            "description": "The last frame of the match; an `end` event follows."
+          }
+        },
+        "required": [
+          "idx",
+          "period",
+          "minute",
+          "second",
+          "t_ms",
+          "event",
+          "score",
+          "xg",
+          "momentum",
+          "sub_impact",
+          "focus",
+          "final"
+        ]
       }
     }
   }
