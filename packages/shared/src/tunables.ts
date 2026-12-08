@@ -277,6 +277,10 @@ export const TUNABLES = {
     maxGapMs: tunable(15_000, 'Design choice (5c): idle proxies close SSE connections after 30-60 s; 15 s of match time keeps 1x well under that.'),
     /** Rolling window of the momentum series (summed xT per team). */
     momentumWindowMs: tunable(300_000, 'PLAN section 8 row 4.8: momentum is rolling xT over 5 minutes.'),
+    /** A pair of players is joined by a pass-network edge once they have exchanged this many completed passes. */
+    passNetworkMinPasses: tunable(3, 'PLAN section 8 pitch library: PassNetwork draws edges for at least N passes; 3 keeps a one-off pass from reading as a link (5d design choice).'),
+    /** Events the replay feed keeps on screen. */
+    eventFeedSize: tunable(14, 'Design choice (5d): enough recent play to follow at 20x without the list outgrowing the pitch.'),
     /** Each side of a substitution needs at least this much play before the impact is shown. */
     subImpactMinWindowMs: tunable(600_000, 'PLAN section 8 row 4.8: sub impact is n/a with less than 10 minutes either side.'),
     /** How often a frame refreshes the sub-impact figures while the windows grow. */

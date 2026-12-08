@@ -18,6 +18,9 @@ const nextConfig = {
   // The workspace packages ship TypeScript source with extensionless imports.
   transpilePackages: ['@scoutlens/shared', '@scoutlens/api-client'],
   poweredByHeader: false,
+  // The replay is a server-sent stream. Next gzip middleware buffers a response until its block fills,
+  // so frames would reach the browser in bursts; the reverse proxy in front compresses instead.
+  compress: false,
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${API_URL}/:path*` }];
   },

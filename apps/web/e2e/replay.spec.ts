@@ -1,0 +1,83 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** A minimal frame, enough for the screen to draw (shape: GET /matches/:id/replay). */
+function frame(idx: number, over: Record<string, unknown> = {}) {
+  return {
+    idx,
+    period: 1,
+    minute: idx,
+    second: 0,
+    t_ms: idx * 60_000,
+    event: { type: 'Pass', outcome: null, team_id: 901, side: 'home', player_id: 1, player_name: 'Mock Player', x: 50, y: 40, end_x: 60, end_y: 40, xg: null, xt_added: null },
+    score: { home: 0, away: 0 },
+    xg: { home: 0.12, away: 0 },
+    momentum: { home: 0.1, away: 0.05 },
+    sub_impact: [],
+    focus: null,
+    final: false,
+    ...over,
+  };
+}
+
+async function openFirstReplay(page: Page) {
+  await page.goto('/matches');
+  const rows = page.getByTestId('match-row');
+  await expect(rows.first()).toBeVisible();
+  await rows.first().getByRole('link').click();
+  await expect(page).toHaveURL(/\/matches\/\d+\/replay/);
+}
+
+test.describe('Match replay', () => {
+  test('streams the real fixture match through the proxy, then pauses', async ({ page }) => {
+    await openFirstReplay(page);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(' v ');
+    await page.getByLabel('Speed').selectOption('20');
+    // Frames must arrive as they are sent: a buffering proxy would leave the status on "Connecting".
+    await expect(page.getByTestId('replay-status')).toHaveAttribute('data-status', 'live', { timeout: 20_000 });
+    await expect(page.getByTestId('event-feed').getByRole('listitem').first()).not.toHaveText('Waiting for the first event.');
+    await expect(page.getByTestId('clock')).not.toHaveText('0:00');
+    await expect(page.getByRole('img', { name: /Shot map/ })).toBeVisible();
+    await expect(page.getByRole('img', { name: /^Pass network/ })).toBeVisible({ timeout: 30_000 });
+
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await expect(page.getByTestId('replay-status')).toHaveAttribute('data-status', 'paused');
+    const frozen = await page.getByTestId('clock').innerText();
+    await page.waitForTimeout(1200);
+    expect(await page.getByTestId('clock').innerText()).toBe(frozen);
+    await page.getByRole('button', { name: 'Play' }).click();
+    await expect(page.getByTestId('replay-status')).toHaveAttribute('data-status', 'live');
+  });
+
+  test('plays a stream to full time and offers to start again', async ({ page }) => {
+    const sse =
+      `id: 1\ndata: ${JSON.stringify(frame(1))}\n\n` +
+      `id: 2\ndata: ${JSON.stringify(frame(2, { minute: 90, score: { home: 2, away: 1 }, final: true }))}\n\n` +
+      `event: end\ndata: {"last_idx":2}\n\n`;
+    await page.route(/\/api\/matches\/\d+\/replay/, (route) =>
+      route.fulfill({ status: 200, contentType: 'text/event-stream', body: sse }),
+    );
+    await openFirstReplay(page);
+    await expect(page.getByTestId('replay-status')).toHaveAttribute('data-status', 'ended');
+    await expect(page.getByTestId('scoreline')).toHaveText('2 - 1');
+    await expect(page.getByRole('button', { name: 'Replay from the start' })).toBeVisible();
+  });
+
+  test('a stream that cannot start says so and can be retried', async ({ page }) => {
+    let calls = 0;
+    await page.route(/\/api\/matches\/\d+\/replay/, (route) => {
+      calls += 1;
+      return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' });
+    });
+    await openFirstReplay(page);
+    await expect(page.getByTestId('replay-status')).toHaveAttribute('data-status', 'error');
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('live stream is unavailable');
+    const before = calls;
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect.poll(() => calls).toBeGreaterThan(before);
+  });
+
+  test('an unknown match is a real 404', async ({ page }) => {
+    const res = await page.goto('/matches/999999999/replay');
+    expect(res?.status()).toBe(404);
+  });
+});
