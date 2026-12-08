@@ -1,0 +1,102 @@
+/**
+ * The shortlist data model and its import file.
+ *
+ * Design position: one zod schema is both the shape of what is stored and the file a user can
+ * export and import, versioned from the first release so a later change is a migration and not a
+ * silent misread. Import is all-or-nothing and reports every problem with its path, so a
+ * hand-edited file is fixed in one pass instead of one error at a time.
+ */
+import { POSITION_GROUPS } from '@scoutlens/shared';
+import { z } from 'zod';
+
+export const SHORTLIST_VERSION = 1;
+export const SHORTLIST_COLUMNS = ['watching', 'analysing', 'recommended', 'rejected'] as const;
+export type ShortlistColumn = (typeof SHORTLIST_COLUMNS)[number];
+
+/** Limits keep a pasted file from filling the quota; they are generous for real use. */
+export const MAX_ENTRIES = 200;
+export const MAX_NOTES_CHARS = 2000;
+export const MAX_TAGS = 10;
+export const MAX_TAG_CHARS = 30;
+const MAX_DISPOSITIONS = 500;
+
+export const entrySchema = z.object({
+  player_id: z.number().int().positive(),
+  comp_season: z.string().min(1).max(40),
+  name: z.string().min(1).max(120),
+  team_name: z.string().max(120).nullable(),
+  position_group: z.enum(POSITION_GROUPS).nullable(),
+  minutes: z.number().min(0),
+  column: z.enum(SHORTLIST_COLUMNS),
+  notes: z.string().max(MAX_NOTES_CHARS),
+  tags: z.array(z.string().min(1).max(MAX_TAG_CHARS)).max(MAX_TAGS),
+  added_at: z.string().min(1).max(40),
+});
+export type ShortlistEntry = z.infer<typeof entrySchema>;
+
+export const dispositionSchema = z.object({
+  fingerprint: z.string().min(1).max(200),
+  /** The hash of the figures the action was raised on; a changed hash means the evidence moved. */
+  evidence_hash: z.string().max(64),
+  state: z.enum(['done', 'dismissed']),
+  at: z.string().min(1).max(40),
+});
+export type Disposition = z.infer<typeof dispositionSchema>;
+
+export const shortlistSchema = z.object({
+  version: z.literal(SHORTLIST_VERSION),
+  entries: z.array(entrySchema).max(MAX_ENTRIES),
+  dispositions: z.array(dispositionSchema).max(MAX_DISPOSITIONS),
+});
+export type ShortlistData = z.infer<typeof shortlistSchema>;
+
+/** The file written by Export; the extra field is informational and ignored on import. */
+export const exportFileSchema = shortlistSchema.extend({ exported_at: z.string().optional() });
+
+export const EMPTY_SHORTLIST: ShortlistData = { version: SHORTLIST_VERSION, entries: [], dispositions: [] };
+
+export const entryKey = (e: Pick<ShortlistEntry, 'player_id' | 'comp_season'>): string =>
+  `${e.player_id}:${e.comp_season}`;
+
+export type ImportResult = { ok: true; data: ShortlistData } | { ok: false; errors: string[] };
+
+const MAX_ERRORS_LISTED = 10;
+
+/** Parses file text. Never throws; every failure becomes a readable line. */
+export function parseShortlistImport(text: string): ImportResult {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, errors: ['The file is not valid JSON.'] };
+  }
+  if (raw && typeof raw === 'object' && 'version' in raw && (raw as { version: unknown }).version !== SHORTLIST_VERSION) {
+    return {
+      ok: false,
+      errors: [`Unsupported version ${JSON.stringify((raw as { version: unknown }).version)}: this app reads version ${SHORTLIST_VERSION}.`],
+    };
+  }
+  const parsed = exportFileSchema.safeParse(raw);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join('.') || 'file'}: ${i.message}`);
+    const shown = issues.slice(0, MAX_ERRORS_LISTED);
+    if (issues.length > shown.length) shown.push(`... and ${issues.length - shown.length} more problems.`);
+    return { ok: false, errors: shown };
+  }
+  const data: ShortlistData = { version: parsed.data.version, entries: parsed.data.entries, dispositions: parsed.data.dispositions };
+  const keys = new Set<string>();
+  const duplicates = data.entries.filter((e) => {
+    const k = entryKey(e);
+    const seen = keys.has(k);
+    keys.add(k);
+    return seen;
+  });
+  if (duplicates.length > 0) {
+    return { ok: false, errors: duplicates.map((d) => `entries: ${d.name} (${d.comp_season}) appears more than once.`) };
+  }
+  return { ok: true, data };
+}
+
+export function serializeShortlist(data: ShortlistData, now: Date = new Date()): string {
+  return JSON.stringify({ ...data, exported_at: now.toISOString() }, null, 2);
+}

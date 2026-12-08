@@ -194,7 +194,7 @@ describe('ActionsPanel', () => {
     expect(screen.getByText('Address')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'See evidence' })).toHaveAttribute('href', '/teams/1?tab=insights#card-weak_positions');
     expect(screen.getByRole('link', { name: 'Scout players' })).toHaveAttribute('href', '/?pos=CB&comp=2_27');
-    expect(screen.getByText(/arrives with the shortlist/)).toBeInTheDocument();
+    expect(screen.getByText(/saved in this browser only/)).toBeInTheDocument();
   });
 });
 
@@ -262,5 +262,33 @@ describe('TeamCards', () => {
     renderCards('insights');
     await waitFor(() => expect(screen.getByTestId('card-weak_positions')).toHaveAttribute('data-state', 'missing'));
     expect(screen.queryByTestId('card-gd_bridge')).not.toBeInTheDocument();
+  });
+});
+
+describe('ActionsPanel dispositions', () => {
+  const base = {
+    fingerprint: 'weak_position:1:2_27:CB',
+    evidence_hash: 'hash-1',
+    rule: 'weak_position',
+    tone: 'risk',
+    title: 'Strengthen centre-back',
+    detail: 'Weak.',
+    evidence: [],
+    cta: null,
+  };
+  const mk = (hash: string) => card({ id: 'actions', type: 'table', rows: [{ ...base, evidence_hash: hash }] });
+
+  it('moves a dismissed action to the handled list, and brings it back when its evidence changes', async () => {
+    const { shortlistStore, setDisposition } = await import('@/lib/storage/shortlist-store');
+    const { act } = await import('@testing-library/react');
+    const user = (await import('@testing-library/user-event')).default;
+    const view = render(<ActionsPanel card={mk('hash-1')} comp="2_27" evidenceHref={() => '#'} />);
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('handled-actions')).toHaveTextContent('Dismissed');
+    view.rerender(<ActionsPanel card={mk('hash-2')} comp="2_27" evidenceHref={() => '#'} />);
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
+    expect(screen.getByText(/have changed since you handled it/)).toBeInTheDocument();
+    act(() => shortlistStore.update((d) => setDisposition(d, base.fingerprint, 'hash-2', null)));
   });
 });
