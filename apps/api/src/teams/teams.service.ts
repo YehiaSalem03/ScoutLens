@@ -1,0 +1,251 @@
+/**
+ * Team reads: the league table, the team header and the team dashboard.
+ *
+ * Design position: one connection per request. The unit is (team, competition-season), as for
+ * players; a team in several seasons gets the one with most matches unless `comp` says
+ * otherwise, and the chosen season is echoed in the header. The context loads each table once,
+ * lazily, so a card that is not built never pays for its query, and one that fails does not
+ * stop the others (`buildDashboard` isolates it).
+ */
+import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { MatchWindow, TUNABLES, type Dashboard } from '@scoutlens/shared';
+import { buildDashboard } from '../cards/build-dashboard';
+import { DuckDbService, type Db } from '../data/duckdb.service';
+import { TEAM_BUILDERS } from './builders';
+import type { PositionRow, SetPieceRow, TeamCtx, TeamMatchRow, TeamSeasonRow } from './context';
+import type { LeagueTable, TeamHeader } from './teams.schemas';
+
+const SEASON_COLUMNS = `
+  ts.team_id::INTEGER AS team_id, ts.comp_season, ts.matches::INTEGER AS matches, ts.pts::INTEGER AS pts,
+  ts.gf::INTEGER AS gf, ts.ga::INTEGER AS ga, ts.own_goals_for::INTEGER AS own_goals_for,
+  ts.own_goals_against::INTEGER AS own_goals_against, ts.xg_for, ts.xg_against, ts.xpts, ts.xpts_poisson,
+  ts.ppda, ts.field_tilt, ts.directness, ts.npxg_per_shot, ts.xt_for,
+  ts.league_rank_pts::INTEGER AS league_rank_pts, ts.league_rank_xg_for::INTEGER AS league_rank_xg_for,
+  ts.league_rank_xg_against::INTEGER AS league_rank_xg_against, ts.league_rank_ppda::INTEGER AS league_rank_ppda,
+  ts.league_rank_xpts::INTEGER AS league_rank_xpts, ts.league_rank_field_tilt::INTEGER AS league_rank_field_tilt,
+  ts.league_rank_directness::INTEGER AS league_rank_directness,
+  ts.league_rank_npxg_per_shot::INTEGER AS league_rank_npxg_per_shot,
+  ts.league_rank_xt_for::INTEGER AS league_rank_xt_for`;
+
+interface CompInfo {
+  competition_name: string | null;
+  season_name: string | null;
+  matches_claimed: number | null;
+  matches_ingested: number | null;
+}
+
+/** The "N matches missing" limit on every figure, or none when the source is complete. */
+export function coverageCaveats(info: CompInfo): string[] {
+  const { matches_claimed: claimed, matches_ingested: got } = info;
+  if (claimed === null || got === null || got >= claimed) return [];
+  return [`${claimed - got} of ${claimed} matches in this competition-season are missing from the source data, so season figures are partial.`];
+}
+
+@Injectable()
+export class TeamsService {
+  private readonly logger = new Logger(TeamsService.name);
+
+  constructor(@Inject(DuckDbService) private readonly duck: DuckDbService) {}
+
+  leagueTable(comp?: string): Promise<LeagueTable> {
+    return this.duck.withConnection(async (db) => {
+      const compSeason = await this.resolveLeague(db, comp);
+      const info = await this.compInfo(db, compSeason);
+      const rows = await db.all<TeamSeasonRow & { name: string }>(
+        `SELECT ${SEASON_COLUMNS}, t.name
+         FROM team_season ts JOIN teams t ON t.team_id = ts.team_id AND t.comp_season = ts.comp_season
+         WHERE ts.comp_season = ?
+         ORDER BY ts.pts DESC, (ts.gf - ts.ga) DESC, ts.gf DESC, t.name`,
+        [compSeason],
+      );
+      return {
+        comp_season: compSeason,
+        competition_name: info.competition_name,
+        season_name: info.season_name,
+        teams: rows.length,
+        rows: rows.map((r, i) => ({
+          rank: i + 1,
+          team_id: r.team_id,
+          name: r.name,
+          matches: r.matches,
+          pts: r.pts,
+          xpts: r.xpts,
+          points_left: r.xpts - r.pts,
+          gf: r.gf,
+          ga: r.ga,
+          gd: r.gf - r.ga,
+          xg_for: r.xg_for,
+          xg_against: r.xg_against,
+          xgd: r.xg_for - r.xg_against,
+          style_ranks: {
+            xpts: r.league_rank_xpts,
+            xg_for: r.league_rank_xg_for,
+            xg_against: r.league_rank_xg_against,
+            ppda: r.league_rank_ppda,
+            field_tilt: r.league_rank_field_tilt,
+            directness: r.league_rank_directness,
+            npxg_per_shot: r.league_rank_npxg_per_shot,
+            xt_for: r.league_rank_xt_for,
+          },
+        })),
+        caveats: coverageCaveats(info),
+      };
+    });
+  }
+
+  header(teamId: number, comp?: string): Promise<TeamHeader> {
+    return this.duck.withConnection(async (db) => {
+      const { seasons, season } = await this.resolveTeam(db, teamId, comp);
+      const info = await this.compInfo(db, season.comp_season);
+      const [place] = await db.all<{ rank: number; teams: number }>(
+        `SELECT rank, teams FROM (
+           SELECT team_id, (row_number() OVER (ORDER BY pts DESC, (gf - ga) DESC, gf DESC, team_id))::INTEGER AS rank,
+                  (count(*) OVER ())::INTEGER AS teams
+           FROM team_season WHERE comp_season = ?) WHERE team_id = ?`,
+        [season.comp_season, teamId],
+      );
+      return {
+        team_id: teamId,
+        name: season.name,
+        comp_season: season.comp_season,
+        competition_name: info.competition_name,
+        season_name: info.season_name,
+        matches: season.matches,
+        rank: place?.rank ?? null,
+        teams: place?.teams ?? 0,
+        caveats: coverageCaveats(info),
+        seasons: seasons.map((s) => ({ comp_season: s.comp_season, competition_name: s.competition_name, season_name: s.season_name, matches: s.matches })),
+      };
+    });
+  }
+
+  dashboard(teamId: number, comp?: string, preset?: string): Promise<Dashboard> {
+    return this.duck.withConnection(async (db) => {
+      const { season } = await this.resolveTeam(db, teamId, comp);
+      const ctx = this.context(db, teamId, season.name, season.comp_season);
+      const matches = await ctx.matches();
+      const info = await this.compInfo(db, season.comp_season);
+      const dashboard = await buildDashboard(TEAM_BUILDERS, ctx, {
+        view: 'team',
+        window: MatchWindow.resolve(preset ?? 'last_5', matches.length),
+        onFailure: (id, error) => this.logger.error(`team card "${id}" failed: ${String(error)}`),
+      });
+      // A season with missing matches limits every card, so it is stated on each rather than once.
+      const caveats = coverageCaveats(info);
+      if (caveats.length === 0) return dashboard;
+      return {
+        ...dashboard,
+        charts: dashboard.charts.map((c) => ({ ...c, caveats: [...c.caveats, ...caveats] })),
+      };
+    });
+  }
+
+  private async compInfo(db: Db, compSeason: string): Promise<CompInfo> {
+    const [info] = await db.all<CompInfo>(
+      `SELECT name AS competition_name, season_name, matches_claimed::INTEGER AS matches_claimed,
+              matches_ingested::INTEGER AS matches_ingested
+       FROM competitions WHERE comp_season = ?`,
+      [compSeason],
+    );
+    return info ?? { competition_name: null, season_name: null, matches_claimed: null, matches_ingested: null };
+  }
+
+  private async resolveLeague(db: Db, comp?: string): Promise<string> {
+    if (comp) {
+      const [row] = await db.all<{ n: number }>('SELECT count(*)::INTEGER AS n FROM team_season WHERE comp_season = ?', [comp]);
+      if (!row || row.n === 0) throw new NotFoundException(`No teams in competition-season "${comp}".`);
+      return comp;
+    }
+    const [row] = await db.all<{ comp_season: string }>(
+      'SELECT comp_season FROM team_season GROUP BY comp_season ORDER BY count(*) DESC, comp_season LIMIT 1',
+    );
+    if (!row) throw new NotFoundException('No team data in this database.');
+    return row.comp_season;
+  }
+
+  private async resolveTeam(db: Db, teamId: number, comp?: string) {
+    const seasons = await db.all<{
+      comp_season: string;
+      name: string;
+      competition_name: string | null;
+      season_name: string | null;
+      matches: number;
+    }>(
+      `SELECT ts.comp_season, t.name, c.name AS competition_name, c.season_name, ts.matches::INTEGER AS matches
+       FROM team_season ts
+       JOIN teams t ON t.team_id = ts.team_id AND t.comp_season = ts.comp_season
+       LEFT JOIN competitions c ON c.comp_season = ts.comp_season
+       WHERE ts.team_id = ?
+       ORDER BY ts.matches DESC, ts.comp_season`,
+      [teamId],
+    );
+    if (seasons.length === 0) throw new NotFoundException(`No team with id ${teamId}.`);
+    const season = comp ? seasons.find((s) => s.comp_season === comp) : seasons[0];
+    if (!season) throw new NotFoundException(`Team ${teamId} has no matches in competition-season "${comp}".`);
+    return { seasons, season };
+  }
+
+  private context(db: Db, teamId: number, name: string, compSeason: string): TeamCtx {
+    const lazy = <T>(load: () => Promise<T>) => {
+      let p: Promise<T> | undefined;
+      return () => (p ??= load());
+    };
+    const memo = new Map<string, Promise<unknown>>();
+    const patterns = TUNABLES.teamView.setPiecePlayPatterns.value;
+    return {
+      teamId,
+      name,
+      compSeason,
+      season: lazy(async () => {
+        const [row] = await db.all<TeamSeasonRow>(
+          `SELECT ${SEASON_COLUMNS} FROM team_season ts WHERE ts.team_id = ? AND ts.comp_season = ?`,
+          [teamId, compSeason],
+        );
+        if (!row) throw new NotFoundException(`No season row for team ${teamId} in "${compSeason}".`);
+        return row;
+      }),
+      leagueSize: lazy(async () => {
+        const [row] = await db.all<{ n: number }>('SELECT count(*)::INTEGER AS n FROM team_season WHERE comp_season = ?', [compSeason]);
+        return row?.n ?? 0;
+      }),
+      matches: lazy(async () => {
+        const rows = await db.all<Omit<TeamMatchRow, 'number'>>(
+          `SELECT tm.match_id::VARCHAR AS match_id, m.match_date::VARCHAR AS date, tm.opp_id::INTEGER AS opponent_id,
+                  o.name AS opponent, (m.home_team_id = tm.team_id) AS home, tm.gf::INTEGER AS gf, tm.ga::INTEGER AS ga,
+                  tm.xg_for, tm.xg_against, tm.pts::INTEGER AS pts, tm.xpts
+           FROM team_match tm
+           JOIN matches m ON m.match_id = tm.match_id
+           LEFT JOIN teams o ON o.team_id = tm.opp_id AND o.comp_season = m.comp_season
+           WHERE tm.team_id = ? AND m.comp_season = ?
+           ORDER BY m.match_date, tm.match_id`,
+          [teamId, compSeason],
+        );
+        return rows.map((r, i) => ({ ...r, number: i + 1 }));
+      }),
+      positions: lazy(() =>
+        db.all<PositionRow>(
+          `SELECT position_group, weighted_percentile, minutes FROM position_strength
+           WHERE team_id = ? AND comp_season = ? ORDER BY position_group`,
+          [teamId, compSeason],
+        ),
+      ),
+      setPiece: lazy(async () => {
+        const marks = patterns.map(() => '?').join(', ');
+        const [row] = await db.all<SetPieceRow>(
+          `SELECT coalesce(sum(s.xg) FILTER (WHERE e.play_pattern IN (${marks})), 0) AS set_piece_xg,
+                  coalesce(sum(s.xg), 0) AS total_xg
+           FROM shots s
+           JOIN matches m ON m.match_id = s.match_id
+           JOIN events e ON e.event_id = s.event_id
+           WHERE s.team_id = ? AND m.comp_season = ? AND NOT s.is_penalty AND s.xg IS NOT NULL`,
+          [...patterns, teamId, compSeason],
+        );
+        return row ?? { set_piece_xg: 0, total_xg: 0 };
+      }),
+      memo: <T>(key: string, make: () => Promise<T>): Promise<T> => {
+        if (!memo.has(key)) memo.set(key, make());
+        return memo.get(key) as Promise<T>;
+      },
+    };
+  }
+}

@@ -148,6 +148,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TeamsController_league"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TeamsController_header"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{id}/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TeamsController_dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -530,6 +578,115 @@ export interface components {
             /** @description Why there are no roles, when there are none. */
             empty_reason: string | null;
         };
+        LeagueTableDto_Output: {
+            comp_season: string;
+            competition_name: string | null;
+            season_name: string | null;
+            /** @description Teams in the table; the denominator of every style rank. */
+            teams: number;
+            rows: {
+                /** @description Table position by points, then goal difference, then goals for. */
+                rank: number;
+                team_id: number;
+                name: string;
+                matches: number;
+                pts: number;
+                xpts: number;
+                /** @description xPts - Pts: positive = points the chances were worth but the team did not win. */
+                points_left: number;
+                gf: number;
+                ga: number;
+                gd: number;
+                xg_for: number;
+                xg_against: number;
+                xgd: number;
+                style_ranks: {
+                    xpts: number | null;
+                    xg_for: number | null;
+                    xg_against: number | null;
+                    ppda: number | null;
+                    field_tilt: number | null;
+                    directness: number | null;
+                    npxg_per_shot: number | null;
+                    xt_for: number | null;
+                };
+            }[];
+            /** @description Limits on the figures, e.g. matches missing from the source data. */
+            caveats: string[];
+        };
+        TeamHeaderDto_Output: {
+            team_id: number;
+            name: string;
+            comp_season: string;
+            competition_name: string | null;
+            season_name: string | null;
+            matches: number;
+            /** @description Table position (points, then goal difference, then goals for). */
+            rank: number | null;
+            teams: number;
+            caveats: string[];
+            seasons: {
+                comp_season: string;
+                competition_name: string | null;
+                season_name: string | null;
+                matches: number;
+            }[];
+        };
+        TeamDashboardDto_Output: {
+            view: string;
+            charts: {
+                id: string;
+                title: string;
+                /** @enum {string} */
+                type: "bar" | "line" | "donut" | "kpi" | "table" | "radar" | "shot_map" | "heatmap" | "pass_map" | "pass_network" | "defensive_map" | "xg_timeline" | "waterfall" | "percentile_bars";
+                subtitle: string;
+                labels: string[];
+                series: {
+                    [key: string]: unknown;
+                }[];
+                kpis: {
+                    [key: string]: unknown;
+                }[];
+                rows: {
+                    [key: string]: unknown;
+                }[];
+                insight: string;
+                /** @enum {string} */
+                insight_source: "deterministic" | "ai";
+                insight_basis: string;
+                suggested_questions: string[];
+                has_data: boolean;
+                empty_reason: string | null;
+                caveats: string[];
+                meta: {
+                    [key: string]: unknown;
+                };
+                /** @enum {string} */
+                period_scope: "filtered" | "snapshot" | "unfiltered";
+                period: {
+                    /** @enum {string} */
+                    preset: "last_5" | "last_10" | "season";
+                    label: string;
+                    start_match: number;
+                    end_match: number;
+                    matches: number;
+                    partial: boolean;
+                } | null;
+            }[];
+            failed_charts: string[];
+            has_data: boolean;
+            period: {
+                /** @enum {string} */
+                preset: "last_5" | "last_10" | "season";
+                label: string;
+                start_match: number;
+                end_match: number;
+                matches: number;
+                partial: boolean;
+            } | null;
+            period_applied_to: number;
+            period_scopes: ("filtered" | "snapshot" | "unfiltered")[];
+        };
     };
     responses: never;
     parameters: never;
@@ -759,6 +916,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RolesResultDto_Output"];
+                };
+            };
+        };
+    };
+    TeamsController_league: {
+        parameters: {
+            query?: {
+                /** @description Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season. */
+                comp?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeagueTableDto_Output"];
+                };
+            };
+        };
+    };
+    TeamsController_header: {
+        parameters: {
+            query?: {
+                /** @description Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season. */
+                comp?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamHeaderDto_Output"];
+                };
+            };
+        };
+    };
+    TeamsController_dashboard: {
+        parameters: {
+            query?: {
+                /** @description Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season. */
+                comp?: string;
+                /** @description `last_5`, `last_10` or `season`. An unknown value falls back to `season`. Default `last_5`. */
+                window?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamDashboardDto_Output"];
                 };
             };
         };

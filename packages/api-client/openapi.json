@@ -548,6 +548,137 @@
           "roles"
         ]
       }
+    },
+    "/teams": {
+      "get": {
+        "operationId": "TeamsController_league",
+        "parameters": [
+          {
+            "name": "comp",
+            "required": false,
+            "in": "query",
+            "description": "Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season.",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 40,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeagueTableDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "teams"
+        ]
+      }
+    },
+    "/teams/{id}": {
+      "get": {
+        "operationId": "TeamsController_header",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "maximum": 9007199254740991,
+              "exclusiveMinimum": true,
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "comp",
+            "required": false,
+            "in": "query",
+            "description": "Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season.",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 40,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamHeaderDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "teams"
+        ]
+      }
+    },
+    "/teams/{id}/dashboard": {
+      "get": {
+        "operationId": "TeamsController_dashboard",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "maximum": 9007199254740991,
+              "exclusiveMinimum": true,
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "comp",
+            "required": false,
+            "in": "query",
+            "description": "Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season.",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 40,
+              "type": "string"
+            }
+          },
+          {
+            "name": "window",
+            "required": false,
+            "in": "query",
+            "description": "`last_5`, `last_10` or `season`. An unknown value falls back to `season`. Default `last_5`.",
+            "schema": {
+              "maxLength": 20,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamDashboardDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "teams"
+        ]
+      }
     }
   },
   "info": {
@@ -2229,6 +2360,540 @@
           "comp_season",
           "roles",
           "empty_reason"
+        ],
+        "additionalProperties": false
+      },
+      "LeagueTableDto_Output": {
+        "type": "object",
+        "properties": {
+          "comp_season": {
+            "type": "string"
+          },
+          "competition_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "season_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "teams": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Teams in the table; the denominator of every style rank."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rank": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Table position by points, then goal difference, then goals for."
+                },
+                "team_id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "matches": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "pts": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "xpts": {
+                  "type": "number"
+                },
+                "points_left": {
+                  "type": "number",
+                  "description": "xPts - Pts: positive = points the chances were worth but the team did not win."
+                },
+                "gf": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "ga": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "gd": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "xg_for": {
+                  "type": "number"
+                },
+                "xg_against": {
+                  "type": "number"
+                },
+                "xgd": {
+                  "type": "number"
+                },
+                "style_ranks": {
+                  "type": "object",
+                  "properties": {
+                    "xpts": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "nullable": true
+                    },
+                    "xg_for": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "nullable": true
+                    },
+                    "xg_against": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "nullable": true
+                    },
+                    "ppda": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "nullable": true
+                    },
+                    "field_tilt": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "nullable": true
+                    },
+                    "directness": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "nullable": true
+                    },
+                    "npxg_per_shot": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "nullable": true
+                    },
+                    "xt_for": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "xpts",
+                    "xg_for",
+                    "xg_against",
+                    "ppda",
+                    "field_tilt",
+                    "directness",
+                    "npxg_per_shot",
+                    "xt_for"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "rank",
+                "team_id",
+                "name",
+                "matches",
+                "pts",
+                "xpts",
+                "points_left",
+                "gf",
+                "ga",
+                "gd",
+                "xg_for",
+                "xg_against",
+                "xgd",
+                "style_ranks"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "caveats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Limits on the figures, e.g. matches missing from the source data."
+          }
+        },
+        "required": [
+          "comp_season",
+          "competition_name",
+          "season_name",
+          "teams",
+          "rows",
+          "caveats"
+        ],
+        "additionalProperties": false
+      },
+      "TeamHeaderDto_Output": {
+        "type": "object",
+        "properties": {
+          "team_id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "comp_season": {
+            "type": "string"
+          },
+          "competition_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "season_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "matches": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "rank": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Table position (points, then goal difference, then goals for).",
+            "nullable": true
+          },
+          "teams": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "caveats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "seasons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "comp_season": {
+                  "type": "string"
+                },
+                "competition_name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "season_name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "matches": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "comp_season",
+                "competition_name",
+                "season_name",
+                "matches"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "team_id",
+          "name",
+          "comp_season",
+          "competition_name",
+          "season_name",
+          "matches",
+          "rank",
+          "teams",
+          "caveats",
+          "seasons"
+        ],
+        "additionalProperties": false
+      },
+      "TeamDashboardDto_Output": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "type": "string"
+          },
+          "charts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "bar",
+                    "line",
+                    "donut",
+                    "kpi",
+                    "table",
+                    "radar",
+                    "shot_map",
+                    "heatmap",
+                    "pass_map",
+                    "pass_network",
+                    "defensive_map",
+                    "xg_timeline",
+                    "waterfall",
+                    "percentile_bars"
+                  ]
+                },
+                "subtitle": {
+                  "type": "string"
+                },
+                "labels": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "series": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  }
+                },
+                "kpis": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  }
+                },
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  }
+                },
+                "insight": {
+                  "type": "string"
+                },
+                "insight_source": {
+                  "type": "string",
+                  "enum": [
+                    "deterministic",
+                    "ai"
+                  ]
+                },
+                "insight_basis": {
+                  "type": "string"
+                },
+                "suggested_questions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "has_data": {
+                  "type": "boolean"
+                },
+                "empty_reason": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "caveats": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "meta": {
+                  "type": "object",
+                  "additionalProperties": {}
+                },
+                "period_scope": {
+                  "type": "string",
+                  "enum": [
+                    "filtered",
+                    "snapshot",
+                    "unfiltered"
+                  ]
+                },
+                "period": {
+                  "type": "object",
+                  "properties": {
+                    "preset": {
+                      "type": "string",
+                      "enum": [
+                        "last_5",
+                        "last_10",
+                        "season"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "start_match": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "end_match": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "matches": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "partial": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "preset",
+                    "label",
+                    "start_match",
+                    "end_match",
+                    "matches",
+                    "partial"
+                  ],
+                  "additionalProperties": false,
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "type",
+                "subtitle",
+                "labels",
+                "series",
+                "kpis",
+                "rows",
+                "insight",
+                "insight_source",
+                "insight_basis",
+                "suggested_questions",
+                "has_data",
+                "empty_reason",
+                "caveats",
+                "meta",
+                "period_scope",
+                "period"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "failed_charts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "has_data": {
+            "type": "boolean"
+          },
+          "period": {
+            "type": "object",
+            "properties": {
+              "preset": {
+                "type": "string",
+                "enum": [
+                  "last_5",
+                  "last_10",
+                  "season"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "start_match": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "end_match": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "matches": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "partial": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "preset",
+              "label",
+              "start_match",
+              "end_match",
+              "matches",
+              "partial"
+            ],
+            "additionalProperties": false,
+            "nullable": true
+          },
+          "period_applied_to": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "period_scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "filtered",
+                "snapshot",
+                "unfiltered"
+              ]
+            }
+          }
+        },
+        "required": [
+          "view",
+          "charts",
+          "failed_charts",
+          "has_data",
+          "period",
+          "period_applied_to",
+          "period_scopes"
         ],
         "additionalProperties": false
       }
