@@ -50,3 +50,25 @@ EXPOSE 3001
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:'+process.env.PORT+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 CMD ["node", "dist/main.js"]
+
+# ---------------------------------------------------------------------------------------------
+# `api-with-data`: the runtime image PLUS the built DuckDB, for hosts with no volume (Cloud Run).
+# PRIVATE ONLY (PLAN D20, docs/DATA_LICENCES.md safeguard 7): this image contains StatsBomb-derived
+# data, so build it on your own machine or in your own private registry and never push it to a
+# public one. It is not part of `docker compose up` and no CI job builds it.
+#
+# The database comes from a NAMED build context, not the main one: .dockerignore keeps data/ out
+# of the normal context on purpose, and a named context is not filtered by it, so the only way
+# data enters an image is this explicit flag:
+#
+#   docker build -f apps/api/Dockerfile --target api-with-data \
+#     --build-context data=./data/build -t scoutlens-api-private .
+#
+# Build the database first: `pnpm data:build --scope=pl1516` (writes data/build/scoutlens.duckdb).
+# Docker builds the LAST stage when --target is omitted, and that is this one, so docker-compose.yml
+# pins `target: runtime` for the api service: a plain `docker compose build` can never bake data in.
+# ---------------------------------------------------------------------------------------------
+FROM runtime AS api-with-data
+USER root
+COPY --from=data --chown=node:node scoutlens.duckdb /data/build/scoutlens.duckdb
+USER node

@@ -23,6 +23,9 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
+      # The Dockerfile's last stage is `api-with-data` (private, bakes the database in). Pin the
+      # data-free stage so compose, which mounts the data volume instead, can never build it.
+      target: runtime
     depends_on:
       pipeline:
         condition: service_completed_successfully

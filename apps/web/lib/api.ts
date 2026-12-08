@@ -15,6 +15,13 @@ export type SimilarResult = components['schemas']['SimilarResultDto_Output'];
 export type SimilarRow = SimilarResult['results'][number];
 export type RolesResult = components['schemas']['RolesResultDto_Output'];
 export type RoleSummary = RolesResult['roles'][number];
+export type LeagueTable = components['schemas']['LeagueTableDto_Output'];
+export type LeagueRow = LeagueTable['rows'][number];
+export type TeamHeader = components['schemas']['TeamHeaderDto_Output'];
+
+/** Windows the team dashboard accepts (only the xPts-by-match card responds to it). */
+export const TEAM_WINDOWS = ['last_5', 'last_10', 'season'] as const;
+export type TeamWindow = (typeof TEAM_WINDOWS)[number];
 
 /** Filters of GET /players/:id/similar; `comp` is the player's competition-season. */
 export interface SimilarFilters {
@@ -141,6 +148,36 @@ export async function fetchRoles(comp: string | undefined, pos: PlayerHeader['po
 export async function fetchCompare(ids: readonly number[], comp?: string): Promise<Dashboard> {
   const { data, error, response } = await client().GET('/compare', {
     params: { query: { ids: ids.join(','), ...(comp ? { comp } : {}) } },
+    cache: 'no-store',
+  });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data as unknown as Dashboard;
+}
+
+export async function fetchLeagueTable(comp?: string): Promise<LeagueTable | null> {
+  const { data, error, response } = await client().GET('/teams', {
+    params: { query: comp ? { comp } : {} },
+    cache: 'no-store',
+  });
+  if (data) return data;
+  if (response.status === 404) return null;
+  throw new ApiError(JSON.stringify(error), response.status);
+}
+
+/** Header of one team; null when the team or competition-season is unknown (404). */
+export async function fetchTeamHeader(id: number, comp?: string): Promise<TeamHeader | null> {
+  const { data, error, response } = await client().GET('/teams/{id}', {
+    params: { path: { id }, query: comp ? { comp } : {} },
+    cache: 'no-store',
+  });
+  if (data) return data;
+  if (response.status === 404) return null;
+  throw new ApiError(JSON.stringify(error), response.status);
+}
+
+export async function fetchTeamDashboard(id: number, comp: string, window: TeamWindow): Promise<Dashboard> {
+  const { data, error, response } = await client().GET('/teams/{id}/dashboard', {
+    params: { path: { id }, query: { comp, window } },
     cache: 'no-store',
   });
   if (!data) throw new ApiError(JSON.stringify(error), response.status);

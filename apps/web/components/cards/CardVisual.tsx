@@ -9,13 +9,14 @@ import {
   RadarCard,
   ShotMapCard,
 } from '../pitch/cards';
+import { WaterfallCard } from '../team/Waterfall';
 import { EmptyState } from '../ui/EmptyState';
 import { BarVisual, KpiVisual, LineVisual, PercentileBarsVisual, TableVisual } from './visuals';
 
 /**
  * The universal card renderer: one switch on `card.type` (PLAN section 4, FE rows). A card with
  * no data shows its `empty_reason`; a type this screen cannot draw says so instead of rendering
- * nothing (pass_network, xg_timeline and waterfall arrive with the screens that use them).
+ * nothing (pass_network and xg_timeline arrive with the screens that use them).
  */
 export function CardVisual({ card }: { card: Card }) {
   if (!card.has_data) {
@@ -42,6 +43,8 @@ export function CardVisual({ card }: { card: Card }) {
       return <PassMapCard card={card} />;
     case 'defensive_map':
       return <DefensiveMapCard card={card} />;
+    case 'waterfall':
+      return <WaterfallCard card={card} />;
     default:
       return <EmptyState>{strings.card.unsupported(card.type)}</EmptyState>;
   }

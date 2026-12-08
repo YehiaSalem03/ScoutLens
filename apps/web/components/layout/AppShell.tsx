@@ -8,7 +8,7 @@ import { StatsBombLogo } from './StatsBombLogo';
 /** Routes not built yet render as disabled items so the shell shows the whole product honestly. */
 const NAV = [
   { href: '/', label: strings.nav.home, enabled: true },
-  { href: '/teams', label: strings.nav.teams, enabled: false },
+  { href: '/teams', label: strings.nav.teams, enabled: true },
   { href: '/compare', label: strings.nav.compare, enabled: true },
   { href: '/shortlist', label: strings.nav.shortlist, enabled: false },
 ] as const;

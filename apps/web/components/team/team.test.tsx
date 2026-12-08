@@ -1,0 +1,266 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
+import type { Card, Dashboard } from '@scoutlens/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as api from '@/lib/api';
+import { searchHref, teamHref, parseTab, parseWindow } from '@/lib/team-params';
+import { ActionsPanel, parseActions } from './ActionsPanel';
+import { HeadlineFigure } from './HeadlineFigure';
+import { HeroKpis } from './HeroKpis';
+import { TeamCards } from './TeamCards';
+import { dropoffNumbers, XptsTable } from './XptsTable';
+import { WeakPositions } from './WeakPositions';
+import { parseWaterfall, Waterfall, wrapLabel } from './Waterfall';
+
+vi.mock('next/link', () => ({
+  default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+/** Synthetic card with the Card envelope's defaults; each test overrides what it exercises. */
+function card(over: Partial<Card> & Pick<Card, 'id' | 'type'>): Card {
+  return {
+    title: over.id,
+    subtitle: '',
+    labels: [],
+    series: [],
+    kpis: [],
+    rows: [],
+    insight: '',
+    insight_source: 'deterministic',
+    insight_basis: [],
+    caveats: [],
+    has_data: true,
+    empty_reason: null,
+    period_scope: 'snapshot',
+    meta: {},
+    ...over,
+  } as Card;
+}
+
+const BRIDGE_ROWS = [
+  { key: 'xg_difference', label: 'xG difference', value: 1.5, kind: 'delta', start: 0, end: 1.5 },
+  { key: 'finishing', label: 'Finishing', value: 0.5, kind: 'delta', start: 1.5, end: 2 },
+  { key: 'goalkeeping_and_opposition_finishing', label: 'Goalkeeping and opposition finishing', value: -1, kind: 'delta', start: 2, end: 1 },
+  { key: 'own_goals', label: 'Own goals', value: 0, kind: 'delta', start: 1, end: 1 },
+  { key: 'goal_difference', label: 'Goal difference', value: 1, kind: 'total', start: 0, end: 1 },
+];
+
+describe('Waterfall', () => {
+  const bridge = card({ id: 'gd_bridge', type: 'waterfall', rows: BRIDGE_ROWS });
+
+  it('parses rows and drops one without start/end instead of guessing', () => {
+    const rows = parseWaterfall(card({ id: 'w', type: 'waterfall', rows: [...BRIDGE_ROWS, { key: 'bad', label: 'Bad', value: 1 }] }));
+    expect(rows).toHaveLength(5);
+    expect(rows.at(-1)).toMatchObject({ kind: 'total', end: 1 });
+  });
+
+  it('wraps long labels into at most three lines', () => {
+    const lines = wrapLabel('Goalkeeping and opposition finishing and more words here');
+    expect(lines.length).toBeLessThanOrEqual(3);
+    expect(lines.at(-1)).toMatch(/…$/);
+    expect(wrapLabel('Finishing')).toEqual(['Finishing']);
+  });
+
+  it('labels the figure with the closing total and lists every step in a hidden table', () => {
+    render(<Waterfall title="Goal difference bridge" rows={parseWaterfall(bridge)} />);
+    expect(screen.getByRole('img', { name: 'Goal difference bridge: +1.0 goals in total' })).toBeInTheDocument();
+    const table = screen.getByRole('table');
+    expect(within(table).getAllByRole('row')).toHaveLength(6);
+    expect(within(table).getByRole('row', { name: /Own goals/ })).toHaveTextContent('+0.0');
+  });
+
+  it('shows the signed change and running total in a tooltip on keyboard focus', async () => {
+    const user = userEvent.setup();
+    render(<Waterfall title="Bridge" rows={parseWaterfall(bridge)} />);
+    await user.tab();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('xG difference: +1.5 goals, running total +1.5');
+    await user.keyboard('{End}');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Goal difference: +1.0 goals');
+  });
+
+  it('prints the sign of each bar so direction does not rely on colour', () => {
+    render(<Waterfall title="Bridge" rows={parseWaterfall(bridge)} />);
+    const svg = screen.getByRole('img');
+    expect(svg).toHaveTextContent('-1.0');
+    expect(svg).toHaveTextContent('+1.5');
+  });
+});
+
+describe('HeadlineFigure and HeroKpis', () => {
+  const kpi = (over: Record<string, unknown>) =>
+    card({ id: 'points_left', type: 'kpi', kpis: [{ id: 'points_left', value: 4.2, direction: 'left_on_table', pts: 60, xpts: 64.2, matches: 38, rank_xpts: 3, of: 20, ...over }] });
+
+  it('says points left on the table, with the evidence line', () => {
+    render(<HeadlineFigure card={kpi({})} />);
+    expect(screen.getByTestId('headline-figure')).toHaveTextContent('4.2 points left on the table');
+    expect(screen.getByText('60 points from chances worth 64.2 xPts over 38 matches')).toBeInTheDocument();
+    expect(screen.getByText('Table position by xPts: 3rd of 20')).toBeInTheDocument();
+  });
+
+  it('words a team ahead of expectation as such', () => {
+    render(<HeadlineFigure card={kpi({ value: -6.04, direction: 'ahead_of_expectation' })} />);
+    expect(screen.getByTestId('headline-figure')).toHaveTextContent('6.0 points above expectation');
+  });
+
+  it('prints rank and league end on each hero tile', () => {
+    render(
+      <HeroKpis
+        card={card({
+          id: 'hero_kpis',
+          type: 'kpi',
+          kpis: [
+            { id: 'ppda', label: 'Pressing (PPDA)', value: 8.123, unit: 'passes per action', rank: 1, of: 20, tone: 'positive', end: 'top' },
+            { id: 'set', label: 'Share', value: 0.321, unit: 'share', rank: 18, of: 20, tone: 'negative', end: 'bottom' },
+          ],
+        })}
+      />,
+    );
+    const tiles = screen.getByTestId('hero-kpis');
+    expect(tiles).toHaveTextContent('8.12');
+    expect(tiles).toHaveTextContent('1st of 20 · top of the league');
+    expect(tiles).toHaveTextContent('32.1%');
+    expect(tiles).toHaveTextContent('18th of 20 · bottom of the league');
+  });
+});
+
+describe('XptsTable', () => {
+  const rows = [
+    { number: 1, match_id: 1, opponent: 'Beta', home: true, gf: 2, ga: 0, result: 'W', pts: 3, xpts: 2.1, points_left: -0.9 },
+    { number: 2, match_id: 2, opponent: 'Gamma', home: false, gf: 0, ga: 1, result: 'L', pts: 0, xpts: 1.8, points_left: 1.8 },
+  ];
+  const xcard = card({ id: 'xpts_by_match', type: 'table', rows, kpis: [{ id: 'window_points_left', label: 'Points left on the table (last 5)', value: 0.9 }], meta: { dropoffs: [{ label: '#2' }] } });
+
+  it('reads the dropped match numbers from the flags', () => {
+    expect([...dropoffNumbers(xcard)]).toEqual([2]);
+  });
+
+  it('shows signed points left and marks the flagged drop with a word', () => {
+    render(<XptsTable card={xcard} />);
+    const table = screen.getByTestId('xpts-table');
+    const [, first, second] = within(table).getAllByRole('row');
+    expect(first).toHaveTextContent('Beta (H)');
+    expect(first).toHaveTextContent('-0.90');
+    expect(second).toHaveTextContent('+1.80');
+    expect(second).toHaveTextContent('drop');
+    expect(first).not.toHaveTextContent('drop');
+    expect(screen.getByText('Showing: Points left on the table (last 5)')).toBeInTheDocument();
+  });
+});
+
+describe('WeakPositions', () => {
+  const wcard = card({
+    id: 'weak_positions',
+    type: 'bar',
+    rows: [
+      { position_group: 'CB', label: 'Centre-back', weighted_percentile: 12.4, minutes: 3100, status: 'weak', outlier: true, search: { pos: 'CB' } },
+      { position_group: 'ST', label: 'Striker', weighted_percentile: 81, minutes: 2000, status: 'strong', outlier: false, search: { pos: 'ST' } },
+    ],
+  });
+
+  it('links each group to the player search pre-filtered to it', () => {
+    render(<WeakPositions card={wcard} comp="2_27" />);
+    expect(screen.getByRole('link', { name: /Centre-back players/ })).toHaveAttribute('href', '/?pos=CB&comp=2_27');
+    expect(screen.getByRole('link', { name: /Striker players/ })).toHaveAttribute('href', '/?pos=ST&comp=2_27');
+    expect(screen.getByText('Weak')).toBeInTheDocument();
+    expect(screen.getByText('Stands out from the squad')).toBeInTheDocument();
+  });
+});
+
+describe('ActionsPanel', () => {
+  const action = {
+    fingerprint: 'weak_position:1:2_27:CB',
+    evidence_hash: 'abcdef012345',
+    rule: 'weak_position',
+    tone: 'risk',
+    title: 'Strengthen centre-back',
+    detail: 'The centre-backs rank in the bottom third.',
+    evidence: [{ card_id: 'weak_positions', label: 'Centre-back percentile', value: 12.4, unit: 'percentile' }],
+    cta: { kind: 'search', params: { pos: 'CB' } },
+  };
+  const acard = card({ id: 'actions', type: 'table', rows: [action, { tone: 'bogus', title: 'x', fingerprint: 'y' }] });
+
+  it('drops malformed rows', () => {
+    expect(parseActions(acard)).toHaveLength(1);
+  });
+
+  it('links evidence to its card and offers the pre-filtered search', () => {
+    render(<ActionsPanel card={acard} comp="2_27" evidenceHref={(id) => `/teams/1?tab=insights#card-${id}`} />);
+    expect(screen.getByText('Address')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See evidence' })).toHaveAttribute('href', '/teams/1?tab=insights#card-weak_positions');
+    expect(screen.getByRole('link', { name: 'Scout players' })).toHaveAttribute('href', '/?pos=CB&comp=2_27');
+    expect(screen.getByText(/arrives with the shortlist/)).toBeInTheDocument();
+  });
+});
+
+describe('team URL helpers', () => {
+  it('omits defaults and parses unknown values to the default', () => {
+    expect(teamHref(7, { comp: '2_27', tab: 'overview', window: 'last_5' })).toBe('/teams/7?comp=2_27');
+    expect(teamHref(7, { comp: '2_27', tab: 'insights', window: 'season', hash: 'card-actions' })).toBe('/teams/7?comp=2_27&tab=insights&window=season#card-actions');
+    expect(parseTab('nope')).toBe('overview');
+    expect(parseTab(['whatif'])).toBe('whatif');
+    expect(parseWindow(undefined)).toBe('last_5');
+    expect(searchHref({ pos: 'CB' })).toBe('/?pos=CB');
+  });
+});
+
+describe('TeamCards', () => {
+  const dashboard = (over: Partial<Dashboard> = {}): Dashboard =>
+    ({
+      view: 'team',
+      charts: [
+        card({ id: 'points_left', type: 'kpi', kpis: [{ value: 3, direction: 'left_on_table', pts: 50, xpts: 53, matches: 30, of: 20 }] }),
+        card({ id: 'hero_kpis', type: 'kpi', has_data: false, empty_reason: 'No league rank is available.' }),
+        card({ id: 'gd_bridge', type: 'waterfall', rows: BRIDGE_ROWS }),
+        card({ id: 'xpts_by_match', type: 'table', rows: [] }),
+      ],
+      failed_charts: [],
+      period_applied_to: 1,
+      ...over,
+    }) as unknown as Dashboard;
+
+  function renderCards(tab: 'overview' | 'insights' = 'overview') {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+      <QueryClientProvider client={client}>
+        <TeamCards teamId={1} comp="2_27" window="last_5" tab={tab} dataVersion="dv1" />
+      </QueryClientProvider>,
+    );
+  }
+
+  beforeEach(() => vi.restoreAllMocks());
+
+  it('renders each card in its own state: ready, empty with a reason, and failed with retry', async () => {
+    const spy = vi.spyOn(api, 'fetchTeamDashboard').mockResolvedValue(dashboard({ failed_charts: ['xpts_by_match'], charts: dashboard().charts.filter((c) => c.id !== 'xpts_by_match') }));
+    renderCards();
+    expect(screen.getAllByRole('status', { name: 'Loading card' }).length).toBeGreaterThan(0);
+    await waitFor(() => expect(screen.getByTestId('card-gd_bridge')).toHaveAttribute('data-state', 'ready'));
+    expect(screen.getByTestId('headline-figure')).toHaveTextContent('3.0 points left on the table');
+    expect(screen.getByText('No league rank is available.')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /in total/ })).toBeInTheDocument();
+    const failed = screen.getByTestId('card-xpts_by_match');
+    expect(failed).toHaveAttribute('data-state', 'failed');
+    await userEvent.click(within(failed).getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+    expect(spy).toHaveBeenCalledWith(1, '2_27', 'last_5');
+  });
+
+  it('shows every card as failed with retry when the request fails', async () => {
+    vi.spyOn(api, 'fetchTeamDashboard').mockRejectedValue(new api.ApiError('down', 500));
+    renderCards();
+    await waitFor(() => expect(screen.getByTestId('card-points_left')).toHaveAttribute('data-state', 'failed'));
+    expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(4);
+  });
+
+  it('shows only the cards of the insights tab there', async () => {
+    vi.spyOn(api, 'fetchTeamDashboard').mockResolvedValue(dashboard());
+    renderCards('insights');
+    await waitFor(() => expect(screen.getByTestId('card-weak_positions')).toHaveAttribute('data-state', 'missing'));
+    expect(screen.queryByTestId('card-gd_bridge')).not.toBeInTheDocument();
+  });
+});

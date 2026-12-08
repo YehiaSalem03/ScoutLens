@@ -208,6 +208,46 @@ export const TUNABLES = {
       'PLAN §9 weak-positions row (groups with < 450 total minutes are not scored): five full matches of one player.',
     ),
   },
+  teamView: {
+    /** Hero KPIs shown on a team page, picked by the most extreme league rank. */
+    heroKpiCount: tunable(3, 'PLAN §8 row 4.5: HeroKpis shows 3, picked by most extreme league rank.'),
+    /** Weighted percentile at or below which a position group is called weak. */
+    weakPositionPercentile: tunable(
+      33,
+      'Design choice (4c): bottom third of the competition. pl1516 group minima sit at 24-35, so a bottom-quartile cut would flag almost no team.',
+    ),
+    /** Weighted percentile at or above which a position group is called a strength. */
+    strongPositionPercentile: tunable(67, 'Design choice (4c): top third of the competition, the mirror of the weak cut.'),
+    /** Candidates the "weak position" action asks a scout to shortlist. */
+    scoutCandidateCount: tunable(3, 'Design choice (4c): matches player.highlightCount; three names fit a shortlist column.'),
+    /** Goals of finishing above (or below) xG at which the bridge bar is called out. */
+    finishingActionGoals: tunable(
+      5,
+      'Design choice (4c): about one standard deviation of the finishing bar across pl1516 teams (sd 5.1 goals, n = 20).',
+    ),
+    /** Points between xPts and actual points at which the points rule fires. */
+    pointsGapActionPoints: tunable(
+      7,
+      'Design choice (4c): about one standard deviation of (xPts - Pts) across pl1516 teams (sd 7.4 points, n = 20).',
+    ),
+    /** Share of non-penalty xG from corners and free-kick sequences above which a team is called set-piece reliant. */
+    setPieceXgShare: tunable(
+      0.4,
+      'Design choice (4c): pl1516 teams run 28-45% (median 35%, sd 5.7 points of share), so 40% is about one standard deviation above the median.',
+    ),
+    /** Play patterns counted as set-piece sequences for the reliance share. */
+    setPiecePlayPatterns: tunable(
+      ['From Corner', 'From Free Kick'] as readonly string[],
+      'Design choice (4c): sequences that start from a dead ball the team wins in the final third; throw-ins and goal kicks are restarts, not chance creators.',
+    ),
+    /** Smallest match-to-match change in a team's xPts worth flagging, in points. */
+    matchXptsStepMinAbs: tunable(
+      1.5,
+      'Design choice (4c): half of the 3-point maximum, a swing from a likely win to a likely loss; a per-match xPts rarely moves by less without being noise.',
+    ),
+    /** Most actions listed on the team page. */
+    maxActions: tunable(6, 'Design choice (4c): one screen of actions; the rest would be noise.'),
+  },
   heatmap: {
     /** Bin edge in yards: 5 gives the 24 x 16 grid of PLAN §6 over the 120 x 80 pitch. */
     binYards: tunable(5, 'PLAN §6 heatmap_bins is 24 x 16 over 120 x 80 yards.'),
