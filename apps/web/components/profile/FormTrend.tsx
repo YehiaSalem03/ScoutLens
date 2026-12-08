@@ -87,7 +87,8 @@ export function FormTrendVisual({ card }: { card: Card }) {
             </LineChart>
           </ResponsiveContainer>
         </div>
-        <table className="sr-only">
+        <div className="sr-only">
+<table>
           <caption>{`${card.title}: ${name}`}</caption>
           <thead>
             <tr>
@@ -104,6 +105,7 @@ export function FormTrendVisual({ card }: { card: Card }) {
             ))}
           </tbody>
         </table>
+</div>
       </figure>
     </div>
   );

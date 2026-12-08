@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import { fetchPlayerSearch, type PlayerSearchRow } from '@/lib/api';
+import { displayName, positionLabel } from '@/lib/format';
 import { strings } from '@/lib/strings';
 
 /** Quiet period before typing becomes a request. */
@@ -65,7 +66,7 @@ export function PlayerPicker({
     .slice(0, RESULT_LIMIT);
 
   function choose(row: PlayerSearchRow) {
-    onPick({ playerId: row.player_id, name: row.name });
+    onPick({ playerId: row.player_id, name: displayName(row) });
     setText('');
     setQuery('');
     setOpen(false);
@@ -144,7 +145,7 @@ export function PlayerPicker({
               }}
               className={`cursor-pointer px-3 py-2 text-sm ${i === active ? 'bg-surface-raised' : ''}`}
             >
-              {strings.compare.pickerResult(row.name, row.team_name, row.position_group ? strings.positions[row.position_group] : null)}
+              {strings.compare.pickerResult(displayName(row), row.team_name, row.position_group ? positionLabel(row.position_group) : null)}
             </li>
           ))}
       </ul>

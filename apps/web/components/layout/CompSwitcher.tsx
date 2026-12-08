@@ -2,6 +2,7 @@
 
 import { parseAsString, useQueryState } from 'nuqs';
 import type { Meta } from '@/lib/api';
+import { compLabel } from '@/lib/format';
 import { strings } from '@/lib/strings';
 
 /**
@@ -11,6 +12,15 @@ import { strings } from '@/lib/strings';
  */
 export function CompSwitcher({ competitions }: { competitions: Meta['competitions'] }) {
   const [comp, setComp] = useQueryState('comp', parseAsString.withOptions({ shallow: false }));
+  // One competition loaded: there is nothing to switch, so show it as a label, not a dead control.
+  const only = competitions.length === 1 ? competitions[0] : undefined;
+  if (only) {
+    return (
+      <p className="text-sm text-ink-muted" title={strings.shell.competitionStatic}>
+        {compLabel(only.comp_season, competitions)}
+      </p>
+    );
+  }
   return (
     <label className="flex items-center gap-2 text-sm text-ink-muted">
       <span className="sr-only">{strings.shell.compSwitcherLabel}</span>

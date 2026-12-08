@@ -110,7 +110,8 @@ export function XgTimeline({ series }: { series: readonly TimelineSeries[] }) {
         ))}
         <span>◆ {strings.pitch.dataTable.goal}</span>
       </figcaption>
-      <table className="sr-only">
+      <div className="sr-only">
+<table>
         <caption>{label}</caption>
         <thead>
           <tr>
@@ -133,6 +134,7 @@ export function XgTimeline({ series }: { series: readonly TimelineSeries[] }) {
           )}
         </tbody>
       </table>
+</div>
     </figure>
   );
 }

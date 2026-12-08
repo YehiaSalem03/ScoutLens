@@ -1,4 +1,5 @@
 import type { ReplayFrame } from '@/lib/api';
+import { eventLabel } from '@/lib/format';
 import { strings } from '@/lib/strings';
 import { recentFrames } from './replay-model';
 
@@ -20,7 +21,7 @@ export function EventFeed({ frames, teamNames, focusActive }: { frames: readonly
               {strings.replay.feedItem({
                 minute: f.minute,
                 second: f.second,
-                type: f.event.type,
+                type: eventLabel(f.event.type),
                 outcome: f.event.outcome,
                 player: f.event.player_name,
                 team: teamNames[f.event.side],

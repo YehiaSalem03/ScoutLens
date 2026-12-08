@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /** Opens the first search result's profile and adds that player to the shortlist (fixture data). */
 async function addFirstPlayer(page: Page): Promise<string> {
-  await page.goto('/');
+  await page.goto('/?minMinutes=0');
   const rows = page.getByTestId('player-row');
   await expect(rows.first()).toBeVisible();
   await rows.first().getByRole('link').first().click();
@@ -51,7 +51,7 @@ test.describe('Shortlist', () => {
   });
 
   test('shows the banner as soon as a change cannot be saved', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?minMinutes=0');
     await page.getByTestId('player-row').first().getByRole('link').first().click();
     await page.evaluate(() => {
       Storage.prototype.setItem = () => {

@@ -6,6 +6,7 @@ import { StatsBombLogo } from '@/components/layout/StatsBombLogo';
 import { RadarCard, ShotMapCard } from '@/components/pitch/cards';
 import { EmptyState } from '@/components/ui/EmptyState';
 import type { ReportPayload } from '@/lib/api';
+import { displayName } from '@/lib/format';
 import { strings } from '@/lib/strings';
 import { ForceLightTheme } from './ForceLightTheme';
 import { PrintButton } from './PrintButton';
@@ -51,7 +52,7 @@ export function ReportView({ report }: { report: ReportPayload }) {
 
       <header className="space-y-1 border-b border-line pb-3">
         <p className="text-xs uppercase tracking-wide text-ink-muted">{T.title}</p>
-        <h1 className="text-3xl font-semibold">{header.name}</h1>
+        <h1 className="text-3xl font-semibold">{displayName(header)}</h1>
         <p className="text-sm text-ink-muted">
           {[header.team_name, header.position_group ? strings.positions[header.position_group] : null, windowName]
             .filter(Boolean)
@@ -101,7 +102,6 @@ export function ReportView({ report }: { report: ReportPayload }) {
         <div className="flex items-center gap-3">
           <StatsBombLogo />
           <p>
-            {strings.footer.attributionLead}{' '}
             <a href={report.attribution.url} className="underline">{report.attribution.text}</a>. {strings.footer.modelNote}
           </p>
         </div>

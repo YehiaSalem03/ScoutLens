@@ -7,7 +7,7 @@ function pdfPages(pdf: Buffer): number {
 
 test.describe('Player report', () => {
   test('prints on A4 in the light theme with the attribution on the page', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?minMinutes=0');
     await page.getByTestId('player-row').first().getByRole('link').first().click();
     await expect(page).toHaveURL(/\/players\/\d+/);
     const name = (await page.getByRole('heading', { level: 1 }).innerText()).trim();

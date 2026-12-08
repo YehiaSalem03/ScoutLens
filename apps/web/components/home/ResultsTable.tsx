@@ -5,7 +5,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { fetchPlayerSearch, type PlayerSearchPage, type PlayerSearchRow } from '@/lib/api';
-import { searchKey, toSearchParams } from '@/lib/home-params';
+import { displayName, formatAge, positionLabel } from '@/lib/format';
+import { resolveSort, searchKey, toSearchParams } from '@/lib/home-params';
 import { strings } from '@/lib/strings';
 import { useHomeParams } from '@/lib/use-home-params';
 import { PercentileBar } from '../cards/visuals';
@@ -52,8 +53,10 @@ export function ResultsTable({
 
   const page = query.data;
 
+  const currentSort = resolveSort(params);
+
   function sortBy(column: SortColumn) {
-    const isCurrent = params.sort === column;
+    const isCurrent = currentSort === column;
     void setParams({
       sort: column,
       dir: isCurrent
@@ -68,7 +71,7 @@ export function ResultsTable({
   }
 
   const ariaSort = (column: SortColumn) =>
-    params.sort === column ? (params.dir === 'asc' ? 'ascending' : 'descending') : 'none';
+    currentSort === column ? (params.dir === 'asc' ? 'ascending' : 'descending') : 'none';
 
   return (
     <div className="space-y-4">
@@ -150,12 +153,12 @@ export function ResultsTable({
                         href={profileHref(row)}
                         className="font-medium text-brand-500 hover:underline"
                       >
-                        {row.name}
+                        {displayName(row)}
                       </Link>
                       <div className="text-xs text-ink-muted">{row.team_name ?? ''}</div>
                     </td>
-                    <td className="px-3 py-2">{row.position_group ?? strings.home.unknownAge}</td>
-                    <td className="px-3 py-2 tabular-nums">{row.age ?? strings.home.unknownAge}</td>
+                    <td className="px-3 py-2">{positionLabel(row.position_group)}</td>
+                    <td className="px-3 py-2 tabular-nums">{formatAge(row.age)}</td>
                     <td className="px-3 py-2 tabular-nums">{Math.round(row.minutes)}</td>
                     <td className="px-3 py-2 tabular-nums">{row.matches}</td>
                     <td className="min-w-64 space-y-1 px-3 py-2">

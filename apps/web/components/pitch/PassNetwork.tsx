@@ -147,7 +147,8 @@ export function PassNetwork({
         <Network data={data} markProps={markProps} byId={byId} />
       </Pitch>
       <figcaption className="text-xs text-ink-muted">{strings.replay.networkLegend}</figcaption>
-      <table className="sr-only">
+      <div className="sr-only">
+<table>
         <caption>{label}</caption>
         <thead>
           <tr>
@@ -164,6 +165,7 @@ export function PassNetwork({
           ))}
         </tbody>
       </table>
+</div>
     </figure>
   );
 }

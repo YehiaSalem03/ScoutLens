@@ -25,7 +25,7 @@ import {
 } from './replay-model';
 import { Scoreboard } from './Scoreboard';
 import { SubImpactPanel } from './SubImpact';
-import { useReplay, type ReplaySourceFactory, type ReplaySpeed } from './useReplay';
+import { DEFAULT_REPLAY_SPEED, useReplay, type ReplaySourceFactory, type ReplaySpeed } from './useReplay';
 
 const R = strings.replay;
 
@@ -35,8 +35,8 @@ const R = strings.replay;
  * keeps filling the list behind it. Panels are fed a deferred copy so a 20x stream cannot make
  * the pause button wait for a re-render of 3,000 frames.
  */
-export function ReplayView({ match, factory }: { match: MatchDetail; factory?: ReplaySourceFactory }) {
-  const [speed, setSpeed] = useState<ReplaySpeed>(1);
+export function ReplayView({ match, factory, initialSpeed = DEFAULT_REPLAY_SPEED }: { match: MatchDetail; factory?: ReplaySourceFactory; initialSpeed?: ReplaySpeed }) {
+  const [speed, setSpeed] = useState<ReplaySpeed>(initialSpeed);
   const [focusPlayer, setFocusPlayer] = useState<number | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
   const [networkSide, setNetworkSide] = useState<Side>('home');
@@ -46,8 +46,11 @@ export function ReplayView({ match, factory }: { match: MatchDetail; factory?: R
   const names = useMemo(() => nameIndex(match), [match]);
   const view = useDeferredValue(useMemo(() => (cursor === null ? replay.frames : replay.frames.slice(0, cursor + 1)), [replay.frames, cursor]));
   const current = view.at(-1) ?? null;
-  const clock = current ? formatClock(current.minute, current.second) : '0:00';
   const lastIndex = Math.max(0, replay.frames.length - 1);
+  // The slider and its clock read the live frames, not the deferred panel copy: otherwise at 20x the
+  // thumb sits at the live edge while the clock still shows an early minute.
+  const scrubFrame = replay.frames[cursor ?? lastIndex] ?? null;
+  const clock = scrubFrame ? formatClock(scrubFrame.minute, scrubFrame.second) : '0:00';
 
   const shots = useMemo(() => shotRows(view), [view]);
   const series = useMemo(() => xgSeries(view, teamNames), [view, teamNames]);

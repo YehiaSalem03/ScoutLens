@@ -1,6 +1,7 @@
 import type { Card } from '@scoutlens/shared';
 import { PercentileBar } from '@/components/pitch/PercentileBar';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { formatPer90 } from '@/lib/format';
 import { strings } from '@/lib/strings';
 
 interface Highlight {
@@ -44,7 +45,7 @@ function Column({ title, rows }: { title: string; rows: Highlight[] }) {
             <PercentileBar
               label={r.label}
               percentile={r.percentile}
-              display={r.per90 === null ? undefined : strings.profile.per90(r.per90, r.unit)}
+              display={r.per90 === null ? undefined : formatPer90(r.per90, r.unit)}
             />
           </li>
         ))}

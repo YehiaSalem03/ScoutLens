@@ -105,7 +105,7 @@ describe('FilterBar', () => {
     });
     expect(screen.getByLabelText('Position')).toHaveValue('CB');
     expect(screen.getByLabelText('Max age')).toHaveValue(23);
-    expect(screen.getByLabelText('Min minutes')).toHaveValue(900);
+    expect(screen.getByLabelText('Minimum minutes played')).toHaveValue(900);
   });
 });
 
@@ -115,5 +115,28 @@ describe('SearchBar', () => {
     wrap(<SearchBar />, { onUrlUpdate: ({ queryString }) => updates.push(queryString) });
     await userEvent.type(within(document.body).getByRole('searchbox'), 'vardy');
     await waitFor(() => expect(updates.at(-1)).toContain('q=vardy'), { timeout: 2000 });
+  });
+});
+
+describe('ResultsTable formatting', () => {
+  it('shows whole-year ages, position names and the nickname instead of raw values', () => {
+    const rows = [
+      makeRow(7, 'Juan Manuel Mata Garcia', { nickname: 'Juan Mata', age: 30.472279260780287, position_group: 'DM_CM' }),
+      makeRow(8, 'No Position', { position_group: null, age: null }),
+    ];
+    wrap(<ResultsTable dataVersion="v1" initialPage={makePage(rows)} />);
+    const [first, second] = screen.getAllByTestId('player-row');
+    expect(within(first!).getByRole('link', { name: 'Juan Mata' })).toBeInTheDocument();
+    expect(within(first!).getByText('30')).toBeInTheDocument();
+    expect(within(first!).getByText('Midfielder')).toBeInTheDocument();
+    expect(first).not.toHaveTextContent('DM_CM');
+    expect(first).not.toHaveTextContent('30.4');
+    expect(within(second!).getAllByText('–')).toHaveLength(2);
+  });
+
+  it('labels the minutes column and explains the 900-minute default', () => {
+    wrap(<ResultsTable dataVersion="v1" initialPage={makePage([makeRow(7, 'A B')])} />);
+    expect(screen.getByRole('button', { name: /Minutes played/ })).toBeInTheDocument();
+    expect(screen.getByText(/Players under 900 minutes are hidden/)).toBeInTheDocument();
   });
 });

@@ -50,7 +50,8 @@ export function MomentumChart({ points, names }: { points: readonly MomentumPoin
         </p>
         <p>{R.momentumNote}</p>
       </figcaption>
-      <table className="sr-only">
+      <div className="sr-only">
+<table>
         <caption>{label}</caption>
         <thead>
           <tr>
@@ -69,6 +70,7 @@ export function MomentumChart({ points, names }: { points: readonly MomentumPoin
           ))}
         </tbody>
       </table>
+</div>
     </figure>
   );
 }

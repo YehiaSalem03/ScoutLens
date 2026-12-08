@@ -49,7 +49,8 @@ function chartData(labels: string[], series: Series[]) {
 
 function ScreenReaderTable({ card, series }: { card: Card; series: Series[] }) {
   return (
-    <table className="sr-only">
+    <div className="sr-only">
+<table>
       <caption>{card.title}</caption>
       <thead>
         <tr>
@@ -72,6 +73,7 @@ function ScreenReaderTable({ card, series }: { card: Card; series: Series[] }) {
         ))}
       </tbody>
     </table>
+</div>
   );
 }
 

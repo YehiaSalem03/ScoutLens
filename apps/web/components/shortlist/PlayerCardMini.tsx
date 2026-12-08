@@ -8,6 +8,7 @@ import {
   type ShortlistColumn,
   type ShortlistEntry,
 } from '@/lib/storage/shortlist-schema';
+import { positionLabel } from '@/lib/format';
 import { strings } from '@/lib/strings';
 import { NotesEditor } from './NotesEditor';
 import { TagInput } from './TagInput';
@@ -46,7 +47,7 @@ export function PlayerCardMini({ entry, actions }: { entry: ShortlistEntry; acti
             {entry.name}
           </Link>
           <p className="text-xs text-ink-muted">
-            {[entry.team_name, entry.position_group ? strings.positions[entry.position_group] : null, T.minutes(entry.minutes)]
+            {[entry.team_name, entry.position_group ? positionLabel(entry.position_group) : null, T.minutes(entry.minutes)]
               .filter(Boolean)
               .join(' · ')}
           </p>

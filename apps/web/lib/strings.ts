@@ -10,6 +10,9 @@ function ordinal(n: number): string {
   return `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th'}`;
 }
 
+/** Shown to the owner running the app locally; the public demo keeps the neutral reason. */
+const DEV_AI_HINT = process.env.NODE_ENV === 'development' ? ' To switch it on, add GROQ_API_KEY to apps/api/.env and restart the API.' : '';
+
 export const strings = {
   appName: 'ScoutLens',
   tagline: 'Football recruitment analytics',
@@ -17,12 +20,12 @@ export const strings = {
   shell: {
     skipToContent: 'Skip to content',
     compSwitcherLabel: 'Competition and season',
+    competitionStatic: 'Competition and season (the only one loaded)',
     allCompetitions: 'All competitions',
     metaUnavailable: 'The data service is not responding. Figures below may be missing.',
     dataVersion: (v: string) => `Data ${v}`,
   },
   footer: {
-    attributionLead: 'Football data provided by',
     logoAlt: 'StatsBomb',
     logoCaption: 'StatsBomb',
     modelNote: 'xG and xT are ScoutLens models, not StatsBomb figures.',
@@ -35,7 +38,9 @@ export const strings = {
     anyPosition: 'Any position',
     ageMin: 'Min age',
     ageMax: 'Max age',
-    minMinutes: 'Min minutes',
+    minMinutes: 'Minimum minutes played',
+    minMinutesReason: (n: number) => `Players under ${n} minutes are hidden: their per-90 figures swing too much to compare.`,
+    sortLead: 'Lead metric for the position',
     sortBy: 'Sort by',
     competition: 'Competition',
     resultCount: (total: number) => `${total} ${total === 1 ? 'player' : 'players'}`,
@@ -59,11 +64,12 @@ export const strings = {
       player: 'Player',
       position: 'Pos',
       age: 'Age',
-      minutes: 'Min',
-      matches: 'Apps',
+      minutes: 'Minutes played',
+      matches: 'Appearances',
       keyMetrics: 'Key metrics (percentile in position)',
     },
     unknownAge: '–',
+    unknownPosition: '–',
     noPercentile: 'n/a',
     sortAscending: 'ascending',
     sortDescending: 'descending',
@@ -79,7 +85,7 @@ export const strings = {
     askWhyFailed: 'Could not load an explanation. The figures above are unaffected.',
     whyLabel: 'Why this card looks this way',
     factFrom: (field: string, card: string) => `From the ${card} card, field ${field}`,
-    unavailable: (reason: string) => `AI commentary is off: ${reason}`,
+    unavailable: (reason: string) => `AI commentary is off: ${reason}${DEV_AI_HINT}`,
   },
   chat: {
     open: 'Ask Scout Desk',
@@ -104,7 +110,7 @@ export const strings = {
     toolOk: 'done',
     toolFailed: 'failed',
     caveatLabel: 'Limits on this answer',
-    unavailable: (reason: string) => `AI is off: ${reason}`,
+    unavailable: (reason: string) => `AI is off: ${reason}${DEV_AI_HINT}`,
   },
   card: {
     errorTitle: 'This card failed to render',
@@ -187,7 +193,6 @@ export const strings = {
     weaknesses: 'Weaknesses',
     seeEvidence: 'See evidence',
     percentile: (n: number) => `${Math.round(n)}th percentile`,
-    per90: (v: number, unit: string) => `${v.toFixed(2)}${unit ? ` ${unit}` : ''} per 90`,
     cardTitles: {
       radar: 'Season radar',
       form_trend: 'Form trend',
@@ -300,7 +305,7 @@ export const strings = {
   },
   teams: {
     leagueTitle: 'Teams',
-    leagueIntro: 'Table by points, with the points each team left on the table against its expected points (xPts).',
+    leagueIntro: 'Table by points, with how far each team is above or below the points its chances were worth (xPts).',
     leagueErrorTitle: 'The league table could not be loaded',
     leagueErrorBody: 'Check that the API is running, then reload.',
     unknownComp: 'No such competition-season.',
@@ -310,11 +315,13 @@ export const strings = {
       played: 'P',
       pts: 'Pts',
       xpts: 'xPts',
-      left: 'Left on table',
+      left: 'Pts vs expected',
       gd: 'GD',
       xgd: 'xGD',
     },
-    leftHint: 'Expected points minus points won. Positive = the chances were worth more than the points won.',
+    leftHint: 'Points won minus expected points (xPts). Positive (▲) = the team won more points than its chances were worth; negative (▼) = fewer.',
+    over: 'above expected',
+    under: 'below expected',
     headerErrorTitle: 'This team could not be loaded',
     headerErrorBody: 'Check that the API is running, then reload.',
     backToLeague: 'Back to the table',
@@ -323,10 +330,10 @@ export const strings = {
     seasonLabel: 'Seasons',
     tabsLabel: 'Team sections',
     tabs: { overview: 'Overview', insights: 'Insights', whatif: 'What-if', investigate: 'Investigate' },
-    windowLabel: 'Expected points window',
+    windowLabel: 'Match-by-match window (xPts table)',
     windows: { last_5: 'Last 5', last_10: 'Last 10', season: 'Season' },
     cardTitles: {
-      points_left: 'Points left on the table',
+      points_left: 'Points versus expected',
       hero_kpis: 'Where the team stands out',
       gd_bridge: 'From expected to actual goal difference',
       xpts_by_match: 'Expected points by match',
@@ -339,13 +346,20 @@ export const strings = {
     cardMissing: 'The server did not return this card.',
     cardRetry: 'Retry',
     headline: {
-      leftOnTable: (v: number) => `${v.toFixed(1)} points left on the table`,
+      leftOnTable: (v: number) => `${v.toFixed(1)} points below expectation`,
       ahead: (v: number) => `${v.toFixed(1)} points above expectation`,
       inLine: 'Points in line with expectation',
+      season: (matches: number) => `Season to date, all ${matches} ${matches === 1 ? 'match' : 'matches'}`,
       detail: (pts: number, xpts: number, matches: number) =>
         `${pts} points from chances worth ${xpts.toFixed(1)} xPts over ${matches} ${matches === 1 ? 'match' : 'matches'}`,
       rank: (rank: number | null, of: number) => (rank === null ? '' : `Table position by xPts: ${ordinal(rank)} of ${of}`),
     },
+    /** Rank 1 is the best end for every metric except directness (the API's season-cards rule); the words say what that end means. */
+    polarity: {
+      ppda: { note: 'low PPDA = more pressing', top: 'presses most intensely', bottom: 'presses least' },
+      xg_against: { note: 'low xG against = fewer chances conceded', top: 'concedes the fewest chances', bottom: 'concedes the most chances' },
+      directness: { note: 'neither end is better: it describes style', top: null, bottom: null },
+    } as Record<string, { note: string; top: string | null; bottom: string | null }>,
     hero: { top: 'top of the league', bottom: 'bottom of the league', middle: 'mid-table', rank: (rank: number, of: number) => `${ordinal(rank)} of ${of}` },
     waterfall: {
       label: (title: string, total: number) => `${title}: ${total >= 0 ? '+' : '-'}${Math.abs(total).toFixed(1)} goals in total`,
@@ -364,7 +378,7 @@ export const strings = {
       result: 'Result',
       pts: 'Pts',
       xpts: 'xPts',
-      left: 'Left',
+      left: 'Pts vs xPts',
       home: 'H',
       away: 'A',
       dropoff: 'Sharp drop in expected points at this match',
@@ -567,7 +581,7 @@ export const strings = {
     restart: 'Replay from the start',
     retry: 'Try again',
     speedLabel: 'Speed',
-    speedOption: (n: number) => `${n}x`,
+    speedOption: (n: number) => `${n}×`,
     scrubLabel: 'Scrub through the events received so far',
     scrubValue: (clock: string) => `at ${clock}`,
     backToLive: 'Back to the live edge',

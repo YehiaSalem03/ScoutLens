@@ -46,3 +46,13 @@ describe('AppShell', () => {
     expect(screen.getByRole('img', { name: 'StatsBomb' })).toBeInTheDocument();
   });
 });
+
+describe('AppShell polish', () => {
+  it('says "Data provided by StatsBomb" once and shows a single competition as a label', () => {
+    const one = { ...meta, competitions: [meta.competitions[0]!] } as unknown as Meta;
+    const text = renderShell({ ...one, attribution: { ...one.attribution, text: 'Data provided by StatsBomb' } } as Meta).container.textContent ?? '';
+    expect(text.match(/provided by/gi)).toHaveLength(1);
+    expect(screen.queryByRole('combobox', { name: 'Competition and season' })).not.toBeInTheDocument();
+    expect(screen.getByText('Premier League 2015/2016')).toBeInTheDocument();
+  });
+});

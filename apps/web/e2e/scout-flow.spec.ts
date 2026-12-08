@@ -9,7 +9,7 @@ import { expect, test } from '@playwright/test';
  */
 test('search, profile, compare, similar, shortlist, report', async ({ page }) => {
   // 1. Search: the fixture lists synthetic players; remember the first two.
-  await page.goto('/');
+  await page.goto('/?minMinutes=0');
   const rows = page.getByTestId('player-row');
   await expect(rows.nth(1)).toBeVisible();
   const second = (await rows.nth(1).getByRole('link').first().innerText()).trim();

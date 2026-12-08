@@ -15,7 +15,7 @@ import {
   xgSeries,
 } from './replay-model';
 import { SubImpactPanel } from './SubImpact';
-import { replayUrl, useReplay, type ReplaySource } from './useReplay';
+import { parseReplaySpeed, replayUrl, useReplay, type ReplaySource } from './useReplay';
 
 type Event = ReplayFrame['event'];
 function frame(idx: number, over: Omit<Partial<ReplayFrame>, 'event'> & { event?: Partial<Event> } = {}): ReplayFrame {
@@ -361,5 +361,45 @@ describe('ReplayView', () => {
     unmount();
     expect(FakeSource.all.every((s) => s.closed)).toBe(true);
     vi.restoreAllMocks();
+  });
+});
+
+describe('ReplayView defaults and the URL speed', () => {
+  it('opens at 5x and honours an initial speed from the URL', () => {
+    reset();
+    const { unmount } = render(<ReplayView match={match} factory={factory} />);
+    expect(screen.getByLabelText('Speed')).toHaveValue('5');
+    expect(FakeSource.all[0]?.url).toContain('speed=5');
+    unmount();
+    reset();
+    render(<ReplayView match={match} factory={factory} initialSpeed={20} />);
+    expect(screen.getByLabelText('Speed')).toHaveValue('20');
+    expect(FakeSource.all[0]?.url).toContain('speed=20');
+  });
+
+  it('parses ?speed= and falls back to 5x for anything not offered', () => {
+    expect(parseReplaySpeed('20')).toBe(20);
+    expect(parseReplaySpeed('1')).toBe(1);
+    expect(parseReplaySpeed('7')).toBe(5);
+    expect(parseReplaySpeed(undefined)).toBe(5);
+  });
+
+  it('keeps the slider thumb and its clock on the newest frame while the stream runs', () => {
+    reset();
+    render(<ReplayView match={match} factory={factory} />);
+    act(() => FakeSource.all[0]?.emit(frame(1, { minute: 1, second: 0 })));
+    act(() => FakeSource.all[0]?.emit(frame(2, { minute: 30, second: 5 })));
+    const slider = screen.getByRole('slider');
+    expect(slider).toHaveValue('1');
+    expect(slider).toHaveAttribute('aria-valuetext', 'at 30:05');
+  });
+
+  it('shows readable event labels without the StatsBomb asterisk', () => {
+    reset();
+    render(<ReplayView match={match} factory={factory} />);
+    act(() => FakeSource.all[0]?.emit(frame(1, { event: { type: 'Ball Receipt*', outcome: null } })));
+    const feed = within(screen.getByTestId('event-feed'));
+    expect(feed.getByText(/Ball receipt/)).toBeInTheDocument();
+    expect(feed.queryByText(/\*/)).not.toBeInTheDocument();
   });
 });

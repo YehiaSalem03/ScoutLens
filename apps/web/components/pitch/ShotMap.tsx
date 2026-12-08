@@ -96,7 +96,8 @@ export function ShotMap({
         ))}
         <span>{strings.pitch.sizeNote}</span>
       </figcaption>
-      <table className="sr-only">
+      <div className="sr-only">
+<table>
         <caption>{strings.pitch.shotMapLabel(shots.length, goals, xg)}</caption>
         <thead>
           <tr>
@@ -115,6 +116,7 @@ export function ShotMap({
           ))}
         </tbody>
       </table>
+</div>
     </figure>
   );
 }

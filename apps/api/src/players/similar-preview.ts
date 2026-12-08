@@ -1,13 +1,44 @@
-/** Placeholder until phase 4a ships the similarity engine; the card exists so the profile layout is final. */
+/**
+ * The profile's "Similar players" card: the top neighbours from the similarity engine, so the
+ * preview and the full /similar page always agree (one scoring path, no copy of it here).
+ */
+import { TUNABLES } from '@scoutlens/shared';
 import { CardBuilder } from '../cards/card';
 import type { PlayerCtx } from './context';
 
-export function buildSimilarPreview(_ctx: PlayerCtx): CardBuilder {
-  return new CardBuilder({
+const COLUMNS = [
+  { key: 'name', label: 'Player' },
+  { key: 'team_name', label: 'Team' },
+  { key: 'position', label: 'Role' },
+  { key: 'similarity', label: 'Similarity' },
+];
+
+export async function buildSimilarPreview(ctx: PlayerCtx): Promise<CardBuilder> {
+  const base = {
     id: 'similar_preview',
     title: 'Similar players',
-    type: 'table',
+    type: 'table' as const,
     subtitle: 'Closest profiles in the same position group',
-    emptyReason: 'Similarity is not available yet: it is built in a later phase of the project.',
-  });
+  };
+  const result = await ctx.similar(TUNABLES.similarity.defaultLimit.value);
+  if (!result.available || result.results.length === 0) {
+    return new CardBuilder({
+      ...base,
+      emptyReason: result.reason ?? 'No players with a similar profile were found.',
+    });
+  }
+  const rows = result.results.map((r) => ({
+    player_id: r.player_id,
+    comp_season: r.comp_season,
+    name: r.name,
+    team_name: r.team_name,
+    position: r.role_label ?? r.position_group,
+    score: r.score,
+    similarity: `${Math.round(r.score * 100)}%`,
+  }));
+  return new CardBuilder({
+    ...base,
+    rows,
+    meta: { columns: COLUMNS, position_group: result.position_group, pool_size: result.pool_size },
+  }).note(`Compared against ${result.pool_size} players on ${result.dimensions} per-90 metrics.`);
 }

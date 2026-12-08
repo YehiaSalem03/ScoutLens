@@ -80,7 +80,8 @@ export function DefensiveMap({
           </span>
         ))}
       </figcaption>
-      <table className="sr-only">
+      <div className="sr-only">
+<table>
         <caption>{label}</caption>
         <thead>
           <tr>
@@ -99,6 +100,7 @@ export function DefensiveMap({
           ))}
         </tbody>
       </table>
+</div>
     </figure>
   );
 }

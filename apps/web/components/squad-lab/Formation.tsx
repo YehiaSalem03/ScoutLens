@@ -2,6 +2,7 @@
 
 import { useDroppable } from '@dnd-kit/core';
 import type { LineupSlot, SquadLineup } from '@/lib/api';
+import { slotName } from '@/lib/format';
 import { strings } from '@/lib/strings';
 
 function Slot({
@@ -17,7 +18,7 @@ function Slot({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: slot.slot_id });
   const T = strings.squadLab;
-  const slotCode = slot.slot_id.replace(/\d$/, '');
+  const slotCode = slotName(slot.slot_id);
   return (
     <button
       ref={setNodeRef}

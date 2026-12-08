@@ -127,7 +127,8 @@ export function Radar({
           ))}
         </figcaption>
       )}
-      <table className="sr-only">
+      <div className="sr-only">
+<table>
         <caption>{label}</caption>
         <thead>
           <tr>
@@ -150,6 +151,7 @@ export function Radar({
           ))}
         </tbody>
       </table>
+</div>
     </figure>
   );
 }

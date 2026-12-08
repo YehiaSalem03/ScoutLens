@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /** Names of the first two players the fixture search lists (figures are synthetic). */
 async function twoPlayerNames(page: Page): Promise<[string, string]> {
-  await page.goto('/');
+  await page.goto('/?minMinutes=0');
   const rows = page.getByTestId('player-row');
   await expect(rows.nth(1)).toBeVisible();
   const first = (await rows.nth(0).getByRole('link').first().innerText()).trim();

@@ -43,7 +43,7 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
                     <td className="py-2 pr-3">{label}</td>
                     <td className="py-2 pr-3">{m.home_score === null || m.away_score === null ? '' : `${m.home_score} - ${m.away_score}`}</td>
                     <td className="py-2 text-right">
-                      <Link href={`/matches/${m.match_id}/replay`} aria-label={T.replayLink(label)} className="text-brand-500 hover:underline">
+                      <Link href={`/matches/${m.match_id}/replay?comp=${encodeURIComponent(m.comp_season)}`} aria-label={T.replayLink(label)} className="text-brand-500 hover:underline">
                         {T.columns.replay}
                       </Link>
                     </td>

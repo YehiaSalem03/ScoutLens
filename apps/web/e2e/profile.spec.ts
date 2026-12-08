@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /** Opens the profile of the first search result (fixture data: figures are synthetic). */
 async function openFirstProfile(page: Page) {
-  await page.goto('/');
+  await page.goto('/?minMinutes=0');
   const rows = page.getByTestId('player-row');
   await expect(rows.first()).toBeVisible();
   await rows.first().getByRole('link').first().click();

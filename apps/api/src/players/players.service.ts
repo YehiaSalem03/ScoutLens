@@ -11,6 +11,7 @@ import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { MatchWindow, type Card, type Dashboard, type PositionGroupId } from '@scoutlens/shared';
 import { DuckDbService, type Db } from '../data/duckdb.service';
 import { buildDashboard } from '../cards/build-dashboard';
+import { SimilarityService } from '../similarity/similarity.service';
 import { PLAYER_BUILDERS } from './builders';
 import type { PlayerCtx, PlayerMetricRow, TeamMatch } from './context';
 import { buildPitchCard } from './pitch';
@@ -46,7 +47,10 @@ const SEASONS_SQL = `
 export class PlayersService {
   private readonly logger = new Logger(PlayersService.name);
 
-  constructor(@Inject(DuckDbService) private readonly duck: DuckDbService) {}
+  constructor(
+    @Inject(DuckDbService) private readonly duck: DuckDbService,
+    @Inject(SimilarityService) private readonly similarity: SimilarityService,
+  ) {}
 
   header(playerId: number, comp?: string): Promise<PlayerHeader> {
     return this.duck.withConnection(async (db) => {
@@ -125,6 +129,7 @@ export class PlayersService {
            FROM player_season_metric WHERE player_id = ? AND comp_season = ?`,
           [playerId, season.comp_season],
         )),
+      similar: (limit) => this.similarity.similar(playerId, { comp: season.comp_season, limit }),
       teamMatches: () =>
         (teamMatches ??= db
           .all<{ match_id: string; match_date: string }>(

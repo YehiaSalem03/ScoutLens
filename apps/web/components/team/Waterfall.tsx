@@ -128,7 +128,8 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
         </svg>
         <MarkTooltip tip={tip} box={BOX} />
       </div>
-      <table className="sr-only">
+      <div className="sr-only">
+<table>
         <caption>{title}</caption>
         <thead>
           <tr>
@@ -147,6 +148,7 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
           ))}
         </tbody>
       </table>
+</div>
       <figcaption className="text-xs text-ink-muted">{strings.teams.waterfall.tableNote}</figcaption>
     </figure>
   );
