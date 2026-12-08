@@ -19,6 +19,10 @@ export type LeagueTable = components['schemas']['LeagueTableDto_Output'];
 export type LeagueRow = LeagueTable['rows'][number];
 export type ReportPayload = Omit<components['schemas']['ReportPayloadDto_Output'], 'cards'> & { cards: Card[] };
 export type TeamHeader = components['schemas']['TeamHeaderDto_Output'];
+export type SquadLineup = components['schemas']['SquadLineupDto_Output'];
+export type LineupSlot = SquadLineup['slots'][number];
+export type WhatIfBody = components['schemas']['WhatIfBodyDto'];
+export type WhatIfResult = components['schemas']['WhatIfResultDto_Output'];
 
 /** Windows the team dashboard accepts (only the xPts-by-match card responds to it). */
 export const TEAM_WINDOWS = ['last_5', 'last_10', 'season'] as const;
@@ -194,6 +198,23 @@ export async function fetchTeamDashboard(id: number, comp: string, window: TeamW
   });
   if (!data) throw new ApiError(JSON.stringify(error), response.status);
   return data as unknown as Dashboard;
+}
+
+/** Lineup of a team for the squad lab; null when the team or competition-season is unknown (404). */
+export async function fetchLineup(id: number, comp?: string): Promise<SquadLineup | null> {
+  const { data, error, response } = await client().GET('/teams/{id}/lineup', {
+    params: { path: { id }, query: comp ? { comp } : {} },
+    cache: 'no-store',
+  });
+  if (data) return data;
+  if (response.status === 404) return null;
+  throw new ApiError(JSON.stringify(error), response.status);
+}
+
+export async function postWhatIf(body: WhatIfBody): Promise<WhatIfResult> {
+  const { data, error, response } = await client().POST('/squad-lab/whatif', { body });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data;
 }
 
 function withoutUndefined<T extends object>(value: T): Partial<T> {

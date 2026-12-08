@@ -212,6 +212,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{id}/lineup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SquadLabController_lineup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/squad-lab/whatif": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SquadLabController_whatIf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -818,6 +850,101 @@ export interface components {
             period_applied_to: number;
             period_scopes: ("filtered" | "snapshot" | "unfiltered")[];
         };
+        SquadLineupDto_Output: {
+            team_id: number;
+            name: string;
+            comp_season: string;
+            matches: number;
+            /** @description A display convention, not an inference from the data. */
+            formation: string;
+            slots: {
+                slot_id: string;
+                /** @enum {string} */
+                position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST";
+                label: string;
+                /** @description Percent from the left of the drawn pitch. */
+                x: number;
+                /** @description Percent from the top of the drawn pitch; own goal at the bottom. */
+                y: number;
+                /** @description Null when the team used fewer players in this group. */
+                player: {
+                    player_id: number;
+                    name: string;
+                    minutes: number;
+                    /** @description Minutes played over the minutes the team had available (matches x 90), 0..1. */
+                    minutes_share: number;
+                } | null;
+            }[];
+            caveats: string[];
+        };
+        WhatIfBodyDto: {
+            teamId: number;
+            /** @description Competition-season id; defaults to the team's fullest season. */
+            comp?: string;
+            /** @enum {string} */
+            slot: "GK1" | "FB1" | "CB1" | "CB2" | "FB2" | "DM_CM1" | "DM_CM2" | "AM_W1" | "AM_W2" | "AM_W3" | "ST1";
+            outgoingId: number;
+            incomingId: number;
+            /** @description The incoming player's competition-season; defaults to the one with most minutes. */
+            incomingComp?: string;
+            /** @description Share of the slot's 90 minutes the incoming player plays. */
+            minutesShare: number;
+            /** @description True: use npxG instead of goals, assuming finishing returns to chance quality. */
+            finishingRegresses: boolean;
+            /** @description League-strength scale on the whole change; 1 = none. */
+            adjustment: number;
+        };
+        WhatIfResultDto_Output: {
+            available: boolean;
+            /** @description Why no estimate was made; null when available. */
+            reason: string | null;
+            current: {
+                xg_for_per_match: number | null;
+            } | null;
+            projected: {
+                xg_for_per_match: number | null;
+            } | null;
+            delta: {
+                /** @description Rounded to 0.1. */
+                xg_for_per_match: number;
+                /** @description Rounded to 0.5. */
+                season_goals: number;
+                xg_against: {
+                    /** @enum {boolean} */
+                    available: false;
+                    reason: string;
+                };
+            } | null;
+            range: {
+                xg_for_per_match_low: number;
+                xg_for_per_match_high: number;
+                season_goals_low: number;
+                season_goals_high: number;
+                method: string;
+            } | null;
+            /** @description Why there is no range when `range` is null. */
+            range_reason: string | null;
+            outgoing: {
+                player_id: number;
+                name: string;
+                comp_season: string;
+                /** @description (goals or npxG) + xA per 90, unrounded. */
+                contribution_per90: number | null;
+            } | null;
+            incoming: {
+                player_id: number;
+                name: string;
+                comp_season: string;
+                /** @description (goals or npxG) + xA per 90, unrounded. */
+                contribution_per90: number | null;
+            } | null;
+            /** @description Matches the change is spread over. */
+            matches: number | null;
+            assumptions: string[];
+            caveat: string;
+            /** @enum {string} */
+            badge: "Estimate";
+        };
     };
     responses: never;
     parameters: never;
@@ -1143,6 +1270,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamDashboardDto_Output"];
+                };
+            };
+        };
+    };
+    SquadLabController_lineup: {
+        parameters: {
+            query?: {
+                /** @description Competition-season id; defaults to the team's fullest season. */
+                comp?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SquadLineupDto_Output"];
+                };
+            };
+        };
+    };
+    SquadLabController_whatIf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatIfBodyDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatIfResultDto_Output"];
                 };
             };
         };

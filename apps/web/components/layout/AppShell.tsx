@@ -11,6 +11,7 @@ const NAV = [
   { href: '/teams', label: strings.nav.teams, enabled: true },
   { href: '/compare', label: strings.nav.compare, enabled: true },
   { href: '/shortlist', label: strings.nav.shortlist, enabled: true },
+  { href: '/squad-lab', label: strings.nav.squadLab, enabled: true },
 ] as const;
 
 /**
