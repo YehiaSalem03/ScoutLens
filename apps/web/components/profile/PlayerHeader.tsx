@@ -19,7 +19,21 @@ export function PlayerHeader({ header }: { header: Header }) {
             <p className="text-sm text-ink-muted">{header.nickname}</p>
           )}
         </div>
-        <AddToShortlist playerName={header.name} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/players/${header.player_id}/similar?comp=${encodeURIComponent(header.comp_season)}`}
+            className="rounded-md border border-line px-3 py-1.5 text-sm hover:bg-surface-raised"
+          >
+            {strings.profile.similarLink}
+          </Link>
+          <Link
+            href={`/compare?ids=${header.player_id}&comp=${encodeURIComponent(header.comp_season)}`}
+            className="rounded-md border border-line px-3 py-1.5 text-sm hover:bg-surface-raised"
+          >
+            {strings.profile.compareLink}
+          </Link>
+          <AddToShortlist playerName={header.name} />
+        </div>
       </div>
       <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
         <div>

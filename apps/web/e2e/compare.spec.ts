@@ -1,0 +1,76 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Names of the first two players the fixture search lists (figures are synthetic). */
+async function twoPlayerNames(page: Page): Promise<[string, string]> {
+  await page.goto('/');
+  const rows = page.getByTestId('player-row');
+  await expect(rows.nth(1)).toBeVisible();
+  const first = (await rows.nth(0).getByRole('link').first().innerText()).trim();
+  const second = (await rows.nth(1).getByRole('link').first().innerText()).trim();
+  return [first, second];
+}
+
+async function addPlayer(page: Page, name: string) {
+  const box = page.getByRole('combobox', { name: /add a player/i });
+  await box.fill(name);
+  await page.getByRole('option', { name: new RegExp(name) }).first().click();
+  // The pick is done once the URL (the only state) has caught up.
+  await expect(box).toHaveValue('');
+}
+
+test.describe('Compare', () => {
+  test('asks for two players, then adding two puts both ids in the URL and shows every card', async ({ page }) => {
+    const [a, b] = await twoPlayerNames(page);
+    await page.goto('/compare');
+    await expect(page.getByRole('heading', { name: 'Compare players' })).toBeVisible();
+    await expect(page.getByRole('status')).toContainText('Pick at least two players');
+
+    await addPlayer(page, a);
+    await expect(page).toHaveURL(/ids=\d+(&|$)/);
+    await expect(page.getByRole('status')).toContainText('Add at least one more');
+
+    await addPlayer(page, b);
+    await expect(page).toHaveURL(/ids=\d+(,|%2C)\d+/);
+    await expect(page.getByTestId('compare-chip')).toHaveCount(2);
+    for (const id of ['radar_overlay', 'metric_table', 'shot_maps']) {
+      // Fixture pools are below the percentile minimum, so the radar is empty with a reason:
+      // the contract is that no card is blank or stuck loading.
+      await expect(page.getByTestId(`card-${id}`)).toHaveAttribute('data-state', 'ready');
+    }
+    await expect(page.getByTestId('card-radar_overlay')).toContainText('percentile');
+    await expect(page.getByRole('img', { name: 'StatsBomb' })).toBeVisible();
+  });
+
+  test('a shared link renders the comparison and removing a chip returns to the prompt', async ({ page }) => {
+    const [a, b] = await twoPlayerNames(page);
+    await page.goto('/compare');
+    await addPlayer(page, a);
+    await addPlayer(page, b);
+    await expect(page.getByTestId('compare-chip')).toHaveCount(2);
+    const shared = page.url();
+
+    await page.goto(shared);
+    await expect(page.getByTestId('compare-chip')).toHaveCount(2);
+    await expect(page.getByTestId('card-shot_maps')).toHaveAttribute('data-state', 'ready');
+
+    await page.getByRole('button', { name: /^Remove / }).first().click();
+    await expect(page.getByTestId('compare-chip')).toHaveCount(1);
+    await expect(page.getByRole('status')).toContainText('Add at least one more');
+  });
+
+  test('one failing compare request shows an error with retry', async ({ page }) => {
+    const [a, b] = await twoPlayerNames(page);
+    await page.goto('/compare');
+    await addPlayer(page, a);
+    let fail = true;
+    await page.route(/\/api\/compare/, async (route) => {
+      if (fail) await route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"forced"}' });
+      else await route.continue();
+    });
+    await addPlayer(page, b);
+    await expect(page.locator('main').getByRole('alert')).toContainText('could not be loaded');
+    fail = false;
+    await page.getByRole('button', { name: 'Retry' }).click();
+    await expect(page.getByTestId('card-metric_table')).toHaveAttribute('data-state', 'ready');
+  });
+});
