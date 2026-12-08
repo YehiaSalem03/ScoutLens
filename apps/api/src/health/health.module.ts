@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
+import { AiStatusModule } from '../ai/ai-status.module';
 import { HealthController } from './health.controller';
 
-@Module({ controllers: [HealthController] })
+@Module({ imports: [AiStatusModule], controllers: [HealthController] })
 export class HealthModule {}

@@ -1,6 +1,27 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/ai/status": {
+      "get": {
+        "operationId": "AiStatusController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStatusDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_health",
@@ -963,6 +984,146 @@
   "servers": [],
   "components": {
     "schemas": {
+      "AiStatusDto_Output": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "AI_ENABLED kill switch."
+          },
+          "configured": {
+            "type": "boolean",
+            "description": "At least one provider key is set."
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "Why AI is unavailable right now; null when available.",
+            "type": "string",
+            "nullable": true
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "groq",
+                    "gemini"
+                  ]
+                },
+                "models": {
+                  "type": "object",
+                  "properties": {
+                    "narrate": {
+                      "type": "string"
+                    },
+                    "agent": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "narrate",
+                    "agent"
+                  ],
+                  "additionalProperties": false
+                },
+                "circuit": {
+                  "type": "string",
+                  "enum": [
+                    "closed",
+                    "open",
+                    "half_open"
+                  ]
+                },
+                "reopens_at": {
+                  "description": "ISO time an open circuit allows a probe.",
+                  "type": "string",
+                  "nullable": true
+                },
+                "requests_today": {
+                  "type": "number"
+                },
+                "request_stop": {
+                  "type": "number",
+                  "description": "Requests per day at which calls stop (80% of the free limit)."
+                },
+                "tokens_today": {
+                  "type": "number"
+                },
+                "token_stop": {
+                  "type": "number",
+                  "description": "Tokens per day at which calls stop (80% of the free limit)."
+                },
+                "within_budget": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "models",
+                "circuit",
+                "reopens_at",
+                "requests_today",
+                "request_stop",
+                "tokens_today",
+                "token_stop",
+                "within_budget"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "usage": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string"
+              },
+              "calls": {
+                "type": "number"
+              },
+              "tokens": {
+                "type": "number"
+              },
+              "spend_usd": {
+                "type": "number"
+              },
+              "budget_usd": {
+                "type": "number",
+                "nullable": true
+              },
+              "ledger": {
+                "type": "string",
+                "enum": [
+                  "file",
+                  "stdout"
+                ]
+              }
+            },
+            "required": [
+              "day",
+              "calls",
+              "tokens",
+              "spend_usd",
+              "budget_usd",
+              "ledger"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "enabled",
+          "configured",
+          "available",
+          "reason",
+          "providers",
+          "usage"
+        ],
+        "additionalProperties": false
+      },
       "HealthDto_Output": {
         "type": "object",
         "properties": {
@@ -1015,12 +1176,34 @@
               "status": {
                 "type": "string",
                 "enum": [
-                  "not_configured"
-                ]
+                  "ok",
+                  "disabled",
+                  "not_configured",
+                  "unavailable"
+                ],
+                "description": "ok = a provider can take a call; unavailable = configured but paused or over budget."
+              },
+              "calls_today": {
+                "type": "number"
+              },
+              "spend_usd": {
+                "type": "number"
+              },
+              "budget_usd": {
+                "type": "number",
+                "nullable": true
+              },
+              "reason": {
+                "type": "string",
+                "nullable": true
               }
             },
             "required": [
-              "status"
+              "status",
+              "calls_today",
+              "spend_usd",
+              "budget_usd",
+              "reason"
             ],
             "additionalProperties": false
           }
