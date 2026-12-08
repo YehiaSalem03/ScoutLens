@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/players/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/players/{id}/similar": {
         parameters: {
             query?: never;
@@ -428,6 +444,121 @@ export interface components {
                 matches: number;
                 partial: boolean;
             } | null;
+        };
+        ReportPayloadDto_Output: {
+            header: {
+                player_id: number;
+                name: string;
+                nickname: string | null;
+                country: string | null;
+                /** @description The competition-season every figure on the profile is read from. */
+                comp_season: string;
+                competition_name: string | null;
+                season_name: string | null;
+                team_id: number | null;
+                /** @description The team with most minutes in this competition-season. */
+                team_name: string | null;
+                /** @enum {string|null} */
+                position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
+                role_label: string | null;
+                minutes: number;
+                matches: number;
+                /** @description NULL when unknown (Wikidata enrichment); never guessed. */
+                age_at_start: number | null;
+                age_source: string | null;
+                /** @description Every competition-season the player appears in, most minutes first. */
+                seasons: {
+                    comp_season: string;
+                    competition_name: string | null;
+                    season_name: string | null;
+                    team_id: number | null;
+                    team_name: string | null;
+                    /** @enum {string|null} */
+                    position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
+                    minutes: number;
+                    matches: number;
+                }[];
+            };
+            summary: {
+                sentences: string[];
+                /**
+                 * @description The report never carries model-written prose.
+                 * @enum {string}
+                 */
+                source: "deterministic";
+            };
+            /** @description highlights, radar and shot_map when they could be built. */
+            cards: {
+                id: string;
+                title: string;
+                /** @enum {string} */
+                type: "bar" | "line" | "donut" | "kpi" | "table" | "radar" | "shot_map" | "heatmap" | "pass_map" | "pass_network" | "defensive_map" | "xg_timeline" | "waterfall" | "percentile_bars";
+                subtitle: string;
+                labels: string[];
+                series: {
+                    [key: string]: unknown;
+                }[];
+                kpis: {
+                    [key: string]: unknown;
+                }[];
+                rows: {
+                    [key: string]: unknown;
+                }[];
+                insight: string;
+                /** @enum {string} */
+                insight_source: "deterministic" | "ai";
+                insight_basis: string;
+                suggested_questions: string[];
+                has_data: boolean;
+                empty_reason: string | null;
+                caveats: string[];
+                meta: {
+                    [key: string]: unknown;
+                };
+                /** @enum {string} */
+                period_scope: "filtered" | "snapshot" | "unfiltered";
+                period: {
+                    /** @enum {string} */
+                    preset: "last_5" | "last_10" | "season";
+                    label: string;
+                    start_match: number;
+                    end_match: number;
+                    matches: number;
+                    partial: boolean;
+                } | null;
+            }[];
+            failed_cards: string[];
+            similar: {
+                available: boolean;
+                reason: string | null;
+                /** @description Top five neighbours. */
+                rows: {
+                    player_id: number;
+                    name: string;
+                    team_name: string | null;
+                    comp_season: string;
+                    position_group: string;
+                    role_label: string | null;
+                    minutes: number;
+                    score: number;
+                }[];
+            };
+            data_window: {
+                comp_season: string;
+                competition_name: string | null;
+                season_name: string | null;
+                matches_ingested: number | null;
+                matches_claimed: number | null;
+                data_version: string;
+                built_at: string;
+            };
+            attribution: {
+                text: string;
+                url: string;
+                logo_required: boolean;
+            };
+            /** @description ISO timestamp of this response; the report is never cached. */
+            generated_at: string;
         };
         SimilarResultDto_Output: {
             player_id: number;
@@ -837,6 +968,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PitchCardDto_Output"];
+                };
+            };
+        };
+    };
+    ReportController_get: {
+        parameters: {
+            query?: {
+                /** @description Competition-season id; defaults to the one the player has most minutes in. */
+                comp?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportPayloadDto_Output"];
                 };
             };
         };

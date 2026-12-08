@@ -32,7 +32,22 @@ export function PlayerHeader({ header }: { header: Header }) {
           >
             {strings.profile.compareLink}
           </Link>
-          <AddToShortlist playerName={header.name} />
+          <Link
+            href={`/players/${header.player_id}/report?comp=${encodeURIComponent(header.comp_season)}`}
+            className="rounded-md border border-line px-3 py-1.5 text-sm hover:bg-surface-raised"
+          >
+            {strings.profile.reportLink}
+          </Link>
+          <AddToShortlist
+            player={{
+              player_id: header.player_id,
+              comp_season: header.comp_season,
+              name: header.name,
+              team_name: header.team_name,
+              position_group: header.position_group,
+              minutes: header.minutes,
+            }}
+          />
         </div>
       </div>
       <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">

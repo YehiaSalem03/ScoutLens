@@ -1,0 +1,116 @@
+'use client';
+
+/**
+ * The shortlist board: four stages, cards move by drag, by keyboard, or by the Stage select.
+ *
+ * Keyboard design: dnd-kit's stock keyboard sensor moves a fixed number of pixels per arrow
+ * press, which never lands in a column reliably. The coordinate getter below instead jumps the
+ * picked-up card to the next or previous column's top-left, so one arrow press is one column and
+ * the announcements (spoken by dnd-kit's live region) name the stage in words.
+ */
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type Announcements,
+  type DragEndEvent,
+  type KeyboardCoordinateGetter,
+} from '@dnd-kit/core';
+import { SHORTLIST_COLUMNS, entryKey, type ShortlistColumn, type ShortlistEntry } from '@/lib/storage/shortlist-schema';
+import { strings } from '@/lib/strings';
+import { PlayerCardMini, type MiniActions } from './PlayerCardMini';
+
+const COLUMN_SET = new Set<string>(SHORTLIST_COLUMNS);
+const isColumn = (id: unknown): id is ShortlistColumn => typeof id === 'string' && COLUMN_SET.has(id);
+
+/** Arrow left/right jump a column; up/down are ignored (cards within a column are not ordered). */
+export const columnKeyboardCoordinates: KeyboardCoordinateGetter = (event, { context }) => {
+  if (event.code !== 'ArrowRight' && event.code !== 'ArrowLeft') return undefined;
+  event.preventDefault();
+  const { droppableRects, droppableContainers, collisionRect } = context;
+  if (!collisionRect) return undefined;
+  const columns = droppableContainers
+    .getEnabled()
+    .flatMap((c) => {
+      const rect = droppableRects.get(c.id);
+      return rect && isColumn(c.id) ? [{ id: c.id, rect }] : [];
+    })
+    .sort((a, b) => a.rect.left - b.rect.left);
+  const centre = collisionRect.left + collisionRect.width / 2;
+  const current = columns.findIndex((c) => centre >= c.rect.left && centre <= c.rect.left + c.rect.width);
+  const next = columns[(current < 0 ? 0 : current) + (event.code === 'ArrowRight' ? 1 : -1)];
+  if (!next) return undefined;
+  return { x: next.rect.left + 8, y: next.rect.top + 8 };
+};
+
+function Column({
+  id,
+  entries,
+  actions,
+}: {
+  id: ShortlistColumn;
+  entries: ShortlistEntry[];
+  actions: MiniActions;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+  const T = strings.shortlist;
+  return (
+    <section
+      ref={setNodeRef}
+      aria-labelledby={`col-${id}`}
+      data-testid={`column-${id}`}
+      className={`min-h-48 space-y-3 rounded-lg border bg-surface p-3 ${isOver ? 'border-brand-500' : 'border-line'}`}
+    >
+      <h2 id={`col-${id}`} className="flex items-center justify-between font-medium">
+        {T.columns[id]}
+        <span className="text-xs text-ink-muted">{entries.length}</span>
+      </h2>
+      {entries.length === 0 ? (
+        <p className="text-sm text-ink-muted">{T.columnEmpty}</p>
+      ) : (
+        <ul className="space-y-3">
+          {entries.map((e) => (
+            <PlayerCardMini key={entryKey(e)} entry={e} actions={actions} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export function Board({ entries, actions }: { entries: readonly ShortlistEntry[]; actions: MiniActions }) {
+  const sensors = useSensors(
+    // A small distance so a click on the link or the select is never taken for a drag.
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: columnKeyboardCoordinates }),
+  );
+  const byKey = new Map(entries.map((e) => [entryKey(e), e]));
+  const T = strings.shortlist;
+  const nameOf = (id: unknown) => byKey.get(String(id))?.name ?? 'player';
+  const columnOf = (id: unknown): string => (isColumn(id) ? (T.columns[id] ?? id) : '');
+
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => T.announce.pickedUp(nameOf(active.id), columnOf(byKey.get(String(active.id))?.column)),
+    onDragOver: ({ active, over }) => (over ? T.announce.over(nameOf(active.id), columnOf(over.id)) : undefined),
+    onDragEnd: ({ active, over }) =>
+      over ? T.announce.dropped(nameOf(active.id), columnOf(over.id)) : T.announce.cancelled(nameOf(active.id)),
+    onDragCancel: ({ active }) => T.announce.cancelled(nameOf(active.id)),
+  };
+
+  function onDragEnd({ active, over }: DragEndEvent) {
+    if (over && isColumn(over.id)) actions.move(String(active.id), over.id);
+  }
+
+  return (
+    <DndContext sensors={sensors} onDragEnd={onDragEnd} accessibility={{ announcements }}>
+      <div aria-label={T.boardLabel} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {SHORTLIST_COLUMNS.map((c) => (
+          <Column key={c} id={c} entries={entries.filter((e) => e.column === c)} actions={actions} />
+        ))}
+      </div>
+    </DndContext>
+  );
+}

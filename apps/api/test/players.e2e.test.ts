@@ -152,3 +152,25 @@ describe('GET /players/:id/pitch/:kind', () => {
     await http().get('/players/999999/pitch/shots').expect(404);
   });
 });
+
+describe('GET /players/:id/report', () => {
+  it('returns one payload with the header, summary, cards, data window and attribution', async () => {
+    const res = await http().get(`/players/${ST}/report`).expect(200);
+    expect(res.body.header).toMatchObject({ player_id: ST, comp_season: '9001_1' });
+    expect(res.body.summary.source).toBe('deterministic');
+    expect(res.body.summary.sentences.length).toBeGreaterThanOrEqual(2);
+    expect(res.body.failed_cards).toEqual([]);
+    expect(res.body.cards.map((c: { id: string }) => c.id).sort()).toEqual(['highlights', 'radar', 'shot_map']);
+    // Fixture A has one competition and no similarity profiles: the reason is stated, not hidden.
+    expect(res.body.similar).toMatchObject({ available: false, rows: [] });
+    expect(res.body.similar.reason).toEqual(expect.any(String));
+    expect(res.body.data_window.comp_season).toBe('9001_1');
+    expect(res.body.attribution).toMatchObject({ text: 'Data provided by StatsBomb', logo_required: true });
+    expect(Number.isNaN(Date.parse(res.body.generated_at))).toBe(false);
+    expect(res.headers['cache-control']).toMatch(/no-store/);
+  });
+
+  it('answers 404 for an unknown player', async () => {
+    await http().get('/players/999999/report').expect(404);
+  });
+});

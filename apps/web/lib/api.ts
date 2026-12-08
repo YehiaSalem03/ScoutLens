@@ -17,6 +17,7 @@ export type RolesResult = components['schemas']['RolesResultDto_Output'];
 export type RoleSummary = RolesResult['roles'][number];
 export type LeagueTable = components['schemas']['LeagueTableDto_Output'];
 export type LeagueRow = LeagueTable['rows'][number];
+export type ReportPayload = Omit<components['schemas']['ReportPayloadDto_Output'], 'cards'> & { cards: Card[] };
 export type TeamHeader = components['schemas']['TeamHeaderDto_Output'];
 
 /** Windows the team dashboard accepts (only the xPts-by-match card responds to it). */
@@ -107,6 +108,17 @@ export async function fetchPlayerDashboard(id: number, comp?: string): Promise<D
   });
   if (!data) throw new ApiError(JSON.stringify(error), response.status);
   return data as unknown as Dashboard;
+}
+
+/** The printable report's payload; null when the player or season is unknown (404). */
+export async function fetchPlayerReport(id: number, comp?: string): Promise<ReportPayload | null> {
+  const { data, error, response } = await client().GET('/players/{id}/report', {
+    params: { path: { id }, query: comp ? { comp } : {} },
+    cache: 'no-store',
+  });
+  if (data) return data as unknown as ReportPayload;
+  if (response.status === 404) return null;
+  throw new ApiError(JSON.stringify(error), response.status);
 }
 
 export async function fetchPitchCard(id: number, kind: PitchKind, comp?: string): Promise<Card> {
