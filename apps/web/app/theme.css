@@ -1,108 +1,150 @@
 /*
- * Design tokens. Names follow the dashboard house style (canvas surface ink line brand-*
- * chart-1..6 positive negative warning) so every screen reads from one palette.
+ * Design tokens, defined once. Light is the base (`:root`); dark overrides it under
+ * `:root.dark` on screen only. Print therefore always gets the light tokens (the report route
+ * also adds `.print` so the on-screen preview matches the PDF), with no second palette copy.
  *
- * Contrast (WCAG 2.x, computed from the hex values below):
- *   dark  : ink 16.0:1 on canvas, muted 8.5:1, brand 10.7:1, ai-accent 8.3:1, every chart
- *           colour >= 7.0:1 on canvas and >= 6.4:1 on surface (marks need 3:1, text 4.5:1).
- *   light : ink 17.9:1 on canvas, muted 7.5:1, brand 5.4:1, ai-accent 7.1:1, every chart
- *           colour >= 4.9:1 on canvas and >= 4.6:1 on surface.
- *   line  : decorative separators only (2.0:1 by design); no information rides on it alone.
+ * Contrast (WCAG 2.x, computed from the hex values below; text needs 4.5:1, marks 3:1):
+ *   light : ink 17:1 and muted 6.6:1 on every surface; brand, positive, negative, warning, info
+ *           and ai-accent >= 4.5:1 on canvas, surface and raised, and still >= 4.5:1 on their own
+ *           12% soft background (badges); chart, percentile and line-strong colours >= 3:1.
+ *   dark  : the same checks pass with wider margins (ink 12.8:1, muted 6.8:1 on raised).
+ *   line  : decorative separators only (about 1.5 to 2:1 by design). Controls (inputs, buttons)
+ *           use line-strong, which is >= 3:1.
  *
- * Dark is the default (`<html class="dark">`). The light variant is the print palette: it applies
- * under `@media print` and under `.print` (the report route forces it on screen too, so what
- * the user previews is what the PDF contains).
- *
- * `--ai-accent` is reserved for text written by a model. A reader must be able to tell at a
- * glance which sentences are computed and which are generated; never use it for chrome.
+ * Colour never carries meaning alone: green/red/amber always sit beside a sign, icon or word.
+ * `--ai-accent` is reserved for text written by a model; never use it for chrome.
  */
-:root,
-:root.dark {
-  --canvas: #0b1020;
-  --surface: #131a2e;
-  --surface-raised: #1b2540;
-  --ink: #e8ecf6;
-  --ink-muted: #a3aecb;
-  --line: #3a4668;
-  --brand-500: #3ddc97;
-  --brand-600: #2bb37b;
-  --positive: #4ade80;
-  --negative: #ff7b7b;
-  --warning: #fbbf24;
-  --chart-1: #4cc9f0;
-  --chart-2: #f9c74f;
-  --chart-3: #f9844a;
-  --chart-4: #90be6d;
-  --chart-5: #c77dff;
-  --chart-6: #ff6b9d;
-  --ai-accent: #b79cff;
-  color-scheme: dark;
-}
+:root {
+  --canvas: #f6f8fb;
+  --surface: #ffffff;
+  --surface-raised: #eceff5;
+  --ink: #0f172a;
+  --ink-muted: #475569;
+  --line: #d3d9e6;
+  --line-strong: #7b879c;
 
-@media print {
-  :root,
-  :root.dark {
-    --canvas: #ffffff;
-    --surface: #f6f7fb;
-    --surface-raised: #eceef6;
-    --ink: #11162a;
-    --ink-muted: #4a5472;
-    --line: #c3c9dc;
-    --brand-500: #0b7a4b;
-    --brand-600: #086339;
-    --positive: #157a3b;
-    --negative: #b42323;
-    --warning: #8a5a00;
-    --chart-1: #0a79a1;
-    --chart-2: #8a6a00;
-    --chart-3: #b4501a;
-    --chart-4: #3f7a1f;
-    --chart-5: #7a2fc0;
-    --chart-6: #b3225f;
-    --ai-accent: #5b3fc4;
-    color-scheme: light;
-  }
-}
+  /* Brand ramp. 500/600 are the themed accent (text, marks, active); the rest are fixed. */
+  --brand-50: #ecfbf4;
+  --brand-100: #d0f5e3;
+  --brand-200: #a3ebc8;
+  --brand-300: #6fe0aa;
+  --brand-400: #3ddc97;
+  --brand-500: #0a6e43;
+  --brand-600: #07573a;
+  --brand-700: #064a31;
+  --brand-800: #064230;
+  --brand-900: #052e22;
+  --on-brand: #ffffff;
 
-:root.print {
-  --canvas: #ffffff;
-  --surface: #f6f7fb;
-  --surface-raised: #eceef6;
-  --ink: #11162a;
-  --ink-muted: #4a5472;
-  --line: #c3c9dc;
-  --brand-500: #0b7a4b;
-  --brand-600: #086339;
-  --positive: #157a3b;
-  --negative: #b42323;
-  --warning: #8a5a00;
+  --positive: #11702f;
+  --negative: #a31f1f;
+  --warning: #7a4f00;
+  --info: #1d4ed8;
+  --ai-accent: #5b3fc4;
+
   --chart-1: #0a79a1;
   --chart-2: #8a6a00;
   --chart-3: #b4501a;
   --chart-4: #3f7a1f;
   --chart-5: #7a2fc0;
   --chart-6: #b3225f;
-  --ai-accent: #5b3fc4;
+
+  /* Percentile ramp: low = muted, high = brand. Always printed beside the number. */
+  --pct-1: #7b879c;
+  --pct-2: #5a7f9a;
+  --pct-3: #2f8077;
+  --pct-4: #12805a;
+  --pct-5: #0a6e43;
+
   color-scheme: light;
 }
 
+@media screen {
+  :root.dark:not(.print) {
+    --canvas: #0b1020;
+    --surface: #131a2e;
+    --surface-raised: #1b2540;
+    --ink: #e8ecf6;
+    --ink-muted: #a3aecb;
+    --line: #2a3556;
+    --line-strong: #6a7aa5;
+
+    --brand-500: #3ddc97;
+    --brand-600: #2bb37b;
+    --brand-700: #1f8a5d;
+    --on-brand: #06281a;
+
+    --positive: #4ade80;
+    --negative: #ff7b7b;
+    --warning: #fbbf24;
+    --info: #7cb4ff;
+    --ai-accent: #b79cff;
+
+    --chart-1: #4cc9f0;
+    --chart-2: #f9c74f;
+    --chart-3: #f9844a;
+    --chart-4: #90be6d;
+    --chart-5: #c77dff;
+    --chart-6: #ff6b9d;
+
+    --pct-1: #6a7aa5;
+    --pct-2: #5a93b0;
+    --pct-3: #46aa9a;
+    --pct-4: #3fc795;
+    --pct-5: #3ddc97;
+
+    color-scheme: dark;
+  }
+}
+
 @theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
   --color-brand-500: var(--brand-500);
   --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+  --color-on-brand: var(--on-brand);
   --color-positive: var(--positive);
   --color-negative: var(--negative);
   --color-warning: var(--warning);
+  --color-info: var(--info);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --color-chart-6: var(--chart-6);
+  --color-pct-1: var(--pct-1);
+  --color-pct-2: var(--pct-2);
+  --color-pct-3: var(--pct-3);
+  --color-pct-4: var(--pct-4);
+  --color-pct-5: var(--pct-5);
   --color-ai-accent: var(--ai-accent);
+}
+
+/* Type scale: 12 / 14 / 16 (body) / 20 / 24 / 32 / 48. Body copy never goes below 14px. */
+@theme {
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2rem;
+  --text-4xl: 2rem;
+  --text-5xl: 3rem;
 }

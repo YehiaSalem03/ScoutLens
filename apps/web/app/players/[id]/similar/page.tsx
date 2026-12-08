@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { notFound } from 'next/navigation';
 import { RoleBadge } from '@/components/similar/RoleBadge';
 import { SimilarView } from '@/components/similar/SimilarView';
@@ -28,10 +29,9 @@ export default async function SimilarPage({
     header = await fetchPlayerHeader(playerId, query.comp ?? undefined);
   } catch {
     return (
-      <div role="alert" className="mx-auto max-w-3xl rounded-lg border border-negative/50 p-4">
-        <p className="font-medium text-negative">{strings.profile.headerErrorTitle}</p>
-        <p className="mt-1 text-sm text-ink-muted">{strings.profile.headerErrorBody}</p>
-      </div>
+      <ErrorState title={strings.profile.headerErrorTitle} className="mx-auto max-w-3xl">
+        {strings.profile.headerErrorBody}
+      </ErrorState>
     );
   }
   if (!header) notFound();

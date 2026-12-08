@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Card } from '@scoutlens/shared';
-import { PercentileBar } from '@/components/pitch/PercentileBar';
+import { PercentileBar } from '@/components/ui/PercentileBar';
 import { searchHref } from '@/lib/team-params';
 import { strings } from '@/lib/strings';
 import { num, str } from './read';

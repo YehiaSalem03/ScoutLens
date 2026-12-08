@@ -12,7 +12,6 @@
  * Accessibility rule for every chart: the drawing is `aria-hidden` and a visually hidden table
  * carries the same numbers, so a screen reader gets data and a sighted user gets the picture.
  */
-import { scaleLinear } from 'd3-scale';
 import {
   Bar,
   BarChart,
@@ -26,8 +25,10 @@ import {
   YAxis,
 } from 'recharts';
 import type { Card } from '@scoutlens/shared';
-import { CHART_NEUTRAL, percentileColor, seriesColor } from '@/lib/chart-theme';
-import { strings } from '@/lib/strings';
+import { DataTable, type Column } from '@/components/ui/DataTable';
+import { PercentileBar, PercentileLegend } from '@/components/ui/PercentileBar';
+import { Stat, StatGrid } from '@/components/ui/Stat';
+import { CHART_NEUTRAL, chartTooltipProps, seriesColor } from '@/lib/chart-theme';
 
 type Series = { name: string; data: (number | null)[] };
 
@@ -91,7 +92,7 @@ export function BarVisual({ card }: { card: Card }) {
             <CartesianGrid stroke={CHART_NEUTRAL.grid} strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="label" {...AXIS} />
             <YAxis {...AXIS} />
-            <Tooltip contentStyle={{ background: CHART_NEUTRAL.surface, border: 'none' }} />
+            <Tooltip {...chartTooltipProps} />
             {series.length > 1 && <Legend />}
             {series.map((s, i) => (
               <Bar key={s.name} dataKey={s.name} fill={seriesColor(i)} isAnimationActive={false} />
@@ -115,7 +116,7 @@ export function LineVisual({ card }: { card: Card }) {
             <CartesianGrid stroke={CHART_NEUTRAL.grid} strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="label" {...AXIS} />
             <YAxis {...AXIS} />
-            <Tooltip contentStyle={{ background: CHART_NEUTRAL.surface, border: 'none' }} />
+            <Tooltip {...chartTooltipProps} />
             {series.length > 1 && <Legend />}
             {series.map((s, i) => (
               <Line
@@ -139,24 +140,25 @@ export function LineVisual({ card }: { card: Card }) {
 
 export function KpiVisual({ card }: { card: Card }) {
   return (
-    <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+    <StatGrid className="grid-cols-2 gap-4 sm:grid-cols-3">
       {card.kpis.map((k, i) => (
-        <div key={String(k.id ?? i)} className="rounded-md bg-surface-raised p-3">
-          <dt className="text-xs text-ink-muted">{String(k.label ?? k.id ?? '')}</dt>
-          <dd className="text-2xl font-semibold tabular-nums">{String(k.value ?? 'n/a')}</dd>
-          {typeof k.hint === 'string' && <dd className="text-xs text-ink-muted">{k.hint}</dd>}
-        </div>
+        <Stat
+          key={String(k.id ?? i)}
+          label={String(k.label ?? k.id ?? '')}
+          value={String(k.value ?? 'n/a')}
+          hint={typeof k.hint === 'string' ? k.hint : undefined}
+        />
       ))}
-    </dl>
+    </StatGrid>
   );
 }
 
-interface Column {
+interface ColumnSpec {
   key: string;
   label: string;
 }
 
-function readColumns(card: Card): Column[] {
+function readColumns(card: Card): ColumnSpec[] {
   const declared = card.meta.columns;
   if (Array.isArray(declared)) {
     const cols = declared.flatMap((c: unknown) => {
@@ -171,76 +173,12 @@ function readColumns(card: Card): Column[] {
 }
 
 export function TableVisual({ card }: { card: Card }) {
-  const columns = readColumns(card);
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <caption className="sr-only">{card.title}</caption>
-        <thead className="text-xs text-ink-muted">
-          <tr>
-            {columns.map((c) => (
-              <th key={c.key} scope="col" className="px-2 py-1.5 font-medium">
-                {c.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {card.rows.map((row, i) => (
-            <tr key={i} className="border-t border-line">
-              {columns.map((c) => (
-                <td key={c.key} className="px-2 py-1.5 tabular-nums">
-                  {row[c.key] === null || row[c.key] === undefined ? '–' : String(row[c.key])}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/**
- * One horizontal bar per metric, length = percentile on a fixed 0-100 axis. The number is always
- * printed beside the bar (colour is a hint, never the only carrier of meaning).
- */
-export function PercentileBar({
-  label,
-  percentile,
-  display,
-}: {
-  label: string;
-  percentile: number | null;
-  display?: string;
-}) {
-  const width = scaleLinear().domain([0, 100]).range([0, 100]).clamp(true);
-  const text = percentile === null ? strings.home.noPercentile : String(Math.round(percentile));
-  return (
-    <div
-      role="meter"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={percentile ?? undefined}
-      aria-valuetext={percentile === null ? strings.home.noPercentile : `${text} percentile`}
-      className="flex items-center gap-2 text-xs"
-    >
-      <span className="w-28 shrink-0 truncate text-ink-muted" title={label}>
-        {label}
-      </span>
-      <span className="h-2 flex-1 rounded bg-surface-raised">
-        <span
-          className="block h-2 rounded"
-          style={{
-            width: `${percentile === null ? 0 : width(percentile)}%`,
-            background: percentileColor(percentile),
-          }}
-        />
-      </span>
-      <span className="w-14 text-right tabular-nums text-ink">{display ?? text}</span>
-    </div>
-  );
+  const columns: Column<Record<string, unknown>>[] = readColumns(card).map((c) => ({
+    key: c.key,
+    header: c.label,
+    cell: (row) => (row[c.key] === null || row[c.key] === undefined ? '–' : String(row[c.key])),
+  }));
+  return <DataTable columns={columns} rows={card.rows} rowKey={(row) => JSON.stringify(row)} caption={card.title} />;
 }
 
 export function PercentileBarsVisual({ card }: { card: Card }) {
@@ -254,6 +192,7 @@ export function PercentileBarsVisual({ card }: { card: Card }) {
           display={typeof r.display === 'string' ? r.display : undefined}
         />
       ))}
+      <PercentileLegend />
     </div>
   );
 }

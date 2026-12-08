@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { HighlightCards } from '@/components/profile/HighlightCards';
 import { PlayerHeader } from '@/components/profile/PlayerHeader';
 import { ProfileCards } from '@/components/profile/ProfileCards';
@@ -34,10 +35,9 @@ export default async function PlayerPage({
     header = await fetchPlayerHeader(playerId, comp);
   } catch {
     return (
-      <div role="alert" className="mx-auto max-w-3xl rounded-lg border border-negative/50 p-4">
-        <p className="font-medium text-negative">{strings.profile.headerErrorTitle}</p>
-        <p className="mt-1 text-sm text-ink-muted">{strings.profile.headerErrorBody}</p>
-      </div>
+      <ErrorState title={strings.profile.headerErrorTitle} className="mx-auto max-w-3xl">
+        {strings.profile.headerErrorBody}
+      </ErrorState>
     );
   }
   if (!header) notFound();

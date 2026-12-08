@@ -13,12 +13,15 @@ export interface RadarSeries {
 /** The PLAN caps overlays at three: more polygons stop being comparable. */
 export const MAX_RADAR_SERIES = 3;
 
-const SIZE = 340;
-const CENTRE = SIZE / 2;
+const W = 460;
+const H = 340;
+const CX = W / 2;
+const CY = H / 2;
 const RADIUS = 100;
 const LABEL_RADIUS = RADIUS + 14;
 const RINGS = [25, 50, 75, 100];
-const MAX_LABEL_CHARS = 18;
+const LABEL_LINE_CHARS = 14;
+const LABEL_MAX_LINES = 3;
 /** One dash pattern per overlay so polygons differ by more than colour. */
 const DASH = [undefined, '5 3', '1.5 3'] as const;
 
@@ -28,11 +31,24 @@ function polar(index: number, count: number, value: number): { x: number; y: num
 
 function atRadius(index: number, count: number, r: number): { x: number; y: number } {
   const angle = (index / count) * 2 * Math.PI - Math.PI / 2;
-  return { x: CENTRE + r * Math.cos(angle), y: CENTRE + r * Math.sin(angle) };
+  return { x: CX + r * Math.cos(angle), y: CY + r * Math.sin(angle) };
 }
 
-function truncate(label: string): string {
-  return label.length > MAX_LABEL_CHARS ? `${label.slice(0, MAX_LABEL_CHARS - 1)}…` : label;
+/** Wraps an axis label onto up to three short lines; it is never cut off, so "Expected assists" stays whole. */
+export function wrapAxisLabel(label: string): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of label.split(/\s+/)) {
+    if (line && `${line} ${word}`.length > LABEL_LINE_CHARS) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = line ? `${line} ${word}` : word;
+    }
+  }
+  if (line) lines.push(line);
+  if (lines.length <= LABEL_MAX_LINES) return lines;
+  return [...lines.slice(0, LABEL_MAX_LINES - 1), lines.slice(LABEL_MAX_LINES - 1).join(' ')];
 }
 
 /**
@@ -52,12 +68,12 @@ export function Radar({
   const { tip, markProps, svgProps } = useMarks();
   const n = axes.length;
   const label = strings.pitch.radarLabel(title, shown.map((s) => s.name), n);
-  const box = { minX: 0, minY: 0, width: SIZE, height: SIZE };
+  const box = { minX: 0, minY: 0, width: W, height: H };
   let markIndex = 0;
   return (
     <figure className="space-y-2">
-      <div className="relative mx-auto w-full max-w-md">
-        <svg role="img" aria-label={label} viewBox={`0 0 ${SIZE} ${SIZE}`} className="h-auto w-full" {...svgProps}>
+      <div className="relative mx-auto w-full max-w-lg">
+        <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" {...svgProps}>
           <g aria-hidden="true">
             {RINGS.map((ring) => (
               <polygon
@@ -71,12 +87,17 @@ export function Radar({
             {axes.map((a, i) => {
               const edge = polar(i, n, 100);
               const text = atRadius(i, n, LABEL_RADIUS);
-              const anchor = text.x < CENTRE - 4 ? 'end' : text.x > CENTRE + 4 ? 'start' : 'middle';
+              const anchor = text.x < CX - 4 ? 'end' : text.x > CX + 4 ? 'start' : 'middle';
+              const lines = wrapAxisLabel(a);
               return (
                 <g key={a}>
-                  <line x1={CENTRE} y1={CENTRE} x2={edge.x} y2={edge.y} stroke="var(--line)" strokeWidth={0.6} />
-                  <text x={text.x} y={text.y} textAnchor={anchor} dominantBaseline="middle" fontSize={10} fill="var(--ink-muted)">
-                    {truncate(a)}
+                  <line x1={CX} y1={CY} x2={edge.x} y2={edge.y} stroke="var(--line)" strokeWidth={0.6} />
+                  <text x={text.x} y={text.y} textAnchor={anchor} dominantBaseline="middle" fontSize={11} fill="var(--ink-muted)">
+                    {lines.map((l, li) => (
+                      <tspan key={li} x={text.x} dy={li === 0 ? `${-(lines.length - 1) * 0.55}em` : '1.1em'}>
+                        {l}
+                      </tspan>
+                    ))}
                   </text>
                 </g>
               );

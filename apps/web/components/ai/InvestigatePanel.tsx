@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { ChartCard } from '@/components/cards/ChartCard';
+import { DataCard } from '@/components/cards/DataCard';
 import { ApiError, streamInvestigate, type ChatResponse, type InvestigateEvent } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { AiBadge, type AiBadgeKind } from './AiBadge';
@@ -176,7 +176,7 @@ function Answer({ response: r }: { response: ChatResponse }) {
       {r.cards.length > 0 && (
         <div className="space-y-2">
           {r.cards.map((c, i) => (
-            <ChartCard key={`${c.id}-${i}`} card={c} />
+            <DataCard key={`${c.id}-${i}`} card={c} />
           ))}
         </div>
       )}

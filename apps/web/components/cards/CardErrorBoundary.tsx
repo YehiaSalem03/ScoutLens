@@ -1,6 +1,7 @@
 'use client';
 
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { strings } from '@/lib/strings';
 
 interface Props {
@@ -31,17 +32,13 @@ export class CardErrorBoundary extends Component<Props, State> {
   override render() {
     if (this.state.error) {
       return (
-        <div role="alert" className="rounded-lg border border-negative/50 bg-surface p-4">
-          <p className="font-medium text-negative">{strings.card.errorTitle}</p>
-          <p className="mt-1 text-sm text-ink-muted">{strings.card.errorBody}</p>
-          <button
-            type="button"
-            onClick={() => this.setState({ error: null })}
-            className="mt-3 rounded-md border border-line px-3 py-1 text-sm hover:bg-surface-raised"
-          >
-            {strings.card.retry}
-          </button>
-        </div>
+        <ErrorState
+          title={strings.card.errorTitle}
+          onRetry={() => this.setState({ error: null })}
+          retryLabel={strings.card.retry}
+        >
+          {strings.card.errorBody}
+        </ErrorState>
       );
     }
     return this.props.children;

@@ -112,7 +112,7 @@ export function Pitch({
     [orientation],
   );
   return (
-    <div className="relative mx-auto w-full max-w-2xl">
+    <div className={`relative mx-auto w-full ${crop === 'attacking' ? 'max-w-md' : 'max-w-2xl'}`}>
       <svg
         role="img"
         aria-label={label}

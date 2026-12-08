@@ -3,7 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { useState, type ReactNode } from 'react';
-import { Toaster } from 'sonner';
+import { ThemedToaster } from '@/components/ui/ThemeProvider';
 
 /**
  * Client providers. The QueryClient is created in state (not module scope) so server renders
@@ -21,7 +21,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <NuqsAdapter>
       <QueryClientProvider client={client}>
         {children}
-        <Toaster theme="dark" position="bottom-right" />
+        <ThemedToaster />
       </QueryClientProvider>
     </NuqsAdapter>
   );

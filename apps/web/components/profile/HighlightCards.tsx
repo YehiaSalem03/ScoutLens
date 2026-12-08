@@ -1,5 +1,5 @@
 import type { Card } from '@scoutlens/shared';
-import { PercentileBar } from '@/components/pitch/PercentileBar';
+import { PercentileBar } from '@/components/ui/PercentileBar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { formatPer90 } from '@/lib/format';
 import { strings } from '@/lib/strings';

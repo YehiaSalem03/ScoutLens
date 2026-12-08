@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { LeagueTable as League } from '@/lib/api';
+import { TermHint } from '@/components/ui/TermHint';
 import { strings } from '@/lib/strings';
 import { teamHref } from '@/lib/team-params';
 import { signed } from './read';
@@ -36,10 +37,10 @@ export function LeagueTable({ table }: { table: League }) {
             <th scope="col" className="py-2 pr-3">{C.team}</th>
             <th scope="col" className="py-2 pr-3 text-right">{C.played}</th>
             <th scope="col" className="py-2 pr-3 text-right">{C.pts}</th>
-            <th scope="col" className="py-2 pr-3 text-right">{C.xpts}</th>
+            <th scope="col" className="py-2 pr-3 text-right"><TermHint term="xpts">{C.xpts}</TermHint></th>
             <th scope="col" className="py-2 pr-3 text-right" title={strings.teams.leftHint}>{C.left}</th>
             <th scope="col" className="py-2 pr-3 text-right">{C.gd}</th>
-            <th scope="col" className="py-2 text-right">{C.xgd}</th>
+            <th scope="col" className="py-2 text-right"><TermHint term="xgd">{C.xgd}</TermHint></th>
           </tr>
         </thead>
         <tbody>

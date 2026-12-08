@@ -7,6 +7,7 @@ import { TeamTabs } from '@/components/team/TeamTabs';
 import { fetchMeta, fetchTeamHeader, type TeamHeader } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { parseComp, parseTab, parseWindow, teamHref } from '@/lib/team-params';
+import { ErrorState } from '@/components/ui/ErrorState';
 
 /**
  * Team page (server shell): header, the tab bar and the window switch are rendered here from the
@@ -30,10 +31,9 @@ export default async function TeamPage({
     header = await fetchTeamHeader(teamId, parseComp(query.comp));
   } catch {
     return (
-      <div role="alert" className="mx-auto max-w-3xl rounded-lg border border-negative/50 p-4">
-        <p className="font-medium text-negative">{strings.teams.headerErrorTitle}</p>
-        <p className="mt-1 text-sm text-ink-muted">{strings.teams.headerErrorBody}</p>
-      </div>
+      <ErrorState title={strings.teams.headerErrorTitle} className="mx-auto max-w-3xl">
+        {strings.teams.headerErrorBody}
+      </ErrorState>
     );
   }
   if (!header) notFound();

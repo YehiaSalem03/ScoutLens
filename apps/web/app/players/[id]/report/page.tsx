@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { fetchPlayerReport, type ReportPayload } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { ReportView } from './ReportView';
@@ -24,9 +25,7 @@ export default async function ReportPage({
     report = await fetchPlayerReport(playerId, comp);
   } catch {
     return (
-      <div role="alert" className="mx-auto max-w-3xl rounded-lg border border-negative/50 p-4">
-        <p className="font-medium text-negative">{strings.report.loadError}</p>
-      </div>
+      <ErrorState title={strings.report.loadError} className="mx-auto max-w-3xl">{null}</ErrorState>
     );
   }
   if (!report) notFound();

@@ -9,9 +9,11 @@ import { displayName, formatAge, positionLabel } from '@/lib/format';
 import { resolveSort, searchKey, toSearchParams } from '@/lib/home-params';
 import { strings } from '@/lib/strings';
 import { useHomeParams } from '@/lib/use-home-params';
-import { PercentileBar } from '../cards/visuals';
+import { TermHint } from '@/components/ui/TermHint';
+import { PercentileBar } from '@/components/ui/PercentileBar';
 import { EmptyState } from '../ui/EmptyState';
 import { FilterBar } from './FilterBar';
+import { ErrorState } from '@/components/ui/ErrorState';
 
 /** Key metrics shown per row: the full set is on the profile; the table needs a glance. */
 const ROW_METRICS = 3;
@@ -78,17 +80,9 @@ export function ResultsTable({
       <FilterBar ageUnknownExcluded={page?.age_unknown_excluded ?? null} />
 
       {query.isError && !page ? (
-        <div role="alert" className="rounded-lg border border-negative/50 p-4">
-          <p className="font-medium text-negative">{strings.home.errorTitle}</p>
-          <p className="mt-1 text-sm text-ink-muted">{strings.home.errorBody}</p>
-          <button
-            type="button"
-            onClick={() => void query.refetch()}
-            className="mt-3 rounded-md border border-line px-3 py-1 text-sm hover:bg-surface-raised"
-          >
-            {strings.home.retry}
-          </button>
-        </div>
+        <ErrorState title={strings.home.errorTitle} onRetry={() => void query.refetch()} retryLabel={strings.home.retry}>
+          {strings.home.errorBody}
+        </ErrorState>
       ) : (
         <>
           <p className="text-sm text-ink-muted" aria-live="polite">
@@ -125,7 +119,7 @@ export function ResultsTable({
                     onSort={() => sortBy('matches')}
                   />
                   <th scope="col" className="px-3 py-2 font-medium">
-                    {strings.home.columns.keyMetrics}
+                    <TermHint term="percentile">{strings.home.columns.keyMetrics}</TermHint>
                   </th>
                 </tr>
               </thead>

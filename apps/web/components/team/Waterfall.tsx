@@ -86,8 +86,9 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
 
   return (
     <figure className="space-y-2">
-      <div className="relative w-full">
-        <svg role="img" aria-label={label} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-auto w-full" {...svgProps}>
+      <div className="relative w-full overflow-x-auto">
+        {/* Fixed viewBox + max-height: the drawing never scales past about 1.07x, so labels stay at 14px or smaller. */}
+        <svg role="img" aria-label={label} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="mx-auto h-auto max-h-80 w-full min-w-[480px]" {...svgProps}>
           <line x1={MARGIN.left} x2={WIDTH - MARGIN.right} y1={y(0)} y2={y(0)} stroke="var(--line)" />
           {rows.map((r, i) => {
             const bx = x(r.key) ?? 0;
@@ -115,7 +116,7 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
                 <text x={bx + x.bandwidth() / 2} y={top - 6} textAnchor="middle" fontSize={13} fill="var(--ink)" className="tabular-nums">
                   {signed(r.value)}
                 </text>
-                <text textAnchor="middle" fontSize={11} fill="var(--ink-muted)">
+                <text textAnchor="middle" fontSize={12} fill="var(--ink-muted)">
                   {wrapLabel(r.label).map((line, li) => (
                     <tspan key={li} x={bx + x.bandwidth() / 2} y={HEIGHT - MARGIN.bottom + 18 + li * 13}>
                       {line}

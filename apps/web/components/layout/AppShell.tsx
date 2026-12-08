@@ -5,6 +5,7 @@ import type { Meta } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { CompSwitcher } from './CompSwitcher';
 import { StatsBombLogo } from './StatsBombLogo';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
 /** Routes not built yet render as disabled items so the shell shows the whole product honestly. */
 const NAV = [
@@ -62,11 +63,14 @@ export function AppShell({ meta, children }: { meta: Meta | null; children: Reac
           <Suspense fallback={null}>
             {meta ? <CompSwitcher competitions={meta.competitions} /> : <span />}
           </Suspense>
-          {meta && (
-            <span className="text-xs text-ink-muted">
-              {strings.shell.dataVersion(meta.data_version)}
-            </span>
-          )}
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            {meta && (
+              <span className="text-xs text-ink-muted">
+                {strings.shell.dataVersion(meta.data_version)}
+              </span>
+            )}
+          </div>
         </header>
         {!meta && (
           <p role="alert" className="bg-surface-raised px-6 py-2 text-sm text-warning">
