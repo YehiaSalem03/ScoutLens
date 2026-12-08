@@ -1,0 +1,20 @@
+{
+  "id": "search-04",
+  "source": "scripted",
+  "entries": {
+    "fd19cadbab03249f77053cbd071af669edf8a7390ef2febb7e3a193726d95825": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "search_players",
+          "arguments": "{\"pos\":\"GK\",\"limit\":2}"
+        }
+      ]
+    },
+    "577045e6434811844781552bf42679e3ea7e06fc2a6c95063670a0a6e416d1e6": {
+      "content": "The goalkeepers found include {f1}.",
+      "toolCalls": []
+    }
+  }
+}

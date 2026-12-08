@@ -1,0 +1,42 @@
+# Runs the eval questions against the real provider (Groq first, then Gemini). Not part of CI: it
+# spends free-tier quota and its answers vary. Writes evals/results/latest.json, which the README
+# results table is generated from. The same gate applies: any invented figure fails the run.
+name: evals-live
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Mondays 06:17 UTC, off the hour on purpose (the top of the hour is when schedulers are busiest).
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-live
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATA_SCOPE: fixture
+      AI_ENABLED: '1'
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm data:build --scope=fixture
+      - name: Check the key is present
+        run: '[ -n "$GROQ_API_KEY" ] || (echo "GROQ_API_KEY secret is not set; the live eval needs it." && exit 1)'
+      - name: Run the questions against the live model
+        run: pnpm --filter evals run --live
+      - name: Publish the results table
+        if: always()
+        run: '[ -f evals/results/latest.md ] && cat evals/results/latest.md >> "$GITHUB_STEP_SUMMARY" || true'

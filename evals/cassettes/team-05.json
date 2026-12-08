@@ -1,0 +1,20 @@
+{
+  "id": "team-05",
+  "source": "scripted",
+  "entries": {
+    "1e5d890c3e7b67dda218f68c1670f3d7ce0d4a26d661c18a146ce5c47bf763b4": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "team_summary",
+          "arguments": "{\"team_name\":\"Alpha\"}"
+        }
+      ]
+    },
+    "bc0b7ccf6bc376f663ac2cda3a55c41bac080005d1de0f50c349a1419298cbe6": {
+      "content": "{f1} have a goal difference of {f6}.",
+      "toolCalls": []
+    }
+  }
+}

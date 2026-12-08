@@ -1,0 +1,20 @@
+{
+  "id": "similar-05",
+  "source": "scripted",
+  "entries": {
+    "74371c63130a26cde7e1921bb602886c55aa19c1b111d35f196fee2ae1992a6f": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "find_similar",
+          "arguments": "{\"player_id\":90105}"
+        }
+      ]
+    },
+    "1cf6b7ccf7b3d86e25e14c0a311cd2a0a99b52da41339468c3fe20602a68318c": {
+      "content": "The similarity result is shown below, with the limits it states.",
+      "toolCalls": []
+    }
+  }
+}

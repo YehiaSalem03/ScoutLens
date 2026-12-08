@@ -1,0 +1,20 @@
+{
+  "id": "team-01",
+  "source": "scripted",
+  "entries": {
+    "2d0c54f68baa8320faafa9b790c3fc60a92437de700998e069deeb1461ad6138": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "team_summary",
+          "arguments": "{\"team_name\":\"Alpha\"}"
+        }
+      ]
+    },
+    "1f81d72fa2ff700d7e0787ebdd09c4d199348b8cf13926b8b4a0c26b60bcae88": {
+      "content": "{f1} are {f2} in the table with {f3} points.",
+      "toolCalls": []
+    }
+  }
+}

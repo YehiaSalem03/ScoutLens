@@ -1,0 +1,20 @@
+{
+  "id": "search-08",
+  "source": "scripted",
+  "entries": {
+    "05a5aba56011f07d067d6dc6de5d24a06e26b02bf92284418155311301e4deb9": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "search_players",
+          "arguments": "{\"min_minutes\":90,\"sort\":\"name\",\"limit\":3}"
+        }
+      ]
+    },
+    "1813e5378d98cb18fdd28ea3bfa13130a5987f76fe597f774cf66d5fcbba76b5": {
+      "content": "The first by name is {f1}, with {f4} minutes.",
+      "toolCalls": []
+    }
+  }
+}

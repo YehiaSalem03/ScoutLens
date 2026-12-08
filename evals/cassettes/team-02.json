@@ -1,0 +1,20 @@
+{
+  "id": "team-02",
+  "source": "scripted",
+  "entries": {
+    "bd3952f5945be8515bc8f62f2d581d0a0b57c91d92750b80232b86bf552d4c27": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "team_summary",
+          "arguments": "{\"team_name\":\"Beta\"}"
+        }
+      ]
+    },
+    "f247452ef8ba5204d686466cfea398ed49cd7c9338800c36d2d55fb36dd3b804": {
+      "content": "{f1} have {f3} points, as the summary shows.",
+      "toolCalls": []
+    }
+  }
+}

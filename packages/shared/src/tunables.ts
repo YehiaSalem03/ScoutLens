@@ -349,6 +349,20 @@ export const TUNABLES = {
     agentAnswerMaxSentences: tunable(6, 'Design choice (6c): two more than a card commentary; a comparison names two players and a difference.'),
     /** Chat turns in flight at once. */
     chatConcurrency: tunable(2, 'Design choice (6c): a turn makes up to five sequential calls; two at once stays inside the free-tier tokens-per-minute window.'),
+    /** Investigate requests per minute per IP. */
+    investigatePerMin: tunable(2, 'PLAN section 11 (Groq 8K TPM risk): investigate is throttled to 2 per minute per IP; one investigation is up to investigateMaxRounds model calls.'),
+    /** Model rounds (tool-calling steps) per investigation before it must answer. */
+    investigateMaxRounds: tunable(6, 'PLAN section 11: investigate loops run at most 6 rounds; chat stays at 5 because it needs no flagging step.'),
+    /** Investigations in flight at once. */
+    investigateConcurrency: tunable(1, 'Design choice (6d): an investigation makes up to seven sequential calls, so one at a time keeps the free-tier tokens-per-minute window usable for chat and narration.'),
+    /** Rows query_matches may return. */
+    queryMatchesMaxRows: tunable(25, 'PLAN section 10: query_matches returns at most 25 rows.'),
+    /** Flagged steps flag_series returns (biggest first). */
+    flagSeriesMaxFlags: tunable(5, 'Design choice (6d): five steps fit the 6 KPI / 5 row payload cap of PLAN section 11 and name the story without listing every wobble.'),
+    /** Smallest per-match expected-goals step flag_series reports for xg_for and xg_against. */
+    flagSeriesXgStepMinAbs: tunable(0.75, 'Design choice (6d): half of matchXptsStepMinAbs; a match xG moves in a narrower band than xPts (about 0 to 4 against 0 to 3 but rarely beyond 2), so 1.5 would never fire.'),
+    /** Most recent matches a query_matches call may look back over. */
+    queryMatchesMaxLastN: tunable(40, 'Design choice (6d): a 38-match league season plus two spare, so "the whole season" is expressible without an unbounded scan.'),
   },
   heatmap: {
     /** Bin edge in yards: 5 gives the 24 x 16 grid of PLAN §6 over the 120 x 80 pitch. */

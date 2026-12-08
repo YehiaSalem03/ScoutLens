@@ -72,6 +72,26 @@ export interface ChatLoopInput {
   context?: PageContext | undefined;
   tools?: readonly ToolDef[];
   logger?: { warn(message: string): void };
+  /**
+   * Investigate reuses this loop (same gates, same fallback discipline) with its own brief,
+   * round budget and deterministic summary; chat leaves all of these unset.
+   */
+  mode?: LoopMode;
+}
+
+export interface LoopMode {
+  /** Appended to the brief's system text. */
+  systemSuffix?: string;
+  /** Tool rounds before the model must answer. */
+  maxRounds?: number;
+  /** Ledger kinds for the tool rounds and the final answer. */
+  kinds?: { tools: 'chat_tools' | 'investigation'; answer: 'chat' | 'investigation' };
+  /** True once the caller is gone (browser closed the stream): stop spending model calls. */
+  aborted?: () => boolean;
+  /** Called after each tool call, so a caller can stream the steps as they happen. */
+  onStep?: (step: ToolTrace) => void;
+  /** Deterministic text when the model cannot be used; default is the first tool summaries. */
+  summarise?: (state: AgentState) => string;
 }
 
 export const AI_BASIS =
@@ -156,7 +176,7 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
   const caveatsFromResults = (): string[] => [...new Set([...state.results.values()].flatMap((r) => r.outcome.caveats))].slice(0, 6);
 
   const fallback = (cause: ChatFallbackCause, reason: string, available: boolean, rounds: number): ChatResult => {
-    const summary = summariseResults(state);
+    const summary = input.mode?.summarise ? input.mode.summarise(state) : summariseResults(state);
     return finish(
       {
         text: summary || 'I could not produce a grounded answer to that. Try a more specific question about a player or a team.',
@@ -197,11 +217,12 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
 
   const brief = buildBrief();
   const messages: LlmMessage[] = [
-    { role: 'system', content: brief.system + contextLine(input.context) },
+    { role: 'system', content: brief.system + (input.mode?.systemSuffix ?? '') + contextLine(input.context) },
     ...history.map((m): LlmMessage => ({ role: m.role, content: m.content })),
   ];
   const tools = toolSpecs(input.tools ?? DATA_TOOLS);
-  const maxRounds = TUNABLES.ai.agentMaxRounds.value;
+  const maxRounds = input.mode?.maxRounds ?? TUNABLES.ai.agentMaxRounds.value;
+  const kinds = input.mode?.kinds ?? { tools: 'chat_tools', answer: 'chat' };
   const maxPerRound = TUNABLES.ai.agentMaxToolCallsPerRound.value;
   const maxOutputTokens = TUNABLES.ai.agentMaxOutputTokens.value;
   let toolRounds = 0;
@@ -210,12 +231,13 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
   let repaired = false;
 
   for (;;) {
+    if (input.mode?.aborted?.()) return fallback('provider', 'The request was cancelled.', true, modelCalls);
     noTools = noTools || toolRounds >= maxRounds;
     let result: LlmResult;
     try {
       modelCalls += 1;
       result = await llm.complete({
-        kind: noTools ? 'chat' : 'chat_tools',
+        kind: noTools ? kinds.answer : kinds.tools,
         role: 'agent',
         messages,
         ...(noTools ? {} : { tools }),
@@ -230,12 +252,15 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
     if (!noTools && result.toolCalls.length > 0) {
       messages.push({ role: 'assistant', content: result.content, toolCalls: result.toolCalls });
       for (const [i, call] of result.toolCalls.entries()) {
+        const traced = state.trace.length;
         const run =
           i < maxPerRound
             ? await runTool(call.name, call.arguments, state, input.deps, (tool, error) =>
                 input.logger?.warn(`agent tool "${tool}" failed unexpectedly: ${String(error)}`), input.tools)
             : { ok: false, content: `<data>\n${JSON.stringify({ error: `Too many tool calls in one round; at most ${maxPerRound} are run.` })}\n</data>` };
         messages.push({ role: 'tool', toolCallId: call.id, content: run.content });
+        const step = state.trace.at(-1);
+        if (step && state.trace.length > traced) input.mode?.onStep?.(step);
       }
       toolRounds += 1;
       continue;

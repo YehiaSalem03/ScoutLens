@@ -1,0 +1,20 @@
+{
+  "id": "search-06",
+  "source": "scripted",
+  "entries": {
+    "0c217a236204e0f81f22b3992765951adcc27d71ce3b4bf23a1b19e15b09d6ae": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "search_players",
+          "arguments": "{\"sort\":\"age\",\"dir\":\"asc\",\"limit\":3}"
+        }
+      ]
+    },
+    "8d67c68a6237ca042bf1895e91651ebf39cfcd757eac596754f784bbbd284728": {
+      "content": "The youngest players found include {f1}.",
+      "toolCalls": []
+    }
+  }
+}

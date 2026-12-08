@@ -32,3 +32,6 @@ playwright-report/
 
 # LLM usage ledger (6a): runtime spend log, not source.
 data/llm_logs/
+
+# Eval run output (the live workflow uploads it as an artifact)
+evals/results/

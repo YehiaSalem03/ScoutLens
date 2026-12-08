@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/investigate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["InvestigateController_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -536,6 +552,14 @@ export interface components {
             }[];
             /** @description Model calls made for this turn. */
             rounds: number;
+        };
+        InvestigateRequestDto: {
+            /** @description The team to investigate. */
+            team_id: number;
+            /** @description Competition-season id; defaults to the league's fullest season. */
+            comp?: string;
+            /** @description What to look into. Defaults to "where did the season change". At most 500 characters. */
+            question?: string;
         };
         HealthDto_Output: {
             /** @enum {string} */
@@ -1493,6 +1517,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatResponseDto_Output"];
+                };
+            };
+        };
+    };
+    InvestigateController_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvestigateRequestDto"];
+            };
+        };
+        responses: {
+            /** @description NDJSON stream. Events: {type:"start"}, {type:"step", n, tool, handle, ok, note} per tool call, then one {type:"answer", response} (same shape as POST /ai/chat) or {type:"error", message}. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": string;
                 };
             };
         };

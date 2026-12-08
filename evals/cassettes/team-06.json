@@ -1,0 +1,20 @@
+{
+  "id": "team-06",
+  "source": "scripted",
+  "entries": {
+    "305631a20790e957c1275f86697e7551a974276fbc5e13954f204f2848ffe802": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "team_summary",
+          "arguments": "{\"team_name\":\"Beta\"}"
+        }
+      ]
+    },
+    "f75dd7d2dfe5cecb567b2b2f80b6421636c94b7306519686000842a1390fe965": {
+      "content": "{f1} have an expected goal difference of {f7}.",
+      "toolCalls": []
+    }
+  }
+}

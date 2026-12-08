@@ -297,3 +297,59 @@ export async function postChat(messages: ChatMessage[], context?: ChatContext): 
   if (!data) throw new ApiError(JSON.stringify(error), response.status);
   return data as ChatResponse;
 }
+
+/** One line of POST /ai/investigate's NDJSON body (the API's `InvestigateEvent`). */
+export type InvestigateEvent =
+  | { type: 'start'; team_id: number; question: string }
+  | { type: 'step'; n: number; tool: string; handle: string | null; ok: boolean; note: string }
+  | { type: 'answer'; response: ChatResponse }
+  | { type: 'error'; message: string };
+
+const EVENT_TYPES = new Set(['start', 'step', 'answer', 'error']);
+
+/** Parses one NDJSON line; null for a line that is not an event, so a stray line never ends the stream. */
+export function parseInvestigateLine(line: string): InvestigateEvent | null {
+  try {
+    const value: unknown = JSON.parse(line);
+    if (value && typeof value === 'object' && EVENT_TYPES.has((value as { type?: string }).type ?? '')) return value as InvestigateEvent;
+  } catch {
+    // fall through
+  }
+  return null;
+}
+
+/**
+ * Runs an investigation and calls `onEvent` for each line as it arrives (the steps are the point:
+ * a reader watches the analyst query the data). Resolves when the stream ends; throws ApiError for
+ * a non-200 start (unknown team, throttled) and rethrows an abort so the caller can tell cancel
+ * from failure. Raw `fetch`, not the generated client: openapi-fetch buffers the whole body.
+ */
+export async function streamInvestigate(
+  body: { team_id: number; comp?: string; question?: string },
+  onEvent: (event: InvestigateEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const response = await fetch(`${baseUrl()}/ai/investigate`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    ...(signal ? { signal } : {}),
+  });
+  if (!response.ok || !response.body) throw new ApiError(`investigate failed (${response.status})`, response.status);
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffered = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    buffered += decoder.decode(value, { stream: !done });
+    const lines = buffered.split('\n');
+    buffered = lines.pop() ?? '';
+    for (const line of lines) {
+      const event = line.trim() ? parseInvestigateLine(line) : null;
+      if (event) onEvent(event);
+    }
+    if (done) break;
+  }
+  const last = buffered.trim() ? parseInvestigateLine(buffered) : null;
+  if (last) onEvent(last);
+}

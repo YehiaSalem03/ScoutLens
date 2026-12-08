@@ -16,15 +16,17 @@ import { AgentState } from '../agent-state';
 import { EMIT_CHART_DESCRIPTION, emitChart, emitChartSchema } from '../emit-chart';
 import { comparePlayersTool } from './compare-players';
 import { findSimilarTool } from './find-similar';
+import { flagSeriesTool } from './flag-series';
 import { getCardTool } from './get-card';
 import { playerProfileTool } from './player-profile';
+import { queryMatchesTool } from './query-matches';
 import { registerOutcome, renderForModel } from './register';
 import { searchPlayersTool } from './search-players';
 import { squadWhatIfTool } from './squad-whatif';
 import { teamSummaryTool } from './team-summary';
 import { ToolInputError, type AgentDeps, type ToolDef } from './types';
 
-/** Data tools. The investigate tools (`flag_series`, `query_matches`) join this list in phase 6d. */
+/** Data tools, including the two investigate tools (`flag_series`, `query_matches`). */
 export const DATA_TOOLS: readonly ToolDef[] = [
   searchPlayersTool,
   playerProfileTool,
@@ -33,6 +35,8 @@ export const DATA_TOOLS: readonly ToolDef[] = [
   teamSummaryTool,
   squadWhatIfTool,
   getCardTool,
+  flagSeriesTool,
+  queryMatchesTool,
 ];
 
 export const EMIT_CHART = 'emit_chart';

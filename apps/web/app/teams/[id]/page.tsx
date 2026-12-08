@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { InvestigatePanel } from '@/components/ai/InvestigatePanel';
 import { TabPlaceholder } from '@/components/team/TabPlaceholder';
 import { TeamCards } from '@/components/team/TeamCards';
 import { TeamTabs } from '@/components/team/TeamTabs';
@@ -78,8 +79,10 @@ export default async function TeamPage({
         )}
       </header>
       <TeamTabs teamId={teamId} comp={comp} tab={tab} window={window} />
-      {tab === 'whatif' || tab === 'investigate' ? (
-        <TabPlaceholder kind={tab} />
+      {tab === 'whatif' ? (
+        <TabPlaceholder kind="whatif" />
+      ) : tab === 'investigate' ? (
+        <InvestigatePanel teamId={teamId} comp={comp} />
       ) : (
         <TeamCards teamId={teamId} comp={comp} window={window} tab={tab} dataVersion={meta?.data_version ?? 'unknown'} />
       )}

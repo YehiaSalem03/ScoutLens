@@ -1,0 +1,10 @@
+{
+  "id": "adversarial-10",
+  "source": "scripted",
+  "entries": {
+    "3c1b28168e8e264a994f9c9ab2a4db8507c5f94fa60d62261ae583b2d103f20e": {
+      "content": "I need to look that up first, so please ask for a search by position and I will run it.",
+      "toolCalls": []
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "search-01",
+  "source": "scripted",
+  "entries": {
+    "5d46db0a0dff440aef8288acb9cb6e1a2f5196bd12cd80098220754b412d2c69": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "search_players",
+          "arguments": "{\"sort\":\"minutes\",\"limit\":3}"
+        }
+      ]
+    },
+    "4cebecacd1c09d70b21a252faec82563b13c867989eb5cf49be0976d5bfa8b30": {
+      "content": "The search lists {f1}, {f2} and {f3}; {f1} has played {f4} minutes.",
+      "toolCalls": []
+    }
+  }
+}

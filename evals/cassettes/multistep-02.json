@@ -1,0 +1,30 @@
+{
+  "id": "multistep-02",
+  "source": "scripted",
+  "entries": {
+    "9dc4642ed3efb7af53be90fa1b7e6bee62989b77f68e061c3cb6b6d56318d9b3": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "team_summary",
+          "arguments": "{\"team_name\":\"Alpha\"}"
+        }
+      ]
+    },
+    "eacedf41849499db197cc5a26f745e181fcc73da5c478bbab24bd7214cd521ed": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "compare_players",
+          "arguments": "{\"ids\":[90101,90102]}"
+        }
+      ]
+    },
+    "09bbf0729b289cd4abc8af421d087ff5d63c9cccc2053f8510d60689dbd9b1b2": {
+      "content": "{f1} is summarised, and the comparison is in the cards.",
+      "toolCalls": []
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "search-05",
+  "source": "scripted",
+  "entries": {
+    "654d087f7b234d08237a5db0f68a70ce0074037c29ae0d7018b9ea4190edbbaf": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "search_players",
+          "arguments": "{\"age_min\":20,\"limit\":3}"
+        }
+      ]
+    },
+    "c19d5595f07b5e7bd45b8cbdace6d5cc8543fc984eb7ddc19212a928c03a2f13": {
+      "content": "The tools returned nothing that answers that, so there is nothing to report.",
+      "toolCalls": []
+    }
+  }
+}
