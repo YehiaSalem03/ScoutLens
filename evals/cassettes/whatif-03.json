@@ -1,0 +1,20 @@
+{
+  "id": "whatif-03",
+  "source": "scripted",
+  "entries": {
+    "bb84142a5b5cda04dc9dc35e6996ebe221340069aaed6feaf6f318dc9becc094": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "run_squad_whatif",
+          "arguments": "{\"team_id\":901,\"slot\":\"ST1\",\"outgoing_id\":90201,\"incoming_id\":90301}"
+        }
+      ]
+    },
+    "8d9df3dfc19282494ba89d6495ad82e25401e00babd135a858f6be4d19ee21a8": {
+      "content": "The tools returned nothing that answers that, so there is nothing to report.",
+      "toolCalls": []
+    }
+  }
+}

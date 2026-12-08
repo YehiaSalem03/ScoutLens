@@ -1,0 +1,20 @@
+{
+  "id": "team-04",
+  "source": "scripted",
+  "entries": {
+    "a9e6d3d4a493c9236117fa9a774ffa6ecf73a2708a0514a2d02bb9e5000664fd": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "team_summary",
+          "arguments": "{\"team_id\":902}"
+        }
+      ]
+    },
+    "85188902b2d0a10a69cf3ba668f3b5b49afe4ec571908238dc45e239346b04d8": {
+      "content": "{f1} left {f5} points on the table.",
+      "toolCalls": []
+    }
+  }
+}

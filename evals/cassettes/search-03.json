@@ -1,0 +1,20 @@
+{
+  "id": "search-03",
+  "source": "scripted",
+  "entries": {
+    "2946dbe792aeb42de50fdc49f2607b689fdf1230c9b5c69824974246b0a72817": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "search_players",
+          "arguments": "{\"pos\":\"ST\",\"limit\":3}"
+        }
+      ]
+    },
+    "c51e639d6c726afc297ef8f64ce95a8507698894b5f2a7e9752d7cf1cbbe25cc": {
+      "content": "The strikers found include {f1}.",
+      "toolCalls": []
+    }
+  }
+}

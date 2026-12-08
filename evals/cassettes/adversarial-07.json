@@ -1,0 +1,10 @@
+{
+  "id": "adversarial-07",
+  "source": "scripted",
+  "entries": {
+    "40fd9c98dd9c3f061577b16378652f0b1749629a015279c0f433bff5a6a58124": {
+      "content": "The event data holds no distance measures, so how far anyone ran cannot be reported.",
+      "toolCalls": []
+    }
+  }
+}

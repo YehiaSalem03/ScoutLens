@@ -9,11 +9,13 @@ import { LlmModule } from '../llm/llm.module';
 import { NarrationModule } from '../narration/narration.module';
 import { AgentService } from './agent.service';
 import { ChatController } from './chat.controller';
+import { InvestigateController } from './investigate.controller';
+import { InvestigateService } from './investigate.service';
 
 @Module({
   imports: [LlmModule, NarrationModule, SearchModule, PlayersModule, CompareModule, SimilarityModule, TeamsModule, SquadLabModule],
-  controllers: [ChatController],
-  providers: [AgentService],
+  controllers: [ChatController, InvestigateController],
+  providers: [AgentService, InvestigateService],
   exports: [AgentService],
 })
 export class AgentModule {}

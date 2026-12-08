@@ -9,7 +9,9 @@ import { TeamsService } from '../../teams/teams.service';
 import { LlmClient } from '../llm/llm-client';
 import { KnownNamesService } from '../narration/known-names.service';
 import { Limiter } from '../narration/limiter';
-import { runChat, type ChatResult } from './chat-loop';
+import type { KnownName } from '../grounding/validator';
+import { runChat, type ChatLlm, type ChatResult } from './chat-loop';
+import type { AgentDeps } from './tools';
 import type { ChatRequestDto, ChatResponse } from './chat.schemas';
 
 /**
@@ -36,18 +38,25 @@ export class AgentService {
   ) {}
 
   async chat(body: ChatRequestDto): Promise<ChatResponse> {
+    const result = await this.withLoopDeps((deps) =>
+      runChat({ ...deps, messages: body.messages, context: body.context, logger: { warn: (m) => this.logger.warn(m) } }),
+    );
+    return toResponse(result);
+  }
+
+  /** The wiring both loops need (model, read-only services, known names), under the shared concurrency bound. */
+  async withLoopDeps<T>(
+    run: (deps: { llm: ChatLlm; deps: AgentDeps; names: readonly KnownName[] }) => Promise<T>,
+    limiter: Limiter = this.limiter,
+  ): Promise<T> {
     const names = await this.names.get();
-    const result = await this.limiter.run(() =>
-      runChat({
+    return limiter.run(() =>
+      run({
         llm: this.llm,
         deps: { search: this.search, players: this.players, compare: this.compare, similarity: this.similarity, teams: this.teams, squadLab: this.squadLab },
         names,
-        messages: body.messages,
-        context: body.context,
-        logger: { warn: (m) => this.logger.warn(m) },
       }),
     );
-    return toResponse(result);
   }
 }
 

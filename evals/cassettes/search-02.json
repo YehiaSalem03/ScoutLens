@@ -1,0 +1,20 @@
+{
+  "id": "search-02",
+  "source": "scripted",
+  "entries": {
+    "d2ea22cafb298cb53006eac7cb6fea73f1d4353b71c3c24786a5582ecdf45c24": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "search_players",
+          "arguments": "{\"q\":\"Bjorn\",\"limit\":3}"
+        }
+      ]
+    },
+    "b628fbce267f180d9e25ed5d4068a9fbc0a061a8d76ef2b0b55d16cfd583732a": {
+      "content": "The tools returned nothing that answers that, so there is nothing to report.",
+      "toolCalls": []
+    }
+  }
+}

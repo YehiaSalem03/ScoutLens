@@ -1,0 +1,20 @@
+{
+  "id": "team-07",
+  "source": "scripted",
+  "entries": {
+    "4f224cad08d8cf14dec150ab0a22f37e3eef9abedebb72bd49a6206cc624006e": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "team_summary",
+          "arguments": "{\"team_name\":\"Alpha\"}"
+        }
+      ]
+    },
+    "e61e29d02558b420cfa3dc71a905baef2276b9caf9a1eb2d136abd572aa25d02": {
+      "content": "{f1} are placed {f2} with {f3} points.",
+      "toolCalls": []
+    }
+  }
+}

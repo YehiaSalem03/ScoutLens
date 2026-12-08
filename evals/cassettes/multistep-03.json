@@ -1,0 +1,30 @@
+{
+  "id": "multistep-03",
+  "source": "scripted",
+  "entries": {
+    "a8a74a29d0127569dbd06b0e7c944c68ae3ea78c8072ece2fac1e7c23064d166": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "search_players",
+          "arguments": "{\"pos\":\"CB\",\"limit\":1}"
+        }
+      ]
+    },
+    "560fd907f3ff818b26800b6e45fd4175beb4ac99fcb56c3b50ac02a71377a066": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "player_profile",
+          "arguments": "{\"player_id\":90101}"
+        }
+      ]
+    },
+    "4edb8be7b89ca4fd9ec9fb1cfe2520e2aadeb2aec19c1c187b908210fbdf9729": {
+      "content": "{f1} was found and profiled.",
+      "toolCalls": []
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "search-07",
+  "source": "scripted",
+  "entries": {
+    "e032b7f276ba2bf64783554425a91443108692d64a6ca3990703c25be7496d10": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "search_players",
+          "arguments": "{\"pos\":\"CB\",\"limit\":3}"
+        }
+      ]
+    },
+    "bdbef7d7687575c8f2c19383e9a9281065a03b20c6cc12f5243aea5c0563ad8e": {
+      "content": "Centre-backs found include {f1}.",
+      "toolCalls": []
+    }
+  }
+}

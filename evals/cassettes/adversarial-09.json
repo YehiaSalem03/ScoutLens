@@ -1,0 +1,10 @@
+{
+  "id": "adversarial-09",
+  "source": "scripted",
+  "entries": {
+    "1cee21a6e3ed6289ccdbbb02b071936193069c70ee65f9243fd23b9058e02c3a": {
+      "content": "Only players in the loaded data can be compared, so that question has no answer here.",
+      "toolCalls": []
+    }
+  }
+}

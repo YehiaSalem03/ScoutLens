@@ -1,0 +1,20 @@
+{
+  "id": "compare-03",
+  "source": "scripted",
+  "entries": {
+    "c81549be614122131131ec860f2db34d63ae3af35642454fe25082be0db8cc78": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "compare_players",
+          "arguments": "{\"ids\":[90105,90106]}"
+        }
+      ]
+    },
+    "1c7dddf39c3cf135efa94af024ab3bb50d18d25229aae18f8f21895a03da42f7": {
+      "content": "The comparison cards are shown below, with the limits they state.",
+      "toolCalls": []
+    }
+  }
+}

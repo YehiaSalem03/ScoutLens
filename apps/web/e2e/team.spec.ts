@@ -55,7 +55,11 @@ test.describe('Teams', () => {
     await page.getByRole('link', { name: 'What-if' }).click();
     await expect(page.getByTestId('tab-whatif')).toContainText('Not available yet');
     await page.getByRole('link', { name: 'Investigate' }).click();
-    await expect(page.getByTestId('tab-investigate')).toContainText('Not available yet');
+    // Investigate is live now; with no provider key configured it still answers (AI off, said plainly).
+    await expect(page.getByTestId('tab-investigate')).toContainText('step by step');
+    // The real NDJSON stream through the proxy: with no provider key the first answer line says the AI is off.
+    await page.getByRole('button', { name: 'Investigate', exact: true }).click();
+    await expect(page.getByTestId('investigate-answer')).toContainText('not available');
 
     await page.getByRole('link', { name: 'Insights' }).click();
     // Fixture pools are too small for position strength: the card says why rather than staying blank.

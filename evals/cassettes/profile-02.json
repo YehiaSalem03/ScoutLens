@@ -1,0 +1,20 @@
+{
+  "id": "profile-02",
+  "source": "scripted",
+  "entries": {
+    "5750e1d34f37ee27dc88120558b56b8cf56f695e537c7b2b03668ad45012cd82": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "player_profile",
+          "arguments": "{\"player_id\":90102}"
+        }
+      ]
+    },
+    "ccb35a7abf71a90b1813dc37f38fe1926bfc6de47cad83d1a698d9761a490347": {
+      "content": "The tools returned nothing that answers that, so there is nothing to report.",
+      "toolCalls": []
+    }
+  }
+}

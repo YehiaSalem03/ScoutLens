@@ -1,0 +1,30 @@
+{
+  "id": "multistep-04",
+  "source": "scripted",
+  "entries": {
+    "2606bcfec55fae90a397a31d0bb22e34233ddcc9b943c73399b8610272d5f84a": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "team_summary",
+          "arguments": "{\"team_id\":901}"
+        }
+      ]
+    },
+    "931459ed28a6c560de7c6dd0f74ad4ec8b24124e6209e5a56656264a245c3cdf": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "team_summary",
+          "arguments": "{\"team_id\":902}"
+        }
+      ]
+    },
+    "0deb458865fa2c96a8df514a6cc88d8b3febd02a58ef24c376f2e2d6548b8039": {
+      "content": "{f1} and {f21} are both summarised.",
+      "toolCalls": []
+    }
+  }
+}

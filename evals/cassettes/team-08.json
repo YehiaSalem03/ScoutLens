@@ -1,0 +1,20 @@
+{
+  "id": "team-08",
+  "source": "scripted",
+  "entries": {
+    "86bef0045dcdd0b103a8947a2b113cce1d9efb19d0180b29446623bc04f0ef2a": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "team_summary",
+          "arguments": "{\"team_id\":901}"
+        }
+      ]
+    },
+    "d59f2cad85ecee6a4c9c827ff581ae30abea731cb9040314cfeb2195ed5e1fe5": {
+      "content": "{f1} sit {f2} in the table.",
+      "toolCalls": []
+    }
+  }
+}

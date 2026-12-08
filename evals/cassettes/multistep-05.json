@@ -1,0 +1,30 @@
+{
+  "id": "multistep-05",
+  "source": "scripted",
+  "entries": {
+    "7018ff0d1ab3d53bcdc917c514f24a9c7ba08a8ee0cdc6a7a0e383ea06465516": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "search_players",
+          "arguments": "{\"sort\":\"age\",\"dir\":\"asc\",\"limit\":2}"
+        }
+      ]
+    },
+    "6b338063772a1b6efed24149ba462c9a3e2fc01905995bb37f2060b562d90f52": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "compare_players",
+          "arguments": "{\"ids\":[90101,90102]}"
+        }
+      ]
+    },
+    "4d98ae786e6dc63938610972e5adf59c9678751fc3dfd8871deaa675cc46d6f3": {
+      "content": "{f1} and {f2} were found and compared.",
+      "toolCalls": []
+    }
+  }
+}

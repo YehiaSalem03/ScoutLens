@@ -1,0 +1,20 @@
+{
+  "id": "team-03",
+  "source": "scripted",
+  "entries": {
+    "19f4da18cc63ad3fd819f852a72f1634998e06df102d71ff1d159b92528cac49": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "team_summary",
+          "arguments": "{\"team_id\":901}"
+        }
+      ]
+    },
+    "15c6271e10206a38ad3b74938abced18f3e508b72ed337cb0427320b00687847": {
+      "content": "{f1} are placed {f2}.",
+      "toolCalls": []
+    }
+  }
+}
