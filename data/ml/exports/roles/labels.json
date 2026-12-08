@@ -1,0 +1,11 @@
+{
+  "GK": { "k": null, "labels": ["Typical keeper", "Low-involvement keeper", "High-involvement keeper"] },
+  "CB": { "k": null, "labels": ["Penalty-box stopper", "Ball-playing centre-back", "Front-foot defender"] },
+  "FB": { "k": null, "labels": ["Creative full-back", "Defensive full-back", "Dribbling full-back"] },
+  "DM_CM": { "k": null, "labels": ["Steady midfielder", "Ball-carrying midfielder", "Creative midfielder"] },
+  "AM_W": {
+    "k": null,
+    "labels": ["Goal-threat attacker", "Pressing wide player", "Withdrawn wide player", "Dribbling winger", "Playmaking attacker"]
+  },
+  "ST": { "k": null, "labels": ["Low-involvement striker", "Dribbling forward", "Link-up target man"] }
+}

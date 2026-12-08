@@ -22,6 +22,8 @@ import { applyAgeStateFile } from '../enrich/wikidata-enrich.ts';
 import type { AppliedModels } from '../apply-models/index.ts';
 import { applyXg } from '../apply-models/xg-apply.ts';
 import { xtAddedSql } from '../apply-models/xt.ts';
+import { applyRoles, exportVectors, rolesIdOf } from '../apply-models/roles.ts';
+import type { RolesExport } from '../apply-models/roles.ts';
 import { applyPlayerMetrics } from '../transforms/player/index.ts';
 import { applyTeamMetrics } from '../transforms/team/index.ts';
 import { openDuck, rows, sqlString } from './duck.ts';
@@ -37,6 +39,12 @@ export interface BuildOptions {
    * both ids stay 'none', which is what the model-free unit tests build.
    */
   models?: AppliedModels;
+  /**
+   * The exported role centroids (data/ml/exports/roles). Absent = role_id / role_label stay NULL
+   * and the build carries no roles id. The player vectors the roles are fitted from are
+   * exported next to the Parquet files on every build either way.
+   */
+  roles?: RolesExport;
   /** Reviewed Wikidata age mapping to re-apply on every rebuild (absent for fixtures). */
   ageState?: { path: string; scopeName: string };
   now?: () => Date;
@@ -85,6 +93,7 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
     matchStamps: matchStamps(manifest),
     xgModelId,
     xtGridId,
+    rolesId: rolesIdOf(options.roles),
     tunablesHash: await tunablesHash(),
   });
 
@@ -121,6 +130,19 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
 
     const player = await applyPlayerMetrics(duck.conn);
     const team = await applyTeamMetrics(duck.conn);
+    // Same test the player transform used to decide which metrics (and so vector dimensions) exist.
+    const [avail] = await rows<{ xg: string; xt: string }>(
+      duck.conn,
+      `SELECT (SELECT count(xg) FROM shots)::VARCHAR AS xg, (SELECT count(xt_added) FROM events)::VARCHAR AS xt`,
+    );
+    const available = { xg: Number(avail?.xg ?? 0) > 0, xt: Number(avail?.xt ?? 0) > 0 };
+    const vectors = await exportVectors(duck.conn, parquetDir, available);
+    if (options.roles) {
+      const r = await applyRoles(duck.conn, options.roles, available, log);
+      log(`roles ${rolesIdOf(options.roles)}: ${r.assigned} player-seasons assigned (${vectors} vectors exported)`);
+    } else {
+      log(`roles: none applied (${vectors} vectors exported for data/ml/ml/roles)`);
+    }
     log(
       `metrics: ${player.playerSeasons} player-seasons, ${player.metricRows} metric rows, ${team.teamMatches} team-matches, ${team.teamSeasons} team-seasons, ${team.positionStrengths} position strengths`,
     );
@@ -136,7 +158,7 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
         (options.now ?? (() => new Date()))().toISOString().replace('T', ' ').replace('Z', ''),
       )}, ${sqlString(PIPELINE_VERSION)}, ${sqlString(xgModelId)}, ${sqlString(xtGridId)}, ${sqlString(
         sourceManifestSha(manifest),
-      )}, ${sqlString(JSON.stringify(coverage))})`,
+      )}, ${sqlString(JSON.stringify(coverage))}, ${sqlString(rolesIdOf(options.roles))})`,
     );
 
     for (const table of [

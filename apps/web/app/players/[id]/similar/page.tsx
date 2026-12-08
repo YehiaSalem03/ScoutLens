@@ -1,0 +1,67 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { RoleBadge } from '@/components/similar/RoleBadge';
+import { SimilarView } from '@/components/similar/SimilarView';
+import { fetchMeta, fetchPlayerHeader, fetchSimilar, type PlayerHeader, type SimilarResult } from '@/lib/api';
+import { similarKey, similarParamsCache, toSimilarFilters } from '@/lib/similar-params';
+import { strings } from '@/lib/strings';
+
+/**
+ * Similar players (server shell). Resolves the player and the competition-season actually used
+ * (echoed by the header), then fetches the list for exactly the filters in the URL so the first
+ * paint has rows. If the similarity request fails the client view retries and shows its own error.
+ */
+export default async function SimilarPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ id }, query] = await Promise.all([params, similarParamsCache.parse(searchParams)]);
+  const playerId = Number(id);
+  if (!Number.isInteger(playerId) || playerId <= 0) notFound();
+
+  let header: PlayerHeader | null;
+  try {
+    header = await fetchPlayerHeader(playerId, query.comp ?? undefined);
+  } catch {
+    return (
+      <div role="alert" className="mx-auto max-w-3xl rounded-lg border border-negative/50 p-4">
+        <p className="font-medium text-negative">{strings.profile.headerErrorTitle}</p>
+        <p className="mt-1 text-sm text-ink-muted">{strings.profile.headerErrorBody}</p>
+      </div>
+    );
+  }
+  if (!header) notFound();
+
+  const filters = toSimilarFilters(query, header.comp_season);
+  const [initial, meta] = await Promise.all([
+    fetchSimilar(playerId, filters).catch((): SimilarResult | null => null),
+    fetchMeta().catch(() => null),
+  ]);
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-4">
+      <div className="space-y-2">
+        <Link href={`/players/${playerId}?comp=${encodeURIComponent(header.comp_season)}`} className="text-sm text-brand-500 hover:underline">
+          {strings.similar.backToProfile}
+        </Link>
+        <h1 className="text-2xl font-semibold">{strings.similar.title(header.name)}</h1>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+          <span>{header.position_group ? strings.positions[header.position_group] : strings.profile.noPosition}</span>
+          <RoleBadge label={initial?.role_label ?? null} />
+          <span>{header.comp_season}</span>
+        </p>
+      </div>
+      <SimilarView
+        playerId={playerId}
+        comp={header.comp_season}
+        position={header.position_group}
+        dataVersion={meta?.data_version ?? 'unknown'}
+        initialResult={initial}
+        initialKey={similarKey(filters)}
+      />
+    </div>
+  );
+}

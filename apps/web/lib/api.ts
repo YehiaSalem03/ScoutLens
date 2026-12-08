@@ -11,6 +11,18 @@ import type { Card, Dashboard } from '@scoutlens/shared';
 export type { Meta, PlayerSearchPage };
 export type PlayerSearchRow = PlayerSearchPage['items'][number];
 export type PlayerHeader = components['schemas']['PlayerHeaderDto_Output'];
+export type SimilarResult = components['schemas']['SimilarResultDto_Output'];
+export type SimilarRow = SimilarResult['results'][number];
+export type RolesResult = components['schemas']['RolesResultDto_Output'];
+export type RoleSummary = RolesResult['roles'][number];
+
+/** Filters of GET /players/:id/similar; `comp` is the player's competition-season. */
+export interface SimilarFilters {
+  comp?: string;
+  maxAge?: number;
+  maxMinutes?: number;
+  otherCompsOnly?: boolean;
+}
 
 /** The four pitch views of the profile (GET /players/:id/pitch/:kind). */
 export const PITCH_KINDS = ['shots', 'touches', 'passes', 'defensive'] as const;
@@ -97,6 +109,42 @@ export async function fetchPitchCard(id: number, kind: PitchKind, comp?: string)
   });
   if (!data) throw new ApiError(JSON.stringify(error), response.status);
   return data as unknown as Card;
+}
+
+export async function fetchSimilar(id: number, filters: SimilarFilters): Promise<SimilarResult> {
+  const { data, error, response } = await client().GET('/players/{id}/similar', {
+    params: {
+      path: { id },
+      query: withoutUndefined({
+        comp: filters.comp,
+        maxAge: filters.maxAge,
+        maxMinutes: filters.maxMinutes,
+        otherCompsOnly: filters.otherCompsOnly ? ('true' as const) : undefined,
+      }),
+    },
+    cache: 'no-store',
+  });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data;
+}
+
+export async function fetchRoles(comp: string | undefined, pos: PlayerHeader['position_group']): Promise<RolesResult> {
+  const { data, error, response } = await client().GET('/roles', {
+    params: { query: withoutUndefined({ comp, pos: pos ?? undefined }) },
+    cache: 'no-store',
+  });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data;
+}
+
+/** The compare dashboard for 2-3 players (radar_overlay, metric_table, shot_maps). */
+export async function fetchCompare(ids: readonly number[], comp?: string): Promise<Dashboard> {
+  const { data, error, response } = await client().GET('/compare', {
+    params: { query: { ids: ids.join(','), ...(comp ? { comp } : {}) } },
+    cache: 'no-store',
+  });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data as unknown as Dashboard;
 }
 
 function withoutUndefined<T extends object>(value: T): Partial<T> {

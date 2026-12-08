@@ -6,7 +6,7 @@
 
 CREATE TABLE meta (
   data_version TEXT, built_at TIMESTAMP, pipeline_version TEXT, xg_model_id TEXT,
-  xt_grid_id TEXT, source_manifest_sha TEXT, coverage JSON
+  xt_grid_id TEXT, source_manifest_sha TEXT, coverage JSON, roles_id TEXT
 );
 
 CREATE TABLE competitions (

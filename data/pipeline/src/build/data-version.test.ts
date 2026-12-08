@@ -28,6 +28,14 @@ describe('computeDataVersion', () => {
       expect(computeDataVersion({ ...base, ...change })).not.toBe(v);
     }
   });
+  it('moves with the roles id, and a missing or none id leaves the hash as it was', () => {
+    const v = computeDataVersion(base);
+    expect(computeDataVersion({ ...base, rolesId: 'none' })).toBe(v);
+    expect(computeDataVersion({ ...base, rolesId: 'roles-a' })).not.toBe(v);
+    expect(computeDataVersion({ ...base, rolesId: 'roles-a' })).not.toBe(
+      computeDataVersion({ ...base, rolesId: 'roles-b' }),
+    );
+  });
   it('hashes the shared tunables file, or reports none when it is absent', async () => {
     expect(await tunablesHash()).toMatch(/^[0-9a-f]{16}$/);
     expect(await tunablesHash('Z:/does/not/exist')).toBe('none');
