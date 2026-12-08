@@ -1,0 +1,72 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import type { Card } from '@scoutlens/shared';
+import { resolveCard, type CardState } from '@/hooks/resolveCard';
+import { fetchTeamDashboard, type TeamWindow } from '@/lib/api';
+import { CARD_TAB, teamHref, type TeamTab } from '@/lib/team-params';
+import { ActionsPanel } from './ActionsPanel';
+import { HeadlineFigure } from './HeadlineFigure';
+import { HeroKpis } from './HeroKpis';
+import { StyleRanks } from './StyleRanks';
+import { TeamCard } from './TeamCard';
+import { WeakPositions } from './WeakPositions';
+import { XptsTable } from './XptsTable';
+
+/** The dashboard cards of each data tab, in reading order (the other tabs are placeholders). */
+export const TAB_CARDS: Partial<Record<TeamTab, readonly string[]>> = {
+  overview: ['points_left', 'hero_kpis', 'gd_bridge', 'xpts_by_match'],
+  insights: ['weak_positions', 'team_style', 'actions'],
+};
+
+/**
+ * The cards of one team tab. The dashboard is fetched in the browser (one request shared by every
+ * card and both tabs, keyed by data version so a rebuilt database never serves stale cards) so a
+ * failed request shows per-card errors with a retry instead of failing the page. `retry`
+ * refetches that one request.
+ */
+export function TeamCards({
+  teamId,
+  comp,
+  window,
+  tab,
+  dataVersion,
+}: {
+  teamId: number;
+  comp: string;
+  window: TeamWindow;
+  tab: TeamTab;
+  dataVersion: string;
+}) {
+  const query = useQuery({
+    queryKey: ['team-dashboard', dataVersion, teamId, comp, window],
+    queryFn: () => fetchTeamDashboard(teamId, comp, window),
+    staleTime: Infinity,
+  });
+  const stateOf = (id: string): CardState =>
+    query.data ? resolveCard(query.data, id) : query.isError ? { state: 'failed' } : { state: 'loading' };
+  const retry = () => void query.refetch();
+  const evidenceHref = (cardId: string) => teamHref(teamId, { comp, tab: CARD_TAB[cardId] ?? 'overview', window, hash: `card-${cardId}` });
+
+  const visuals: Record<string, (card: Card) => ReactNode> = {
+    points_left: (card) => <HeadlineFigure card={card} />,
+    hero_kpis: (card) => <HeroKpis card={card} />,
+    xpts_by_match: (card) => <XptsTable card={card} />,
+    weak_positions: (card) => <WeakPositions card={card} comp={comp} />,
+    team_style: (card) => <StyleRanks card={card} />,
+    actions: (card) => <ActionsPanel card={card} comp={comp} evidenceHref={evidenceHref} />,
+    // gd_bridge needs no override: the universal renderer draws waterfall cards.
+  };
+
+  const ids = TAB_CARDS[tab] ?? [];
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      {ids.map((id) => (
+        <div key={id} className={id === 'gd_bridge' || id === 'xpts_by_match' || id === 'actions' ? 'lg:col-span-2' : undefined}>
+          <TeamCard id={id} state={stateOf(id)} onRetry={retry} visual={visuals[id]} />
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -3,6 +3,13 @@
  * i18n layer would replace. Functions take the values they interpolate so call sites cannot
  * build a sentence by concatenation.
  */
+/** 1 -> 1st, 2 -> 2nd, 11 -> 11th. */
+function ordinal(n: number): string {
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  return `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th'}`;
+}
+
 export const strings = {
   appName: 'ScoutLens',
   tagline: 'Football recruitment analytics',
@@ -250,6 +257,106 @@ export const strings = {
     explorerExemplars: 'Closest to the role',
     explorerUnavailable: 'Roles are not available for this view.',
     explorerError: 'Roles could not be loaded.',
+  },
+  teams: {
+    leagueTitle: 'Teams',
+    leagueIntro: 'Table by points, with the points each team left on the table against its expected points (xPts).',
+    leagueErrorTitle: 'The league table could not be loaded',
+    leagueErrorBody: 'Check that the API is running, then reload.',
+    unknownComp: 'No such competition-season.',
+    columns: {
+      rank: '#',
+      team: 'Team',
+      played: 'P',
+      pts: 'Pts',
+      xpts: 'xPts',
+      left: 'Left on table',
+      gd: 'GD',
+      xgd: 'xGD',
+    },
+    leftHint: 'Expected points minus points won. Positive = the chances were worth more than the points won.',
+    headerErrorTitle: 'This team could not be loaded',
+    headerErrorBody: 'Check that the API is running, then reload.',
+    backToLeague: 'Back to the table',
+    rankLine: (rank: number | null, of: number) => (rank === null ? `${of} teams` : `${ordinal(rank)} of ${of}`),
+    matchesLine: (n: number) => `${n} ${n === 1 ? 'match' : 'matches'}`,
+    seasonLabel: 'Seasons',
+    tabsLabel: 'Team sections',
+    tabs: { overview: 'Overview', insights: 'Insights', whatif: 'What-if', investigate: 'Investigate' },
+    windowLabel: 'Expected points window',
+    windows: { last_5: 'Last 5', last_10: 'Last 10', season: 'Season' },
+    cardTitles: {
+      points_left: 'Points left on the table',
+      hero_kpis: 'Where the team stands out',
+      gd_bridge: 'From expected to actual goal difference',
+      xpts_by_match: 'Expected points by match',
+      weak_positions: 'Position strength',
+      team_style: 'Style of play',
+      actions: 'Recommended actions',
+    } as Record<string, string>,
+    cardFailedTitle: 'This card could not be built',
+    cardFailedBody: 'The other cards are unaffected.',
+    cardMissing: 'The server did not return this card.',
+    cardRetry: 'Retry',
+    headline: {
+      leftOnTable: (v: number) => `${v.toFixed(1)} points left on the table`,
+      ahead: (v: number) => `${v.toFixed(1)} points above expectation`,
+      inLine: 'Points in line with expectation',
+      detail: (pts: number, xpts: number, matches: number) =>
+        `${pts} points from chances worth ${xpts.toFixed(1)} xPts over ${matches} ${matches === 1 ? 'match' : 'matches'}`,
+      rank: (rank: number | null, of: number) => (rank === null ? '' : `Table position by xPts: ${ordinal(rank)} of ${of}`),
+    },
+    hero: { top: 'top of the league', bottom: 'bottom of the league', middle: 'mid-table', rank: (rank: number, of: number) => `${ordinal(rank)} of ${of}` },
+    waterfall: {
+      label: (title: string, total: number) => `${title}: ${total >= 0 ? '+' : '-'}${Math.abs(total).toFixed(1)} goals in total`,
+      tableNote: 'Each bar adds to the one before; the last bar is the actual goal difference.',
+      colStep: 'Step',
+      colChange: 'Change (goals)',
+      colRunning: 'Running total',
+      point: (label: string, value: number, end: number, total: boolean) =>
+        total
+          ? `${label}: ${value >= 0 ? '+' : '-'}${Math.abs(value).toFixed(1)} goals`
+          : `${label}: ${value >= 0 ? '+' : '-'}${Math.abs(value).toFixed(1)} goals, running total ${end >= 0 ? '+' : '-'}${Math.abs(end).toFixed(1)}`,
+    },
+    xpts: {
+      caption: 'Expected points by match',
+      opponent: 'Opponent',
+      result: 'Result',
+      pts: 'Pts',
+      xpts: 'xPts',
+      left: 'Left',
+      home: 'H',
+      away: 'A',
+      dropoff: 'Sharp drop in expected points at this match',
+      dropoffMark: 'drop',
+      windowLine: (label: string) => `Showing: ${label}`,
+    },
+    weak: {
+      status: { weak: 'Weak', typical: 'Typical', strong: 'Strong' },
+      outlier: 'Stands out from the squad',
+      percentile: (p: number) => `${Math.round(p)}th percentile`,
+      minutes: (m: number) => `${Math.round(m)} min`,
+      find: (label: string) => `Find ${label.toLowerCase()} players`,
+      findAria: (label: string) => `Search for ${label} players, pre-filtered to this position`,
+    },
+    actions: {
+      risk: 'Address',
+      opportunity: 'Opportunity',
+      positive: 'Protect',
+      evidence: 'Evidence',
+      seeEvidence: 'See evidence',
+      scout: 'Scout players',
+      dispositionNote: 'Marking an action as done or dismissed arrives with the shortlist.',
+    },
+    whatIf: {
+      title: 'What-if',
+      body: 'The squad lab estimates the effect of adding a shortlisted player. It needs the shortlist, which arrives in a later release.',
+    },
+    investigate: {
+      title: 'Investigate',
+      body: 'Ask a question and watch the analyst query the data step by step. This needs the AI layer, which arrives in a later release; every other figure on this page is deterministic and does not depend on it.',
+    },
+    comingLabel: 'Not available yet',
   },
   positions: {
     GK: 'Goalkeeper',

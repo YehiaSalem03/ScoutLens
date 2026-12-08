@@ -28,7 +28,12 @@ RUN pnpm --filter @scoutlens/web build
 
 FROM node:24-slim AS runtime
 WORKDIR /repo
-ENV NODE_ENV=production \
+# Server components call the API at RUNTIME with process.env.API_URL (the /api/* rewrite is the
+# only thing baked at build time), and ENV does not cross stages: without this the server-rendered
+# pages would call http://localhost:3001 inside the web container and show "API down".
+ARG API_URL=http://api:3001
+ENV API_URL=${API_URL} \
+    NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0
