@@ -1,0 +1,87 @@
+'use client';
+
+import { EmptyState } from '@/components/ui/EmptyState';
+import type { WhatIfResult } from '@/lib/api';
+import { signed } from '@/lib/squad-lab-params';
+import { strings } from '@/lib/strings';
+
+export type EstimateState =
+  | { kind: 'idle'; message: string }
+  | { kind: 'loading' }
+  | { kind: 'error'; retry: () => void }
+  | { kind: 'ready'; result: WhatIfResult };
+
+/**
+ * The estimate, always badged "Estimate". Numbers are shown exactly as the API rounded them
+ * (0.1 xG, 0.5 goals): re-formatting to more places would claim precision the method lacks.
+ * xG against is stated as not estimated, with the API's reason, never shown as 0.
+ */
+export function EstimatePanel({ state }: { state: EstimateState }) {
+  const T = strings.squadLab;
+  return (
+    <section aria-label={T.estimateTitle} data-testid="estimate-panel" className="space-y-3 rounded-lg border border-line p-4">
+      <div className="flex items-center gap-2">
+        <h2 className="font-medium">{T.estimateTitle}</h2>
+        <span className="rounded-full bg-brand-500/15 px-2 py-0.5 text-xs text-brand-500">{T.badge}</span>
+      </div>
+      <Body state={state} />
+    </section>
+  );
+}
+
+function Body({ state }: { state: EstimateState }) {
+  const T = strings.squadLab;
+  if (state.kind === 'idle') return <p className="text-sm text-ink-muted">{state.message}</p>;
+  if (state.kind === 'loading') return <p role="status" className="text-sm text-ink-muted">{T.loading}</p>;
+  if (state.kind === 'error') {
+    return (
+      <EmptyState
+        title={T.errorTitle}
+        action={
+          <button type="button" onClick={state.retry} className="rounded-md border border-line px-3 py-1.5 text-sm hover:bg-surface-raised">
+            {T.retry}
+          </button>
+        }
+      >
+        {T.errorBody}
+      </EmptyState>
+    );
+  }
+  const r = state.result;
+  if (!r.available || !r.delta) {
+    return <EmptyState title={T.unavailableTitle}>{r.reason ?? ''}</EmptyState>;
+  }
+  const current = r.current?.xg_for_per_match;
+  const projected = r.projected?.xg_for_per_match;
+  return (
+    <div className="space-y-3">
+      {r.outgoing && r.incoming && <p className="text-sm text-ink-muted">{T.swapLine(r.outgoing.name, r.incoming.name)}</p>}
+      <p className="text-2xl font-semibold" data-testid="estimate-season-goals">
+        {T.seasonGoals(signed(r.delta.season_goals, 1), r.matches ?? 0)}
+      </p>
+      <p className="text-sm" data-testid="estimate-per-match">
+        {T.perMatch(signed(r.delta.xg_for_per_match, 1))}
+      </p>
+      {current != null && projected != null && (
+        <p className="text-sm text-ink-muted">{T.teamNow(current.toFixed(1), projected.toFixed(1))}</p>
+      )}
+      <p className="text-sm" data-testid="estimate-range">
+        {r.range ? T.range(signed(r.range.season_goals_low, 1), signed(r.range.season_goals_high, 1)) : r.range_reason}
+      </p>
+      {r.range && <p className="text-xs text-ink-muted">{r.range.method}</p>}
+      <p className="text-sm" data-testid="estimate-xga">
+        <span className="font-medium">{T.xgAgainst}: </span>
+        {r.delta.xg_against.reason}
+      </p>
+      <div>
+        <h3 className="text-sm font-medium">{T.assumptionsTitle}</h3>
+        <ul className="list-disc space-y-1 pl-5 text-xs text-ink-muted">
+          {r.assumptions.map((a) => (
+            <li key={a}>{a}</li>
+          ))}
+        </ul>
+      </div>
+      <p className="text-xs text-ink-muted">{r.caveat}</p>
+    </div>
+  );
+}

@@ -248,6 +248,24 @@ export const TUNABLES = {
     /** Most actions listed on the team page. */
     maxActions: tunable(6, 'Design choice (4c): one screen of actions; the rest would be noise.'),
   },
+  squadLab: {
+    /** Rounding step of per-match xG figures on the estimate panel. */
+    xgRoundingStep: tunable(0.1, 'PLAN section 8 row 4.6: estimates are rounded to 0.1 xG per 90.'),
+    /** Rounding step of season goal figures on the estimate panel. */
+    goalsRoundingStep: tunable(0.5, 'PLAN section 8 row 4.6: season estimates are rounded to 0.5 goals.'),
+    /** Starting value of the minutes-share slider: share of the slot's 90 minutes the incoming player plays. */
+    minutesShareDefault: tunable(0.8, 'Design choice (5b): a first-choice player in a 38-match league plays roughly four fifths of the minutes; the user moves it.'),
+    /** Lower bound of the minutes-share slider. */
+    minutesShareMin: tunable(0.1, 'Design choice (5b): below a tenth of a slot the estimate is smaller than its own rounding step.'),
+    /** Bounds and start of the adjustment slider (league-strength scale applied to the whole change). */
+    adjustmentMin: tunable(0.5, 'Design choice (5b): halving the change is the harshest league-strength discount offered.'),
+    adjustmentMax: tunable(1.5, 'Design choice (5b): the mirror of the lower bound.'),
+    adjustmentDefault: tunable(1, 'Neutral: no league-strength adjustment unless the user asks for one.'),
+    /** Minutes each half of a player's season needs before a split-half range is computed. */
+    minHalfMinutes: tunable(450, 'Design choice (5b): five full matches per half; below it the half-to-half gap is mostly one shot.'),
+    /** Standard errors either side of the estimate that the range spans. */
+    rangeStdErrors: tunable(1, 'Design choice (5b): one standard error, about a two-in-three range; the panel says so.'),
+  },
   heatmap: {
     /** Bin edge in yards: 5 gives the 24 x 16 grid of PLAN §6 over the 120 x 80 pitch. */
     binYards: tunable(5, 'PLAN §6 heatmap_bins is 24 x 16 over 120 x 80 yards.'),

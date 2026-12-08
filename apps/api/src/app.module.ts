@@ -16,6 +16,7 @@ import { PlayersModule } from './players/players.module';
 import { RolesModule } from './roles/roles.module';
 import { SimilarityModule } from './similarity/similarity.module';
 import { SearchModule } from './search/search.module';
+import { SquadLabModule } from './squad-lab/squad-lab.module';
 import { TeamsModule } from './teams/teams.module';
 
 /** Caller-supplied ids are echoed back, so accept only a short safe token (no log or header injection). */
@@ -65,6 +66,7 @@ export class AppModule {
         CompareModule,
         RolesModule,
         TeamsModule,
+        SquadLabModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: AllExceptionsFilter },

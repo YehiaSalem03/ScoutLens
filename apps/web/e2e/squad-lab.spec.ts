@@ -1,0 +1,74 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Adds the first search result to the shortlist (fixture data) and returns its name. */
+async function addFirstPlayer(page: Page): Promise<string> {
+  await page.goto('/');
+  const rows = page.getByTestId('player-row');
+  await expect(rows.first()).toBeVisible();
+  await rows.first().getByRole('link').first().click();
+  await expect(page).toHaveURL(/\/players\/\d+/);
+  const name = (await page.getByRole('heading', { level: 1 }).innerText()).trim();
+  await page.getByRole('button', { name: /^Add to shortlist/ }).click();
+  await expect(page.getByRole('link', { name: 'On your shortlist' })).toBeVisible();
+  return name;
+}
+
+/** The fixture DB has no per-90 figures (minutes under the bar), so the estimate itself is mocked. */
+const RESULT = {
+  available: true,
+  reason: null,
+  current: { xg_for_per_match: 1.6 },
+  projected: { xg_for_per_match: 1.8 },
+  delta: {
+    xg_for_per_match: 0.2,
+    season_goals: 7,
+    xg_against: { available: false, reason: 'Not estimated: event data cannot attribute chances conceded to an individual defender.' },
+  },
+  range: { xg_for_per_match_low: 0, xg_for_per_match_high: 0.3, season_goals_low: 1.5, season_goals_high: 12, method: 'One standard error either side.' },
+  range_reason: null,
+  outgoing: { player_id: 1, name: 'Out', comp_season: '9001_1', contribution_per90: 0.4 },
+  incoming: { player_id: 2, name: 'In', comp_season: '9001_1', contribution_per90: 0.7 },
+  matches: 2,
+  assumptions: ['Contribution = non-penalty goals + expected assists (xA), per 90 minutes.'],
+  caveat: 'An estimate from last-season rates, not a forecast.',
+  badge: 'Estimate',
+};
+
+test.describe('Squad lab', () => {
+  test('asks for a team first, then shows the formation for the chosen team', async ({ page }) => {
+    await page.goto('/squad-lab');
+    await expect(page.getByText('Choose a team to start')).toBeVisible();
+    await page.getByLabel('Team', { exact: true }).selectOption({ label: 'Synthetic FC Alpha' });
+    await expect(page).toHaveURL(/team=901/);
+    await expect(page.getByText('Formation 4-2-3-1').first()).toBeVisible();
+    await expect(page.getByTestId('slot-GK1')).toBeVisible();
+    // Fixture A has one competition: nothing to adjust between, so the slider is not offered.
+    await expect(page.getByTestId('adjustment-control')).toHaveCount(0);
+    await expect(page.getByText('Your shortlist is empty')).toBeVisible();
+  });
+
+  test('assigning a shortlisted player to a slot produces the estimate', async ({ page }) => {
+    const name = await addFirstPlayer(page);
+    let requestBody: Record<string, unknown> | null = null;
+    await page.route('**/api/squad-lab/whatif', async (route) => {
+      requestBody = route.request().postDataJSON() as Record<string, unknown>;
+      await route.fulfill({ json: RESULT });
+    });
+
+    await page.goto('/squad-lab?team=901');
+    const filled = page.locator('[data-testid^="slot-"]:not([aria-label$="no player"])').first();
+    await expect(filled).toBeVisible();
+    const slotId = ((await filled.getAttribute('data-testid')) ?? '').replace('slot-', '');
+    await page.getByLabel(`Assign ${name} to slot`).selectOption(slotId);
+    await expect(page.getByTestId(`incoming-${slotId}`)).toContainText(name);
+
+    await expect(page.getByTestId('estimate-season-goals')).toContainText('+7.0 goals over 2 matches');
+    await expect(page.getByTestId('estimate-xga')).toContainText('Not estimated');
+    await expect(page.getByTestId('estimate-panel').getByText('Estimate', { exact: true }).first()).toBeVisible();
+    expect(requestBody).toMatchObject({ teamId: 901, slot: slotId, finishingRegresses: false, adjustment: 1 });
+
+    // Toggling finishing asks again with the new assumption.
+    await page.getByLabel('Finishing regresses').check();
+    await expect.poll(() => requestBody?.['finishingRegresses']).toBe(true);
+  });
+});
