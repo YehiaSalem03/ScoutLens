@@ -84,6 +84,37 @@
         ]
       }
     },
+    "/ai/chat": {
+      "post": {
+        "operationId": "ChatController_chat",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponseDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_health",
@@ -1365,6 +1396,373 @@
           "id",
           "card_id"
         ]
+      },
+      "ChatRequestDto": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "minItems": 1,
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "user",
+                    "assistant"
+                  ]
+                },
+                "content": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1500
+                }
+              },
+              "required": [
+                "role",
+                "content"
+              ]
+            },
+            "description": "The conversation so far, oldest first, at most 6 messages. The client resends it; the server keeps no chat."
+          },
+          "context": {
+            "description": "The page the drawer is open on, so \"this player\" can be resolved.",
+            "type": "object",
+            "properties": {
+              "view": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "player",
+                  "team",
+                  "compare",
+                  "similar",
+                  "shortlist",
+                  "squad_lab",
+                  "replay",
+                  "report"
+                ]
+              },
+              "id": {
+                "description": "Player or team id of the page.",
+                "type": "integer",
+                "exclusiveMinimum": true,
+                "maximum": 9007199254740991,
+                "minimum": 0
+              },
+              "comp": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              }
+            },
+            "required": [
+              "view"
+            ]
+          }
+        },
+        "required": [
+          "messages"
+        ]
+      },
+      "ChatResponseDto_Output": {
+        "type": "object",
+        "properties": {
+          "insight_source": {
+            "type": "string",
+            "enum": [
+              "deterministic",
+              "ai"
+            ]
+          },
+          "insight_basis": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "display": {
+                  "type": "string"
+                },
+                "card_ref": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "field": {
+                  "type": "string",
+                  "description": "Which tool result, card and field the figure was read from."
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "display",
+                "card_ref",
+                "field"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "caveats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "evidenced": {
+            "type": "boolean",
+            "description": "True when an AI answer cites at least one tool-result figure or name."
+          },
+          "tools_used": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tool": {
+                  "type": "string"
+                },
+                "handle": {
+                  "description": "Result handle (q1, q2, ...) when the call returned data.",
+                  "type": "string",
+                  "nullable": true
+                },
+                "ok": {
+                  "type": "boolean"
+                },
+                "note": {
+                  "type": "string",
+                  "description": "What the call returned, or the error the model was shown."
+                }
+              },
+              "required": [
+                "tool",
+                "handle",
+                "ok",
+                "note"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "bar",
+                    "line",
+                    "donut",
+                    "kpi",
+                    "table",
+                    "radar",
+                    "shot_map",
+                    "heatmap",
+                    "pass_map",
+                    "pass_network",
+                    "defensive_map",
+                    "xg_timeline",
+                    "waterfall",
+                    "percentile_bars"
+                  ]
+                },
+                "subtitle": {
+                  "type": "string"
+                },
+                "labels": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "series": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  }
+                },
+                "kpis": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  }
+                },
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  }
+                },
+                "insight": {
+                  "type": "string"
+                },
+                "insight_source": {
+                  "type": "string",
+                  "enum": [
+                    "deterministic",
+                    "ai"
+                  ]
+                },
+                "insight_basis": {
+                  "type": "string"
+                },
+                "suggested_questions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "has_data": {
+                  "type": "boolean"
+                },
+                "empty_reason": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "caveats": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "meta": {
+                  "type": "object",
+                  "additionalProperties": {}
+                },
+                "period_scope": {
+                  "type": "string",
+                  "enum": [
+                    "filtered",
+                    "snapshot",
+                    "unfiltered"
+                  ]
+                },
+                "period": {
+                  "type": "object",
+                  "properties": {
+                    "preset": {
+                      "type": "string",
+                      "enum": [
+                        "last_5",
+                        "last_10",
+                        "season"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "start_match": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "end_match": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "matches": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "partial": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "preset",
+                    "label",
+                    "start_match",
+                    "end_match",
+                    "matches",
+                    "partial"
+                  ],
+                  "additionalProperties": false,
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "type",
+                "subtitle",
+                "labels",
+                "series",
+                "kpis",
+                "rows",
+                "insight",
+                "insight_source",
+                "insight_basis",
+                "suggested_questions",
+                "has_data",
+                "empty_reason",
+                "caveats",
+                "meta",
+                "period_scope",
+                "period"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Cards the agent chose to show, built by the server from tool results."
+          },
+          "rounds": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Model calls made for this turn."
+          }
+        },
+        "required": [
+          "insight_source",
+          "insight_basis",
+          "text",
+          "template",
+          "facts",
+          "caveats",
+          "available",
+          "reason",
+          "evidenced",
+          "tools_used",
+          "cards",
+          "rounds"
+        ],
+        "additionalProperties": false
       },
       "HealthDto_Output": {
         "type": "object",

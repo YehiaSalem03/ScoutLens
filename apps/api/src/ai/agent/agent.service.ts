@@ -1,0 +1,70 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { TUNABLES } from '@scoutlens/shared';
+import { CompareService } from '../../compare/compare.service';
+import { PlayersService } from '../../players/players.service';
+import { SearchService } from '../../search/search.service';
+import { SimilarityService } from '../../similarity/similarity.service';
+import { SquadLabService } from '../../squad-lab/squad-lab.service';
+import { TeamsService } from '../../teams/teams.service';
+import { LlmClient } from '../llm/llm-client';
+import { KnownNamesService } from '../narration/known-names.service';
+import { Limiter } from '../narration/limiter';
+import { runChat, type ChatResult } from './chat-loop';
+import type { ChatRequestDto, ChatResponse } from './chat.schemas';
+
+/**
+ * POST /ai/chat's service: wires the read-only services into the loop and maps its result.
+ *
+ * Design position: no chat is stored (no accounts, PLAN section 4 "not ported": chat_memory). The
+ * state of a turn lives in the loop and dies with it, so there is nothing to leak between users.
+ * Concurrency is bounded because one turn can make up to six sequential model calls.
+ */
+@Injectable()
+export class AgentService {
+  private readonly logger = new Logger('ChatAgent');
+  private readonly limiter = new Limiter(TUNABLES.ai.chatConcurrency.value);
+
+  constructor(
+    @Inject(LlmClient) private readonly llm: LlmClient,
+    @Inject(KnownNamesService) private readonly names: KnownNamesService,
+    @Inject(SearchService) private readonly search: SearchService,
+    @Inject(PlayersService) private readonly players: PlayersService,
+    @Inject(CompareService) private readonly compare: CompareService,
+    @Inject(SimilarityService) private readonly similarity: SimilarityService,
+    @Inject(TeamsService) private readonly teams: TeamsService,
+    @Inject(SquadLabService) private readonly squadLab: SquadLabService,
+  ) {}
+
+  async chat(body: ChatRequestDto): Promise<ChatResponse> {
+    const names = await this.names.get();
+    const result = await this.limiter.run(() =>
+      runChat({
+        llm: this.llm,
+        deps: { search: this.search, players: this.players, compare: this.compare, similarity: this.similarity, teams: this.teams, squadLab: this.squadLab },
+        names,
+        messages: body.messages,
+        context: body.context,
+        logger: { warn: (m) => this.logger.warn(m) },
+      }),
+    );
+    return toResponse(result);
+  }
+}
+
+export function toResponse(r: ChatResult): ChatResponse {
+  const ai = r.source === 'ai';
+  return {
+    insight_source: r.source,
+    insight_basis: r.basis,
+    text: r.text,
+    template: r.template,
+    facts: r.facts,
+    caveats: r.caveats,
+    available: r.available,
+    reason: r.reason,
+    evidenced: ai && r.facts.length > 0,
+    tools_used: r.toolsUsed,
+    cards: r.cards,
+    rounds: r.rounds,
+  };
+}

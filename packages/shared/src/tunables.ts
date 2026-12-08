@@ -327,6 +327,28 @@ export const TUNABLES = {
     whyStepMinShare: tunable(0.25, 'Design choice (6b): card series have unknown units (per-90 tenths, counts), so the floor scales with the series; a quarter of the typical value skips wobble and keeps real swings (the form trend floor is 0.15 for per-90 xG).'),
     /** Longest user question accepted by the AI routes, in characters. */
     userInputMaxChars: tunable(500, 'PLAN section 10: user input is capped at 500 characters.'),
+    /** Chat requests per minute per IP. */
+    chatPerMin: tunable(6, 'PLAN section 7: the ai-chat throttler is 6 per minute; a chat turn costs up to agentMaxRounds model calls.'),
+    /** Messages of history the chat agent reads (the client resends them). */
+    agentMaxTurns: tunable(6, 'PLAN section 4 (loop.py row): 6-turn history cap, so a long conversation cannot grow the prompt past the free-tier tokens-per-minute window.'),
+    /** Model rounds (tool-calling steps) per chat turn before the agent must answer from what it has. */
+    agentMaxRounds: tunable(5, 'Design choice (6c): search, profile, similar, compare and one spare is the longest useful chain; every extra round is a billed call.'),
+    /** Tool calls honoured in one model round; the rest are answered with an error result. */
+    agentMaxToolCallsPerRound: tunable(3, 'Design choice (6c): a comparison needs at most three lookups; bounds the cost of a model that fans out.'),
+    /** Rows of a tool result offered to the model as figures. */
+    agentToolMaxRows: tunable(10, 'Design choice (6c): ten players is a readable shortlist and keeps a tool result near 1.5K tokens (PLAN section 10 caps query_matches at 25).'),
+    /** Characters of one tool result sent back to the model. */
+    agentToolOutputMaxChars: tunable(6_000, 'Design choice (6c): about 1.5K tokens per result; with three results and the brief a turn stays under the Groq 8K tokens-per-minute window (ADR 0011).'),
+    /** Charts the agent may emit in one turn. */
+    agentMaxChartsPerTurn: tunable(2, 'Design choice (6c): one chart answers a question; a second allows a comparison; more is a dashboard, not an answer.'),
+    /** Output cap for one agent model call, in tokens. */
+    agentMaxOutputTokens: tunable(700, 'Design choice (6c): a 600-character answer is about 150 tokens; the rest is headroom for tool-call JSON and gpt-oss reasoning.'),
+    /** Characters allowed in a chat answer. */
+    agentAnswerMaxChars: tunable(700, 'Design choice (6c): chat answers may run longer than a 320-character card commentary but stay a paragraph.'),
+    /** Sentences allowed in a chat answer. */
+    agentAnswerMaxSentences: tunable(6, 'Design choice (6c): two more than a card commentary; a comparison names two players and a difference.'),
+    /** Chat turns in flight at once. */
+    chatConcurrency: tunable(2, 'Design choice (6c): a turn makes up to five sequential calls; two at once stays inside the free-tier tokens-per-minute window.'),
   },
   heatmap: {
     /** Bin edge in yards: 5 gives the 24 x 16 grid of PLAN §6 over the 120 x 80 pitch. */

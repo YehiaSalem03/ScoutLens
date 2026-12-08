@@ -5,6 +5,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
 import { ResponseCacheInterceptor } from './cache/response-cache.interceptor';
+import { AgentModule } from './ai/agent/agent.module';
 import { AiStatusModule } from './ai/ai-status.module';
 import { NarrationModule } from './ai/narration/narration.module';
 import { StreamsModule } from './common/stream-registry';
@@ -65,6 +66,7 @@ export class AppModule {
         StreamsModule,
         AiStatusModule,
         NarrationModule,
+        AgentModule,
         HealthModule,
         MetaModule,
         SearchModule,

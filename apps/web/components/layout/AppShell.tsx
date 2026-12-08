@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Suspense } from 'react';
+import { ChatDrawer } from '@/components/ai/ChatDrawer';
 import type { Meta } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { CompSwitcher } from './CompSwitcher';
@@ -90,6 +91,7 @@ export function AppShell({ meta, children }: { meta: Meta | null; children: Reac
           </p>
         </footer>
       </div>
+      <ChatDrawer />
     </div>
   );
 }

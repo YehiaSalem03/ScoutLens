@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ChatController_chat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -434,6 +450,92 @@ export interface components {
             card_id: string;
             /** @description Optional follow-up question; capped at 500 characters and stripped of control characters. */
             question?: string;
+        };
+        ChatRequestDto: {
+            /** @description The conversation so far, oldest first, at most 6 messages. The client resends it; the server keeps no chat. */
+            messages: {
+                /** @enum {string} */
+                role: "user" | "assistant";
+                content: string;
+            }[];
+            /** @description The page the drawer is open on, so "this player" can be resolved. */
+            context?: {
+                /** @enum {string} */
+                view: "home" | "player" | "team" | "compare" | "similar" | "shortlist" | "squad_lab" | "replay" | "report";
+                /** @description Player or team id of the page. */
+                id?: number;
+                comp?: string;
+            };
+        };
+        ChatResponseDto_Output: {
+            /** @enum {string} */
+            insight_source: "deterministic" | "ai";
+            insight_basis: string;
+            text: string;
+            template: string;
+            facts: {
+                id: string;
+                kind: string;
+                display: string;
+                card_ref: string | null;
+                /** @description Which tool result, card and field the figure was read from. */
+                field: string;
+            }[];
+            caveats: string[];
+            available: boolean;
+            reason: string | null;
+            /** @description True when an AI answer cites at least one tool-result figure or name. */
+            evidenced: boolean;
+            tools_used: {
+                tool: string;
+                /** @description Result handle (q1, q2, ...) when the call returned data. */
+                handle: string | null;
+                ok: boolean;
+                /** @description What the call returned, or the error the model was shown. */
+                note: string;
+            }[];
+            /** @description Cards the agent chose to show, built by the server from tool results. */
+            cards: {
+                id: string;
+                title: string;
+                /** @enum {string} */
+                type: "bar" | "line" | "donut" | "kpi" | "table" | "radar" | "shot_map" | "heatmap" | "pass_map" | "pass_network" | "defensive_map" | "xg_timeline" | "waterfall" | "percentile_bars";
+                subtitle: string;
+                labels: string[];
+                series: {
+                    [key: string]: unknown;
+                }[];
+                kpis: {
+                    [key: string]: unknown;
+                }[];
+                rows: {
+                    [key: string]: unknown;
+                }[];
+                insight: string;
+                /** @enum {string} */
+                insight_source: "deterministic" | "ai";
+                insight_basis: string;
+                suggested_questions: string[];
+                has_data: boolean;
+                empty_reason: string | null;
+                caveats: string[];
+                meta: {
+                    [key: string]: unknown;
+                };
+                /** @enum {string} */
+                period_scope: "filtered" | "snapshot" | "unfiltered";
+                period: {
+                    /** @enum {string} */
+                    preset: "last_5" | "last_10" | "season";
+                    label: string;
+                    start_match: number;
+                    end_match: number;
+                    matches: number;
+                    partial: boolean;
+                } | null;
+            }[];
+            /** @description Model calls made for this turn. */
+            rounds: number;
         };
         HealthDto_Output: {
             /** @enum {string} */
@@ -1368,6 +1470,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NarrationResultDto_Output"];
+                };
+            };
+        };
+    };
+    ChatController_chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatResponseDto_Output"];
                 };
             };
         };
