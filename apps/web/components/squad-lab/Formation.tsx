@@ -17,21 +17,28 @@ function Slot({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: slot.slot_id });
   const T = strings.squadLab;
+  const slotCode = slot.slot_id.replace(/\d$/, '');
   return (
     <button
       ref={setNodeRef}
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      aria-label={T.slotLabel(slot.label, slot.player?.name ?? null)}
+      aria-label={T.slotLabel(
+        [slotCode, slot.player?.name ?? T.slotEmpty, incomingName ? T.slotAssigned(incomingName) : null]
+          .filter(Boolean)
+          .join(' '),
+        slot.label,
+      )}
       data-testid={`slot-${slot.slot_id}`}
       style={{ left: `${slot.x}%`, top: `${slot.y}%` }}
       className={`absolute w-28 -translate-x-1/2 -translate-y-1/2 rounded-md border bg-surface p-1.5 text-center text-xs shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
         isOver || selected ? 'border-brand-500' : 'border-line'
       }`}
     >
-      <span className="block text-[10px] uppercase tracking-wide text-ink-muted">{slot.slot_id.replace(/\d$/, '')}</span>
+      <span className="block text-[10px] uppercase tracking-wide text-ink-muted">{slotCode}</span>{' '}
       <span className="block truncate font-medium">{slot.player?.name ?? T.slotEmpty}</span>
+      {incomingName && ' '}
       {incomingName && (
         <span className="mt-0.5 block truncate rounded bg-brand-500/15 px-1 text-brand-500" data-testid={`incoming-${slot.slot_id}`}>
           {T.slotAssigned(incomingName)}
