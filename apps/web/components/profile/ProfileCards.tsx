@@ -5,8 +5,9 @@ import { NarrationScopeProvider } from '@/components/ai/narration-scope';
 import { resolveCard, type CardState } from '@/hooks/resolveCard';
 import { useDashboard } from '@/hooks/useCard';
 import { strings } from '@/lib/strings';
+import { CardSlot } from '@/components/cards/CardSlot';
 import { PitchTabs } from './PitchTabs';
-import { ProfileCard } from './ProfileCard';
+import { profileSlotCopy, profileVisual } from './profile-slot';
 
 /** The dashboard cards this screen shows (highlights are rendered by the server shell). */
 export const PROFILE_CARD_IDS = [
@@ -45,12 +46,14 @@ export function ProfileCards({
       <div className="space-y-4">
         <div className="grid gap-4 lg:grid-cols-2">
           {PROFILE_CARD_IDS.map((id) => (
-            <ProfileCard
+            <CardSlot
               key={id}
               id={id}
               title={strings.profile.cardTitles[id] ?? id}
               state={stateOf(id)}
               onRetry={() => void query.refetch()}
+              visual={profileVisual}
+              copy={profileSlotCopy}
             />
           ))}
         </div>

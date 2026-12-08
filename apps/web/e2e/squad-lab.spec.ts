@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /** Adds the first search result to the shortlist (fixture data) and returns its name. */
 async function addFirstPlayer(page: Page): Promise<string> {
-  await page.goto('/');
+  await page.goto('/?minMinutes=0');
   const rows = page.getByTestId('player-row');
   await expect(rows.first()).toBeVisible();
   await rows.first().getByRole('link').first().click();

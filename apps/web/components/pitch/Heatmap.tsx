@@ -70,7 +70,8 @@ export function Heatmap({
       <figcaption className="text-xs text-ink-muted">
         {strings.pitch.heatmapNote} {strings.pitch.attackDirection}: →
       </figcaption>
-      <table className="sr-only">
+      <div className="sr-only">
+<table>
         <caption>{label}</caption>
         <thead>
           <tr>
@@ -87,6 +88,7 @@ export function Heatmap({
           ))}
         </tbody>
       </table>
+</div>
     </figure>
   );
 }

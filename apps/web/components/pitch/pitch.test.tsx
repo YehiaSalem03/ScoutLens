@@ -6,7 +6,7 @@ import { CardVisual } from '../cards/CardVisual';
 import { DefensiveMap } from './DefensiveMap';
 import { Heatmap } from './Heatmap';
 import { PassMap } from './PassMap';
-import { PercentileBar } from './PercentileBar';
+import { PercentileBar } from '@/components/ui/PercentileBar';
 import { Radar } from './Radar';
 import { classifyShot, readBins, readPasses, readShots } from './parse';
 import { ShotMap, shotRadius } from './ShotMap';

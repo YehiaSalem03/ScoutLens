@@ -943,6 +943,7 @@ export interface components {
             results: {
                 player_id: number;
                 name: string;
+                nickname: string | null;
                 comp_season: string;
                 competition_name: string | null;
                 team_id: number | null;
@@ -1190,6 +1191,7 @@ export interface components {
                 player: {
                     player_id: number;
                     name: string;
+                    nickname: string | null;
                     minutes: number;
                     /** @description Minutes played over the minutes the team had available (matches x 90), 0..1. */
                     minutes_share: number;
@@ -1306,6 +1308,7 @@ export interface components {
                 home: {
                     player_id: number;
                     name: string;
+                    nickname: string | null;
                     started: boolean;
                     minutes: number | null;
                     /** @enum {string|null} */
@@ -1314,6 +1317,7 @@ export interface components {
                 away: {
                     player_id: number;
                     name: string;
+                    nickname: string | null;
                     started: boolean;
                     minutes: number | null;
                     /** @enum {string|null} */
@@ -1329,10 +1333,12 @@ export interface components {
                 player_off: {
                     player_id: number;
                     name: string | null;
+                    nickname: string | null;
                 };
                 player_on: {
                     player_id: number;
                     name: string | null;
+                    nickname: string | null;
                 };
             }[];
             /** @description False when the deployment has switched the replay stream off (REPLAY_ENABLED). */

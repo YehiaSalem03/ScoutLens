@@ -13,6 +13,7 @@ import { strings } from '@/lib/strings';
 import { CompareCard } from './CompareCard';
 import { readComparedPlayers } from './MetricTable';
 import { PlayerPicker, type PickedPlayer } from './PlayerPicker';
+import { ErrorState } from '@/components/ui/ErrorState';
 
 const CARD_IDS = ['radar_overlay', 'metric_table', 'shot_maps'] as const;
 
@@ -97,13 +98,9 @@ export function CompareView({
       {!enough ? (
         <EmptyState>{ids.length === 0 ? strings.compare.prompt : `${strings.compare.needMore(ids.length)} ${strings.compare.prompt}`}</EmptyState>
       ) : query.isError && !query.data ? (
-        <div role="alert" className="rounded-lg border border-negative/50 p-4">
-          <p className="font-medium text-negative">{strings.compare.errorTitle}</p>
-          <p className="mt-1 text-sm text-ink-muted">{strings.compare.errorBody}</p>
-          <button type="button" onClick={() => void query.refetch()} className="mt-3 rounded-md border border-line px-3 py-1 text-sm hover:bg-surface-raised">
-            {strings.compare.retry}
-          </button>
-        </div>
+        <ErrorState title={strings.compare.errorTitle} onRetry={() => void query.refetch()} retryLabel={strings.compare.retry}>
+          {strings.compare.errorBody}
+        </ErrorState>
       ) : (
         <div className="space-y-4">
           {CARD_IDS.map((id) => (

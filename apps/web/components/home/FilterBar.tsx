@@ -2,6 +2,7 @@
 
 import { POSITION_GROUPS, METRICS_CATALOG } from '@scoutlens/shared';
 import type { Meta } from '@/lib/api';
+import { resolveSort } from '@/lib/home-params';
 import { strings } from '@/lib/strings';
 import { useHomeParams } from '@/lib/use-home-params';
 
@@ -93,11 +94,11 @@ export function FilterBar({
         {strings.home.sortBy}
         <select
           className={FIELD}
-          value={params.sort}
+          value={resolveSort(params)}
           onChange={(e) => void setParams({ sort: e.target.value, page: null })}
         >
-          <option value="minutes">{strings.home.columns.minutes}</option>
           <option value="name">{strings.home.columns.player}</option>
+          <option value="minutes">{strings.home.columns.minutes}</option>
           <option value="age">{strings.home.columns.age}</option>
           <option value="matches">{strings.home.columns.matches}</option>
           {METRICS_CATALOG.map((m) => (
@@ -107,6 +108,9 @@ export function FilterBar({
           ))}
         </select>
       </label>
+      {params.minMinutes > 0 && (
+        <p className="basis-full text-xs text-ink-muted">{strings.home.minMinutesReason(params.minMinutes)}</p>
+      )}
       {ageUnknownExcluded !== null && ageUnknownExcluded > 0 && (
         <p className="text-xs text-ink-muted">
           {strings.home.ageUnknownExcluded(ageUnknownExcluded)}

@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import type { SimilarResult } from '../similarity/similarity.schemas';
+import type { PlayerCtx } from './context';
+import { buildSimilarPreview } from './similar-preview';
+
+function row(id: number, score: number): SimilarResult['results'][number] {
+  return {
+    player_id: id,
+    name: `Player ${id}`,
+    comp_season: '2/27',
+    competition_name: 'Premier League',
+    team_id: 1,
+    team_name: 'Team',
+    position_group: 'ST',
+    role_id: null,
+    role_label: null,
+    age_at_start: 24,
+    minutes: 1800,
+    score,
+    shared_strengths: [],
+    biggest_difference: null,
+  };
+}
+
+function ctxWith(result: Partial<SimilarResult>, asked: number[] = []): PlayerCtx {
+  const full: SimilarResult = {
+    player_id: 1,
+    name: 'X',
+    comp_season: '2/27',
+    position_group: 'ST',
+    role_id: null,
+    role_label: null,
+    available: true,
+    reason: null,
+    dimensions: 12,
+    pool_size: 80,
+    filters: { max_age: null, max_minutes: null, limit: 5, other_comps_only: { requested: false, available: false, applied: false, reason: null } },
+    results: [],
+    caveats: [],
+    ...result,
+  };
+  return {
+    db: { async all() { return []; } },
+    playerId: 1,
+    name: 'X',
+    compSeason: '2/27',
+    positionGroup: 'ST',
+    minutes: 900,
+    metrics: async () => [],
+    teamMatches: async () => [],
+    similar: async (limit) => {
+      asked.push(limit);
+      return full;
+    },
+  };
+}
+
+describe('similar preview card', () => {
+  it('shows the engine top 5 as rows with a percentage score', async () => {
+    const asked: number[] = [];
+    const results = [0.93, 0.9, 0.88, 0.8, 0.71].map((s, i) => row(i + 2, s));
+    const card = (await buildSimilarPreview(ctxWith({ results }, asked))).toCard();
+    expect(asked).toEqual([5]);
+    expect(card.has_data).toBe(true);
+    expect(card.rows).toHaveLength(5);
+    expect(card.rows[0]).toMatchObject({ player_id: 2, name: 'Player 2', similarity: '93%' });
+    expect(card.empty_reason).toBeNull();
+  });
+
+  it('states the engine reason when the player has no similarity profile', async () => {
+    const card = (await buildSimilarPreview(ctxWith({ available: false, reason: 'Too few minutes.' }))).toCard();
+    expect(card.has_data).toBe(false);
+    expect(card.empty_reason).toBe('Too few minutes.');
+  });
+});

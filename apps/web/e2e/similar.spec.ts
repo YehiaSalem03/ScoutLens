@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /** Opens the first search result's profile and returns its player id. */
 async function firstPlayerId(page: Page): Promise<number> {
-  await page.goto('/');
+  await page.goto('/?minMinutes=0');
   const link = page.getByTestId('player-row').first().getByRole('link').first();
   await expect(link).toBeVisible();
   const href = (await link.getAttribute('href')) ?? '';
@@ -50,7 +50,7 @@ const SYNTHETIC = (playerId: number) => ({
 
 test.describe('Similar players', () => {
   test('is reachable from the profile and states why the fixture has no matches', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?minMinutes=0');
     await page.getByTestId('player-row').first().getByRole('link').first().click();
     await page.getByRole('link', { name: 'Similar players' }).first().click();
     await expect(page).toHaveURL(/\/players\/\d+\/similar/);

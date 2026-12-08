@@ -100,7 +100,8 @@ export function PassMap({
         <span style={{ color: 'var(--negative)' }}>╌ {strings.pitch.legendPasses.incomplete}</span>
         <span>{strings.pitch.attackDirection}: →</span>
       </figcaption>
-      <table className="sr-only">
+      <div className="sr-only">
+<table>
         <caption>{label}</caption>
         <thead>
           <tr>
@@ -119,6 +120,7 @@ export function PassMap({
           ))}
         </tbody>
       </table>
+</div>
     </figure>
   );
 }

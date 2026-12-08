@@ -1,0 +1,70 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('desktop shell', () => {
+  test('marks the current screen in the sidebar and keeps the data version in the footer', async ({ page }) => {
+    await page.goto('/teams');
+    const nav = page.getByRole('navigation', { name: 'Primary' });
+    await expect(nav.getByRole('link', { name: 'Teams' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Players' })).not.toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('banner').getByText(/^Data /)).toHaveCount(0);
+    await expect(page.getByRole('contentinfo').getByTestId('data-version')).toBeVisible();
+  });
+
+  test('Ctrl+K searches players and opens a profile', async ({ page }) => {
+    await page.goto('/?minMinutes=0');
+    const firstName = (await page.getByTestId('player-row').first().getByRole('link').first().innerText()).trim();
+    const surname = firstName.slice(0, 5);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    await page.keyboard.press('Control+k');
+    const box = page.getByRole('combobox', { name: 'Player name' });
+    await expect(box).toBeFocused();
+    await box.fill(surname);
+    await expect(page.getByRole('dialog', { name: 'Search players' }).getByRole('option').first()).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/players\/\d+/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+
+  test('the match list filters by team and groups by week', async ({ page }) => {
+    await page.goto('/matches');
+    const all = await page.getByTestId('match-row').count();
+    expect(all).toBeGreaterThan(1);
+    await expect(page.getByRole('heading', { level: 2, name: /^Week of / }).first()).toBeVisible();
+    const select = page.getByLabel('Team');
+    const first = (await select.locator('option').nth(1).textContent()) ?? '';
+    await select.selectOption({ label: first });
+    const rows = page.getByTestId('match-row');
+    expect(await rows.count()).toBeGreaterThan(0);
+    expect(await rows.count()).toBeLessThanOrEqual(all);
+    for (const text of await rows.allInnerTexts()) expect(text).toContain(first);
+  });
+});
+
+test.describe('phone shell (390 px)', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the drawer opens from the menu button and navigates', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('navigation', { name: 'Primary' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Menu' });
+    await expect(drawer).toBeVisible();
+    await drawer.getByRole('link', { name: 'Teams' }).click();
+    await expect(page).toHaveURL(/\/teams/);
+    await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);
+  });
+
+  test('has no floating chat button over the page, and the top bar opens the chat', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Ask Scout Desk' })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Ask Scout Desk' })).toBeVisible();
+    const box = await page.getByRole('button', { name: 'Ask Scout Desk' }).boundingBox();
+    expect(box?.y ?? 9999).toBeLessThan(80);
+    const overflowBefore = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflowBefore, 'top bar fits a 390 px screen').toBeLessThanOrEqual(0);
+    await page.getByRole('button', { name: 'Ask Scout Desk' }).click();
+    await expect(page.getByRole('dialog', { name: 'Scout Desk' })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+});

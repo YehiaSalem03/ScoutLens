@@ -4,7 +4,8 @@ import { useState, type KeyboardEvent } from 'react';
 import { usePitchCard } from '@/hooks/useCard';
 import { PITCH_KINDS, type PitchKind } from '@/lib/api';
 import { strings } from '@/lib/strings';
-import { ProfileCard } from './ProfileCard';
+import { CardSlot } from '@/components/cards/CardSlot';
+import { profileSlotCopy, profileVisual } from './profile-slot';
 
 const CARD_ID: Record<PitchKind, string> = {
   shots: 'shot_map',
@@ -72,12 +73,14 @@ export function PitchTabs({
         ))}
       </div>
       <div id="pitch-panel" role="tabpanel" aria-labelledby={`pitch-tab-${active}`}>
-        <ProfileCard
+        <CardSlot
           key={active}
           id={id}
           title={strings.profile.cardTitles[id] ?? id}
           state={state}
           onRetry={() => void query.refetch()}
+          visual={profileVisual}
+          copy={profileSlotCopy}
         />
       </div>
     </div>

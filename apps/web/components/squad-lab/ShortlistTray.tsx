@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { EmptyState } from '@/components/ui/EmptyState';
 import type { LineupSlot } from '@/lib/api';
 import { entryKey, type ShortlistEntry } from '@/lib/storage/shortlist-schema';
+import { compLabel, slotName } from '@/lib/format';
 import { strings } from '@/lib/strings';
 
 function TrayItem({
@@ -39,7 +40,7 @@ function TrayItem({
       </button>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{entry.name}</span>
-        <span className="block truncate text-xs text-ink-muted">{entry.team_name ?? entry.comp_season}</span>
+        <span className="block truncate text-xs text-ink-muted">{entry.team_name ?? compLabel(entry.comp_season)}</span>
       </span>
       <select
         aria-label={T.assignLabel(entry.name)}
@@ -50,7 +51,7 @@ function TrayItem({
         <option value="">{assignedSlot === '' ? T.assignPlaceholder : T.unassign}</option>
         {slots.map((s) => (
           <option key={s.slot_id} value={s.slot_id}>
-            {s.slot_id}
+            {slotName(s.slot_id)}
             {s.player ? ` (${s.player.name})` : ''}
           </option>
         ))}

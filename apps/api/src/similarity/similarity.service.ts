@@ -27,7 +27,7 @@ export class SimilarityService {
   }
 
   private async run(db: Db, playerId: number, q: SimilarQuery): Promise<SimilarResult> {
-    const [player] = await db.all<{ name: string }>('SELECT name FROM players WHERE player_id = ?', [playerId]);
+    const [player] = await db.all<{ name: string; nickname: string | null }>('SELECT name, nickname FROM players WHERE player_id = ?', [playerId]);
     const seasons = player
       ? await db.all<{ comp_season: string; position_group: PositionGroupId | null; has_vector: boolean }>(
           `SELECT ps.comp_season, arg_max(ps.position_group, ps.minutes) AS position_group,
@@ -56,6 +56,7 @@ export class SimilarityService {
     const base = {
       player_id: playerId,
       name: player.name,
+      nickname: player.nickname,
       comp_season: season.comp_season,
       position_group: season.position_group,
       role_id: null,
@@ -116,6 +117,7 @@ export class SimilarityService {
       return {
         player_id: row.player_id,
         name: row.name,
+        nickname: row.nickname,
         comp_season: row.comp_season,
         competition_name: row.competition_name,
         team_id: row.team_id,

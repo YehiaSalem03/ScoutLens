@@ -11,7 +11,7 @@ function ctxWith(rows: Record<string, unknown>[], seen: string[] = []): PlayerCt
       return rows as T[];
     },
   };
-  return { db, playerId: 1, name: 'X', compSeason: 'c', positionGroup: 'CB', minutes: 900, metrics: async () => [], teamMatches: async () => [] };
+  return { db, playerId: 1, name: 'X', compSeason: 'c', positionGroup: 'CB', minutes: 900, metrics: async () => [], teamMatches: async () => [], similar: async () => { throw new Error('not used'); } };
 }
 
 describe('pitch cards', () => {

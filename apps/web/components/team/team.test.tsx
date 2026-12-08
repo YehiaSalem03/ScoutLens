@@ -9,6 +9,7 @@ import { searchHref, teamHref, parseTab, parseWindow } from '@/lib/team-params';
 import { ActionsPanel, parseActions } from './ActionsPanel';
 import { HeadlineFigure } from './HeadlineFigure';
 import { HeroKpis } from './HeroKpis';
+import { PtsVsExpected } from './LeagueTable';
 import { TeamCards } from './TeamCards';
 import { dropoffNumbers, XptsTable } from './XptsTable';
 import { WeakPositions } from './WeakPositions';
@@ -98,7 +99,7 @@ describe('HeadlineFigure and HeroKpis', () => {
 
   it('says points left on the table, with the evidence line', () => {
     render(<HeadlineFigure card={kpi({})} />);
-    expect(screen.getByTestId('headline-figure')).toHaveTextContent('4.2 points left on the table');
+    expect(screen.getByTestId('headline-figure')).toHaveTextContent('4.2 points below expectation');
     expect(screen.getByText('60 points from chances worth 64.2 xPts over 38 matches')).toBeInTheDocument();
     expect(screen.getByText('Table position by xPts: 3rd of 20')).toBeInTheDocument();
   });
@@ -123,7 +124,7 @@ describe('HeadlineFigure and HeroKpis', () => {
     );
     const tiles = screen.getByTestId('hero-kpis');
     expect(tiles).toHaveTextContent('8.12');
-    expect(tiles).toHaveTextContent('1st of 20 · top of the league');
+    expect(tiles).toHaveTextContent('1st of 20 · presses most intensely (low PPDA = more pressing)');
     expect(tiles).toHaveTextContent('32.1%');
     expect(tiles).toHaveTextContent('18th of 20 · bottom of the league');
   });
@@ -240,7 +241,7 @@ describe('TeamCards', () => {
     renderCards();
     expect(screen.getAllByRole('status', { name: 'Loading card' }).length).toBeGreaterThan(0);
     await waitFor(() => expect(screen.getByTestId('card-gd_bridge')).toHaveAttribute('data-state', 'ready'));
-    expect(screen.getByTestId('headline-figure')).toHaveTextContent('3.0 points left on the table');
+    expect(screen.getByTestId('headline-figure')).toHaveTextContent('3.0 points below expectation');
     expect(screen.getByText('No league rank is available.')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /in total/ })).toBeInTheDocument();
     const failed = screen.getByTestId('card-xpts_by_match');
@@ -290,5 +291,18 @@ describe('ActionsPanel dispositions', () => {
     expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
     expect(screen.getByText(/have changed since you handled it/)).toBeInTheDocument();
     act(() => shortlistStore.update((d) => setDisposition(d, base.fingerprint, 'hash-2', null)));
+  });
+});
+
+describe('PtsVsExpected', () => {
+  it('reads positive as over-performance with an arrow and sign, negative as under', () => {
+    render(
+      <>
+        <PtsVsExpected value={15.2} />
+        <PtsVsExpected value={-4} />
+      </>,
+    );
+    expect(screen.getByText('+15.2').parentElement).toHaveTextContent('▲ +15.2');
+    expect(screen.getByText('-4.0').parentElement).toHaveTextContent('▼ -4.0');
   });
 });

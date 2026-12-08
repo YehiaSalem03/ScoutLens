@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import type { Card } from '@scoutlens/shared';
-import Link from 'next/link';
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { HighlightCards } from '@/components/profile/HighlightCards';
 import { StatsBombLogo } from '@/components/layout/StatsBombLogo';
 import { RadarCard, ShotMapCard } from '@/components/pitch/cards';
 import { EmptyState } from '@/components/ui/EmptyState';
 import type { ReportPayload } from '@/lib/api';
+import { displayName } from '@/lib/format';
 import { strings } from '@/lib/strings';
 import { ForceLightTheme } from './ForceLightTheme';
 import { PrintButton } from './PrintButton';
@@ -43,15 +44,19 @@ export function ReportView({ report }: { report: ReportPayload }) {
       <style>{A4_PAGE_CSS}</style>
       <ForceLightTheme />
       <div className="flex items-center justify-between print:hidden">
-        <Link href={`/players/${header.player_id}?comp=${encodeURIComponent(header.comp_season)}`} className="text-sm text-brand-500 hover:underline">
-          {T.back}
-        </Link>
+        <Breadcrumbs
+          items={[
+            { label: strings.nav.home, href: '/' },
+            { label: displayName(header), href: `/players/${header.player_id}?comp=${encodeURIComponent(header.comp_season)}` },
+            { label: strings.shell.crumbReport },
+          ]}
+        />
         <PrintButton />
       </div>
 
       <header className="space-y-1 border-b border-line pb-3">
         <p className="text-xs uppercase tracking-wide text-ink-muted">{T.title}</p>
-        <h1 className="text-3xl font-semibold">{header.name}</h1>
+        <h1 className="text-3xl font-semibold">{displayName(header)}</h1>
         <p className="text-sm text-ink-muted">
           {[header.team_name, header.position_group ? strings.positions[header.position_group] : null, windowName]
             .filter(Boolean)
@@ -101,7 +106,6 @@ export function ReportView({ report }: { report: ReportPayload }) {
         <div className="flex items-center gap-3">
           <StatsBombLogo />
           <p>
-            {strings.footer.attributionLead}{' '}
             <a href={report.attribution.url} className="underline">{report.attribution.text}</a>. {strings.footer.modelNote}
           </p>
         </div>

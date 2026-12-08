@@ -1,5 +1,6 @@
 import type { PositionGroupId } from '@scoutlens/shared';
 import type { Db } from '../data/duckdb.service';
+import type { SimilarResult } from '../similarity/similarity.schemas';
 
 /** One row of `player_season_metric` for the player being profiled. */
 export interface PlayerMetricRow {
@@ -30,4 +31,6 @@ export interface PlayerCtx {
   metrics(): Promise<PlayerMetricRow[]>;
   /** The player's team(s)' matches in `compSeason`, chronological. */
   teamMatches(): Promise<TeamMatch[]>;
+  /** The player's nearest neighbours in `compSeason` (the similarity engine's answer, `limit` rows). */
+  similar(limit: number): Promise<SimilarResult>;
 }

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { notFound } from 'next/navigation';
 import { InvestigatePanel } from '@/components/ai/InvestigatePanel';
 import { TabPlaceholder } from '@/components/team/TabPlaceholder';
@@ -7,6 +8,7 @@ import { TeamTabs } from '@/components/team/TeamTabs';
 import { fetchMeta, fetchTeamHeader, type TeamHeader } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { parseComp, parseTab, parseWindow, teamHref } from '@/lib/team-params';
+import { ErrorState } from '@/components/ui/ErrorState';
 
 /**
  * Team page (server shell): header, the tab bar and the window switch are rendered here from the
@@ -30,10 +32,9 @@ export default async function TeamPage({
     header = await fetchTeamHeader(teamId, parseComp(query.comp));
   } catch {
     return (
-      <div role="alert" className="mx-auto max-w-3xl rounded-lg border border-negative/50 p-4">
-        <p className="font-medium text-negative">{strings.teams.headerErrorTitle}</p>
-        <p className="mt-1 text-sm text-ink-muted">{strings.teams.headerErrorBody}</p>
-      </div>
+      <ErrorState title={strings.teams.headerErrorTitle} className="mx-auto max-w-3xl">
+        {strings.teams.headerErrorBody}
+      </ErrorState>
     );
   }
   if (!header) notFound();
@@ -48,9 +49,12 @@ export default async function TeamPage({
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <header className="space-y-2 rounded-lg border border-line bg-surface p-4">
-        <Link href={`/teams?comp=${encodeURIComponent(comp)}`} className="text-sm text-brand-500 hover:underline">
-          {strings.teams.backToLeague}
-        </Link>
+        <Breadcrumbs
+          items={[
+            { label: strings.nav.teams, href: `/teams?comp=${encodeURIComponent(comp)}` },
+            { label: header.name },
+          ]}
+        />
         <h1 className="text-2xl font-semibold">{header.name}</h1>
         <p className="flex flex-wrap gap-x-4 text-sm text-ink-muted">
           <span>{compName}</span>

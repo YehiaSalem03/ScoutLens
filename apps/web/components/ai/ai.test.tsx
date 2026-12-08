@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NarrationResult } from '@/lib/api';
 import { makeCard } from '@/test/factories';
 import { AiBadge } from './AiBadge';
-import { CardCommentary } from './CardCommentary';
+import { DataCard } from '@/components/cards/DataCard';
 import { FactText } from './FactText';
 import { NarrationScopeProvider } from './narration-scope';
 
@@ -41,9 +41,13 @@ function result(over: Partial<NarrationResult> = {}): NarrationResult {
 
 const card = makeCard({ id: 'gd_bridge', title: 'Bridge', type: 'waterfall', rows: [{ label: 'x', value: 1 }], insight: 'Computed bridge insight.', caveats: ['Two matches missing.'] });
 
+async function openMenu() {
+  await userEvent.click(screen.getByRole('button', { name: 'Options for Bridge' }));
+}
+
 function renderCard(withScope = true) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const body = <CardCommentary card={card} />;
+  const body = <DataCard card={card} visual={<p>Chart stand-in</p>} />;
   return render(
     <QueryClientProvider client={client}>
       {withScope ? (
@@ -92,11 +96,14 @@ describe('AiBadge', () => {
   });
 });
 
-describe('CardCommentary', () => {
-  it('outside a narration scope shows only the computed insight and asks for nothing', () => {
+describe('DataCard commentary', () => {
+  it('outside a narration scope shows only the computed insight and asks for nothing', async () => {
     renderCard(false);
     expect(screen.getByText('Computed bridge insight.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Ask why' })).toBeNull();
+    await openMenu();
+    expect(screen.queryByRole('menuitem', { name: 'Ask why' })).toBeNull();
+    expect(screen.getByText('Computed')).toBeInTheDocument();
+    expect(screen.queryByTestId('ai-badge')).toBeNull();
     expect(fetchNarration).not.toHaveBeenCalled();
   });
 
@@ -115,9 +122,12 @@ describe('CardCommentary', () => {
       result({ insight_source: 'deterministic', text: 'Computed bridge insight.', template: 'Computed bridge insight.', facts: [], available: false, reason: 'AI is switched off.' }),
     );
     renderCard();
-    await waitFor(() => expect(screen.getByTestId('ai-badge')).toHaveAttribute('title', 'AI commentary is off: AI is switched off.'));
+    await waitFor(() => expect(fetchNarration).toHaveBeenCalled());
     expect(screen.getByText('Computed bridge insight.')).toBeInTheDocument();
-    expect(screen.getByTestId('ai-badge')).toHaveAttribute('data-kind', 'computed');
+    // The AI badge only shows when a model wrote the text; the reason lives in the card menu.
+    expect(screen.queryByTestId('ai-badge')).toBeNull();
+    await openMenu();
+    await waitFor(() => expect(screen.getByText('AI commentary is off: AI is switched off.')).toBeInTheDocument());
   });
 
   it('keeps the computed insight when the narration request itself fails', async () => {
@@ -131,7 +141,8 @@ describe('CardCommentary', () => {
     fetchNarration.mockResolvedValue(result({ insight_source: 'deterministic', facts: [], text: 'Computed bridge insight.', template: 'Computed bridge insight.', available: false, reason: 'off' }));
     fetchWhy.mockResolvedValue(result({ evidenced: true, caveats: ['Two matches missing.', 'The contributors explain 40% of the change.'] }));
     renderCard();
-    await userEvent.click(screen.getByRole('button', { name: 'Ask why' }));
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Ask why' }));
     const region = await screen.findByRole('region', { name: 'Why this card looks this way' });
     expect(region).toHaveTextContent('Alpha FC leads on Finishing (+3.2).');
     expect(region).toHaveTextContent('The contributors explain 40% of the change.');
@@ -144,7 +155,8 @@ describe('CardCommentary', () => {
     fetchNarration.mockRejectedValue(new Error('x'));
     fetchWhy.mockRejectedValue(new Error('x'));
     renderCard();
-    await userEvent.click(screen.getByRole('button', { name: 'Ask why' }));
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Ask why' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load an explanation.');
   });
 });

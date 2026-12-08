@@ -38,7 +38,7 @@ const SYNTHETIC_DASHBOARD = {
 
 test.describe('Teams', () => {
   test('league table leads to a team page with the headline, bridge and placeholder tabs', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?minMinutes=0');
     await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Teams' }).click();
     await expect(page).toHaveURL(/\/teams/);
     await expect(page.getByRole('heading', { level: 1, name: 'Teams' })).toBeVisible();

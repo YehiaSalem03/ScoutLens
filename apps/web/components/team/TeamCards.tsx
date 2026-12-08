@@ -11,7 +11,8 @@ import { ActionsPanel } from './ActionsPanel';
 import { HeadlineFigure } from './HeadlineFigure';
 import { HeroKpis } from './HeroKpis';
 import { StyleRanks } from './StyleRanks';
-import { TeamCard } from './TeamCard';
+import { CardSlot } from '@/components/cards/CardSlot';
+import { strings } from '@/lib/strings';
 import { WeakPositions } from './WeakPositions';
 import { XptsTable } from './XptsTable';
 
@@ -78,7 +79,19 @@ export function TeamCards({
                 : undefined
             }
           >
-            <TeamCard id={id} state={stateOf(id)} onRetry={retry} visual={visuals[id]} />
+            <CardSlot
+              id={id}
+              title={strings.teams.cardTitles[id] ?? id}
+              state={stateOf(id)}
+              onRetry={retry}
+              {...(visuals[id] ? { visual: visuals[id] } : {})}
+              copy={{
+                failedTitle: strings.teams.cardFailedTitle,
+                missing: strings.teams.cardMissing,
+                failedBody: strings.teams.cardFailedBody,
+                retry: strings.teams.cardRetry,
+              }}
+            />
           </div>
         ))}
       </div>

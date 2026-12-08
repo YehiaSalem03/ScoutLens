@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { PlayerHeader as Header } from '@/lib/api';
+import { compLabel, displayName, positionLabel } from '@/lib/format';
 import { strings } from '@/lib/strings';
 import { AddToShortlist } from './AddToShortlist';
 
@@ -14,10 +15,8 @@ export function PlayerHeader({ header }: { header: Header }) {
     <header className="space-y-3 rounded-lg border border-line bg-surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{header.name}</h1>
-          {header.nickname && header.nickname !== header.name && (
-            <p className="text-sm text-ink-muted">{header.nickname}</p>
-          )}
+          <h1 className="text-2xl font-semibold">{displayName(header)}</h1>
+          {displayName(header) !== header.name && <p className="text-sm text-ink-muted">{header.name}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
@@ -42,7 +41,7 @@ export function PlayerHeader({ header }: { header: Header }) {
             player={{
               player_id: header.player_id,
               comp_season: header.comp_season,
-              name: header.name,
+              name: displayName(header),
               team_name: header.team_name,
               position_group: header.position_group,
               minutes: header.minutes,
@@ -57,7 +56,7 @@ export function PlayerHeader({ header }: { header: Header }) {
         </div>
         <div>
           <dt className="sr-only">Position</dt>
-          <dd>{header.position_group ? strings.positions[header.position_group] : strings.profile.noPosition}</dd>
+          <dd>{header.position_group ? positionLabel(header.position_group) : strings.profile.noPosition}</dd>
         </div>
         <div>
           <dt className="sr-only">Age</dt>
@@ -70,7 +69,7 @@ export function PlayerHeader({ header }: { header: Header }) {
         <div>
           <dt className="sr-only">{strings.profile.seasonLabel}</dt>
           <dd className="text-ink-muted">
-            {[header.competition_name, header.season_name].filter(Boolean).join(' ') || header.comp_season}
+            {compLabel(header.comp_season, [header])}
           </dd>
         </div>
       </dl>
@@ -83,7 +82,7 @@ export function PlayerHeader({ header }: { header: Header }) {
               className="rounded border border-line px-2 py-1 text-brand-500 hover:bg-surface-raised"
             >
               {strings.profile.seasonLink(
-                [s.competition_name, s.season_name].filter(Boolean).join(' ') || s.comp_season,
+                compLabel(s.comp_season, [s]),
                 s.team_name,
               )}
             </Link>

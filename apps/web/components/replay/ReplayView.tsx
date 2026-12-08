@@ -5,6 +5,8 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { buildPassNetwork, PassNetwork } from '@/components/pitch/PassNetwork';
 import { ShotMap } from '@/components/pitch/ShotMap';
 import { XgTimeline } from '@/components/pitch/XgTimeline';
+import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Input';
 import type { MatchDetail } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { EventFeed } from './EventFeed';
@@ -25,7 +27,7 @@ import {
 } from './replay-model';
 import { Scoreboard } from './Scoreboard';
 import { SubImpactPanel } from './SubImpact';
-import { useReplay, type ReplaySourceFactory, type ReplaySpeed } from './useReplay';
+import { DEFAULT_REPLAY_SPEED, useReplay, type ReplaySourceFactory, type ReplaySpeed } from './useReplay';
 
 const R = strings.replay;
 
@@ -35,8 +37,8 @@ const R = strings.replay;
  * keeps filling the list behind it. Panels are fed a deferred copy so a 20x stream cannot make
  * the pause button wait for a re-render of 3,000 frames.
  */
-export function ReplayView({ match, factory }: { match: MatchDetail; factory?: ReplaySourceFactory }) {
-  const [speed, setSpeed] = useState<ReplaySpeed>(1);
+export function ReplayView({ match, factory, initialSpeed = DEFAULT_REPLAY_SPEED }: { match: MatchDetail; factory?: ReplaySourceFactory; initialSpeed?: ReplaySpeed }) {
+  const [speed, setSpeed] = useState<ReplaySpeed>(initialSpeed);
   const [focusPlayer, setFocusPlayer] = useState<number | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
   const [networkSide, setNetworkSide] = useState<Side>('home');
@@ -46,8 +48,11 @@ export function ReplayView({ match, factory }: { match: MatchDetail; factory?: R
   const names = useMemo(() => nameIndex(match), [match]);
   const view = useDeferredValue(useMemo(() => (cursor === null ? replay.frames : replay.frames.slice(0, cursor + 1)), [replay.frames, cursor]));
   const current = view.at(-1) ?? null;
-  const clock = current ? formatClock(current.minute, current.second) : '0:00';
   const lastIndex = Math.max(0, replay.frames.length - 1);
+  // The slider and its clock read the live frames, not the deferred panel copy: otherwise at 20x the
+  // thumb sits at the live edge while the clock still shows an early minute.
+  const scrubFrame = replay.frames[cursor ?? lastIndex] ?? null;
+  const clock = scrubFrame ? formatClock(scrubFrame.minute, scrubFrame.second) : '0:00';
 
   const shots = useMemo(() => shotRows(view), [view]);
   const series = useMemo(() => xgSeries(view, teamNames), [view, teamNames]);
@@ -90,9 +95,9 @@ export function ReplayView({ match, factory }: { match: MatchDetail; factory?: R
       {cursor !== null && (
         <p className="flex items-center gap-3 text-sm text-ink-muted">
           <span>{R.viewingEarlier(clock)}</span>
-          <button type="button" onClick={() => setCursor(null)} className="rounded-md border border-line px-2 py-1 text-ink hover:bg-surface-raised">
+          <Button size="sm" onClick={() => setCursor(null)}>
             {R.backToLive}
-          </button>
+          </Button>
         </p>
       )}
 
@@ -115,21 +120,17 @@ export function ReplayView({ match, factory }: { match: MatchDetail; factory?: R
           )}
         </section>
         <div className="space-y-4 rounded-lg border border-line bg-surface p-4">
-          <EventFeed frames={view} teamNames={teamNames} focusActive={focusPlayer !== null} />
+          <EventFeed frames={view} teamNames={teamNames} focusActive={focusPlayer !== null} names={names} />
         </div>
         <section aria-labelledby="network-title" className="space-y-2 rounded-lg border border-line bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="network-title" className="text-sm font-semibold">{R.networkTitle}</h2>
             <label className="flex items-center gap-2 text-sm">
               <span className="text-ink-muted">{R.networkTeam}</span>
-              <select
-                value={networkSide}
-                onChange={(e) => setNetworkSide(e.target.value as Side)}
-                className="rounded-md border border-line bg-surface px-2 py-1"
-              >
+              <Select value={networkSide} onChange={(e) => setNetworkSide(e.target.value as Side)}>
                 <option value="home">{teamNames.home}</option>
                 <option value="away">{teamNames.away}</option>
-              </select>
+              </Select>
             </label>
           </div>
           {network.nodes.length === 0 ? (

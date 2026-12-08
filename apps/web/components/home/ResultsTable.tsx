@@ -5,12 +5,15 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { fetchPlayerSearch, type PlayerSearchPage, type PlayerSearchRow } from '@/lib/api';
-import { searchKey, toSearchParams } from '@/lib/home-params';
+import { displayName, formatAge, positionLabel } from '@/lib/format';
+import { resolveSort, searchKey, toSearchParams } from '@/lib/home-params';
 import { strings } from '@/lib/strings';
 import { useHomeParams } from '@/lib/use-home-params';
-import { PercentileBar } from '../cards/visuals';
+import { TermHint } from '@/components/ui/TermHint';
+import { PercentileBar } from '@/components/ui/PercentileBar';
 import { EmptyState } from '../ui/EmptyState';
 import { FilterBar } from './FilterBar';
+import { ErrorState } from '@/components/ui/ErrorState';
 
 /** Key metrics shown per row: the full set is on the profile; the table needs a glance. */
 const ROW_METRICS = 3;
@@ -52,8 +55,10 @@ export function ResultsTable({
 
   const page = query.data;
 
+  const currentSort = resolveSort(params);
+
   function sortBy(column: SortColumn) {
-    const isCurrent = params.sort === column;
+    const isCurrent = currentSort === column;
     void setParams({
       sort: column,
       dir: isCurrent
@@ -68,24 +73,16 @@ export function ResultsTable({
   }
 
   const ariaSort = (column: SortColumn) =>
-    params.sort === column ? (params.dir === 'asc' ? 'ascending' : 'descending') : 'none';
+    currentSort === column ? (params.dir === 'asc' ? 'ascending' : 'descending') : 'none';
 
   return (
     <div className="space-y-4">
       <FilterBar ageUnknownExcluded={page?.age_unknown_excluded ?? null} />
 
       {query.isError && !page ? (
-        <div role="alert" className="rounded-lg border border-negative/50 p-4">
-          <p className="font-medium text-negative">{strings.home.errorTitle}</p>
-          <p className="mt-1 text-sm text-ink-muted">{strings.home.errorBody}</p>
-          <button
-            type="button"
-            onClick={() => void query.refetch()}
-            className="mt-3 rounded-md border border-line px-3 py-1 text-sm hover:bg-surface-raised"
-          >
-            {strings.home.retry}
-          </button>
-        </div>
+        <ErrorState title={strings.home.errorTitle} onRetry={() => void query.refetch()} retryLabel={strings.home.retry}>
+          {strings.home.errorBody}
+        </ErrorState>
       ) : (
         <>
           <p className="text-sm text-ink-muted" aria-live="polite">
@@ -122,7 +119,7 @@ export function ResultsTable({
                     onSort={() => sortBy('matches')}
                   />
                   <th scope="col" className="px-3 py-2 font-medium">
-                    {strings.home.columns.keyMetrics}
+                    <TermHint term="percentile">{strings.home.columns.keyMetrics}</TermHint>
                   </th>
                 </tr>
               </thead>
@@ -150,12 +147,12 @@ export function ResultsTable({
                         href={profileHref(row)}
                         className="font-medium text-brand-500 hover:underline"
                       >
-                        {row.name}
+                        {displayName(row)}
                       </Link>
                       <div className="text-xs text-ink-muted">{row.team_name ?? ''}</div>
                     </td>
-                    <td className="px-3 py-2">{row.position_group ?? strings.home.unknownAge}</td>
-                    <td className="px-3 py-2 tabular-nums">{row.age ?? strings.home.unknownAge}</td>
+                    <td className="px-3 py-2">{positionLabel(row.position_group)}</td>
+                    <td className="px-3 py-2 tabular-nums">{formatAge(row.age)}</td>
                     <td className="px-3 py-2 tabular-nums">{Math.round(row.minutes)}</td>
                     <td className="px-3 py-2 tabular-nums">{row.matches}</td>
                     <td className="min-w-64 space-y-1 px-3 py-2">

@@ -3,7 +3,7 @@
  * `searchParams`, shareable links) and in the client (`useQueryStates`). One definition means the
  * server's page 1 and the client's refetches can never disagree about what a URL means.
  */
-import { POSITION_GROUPS } from '@scoutlens/shared';
+import { keyMetricIds, POSITION_GROUPS } from '@scoutlens/shared';
 import {
   createSearchParamsCache,
   type inferParserType,
@@ -16,14 +16,30 @@ import type { SearchParams } from './api';
 
 export const PAGE_SIZE = 20;
 
+/** Under ~10 full matches a per-90 figure swings too much to rank on (shown to the user with the filter). */
+export const DEFAULT_MIN_MINUTES = 900;
+
+/** Sort used when no position is chosen: non-penalty xG per 90 (the API sorts by one metric at a time). */
+export const DEFAULT_SORT = 'npxg';
+
+/**
+ * What the table is sorted by. Unset means the scouting default: the lead (first) key metric of
+ * the chosen position, else non-penalty xG. Minutes played is the least interesting order.
+ */
+export function resolveSort(p: { sort: string | null; pos: HomeParams['pos'] }): string {
+  if (p.sort) return p.sort;
+  return (p.pos ? keyMetricIds(p.pos)[0] : undefined) ?? DEFAULT_SORT;
+}
+
 export const homeParsers = {
   q: parseAsString.withDefault(''),
   comp: parseAsString,
   pos: parseAsStringLiteral(POSITION_GROUPS),
   ageMin: parseAsFloat,
   ageMax: parseAsFloat,
-  minMinutes: parseAsInteger.withDefault(0),
-  sort: parseAsString.withDefault('minutes'),
+  minMinutes: parseAsInteger.withDefault(DEFAULT_MIN_MINUTES),
+  /** Null means "the default for this view": see `resolveSort`. */
+  sort: parseAsString,
   dir: parseAsStringLiteral(['asc', 'desc'] as const).withDefault('desc'),
   page: parseAsInteger.withDefault(1),
 };
@@ -41,7 +57,7 @@ export function toSearchParams(p: HomeParams): SearchParams {
     ageMin: p.ageMin ?? undefined,
     ageMax: p.ageMax ?? undefined,
     minMinutes: p.minMinutes,
-    sort: p.sort,
+    sort: resolveSort(p),
     dir: p.dir,
     page: Math.max(1, p.page),
     pageSize: PAGE_SIZE,

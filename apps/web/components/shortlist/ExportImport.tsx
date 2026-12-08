@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { Button } from '@/components/ui/Button';
 import { parseShortlistImport, serializeShortlist, type ShortlistData } from '@/lib/storage/shortlist-schema';
 import { strings } from '@/lib/strings';
 
@@ -39,9 +40,7 @@ export function ExportImport({ data, onImport }: { data: ShortlistData; onImport
         {T.title}
       </h2>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={download} className="rounded-md border border-line px-3 py-1.5 text-sm hover:bg-surface-raised">
-          {T.export}
-        </button>
+        <Button onClick={download}>{T.export}</Button>
         <label htmlFor={inputId} className="cursor-pointer rounded-md border border-line px-3 py-1.5 text-sm hover:bg-surface-raised">
           {T.import}
         </label>

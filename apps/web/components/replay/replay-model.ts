@@ -9,6 +9,7 @@
  */
 import { TUNABLES } from '@scoutlens/shared';
 import type { MatchDetail, ReplayFrame, SubImpact } from '@/lib/api';
+import { displayName } from '@/lib/format';
 import type { NetworkPass } from '@/components/pitch/PassNetwork';
 import type { TimelineSeries } from '@/components/pitch/XgTimeline';
 
@@ -127,10 +128,10 @@ export function passesOf(frames: readonly ReplayFrame[], side: Side): NetworkPas
 /** Player id to name, from both lineups plus anyone who only appears as a substitution. */
 export function nameIndex(match: MatchDetail): Map<number, string> {
   const names = new Map<number, string>();
-  for (const p of [...match.lineups.home, ...match.lineups.away]) names.set(p.player_id, p.name);
+  for (const p of [...match.lineups.home, ...match.lineups.away]) names.set(p.player_id, displayName(p));
   for (const s of match.substitutions) {
-    if (s.player_off.name) names.set(s.player_off.player_id, s.player_off.name);
-    if (s.player_on.name) names.set(s.player_on.player_id, s.player_on.name);
+    if (s.player_off.name) names.set(s.player_off.player_id, displayName({ name: s.player_off.name, nickname: s.player_off.nickname }));
+    if (s.player_on.name) names.set(s.player_on.player_id, displayName({ name: s.player_on.name, nickname: s.player_on.nickname }));
   }
   return names;
 }

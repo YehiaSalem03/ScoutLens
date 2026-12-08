@@ -67,6 +67,7 @@ describe('GET /teams/:id/lineup', () => {
     expect(res.body.slots).toHaveLength(11);
     const slot = (id: string) => res.body.slots.find((s: { slot_id: string }) => s.slot_id === id);
     expect(slot('ST1').player).toMatchObject({ player_id: 1, name: 'Target', minutes: 2000 });
+    expect(slot('ST1').player).toHaveProperty('nickname');
     expect(slot('ST1').player.minutes_share).toBeCloseTo(2000 / (38 * 90), 9);
     expect(slot('GK1').player).toMatchObject({ player_id: 6 });
     expect(slot('CB1').player).toBeNull();

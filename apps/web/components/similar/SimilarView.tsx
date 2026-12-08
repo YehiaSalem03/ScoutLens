@@ -5,13 +5,13 @@ import { useQueryStates } from 'nuqs';
 import { useState } from 'react';
 import type { PositionGroupId } from '@scoutlens/shared';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Input } from '@/components/ui/Input';
 import { fetchSimilar, type SimilarResult } from '@/lib/api';
 import { similarKey, similarParsers, toSimilarFilters } from '@/lib/similar-params';
 import { strings } from '@/lib/strings';
 import { RoleExplorer } from './RoleExplorer';
 import { describeActiveFilters, SimilarList } from './SimilarList';
-
-const FIELD = 'rounded-md border border-line bg-surface px-2 py-1.5 text-sm text-ink';
+import { ErrorState } from '@/components/ui/ErrorState';
 
 function toNumber(value: string): number | null {
   if (value.trim() === '') return null;
@@ -62,25 +62,25 @@ export function SimilarView({
       <form className="flex flex-wrap items-end gap-3" aria-label={strings.similar.filtersLabel} onSubmit={(e) => e.preventDefault()}>
         <label className="flex flex-col gap-1 text-xs text-ink-muted">
           {strings.similar.maxAge}
-          <input
+          <Input
             type="number"
             min={10}
             max={60}
             inputMode="numeric"
-            className={`${FIELD} w-24`}
+            className="w-24!"
             value={params.maxAge ?? ''}
             onChange={(e) => void setParams({ maxAge: toNumber(e.target.value) })}
           />
         </label>
         <label className="flex flex-col gap-1 text-xs text-ink-muted">
           {strings.similar.maxMinutes}
-          <input
+          <Input
             type="number"
             min={1}
             max={10000}
             step={100}
             inputMode="numeric"
-            className={`${FIELD} w-32`}
+            className="w-32!"
             value={params.maxMinutes ?? ''}
             onChange={(e) => void setParams({ maxMinutes: toNumber(e.target.value) })}
           />
@@ -107,13 +107,9 @@ export function SimilarView({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-3" aria-busy={query.isFetching}>
           {query.isError && !result ? (
-            <div role="alert" className="rounded-lg border border-negative/50 p-4">
-              <p className="font-medium text-negative">{strings.similar.errorTitle}</p>
-              <p className="mt-1 text-sm text-ink-muted">{strings.similar.errorBody}</p>
-              <button type="button" onClick={() => void query.refetch()} className="mt-3 rounded-md border border-line px-3 py-1 text-sm hover:bg-surface-raised">
-                {strings.similar.retry}
-              </button>
-            </div>
+            <ErrorState title={strings.similar.errorTitle} onRetry={() => void query.refetch()} retryLabel={strings.similar.retry}>
+              {strings.similar.errorBody}
+            </ErrorState>
           ) : !result ? (
             <p className="text-sm text-ink-muted">{strings.home.loading}</p>
           ) : !result.available ? (

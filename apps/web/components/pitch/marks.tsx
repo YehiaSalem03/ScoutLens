@@ -19,6 +19,7 @@ import {
   type SVGAttributes,
 } from 'react';
 import type { ViewBox } from './coords';
+import { CHART_TOOLTIP_CLASS } from '@/lib/chart-theme';
 
 export interface Tip {
   /** Anchor in SVG user units (already oriented). */
@@ -99,7 +100,7 @@ export function MarkTooltip({ tip, box }: { tip: Tip | null; box: ViewBox }): Re
   return (
     <div
       role="tooltip"
-      className="pointer-events-none absolute z-10 max-w-56 rounded-md border border-line bg-surface-raised px-2 py-1 text-xs text-ink shadow-lg"
+      className={`pointer-events-none absolute z-10 max-w-56 ${CHART_TOOLTIP_CLASS}`}
       style={{
         left: `${Math.min(88, Math.max(12, left))}%`,
         top: `${top}%`,
