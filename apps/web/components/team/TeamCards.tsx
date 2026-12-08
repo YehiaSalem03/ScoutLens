@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import type { Card } from '@scoutlens/shared';
+import { NarrationScopeProvider } from '@/components/ai/narration-scope';
 import { resolveCard, type CardState } from '@/hooks/resolveCard';
 import { fetchTeamDashboard, type TeamWindow } from '@/lib/api';
 import { CARD_TAB, teamHref, type TeamTab } from '@/lib/team-params';
@@ -45,9 +46,14 @@ export function TeamCards({
     staleTime: Infinity,
   });
   const stateOf = (id: string): CardState =>
-    query.data ? resolveCard(query.data, id) : query.isError ? { state: 'failed' } : { state: 'loading' };
+    query.data
+      ? resolveCard(query.data, id)
+      : query.isError
+        ? { state: 'failed' }
+        : { state: 'loading' };
   const retry = () => void query.refetch();
-  const evidenceHref = (cardId: string) => teamHref(teamId, { comp, tab: CARD_TAB[cardId] ?? 'overview', window, hash: `card-${cardId}` });
+  const evidenceHref = (cardId: string) =>
+    teamHref(teamId, { comp, tab: CARD_TAB[cardId] ?? 'overview', window, hash: `card-${cardId}` });
 
   const visuals: Record<string, (card: Card) => ReactNode> = {
     points_left: (card) => <HeadlineFigure card={card} />,
@@ -61,12 +67,21 @@ export function TeamCards({
 
   const ids = TAB_CARDS[tab] ?? [];
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      {ids.map((id) => (
-        <div key={id} className={id === 'gd_bridge' || id === 'xpts_by_match' || id === 'actions' ? 'lg:col-span-2' : undefined}>
-          <TeamCard id={id} state={stateOf(id)} onRetry={retry} visual={visuals[id]} />
-        </div>
-      ))}
-    </div>
+    <NarrationScopeProvider scope={{ view: 'team', id: teamId, comp, window, dataVersion }}>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {ids.map((id) => (
+          <div
+            key={id}
+            className={
+              id === 'gd_bridge' || id === 'xpts_by_match' || id === 'actions'
+                ? 'lg:col-span-2'
+                : undefined
+            }
+          >
+            <TeamCard id={id} state={stateOf(id)} onRetry={retry} visual={visuals[id]} />
+          </div>
+        ))}
+      </div>
+    </NarrationScopeProvider>
   );
 }

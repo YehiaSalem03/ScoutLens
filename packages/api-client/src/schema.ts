@@ -20,6 +20,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/narrate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NarrationController_narrate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/why": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NarrationController_askWhy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -348,6 +380,60 @@ export interface components {
                 /** @enum {string} */
                 ledger: "file" | "stdout";
             };
+        };
+        NarrateRequestDto: {
+            /**
+             * @description `player` or `team`: which dashboard the card is on.
+             * @enum {string}
+             */
+            view: "player" | "team";
+            /** @description Player or team id. */
+            id: number;
+            /** @description Competition-season id; same default as the dashboard. */
+            comp?: string;
+            /** @description Match window preset the dashboard was fetched with. */
+            window?: string;
+            /** @description Card id from the dashboard, e.g. `form_trend`. */
+            card_id: string;
+        };
+        NarrationResultDto_Output: {
+            card_id: string;
+            /** @enum {string} */
+            insight_source: "deterministic" | "ai";
+            insight_basis: string;
+            text: string;
+            template: string;
+            facts: {
+                id: string;
+                kind: string;
+                display: string;
+                /** @description Card the figure was read from. */
+                card_ref: string | null;
+                /** @description Field within that card. */
+                field: string;
+            }[];
+            caveats: string[];
+            available: boolean;
+            reason: string | null;
+            evidenced: boolean;
+            cached: boolean;
+        };
+        WhyRequestDto: {
+            /**
+             * @description `player` or `team`: which dashboard the card is on.
+             * @enum {string}
+             */
+            view: "player" | "team";
+            /** @description Player or team id. */
+            id: number;
+            /** @description Competition-season id; same default as the dashboard. */
+            comp?: string;
+            /** @description Match window preset the dashboard was fetched with. */
+            window?: string;
+            /** @description Card id from the dashboard, e.g. `form_trend`. */
+            card_id: string;
+            /** @description Optional follow-up question; capped at 500 characters and stripped of control characters. */
+            question?: string;
         };
         HealthDto_Output: {
             /** @enum {string} */
@@ -1236,6 +1322,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiStatusDto_Output"];
+                };
+            };
+        };
+    };
+    NarrationController_narrate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NarrateRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NarrationResultDto_Output"];
+                };
+            };
+        };
+    };
+    NarrationController_askWhy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhyRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NarrationResultDto_Output"];
                 };
             };
         };

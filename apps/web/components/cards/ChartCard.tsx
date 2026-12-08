@@ -2,6 +2,7 @@
 
 import type { Card } from '@scoutlens/shared';
 import { Suspense, type ReactNode } from 'react';
+import { CardCommentary } from '@/components/ai/CardCommentary';
 import { strings } from '@/lib/strings';
 import { CardErrorBoundary } from './CardErrorBoundary';
 import { CardSkeleton } from './CardSkeleton';
@@ -25,12 +26,10 @@ export function ChartCard({ card, visual }: { card: Card; visual?: ReactNode }) 
       {card.subtitle && <p className="text-sm text-ink-muted">{card.subtitle}</p>}
       <div className="mt-3">
         <CardErrorBoundary cardId={card.id}>
-          <Suspense fallback={<CardSkeleton />}>
-            {visual ?? <CardVisual card={card} />}
-          </Suspense>
+          <Suspense fallback={<CardSkeleton />}>{visual ?? <CardVisual card={card} />}</Suspense>
         </CardErrorBoundary>
       </div>
-      {card.insight && <p className="mt-3 text-sm">{card.insight}</p>}
+      <CardCommentary card={card} />
       {card.caveats.length > 0 && (
         <ul aria-label={strings.card.caveatLabel} className="mt-2 text-xs text-ink-muted">
           {card.caveats.map((c) => (

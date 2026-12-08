@@ -27,6 +27,16 @@ export type ReplayFrame = components['schemas']['ReplayFrameDto'];
 export type SubImpact = NonNullable<ReplayFrame['sub_impact']>[number];
 export type WhatIfBody = components['schemas']['WhatIfBodyDto'];
 export type WhatIfResult = components['schemas']['WhatIfResultDto_Output'];
+export type NarrationResult = components['schemas']['NarrationResultDto_Output'];
+export type NarrationFact = NarrationResult['facts'][number];
+
+/** Which dashboard card an AI request is about; the server rebuilds the card, the client sends no figures. */
+export interface CardScope {
+  view: 'player' | 'team';
+  id: number;
+  comp: string;
+  window?: string;
+}
 
 /** Windows the team dashboard accepts (only the xPts-by-match card responds to it). */
 export const TEAM_WINDOWS = ['last_5', 'last_10', 'season'] as const;
@@ -241,4 +251,29 @@ export async function fetchMatch(id: number): Promise<MatchDetail | null> {
   if (data) return data;
   if (response.status === 404) return null;
   throw new ApiError(JSON.stringify(error), response.status);
+}
+
+/** Commentary for one card. Always resolves for a reachable API: AI being off is `available:false`, not an error. */
+export async function fetchNarration(scope: CardScope, cardId: string): Promise<NarrationResult> {
+  const { data, error, response } = await client().POST('/ai/narrate', {
+    body: { view: scope.view, id: scope.id, comp: scope.comp, ...(scope.window ? { window: scope.window } : {}), card_id: cardId },
+  });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data;
+}
+
+/** "Ask why" on one card; `question` is optional free text (the API caps and cleans it). */
+export async function fetchWhy(scope: CardScope, cardId: string, question?: string): Promise<NarrationResult> {
+  const { data, error, response } = await client().POST('/ai/why', {
+    body: {
+      view: scope.view,
+      id: scope.id,
+      comp: scope.comp,
+      ...(scope.window ? { window: scope.window } : {}),
+      card_id: cardId,
+      ...(question ? { question } : {}),
+    },
+  });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data;
 }

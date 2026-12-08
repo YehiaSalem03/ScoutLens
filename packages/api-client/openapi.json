@@ -22,6 +22,68 @@
         ]
       }
     },
+    "/ai/narrate": {
+      "post": {
+        "operationId": "NarrationController_narrate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NarrateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NarrationResultDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/ai/why": {
+      "post": {
+        "operationId": "NarrationController_askWhy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NarrationResultDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_health",
@@ -1123,6 +1185,186 @@
           "usage"
         ],
         "additionalProperties": false
+      },
+      "NarrateRequestDto": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "type": "string",
+            "enum": [
+              "player",
+              "team"
+            ],
+            "description": "`player` or `team`: which dashboard the card is on."
+          },
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "description": "Player or team id.",
+            "minimum": 0
+          },
+          "comp": {
+            "description": "Competition-season id; same default as the dashboard.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "window": {
+            "description": "Match window preset the dashboard was fetched with.",
+            "type": "string",
+            "maxLength": 20
+          },
+          "card_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Card id from the dashboard, e.g. `form_trend`."
+          }
+        },
+        "required": [
+          "view",
+          "id",
+          "card_id"
+        ]
+      },
+      "NarrationResultDto_Output": {
+        "type": "object",
+        "properties": {
+          "card_id": {
+            "type": "string"
+          },
+          "insight_source": {
+            "type": "string",
+            "enum": [
+              "deterministic",
+              "ai"
+            ]
+          },
+          "insight_basis": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "display": {
+                  "type": "string"
+                },
+                "card_ref": {
+                  "description": "Card the figure was read from.",
+                  "type": "string",
+                  "nullable": true
+                },
+                "field": {
+                  "type": "string",
+                  "description": "Field within that card."
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "display",
+                "card_ref",
+                "field"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "caveats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "evidenced": {
+            "type": "boolean"
+          },
+          "cached": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "card_id",
+          "insight_source",
+          "insight_basis",
+          "text",
+          "template",
+          "facts",
+          "caveats",
+          "available",
+          "reason",
+          "evidenced",
+          "cached"
+        ],
+        "additionalProperties": false
+      },
+      "WhyRequestDto": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "type": "string",
+            "enum": [
+              "player",
+              "team"
+            ],
+            "description": "`player` or `team`: which dashboard the card is on."
+          },
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "description": "Player or team id.",
+            "minimum": 0
+          },
+          "comp": {
+            "description": "Competition-season id; same default as the dashboard.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "window": {
+            "description": "Match window preset the dashboard was fetched with.",
+            "type": "string",
+            "maxLength": 20
+          },
+          "card_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Card id from the dashboard, e.g. `form_trend`."
+          },
+          "question": {
+            "description": "Optional follow-up question; capped at 500 characters and stripped of control characters.",
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "view",
+          "id",
+          "card_id"
+        ]
       },
       "HealthDto_Output": {
         "type": "object",

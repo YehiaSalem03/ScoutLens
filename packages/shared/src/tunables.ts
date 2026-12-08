@@ -309,6 +309,24 @@ export const TUNABLES = {
     retryBackoffBaseMs: tunable(500, 'Design choice (6a): 0.5s, 1s, 2s, 4s, 8s reaches the cap in five tries, inside the 8K TPM minute window.'),
     /** Characters per token used to estimate a prompt before the provider reports real usage. */
     charsPerTokenEstimate: tunable(4, 'Common English-text rule of thumb; only used by the pre-call budget check, never billed.'),
+    /** Narration/ask-why calls in flight at once; PLAN section 4 `p-limit(LLM_NARRATION_CONCURRENCY)`. */
+    narrationConcurrency: tunable(2, 'Design choice (6b): a profile page asks for about eight cards at once; two in flight stays inside the Groq free tier 8K tokens-per-minute window (ADR 0011) without serialising the page.'),
+    /** Cached narrations kept in memory (LRU, no TTL: the key already carries data_version and prompt_version). */
+    narrationCacheEntries: tunable(2_000, 'Design choice (6b): about 40 pages of cards; each entry is under 2 KB, so the cache stays under 4 MB.'),
+    /** Figures a card may offer the model as placeholders. */
+    narrationMaxFacts: tunable(60, 'Design choice (6b): the widest card (a 12-metric radar with value and percentile) offers 24 figures; 60 leaves headroom and caps the prompt near 1.5K tokens.'),
+    /** Rows of a card read for figures (table cards can hold hundreds). */
+    narrationMaxRows: tunable(25, 'Design choice (6b): same cap as the chat tool row limit (PLAN section 10, query_matches 25 rows).'),
+    /** Output cap for a narration reply, in tokens. */
+    narrationMaxOutputTokens: tunable(400, 'Design choice (6b): 320 characters is about 80 tokens; the rest is headroom for the JSON wrapper and gpt-oss reasoning.'),
+    /** Narration requests per minute per IP. */
+    narratePerMin: tunable(60, 'Design choice (6b): a profile loads about 8 cards, so 60 allows several page loads a minute; cache hits still count.'),
+    /** Ask-why requests per minute per IP. */
+    whyPerMin: tunable(12, 'Design choice (6b): user-initiated and costlier than narration; PLAN section 7 throttles AI routes harder than reads.'),
+    /** Share of a series' typical magnitude a step must reach to be named in an Ask-why answer. */
+    whyStepMinShare: tunable(0.25, 'Design choice (6b): card series have unknown units (per-90 tenths, counts), so the floor scales with the series; a quarter of the typical value skips wobble and keeps real swings (the form trend floor is 0.15 for per-90 xG).'),
+    /** Longest user question accepted by the AI routes, in characters. */
+    userInputMaxChars: tunable(500, 'PLAN section 10: user input is capped at 500 characters.'),
   },
   heatmap: {
     /** Bin edge in yards: 5 gives the 24 x 16 grid of PLAN §6 over the 120 x 80 pitch. */
