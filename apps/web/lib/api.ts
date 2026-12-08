@@ -277,3 +277,23 @@ export async function fetchWhy(scope: CardScope, cardId: string, question?: stri
   if (!data) throw new ApiError(JSON.stringify(error), response.status);
   return data;
 }
+
+export type ChatResponse = Omit<components['schemas']['ChatResponseDto_Output'], 'cards'> & { cards: Card[] };
+export type ChatToolTrace = ChatResponse['tools_used'][number];
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+export type ChatContext = NonNullable<components['schemas']['ChatRequestDto']['context']>;
+
+/**
+ * One chat turn. The client resends the conversation (the server keeps none) and always gets a 200
+ * for a well-formed request: AI being off is `available:false` with a computed notice, not an error.
+ */
+export async function postChat(messages: ChatMessage[], context?: ChatContext): Promise<ChatResponse> {
+  const { data, error, response } = await client().POST('/ai/chat', {
+    body: { messages, ...(context ? { context } : {}) },
+  });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data as ChatResponse;
+}

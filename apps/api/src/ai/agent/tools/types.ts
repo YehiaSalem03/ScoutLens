@@ -1,0 +1,54 @@
+import type { z } from 'zod';
+import type { CompareService } from '../../../compare/compare.service';
+import type { PlayersService } from '../../../players/players.service';
+import type { SearchService } from '../../../search/search.service';
+import type { SimilarityService } from '../../../similarity/similarity.service';
+import type { SquadLabService } from '../../../squad-lab/squad-lab.service';
+import type { TeamsService } from '../../../teams/teams.service';
+import type { ToolOutcome } from '../agent-state';
+
+/**
+ * The read-only services the tools call. `Pick` narrows each to the methods a tool may use, so a
+ * tool cannot reach a writer (there are none) and tests pass plain objects. Tools go through the
+ * same services as the REST endpoints, so the chat can never show a figure the screens do not.
+ */
+export interface AgentDeps {
+  search: Pick<SearchService, 'searchPlayers'>;
+  players: Pick<PlayersService, 'header' | 'dashboard'>;
+  compare: Pick<CompareService, 'compare'>;
+  similarity: Pick<SimilarityService, 'similar'>;
+  teams: Pick<TeamsService, 'leagueTable' | 'header' | 'dashboard'>;
+  squadLab: Pick<SquadLabService, 'whatIf'>;
+}
+
+export interface ToolDef {
+  name: string;
+  description: string;
+  /** Validates the model's raw arguments; a failure is returned to the model as a tool result. */
+  schema: z.ZodType;
+  run(args: unknown, deps: AgentDeps): Promise<ToolOutcome>;
+}
+
+/** Binds the argument type to the schema once, so each tool's `run` is typed from it. */
+export function defineTool<S extends z.ZodType>(def: {
+  name: string;
+  description: string;
+  schema: S;
+  run: (args: z.infer<S>, deps: AgentDeps) => Promise<ToolOutcome>;
+}): ToolDef {
+  return def as unknown as ToolDef;
+}
+
+/** Position-group and role text for an entity descriptor (no digits: see ToolEntity). */
+export function describePlayer(position: string | null, role: string | null): string | undefined {
+  const parts = [position ? `position ${position}` : null, role ? `role ${role}` : null].filter(Boolean);
+  return parts.length > 0 ? parts.join(', ') : undefined;
+}
+
+/** A failure whose message is safe and useful to show the model ("No team matches that"). Anything else is generic. */
+export class ToolInputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ToolInputError';
+  }
+}
