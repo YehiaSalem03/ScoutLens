@@ -1,0 +1,152 @@
+'use client';
+
+import { TUNABLES } from '@scoutlens/shared';
+import { useDeferredValue, useMemo, useState } from 'react';
+import { buildPassNetwork, PassNetwork } from '@/components/pitch/PassNetwork';
+import { ShotMap } from '@/components/pitch/ShotMap';
+import { XgTimeline } from '@/components/pitch/XgTimeline';
+import type { MatchDetail } from '@/lib/api';
+import { strings } from '@/lib/strings';
+import { EventFeed } from './EventFeed';
+import { FocusPlayerSelect, FocusTotals } from './FocusPlayerSelect';
+import { MomentumChart } from './MomentumChart';
+import { ReplayControls } from './ReplayControls';
+import {
+  formatClock,
+  latestFocus,
+  latestSubImpact,
+  momentumSeries,
+  nameIndex,
+  passesOf,
+  shotRows,
+  xgAvailable,
+  xgSeries,
+  type Side,
+} from './replay-model';
+import { Scoreboard } from './Scoreboard';
+import { SubImpactPanel } from './SubImpact';
+import { useReplay, type ReplaySourceFactory, type ReplaySpeed } from './useReplay';
+
+const R = strings.replay;
+
+/**
+ * The replay screen (client): one stream, many panels. The panels read `view`, the frames up to
+ * the scrub cursor, so dragging the slider back rewinds every panel at once while the stream
+ * keeps filling the list behind it. Panels are fed a deferred copy so a 20x stream cannot make
+ * the pause button wait for a re-render of 3,000 frames.
+ */
+export function ReplayView({ match, factory }: { match: MatchDetail; factory?: ReplaySourceFactory }) {
+  const [speed, setSpeed] = useState<ReplaySpeed>(1);
+  const [focusPlayer, setFocusPlayer] = useState<number | null>(null);
+  const [cursor, setCursor] = useState<number | null>(null);
+  const [networkSide, setNetworkSide] = useState<Side>('home');
+  const replay = useReplay({ matchId: match.match_id, speed, focusPlayer, factory });
+
+  const teamNames = useMemo<Record<Side, string>>(() => ({ home: match.home.name, away: match.away.name }), [match]);
+  const names = useMemo(() => nameIndex(match), [match]);
+  const view = useDeferredValue(useMemo(() => (cursor === null ? replay.frames : replay.frames.slice(0, cursor + 1)), [replay.frames, cursor]));
+  const current = view.at(-1) ?? null;
+  const clock = current ? formatClock(current.minute, current.second) : '0:00';
+  const lastIndex = Math.max(0, replay.frames.length - 1);
+
+  const shots = useMemo(() => shotRows(view), [view]);
+  const series = useMemo(() => xgSeries(view, teamNames), [view, teamNames]);
+  const momentum = useMemo(() => momentumSeries(view), [view]);
+  const hasXg = xgAvailable(view);
+  const network = useMemo(
+    () => buildPassNetwork(passesOf(view, networkSide), names, TUNABLES.replay.passNetworkMinPasses.value),
+    [view, networkSide, names],
+  );
+  const focus = latestFocus(view);
+  const focusName = focusPlayer !== null ? (names.get(focusPlayer) ?? null) : null;
+
+  return (
+    <div className="space-y-4">
+      <Scoreboard home={match.home.name} away={match.away.name} frame={current} />
+      <ReplayControls
+        status={replay.status}
+        paused={replay.paused}
+        speed={speed}
+        onSpeed={setSpeed}
+        onPlay={replay.play}
+        onPause={replay.pause}
+        onRestart={() => {
+          setCursor(null);
+          replay.restart();
+        }}
+        onRetry={replay.retry}
+        scrub={{
+          count: replay.frames.length,
+          index: cursor ?? lastIndex,
+          clock,
+          onChange: (i) => setCursor(i >= lastIndex ? null : i),
+        }}
+      />
+      {replay.status === 'error' && (
+        <p role="alert" className="text-sm text-negative">
+          {R.streamError}
+        </p>
+      )}
+      {cursor !== null && (
+        <p className="flex items-center gap-3 text-sm text-ink-muted">
+          <span>{R.viewingEarlier(clock)}</span>
+          <button type="button" onClick={() => setCursor(null)} className="rounded-md border border-line px-2 py-1 text-ink hover:bg-surface-raised">
+            {R.backToLive}
+          </button>
+        </p>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section aria-labelledby="shots-title" className="space-y-2 rounded-lg border border-line bg-surface p-4">
+          <h2 id="shots-title" className="text-sm font-semibold">{R.shotsTitle}</h2>
+          <ShotMap rows={shots} crop="full" />
+          <p className="text-xs text-ink-muted">{R.shotsCaveat}</p>
+        </section>
+        <section aria-labelledby="xg-title" className="space-y-2 rounded-lg border border-line bg-surface p-4">
+          <h2 id="xg-title" className="text-sm font-semibold">{R.xgTitle}</h2>
+          {hasXg ? <XgTimeline series={series} /> : <p className="text-sm text-ink-muted">{R.xgUnavailable}</p>}
+        </section>
+        <section aria-labelledby="momentum-title" className="space-y-2 rounded-lg border border-line bg-surface p-4">
+          <h2 id="momentum-title" className="text-sm font-semibold">{R.momentumTitle}</h2>
+          {view.some((f) => f.momentum !== null) || view.length === 0 ? (
+            <MomentumChart points={momentum} names={teamNames} />
+          ) : (
+            <p className="text-sm text-ink-muted">{R.momentumUnavailable}</p>
+          )}
+        </section>
+        <div className="space-y-4 rounded-lg border border-line bg-surface p-4">
+          <EventFeed frames={view} teamNames={teamNames} focusActive={focusPlayer !== null} />
+        </div>
+        <section aria-labelledby="network-title" className="space-y-2 rounded-lg border border-line bg-surface p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="network-title" className="text-sm font-semibold">{R.networkTitle}</h2>
+            <label className="flex items-center gap-2 text-sm">
+              <span className="text-ink-muted">{R.networkTeam}</span>
+              <select
+                value={networkSide}
+                onChange={(e) => setNetworkSide(e.target.value as Side)}
+                className="rounded-md border border-line bg-surface px-2 py-1"
+              >
+                <option value="home">{teamNames.home}</option>
+                <option value="away">{teamNames.away}</option>
+              </select>
+            </label>
+          </div>
+          {network.nodes.length === 0 ? (
+            <p className="text-sm text-ink-muted">{R.networkEmpty}</p>
+          ) : (
+            <PassNetwork data={network} />
+          )}
+          <p className="text-xs text-ink-muted">{R.networkNote(TUNABLES.replay.passNetworkMinPasses.value)}</p>
+        </section>
+        <div className="space-y-4 rounded-lg border border-line bg-surface p-4">
+          <FocusPlayerSelect lineups={match.lineups} value={focusPlayer} onChange={setFocusPlayer} teamNames={teamNames} />
+          <FocusTotals focus={focus} name={focusName} />
+        </div>
+        <div className="rounded-lg border border-line bg-surface p-4 lg:col-span-2">
+          <SubImpactPanel subs={latestSubImpact(view)} names={names} teamNames={teamNames} />
+        </div>
+      </div>
+    </div>
+  );
+}

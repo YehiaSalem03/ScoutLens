@@ -1,0 +1,31 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ReplayView } from '@/components/replay/ReplayView';
+import { fetchMatch } from '@/lib/api';
+import { strings } from '@/lib/strings';
+
+/** Replay screen (server shell): loads the match once, then the client view owns the stream. */
+export default async function ReplayPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const matchId = Number(id);
+  if (!Number.isInteger(matchId) || matchId <= 0) notFound();
+  const match = await fetchMatch(matchId);
+  if (!match) notFound();
+  return (
+    <div className="mx-auto max-w-6xl space-y-4">
+      <div>
+        <Link href={`/matches?comp=${encodeURIComponent(match.comp_season)}`} className="text-sm text-brand-500 hover:underline">
+          {strings.matches.back}
+        </Link>
+        <h1 className="text-2xl font-semibold">{strings.replay.title(match.home.name, match.away.name)}</h1>
+        <p className="text-sm text-ink-muted">{strings.replay.subtitle(match.match_date, match.stage)}</p>
+      </div>
+      {match.replay_enabled ? (
+        <ReplayView match={match} />
+      ) : (
+        <EmptyState title={strings.matches.disabledTitle}>{strings.matches.disabledBody}</EmptyState>
+      )}
+    </div>
+  );
+}
