@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { DataCard } from '@/components/cards/DataCard';
+import { Button } from '@/components/ui/Button';
+import { Textarea } from '@/components/ui/Input';
 import { ApiError, streamInvestigate, type ChatResponse, type InvestigateEvent } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { AiBadge, type AiBadgeKind } from './AiBadge';
@@ -100,7 +102,7 @@ export function InvestigatePanel({ teamId, comp }: { teamId: number; comp?: stri
         <label htmlFor={inputId} className="block text-sm">
           {t.questionLabel}
         </label>
-        <textarea
+        <Textarea
           id={inputId}
           value={question}
           maxLength={MAX_QUESTION_CHARS}
@@ -108,23 +110,23 @@ export function InvestigatePanel({ teamId, comp }: { teamId: number; comp?: stri
           placeholder={t.questionPlaceholder}
           disabled={running}
           onChange={(e) => setQuestion(e.target.value)}
-          className="w-full resize-none rounded-md border border-line bg-canvas p-2 text-sm"
+          className="resize-none bg-canvas"
         />
         <div className="flex flex-wrap items-center gap-2">
           {running ? (
-            <button type="button" onClick={() => abort.current?.abort()} className="rounded-md border border-line px-3 py-1 text-sm hover:bg-surface-raised">
+            <Button size="sm" onClick={() => abort.current?.abort()}>
               {t.cancel}
-            </button>
+            </Button>
           ) : (
-            <button type="submit" className="rounded-md border border-ai-accent px-3 py-1 text-sm text-ai-accent hover:bg-surface-raised">
+            <Button type="submit" size="sm" className="border-ai-accent text-ai-accent">
               {t.start}
-            </button>
+            </Button>
           )}
           {!running &&
             t.suggestions.map((s) => (
-              <button key={s} type="button" onClick={() => setQuestion(s)} className="rounded-md border border-line px-2 py-1 text-xs hover:bg-surface-raised">
+              <Button key={s} size="sm" onClick={() => setQuestion(s)} className="text-xs">
                 {s}
-              </button>
+              </Button>
             ))}
         </div>
       </form>

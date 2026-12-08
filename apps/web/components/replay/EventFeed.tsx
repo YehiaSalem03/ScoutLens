@@ -7,7 +7,7 @@ import { recentFrames } from './replay-model';
  * The newest events first. Not a live region: at 20x a polite region would queue a sentence every
  * few hundred ms and bury every other announcement; the status line carries the state changes.
  */
-export function EventFeed({ frames, teamNames, focusActive }: { frames: readonly ReplayFrame[]; teamNames: Record<'home' | 'away', string>; focusActive: boolean }) {
+export function EventFeed({ frames, teamNames, focusActive, names }: { frames: readonly ReplayFrame[]; teamNames: Record<'home' | 'away', string>; focusActive: boolean; names?: ReadonlyMap<number, string> }) {
   const recent = recentFrames(frames);
   return (
     <section aria-labelledby="feed-title" className="space-y-2">
@@ -23,7 +23,7 @@ export function EventFeed({ frames, teamNames, focusActive }: { frames: readonly
                 second: f.second,
                 type: eventLabel(f.event.type),
                 outcome: f.event.outcome,
-                player: f.event.player_name,
+                player: (f.event.player_id !== null ? names?.get(f.event.player_id) : undefined) ?? f.event.player_name,
                 team: teamNames[f.event.side],
               })}
             </span>

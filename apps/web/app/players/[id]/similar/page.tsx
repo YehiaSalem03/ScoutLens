@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { notFound } from 'next/navigation';
 import { RoleBadge } from '@/components/similar/RoleBadge';
@@ -45,9 +45,13 @@ export default async function SimilarPage({
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <div className="space-y-2">
-        <Link href={`/players/${playerId}?comp=${encodeURIComponent(header.comp_season)}`} className="text-sm text-brand-500 hover:underline">
-          {strings.similar.backToProfile}
-        </Link>
+        <Breadcrumbs
+          items={[
+            { label: strings.nav.home, href: '/' },
+            { label: displayName(header), href: `/players/${playerId}?comp=${encodeURIComponent(header.comp_season)}` },
+            { label: strings.shell.crumbSimilar },
+          ]}
+        />
         <h1 className="text-2xl font-semibold">{strings.similar.title(displayName(header))}</h1>
         <p className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
           <span>{header.position_group ? positionLabel(header.position_group) : strings.profile.noPosition}</span>

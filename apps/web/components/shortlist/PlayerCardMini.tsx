@@ -8,6 +8,8 @@ import {
   type ShortlistColumn,
   type ShortlistEntry,
 } from '@/lib/storage/shortlist-schema';
+import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Input';
 import { positionLabel } from '@/lib/format';
 import { strings } from '@/lib/strings';
 import { NotesEditor } from './NotesEditor';
@@ -65,28 +67,19 @@ export function PlayerCardMini({ entry, actions }: { entry: ShortlistEntry; acti
       </div>
       <label className="flex items-center gap-2 text-xs text-ink-muted">
         {T.moveTo}
-        <select
-          value={entry.column}
-          onChange={(e) => actions.move(key, e.target.value as ShortlistColumn)}
-          className="rounded border border-line bg-canvas px-1.5 py-1 text-sm text-ink"
-        >
+        <Select value={entry.column} onChange={(e) => actions.move(key, e.target.value as ShortlistColumn)}>
           {SHORTLIST_COLUMNS.map((c) => (
             <option key={c} value={c}>
               {T.columns[c]}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <NotesEditor value={entry.notes} onSave={(n) => actions.notes(key, n)} />
       <TagInput tags={entry.tags} onAdd={(t) => actions.addTag(key, t)} onRemove={(t) => actions.removeTag(key, t)} />
-      <button
-        type="button"
-        aria-label={T.remove(entry.name)}
-        onClick={() => actions.remove(key)}
-        className="text-xs text-negative hover:underline"
-      >
+      <Button variant="danger" size="sm" aria-label={T.remove(entry.name)} onClick={() => actions.remove(key)} className="text-xs">
         {T.removeLabel}
-      </button>
+      </Button>
     </li>
   );
 }

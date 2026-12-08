@@ -1,6 +1,8 @@
 'use client';
 
+import { Select } from '@/components/ui/Input';
 import type { MatchDetail, ReplayFrame } from '@/lib/api';
+import { displayName } from '@/lib/format';
 import { strings } from '@/lib/strings';
 
 const R = strings.replay;
@@ -20,22 +22,22 @@ export function FocusPlayerSelect({
   return (
     <label className="flex items-center gap-2 text-sm">
       <span className="text-ink-muted">{R.focusLabel}</span>
-      <select
+      <Select
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
-        className="max-w-56 rounded-md border border-line bg-surface px-2 py-1"
+        className="max-w-56"
       >
         <option value="">{R.focusNone}</option>
         {(['home', 'away'] as const).map((side) => (
           <optgroup key={side} label={teamNames[side]}>
             {lineups[side].map((p) => (
               <option key={p.player_id} value={p.player_id}>
-                {p.name}
+                {displayName(p)}
               </option>
             ))}
           </optgroup>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }

@@ -44,7 +44,7 @@ test.describe('Match replay', () => {
     const frozen = await page.getByTestId('clock').innerText();
     await page.waitForTimeout(1200);
     expect(await page.getByTestId('clock').innerText()).toBe(frozen);
-    await page.getByRole('button', { name: 'Play' }).click();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
     await expect(page.getByTestId('replay-status')).toHaveAttribute('data-status', 'live');
   });
 

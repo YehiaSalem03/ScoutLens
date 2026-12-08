@@ -36,12 +36,13 @@ export class MatchListDto extends createZodDto(matchListSchema) {}
 const lineupPlayerSchema = z.object({
   player_id: z.number().int(),
   name: z.string(),
+  nickname: z.string().nullable(),
   started: z.boolean(),
   minutes: z.number().nullable(),
   position_group: z.enum(POSITION_GROUPS).nullable(),
 });
 
-const subPlayerSchema = z.object({ player_id: z.number().int(), name: z.string().nullable() });
+const subPlayerSchema = z.object({ player_id: z.number().int(), name: z.string().nullable(), nickname: z.string().nullable() });
 
 export const matchDetailSchema = matchSummarySchema.extend({
   competition_name: z.string().nullable(),

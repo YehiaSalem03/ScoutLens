@@ -5,6 +5,8 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { buildPassNetwork, PassNetwork } from '@/components/pitch/PassNetwork';
 import { ShotMap } from '@/components/pitch/ShotMap';
 import { XgTimeline } from '@/components/pitch/XgTimeline';
+import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Input';
 import type { MatchDetail } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { EventFeed } from './EventFeed';
@@ -93,9 +95,9 @@ export function ReplayView({ match, factory, initialSpeed = DEFAULT_REPLAY_SPEED
       {cursor !== null && (
         <p className="flex items-center gap-3 text-sm text-ink-muted">
           <span>{R.viewingEarlier(clock)}</span>
-          <button type="button" onClick={() => setCursor(null)} className="rounded-md border border-line px-2 py-1 text-ink hover:bg-surface-raised">
+          <Button size="sm" onClick={() => setCursor(null)}>
             {R.backToLive}
-          </button>
+          </Button>
         </p>
       )}
 
@@ -118,21 +120,17 @@ export function ReplayView({ match, factory, initialSpeed = DEFAULT_REPLAY_SPEED
           )}
         </section>
         <div className="space-y-4 rounded-lg border border-line bg-surface p-4">
-          <EventFeed frames={view} teamNames={teamNames} focusActive={focusPlayer !== null} />
+          <EventFeed frames={view} teamNames={teamNames} focusActive={focusPlayer !== null} names={names} />
         </div>
         <section aria-labelledby="network-title" className="space-y-2 rounded-lg border border-line bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="network-title" className="text-sm font-semibold">{R.networkTitle}</h2>
             <label className="flex items-center gap-2 text-sm">
               <span className="text-ink-muted">{R.networkTeam}</span>
-              <select
-                value={networkSide}
-                onChange={(e) => setNetworkSide(e.target.value as Side)}
-                className="rounded-md border border-line bg-surface px-2 py-1"
-              >
+              <Select value={networkSide} onChange={(e) => setNetworkSide(e.target.value as Side)}>
                 <option value="home">{teamNames.home}</option>
                 <option value="away">{teamNames.away}</option>
-              </select>
+              </Select>
             </label>
           </div>
           {network.nodes.length === 0 ? (

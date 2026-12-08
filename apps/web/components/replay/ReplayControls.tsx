@@ -1,5 +1,7 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Input';
 import { strings } from '@/lib/strings';
 import { REPLAY_SPEEDS, type ReplaySpeed, type ReplayStatus } from './useReplay';
 
@@ -34,35 +36,21 @@ export function ReplayControls({
   return (
     <section aria-label={R.controlsLabel} className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface p-3">
       {finished ? (
-        <button type="button" onClick={onRestart} className="rounded-md border border-line px-3 py-1.5 text-sm hover:bg-surface-raised">
-          {R.restart}
-        </button>
+        <Button onClick={onRestart}>{R.restart}</Button>
       ) : status === 'error' ? (
-        <button type="button" onClick={onRetry} className="rounded-md border border-line px-3 py-1.5 text-sm hover:bg-surface-raised">
-          {R.retry}
-        </button>
+        <Button onClick={onRetry}>{R.retry}</Button>
       ) : (
-        <button
-          type="button"
-          onClick={paused ? onPlay : onPause}
-          className="rounded-md border border-line px-3 py-1.5 text-sm hover:bg-surface-raised"
-        >
-          {paused ? R.play : R.pause}
-        </button>
+        <Button onClick={paused ? onPlay : onPause}>{paused ? R.play : R.pause}</Button>
       )}
       <label className="flex items-center gap-2 text-sm">
         <span className="text-ink-muted">{R.speedLabel}</span>
-        <select
-          value={speed}
-          onChange={(e) => onSpeed(Number(e.target.value) as ReplaySpeed)}
-          className="rounded-md border border-line bg-surface px-2 py-1"
-        >
+        <Select value={speed} onChange={(e) => onSpeed(Number(e.target.value) as ReplaySpeed)}>
           {REPLAY_SPEEDS.map((s) => (
             <option key={s} value={s}>
               {R.speedOption(s)}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="flex min-w-48 flex-1 items-center gap-2 text-sm">
         <span className="sr-only">{R.scrubLabel}</span>

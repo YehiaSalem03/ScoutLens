@@ -25,6 +25,7 @@ function row(over: Partial<SimilarRow> = {}): SimilarRow {
   return {
     player_id: 22,
     name: 'Bo Winger',
+    nickname: null,
     comp_season: '2/27',
     competition_name: 'Synthetic League',
     team_id: 3,

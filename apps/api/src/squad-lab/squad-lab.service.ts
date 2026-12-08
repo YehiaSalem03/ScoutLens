@@ -36,6 +36,7 @@ interface TeamSeason {
 interface PlayerSeason {
   player_id: number;
   name: string;
+  nickname?: string | null;
   comp_season: string;
   minutes: number;
 }
@@ -53,7 +54,7 @@ export class SquadLabService {
     return this.duck.withConnection(async (db) => {
       const team = await this.team(db, teamId, comp);
       const players = await db.all<PlayerSeason & { position_group: string | null }>(
-        `SELECT ps.player_id::INTEGER AS player_id, p.name, ps.comp_season, ps.minutes, ps.position_group
+        `SELECT ps.player_id::INTEGER AS player_id, p.name, p.nickname, ps.comp_season, ps.minutes, ps.position_group
          FROM player_season ps JOIN players p ON p.player_id = ps.player_id
          WHERE ps.team_id = ? AND ps.comp_season = ?
          ORDER BY ps.minutes DESC, p.name`,
@@ -78,6 +79,7 @@ export class SquadLabService {
               ? {
                   player_id: occupant.player_id,
                   name: occupant.name,
+                  nickname: occupant.nickname ?? null,
                   minutes: occupant.minutes,
                   minutes_share: Math.min(occupant.minutes / available, 1),
                 }

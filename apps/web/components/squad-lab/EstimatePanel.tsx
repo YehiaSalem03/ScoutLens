@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import type { WhatIfResult } from '@/lib/api';
 import { signed } from '@/lib/squad-lab-params';
@@ -38,9 +39,7 @@ function Body({ state }: { state: EstimateState }) {
       <EmptyState
         title={T.errorTitle}
         action={
-          <button type="button" onClick={state.retry} className="rounded-md border border-line px-3 py-1.5 text-sm hover:bg-surface-raised">
-            {T.retry}
-          </button>
+          <Button onClick={state.retry}>{T.retry}</Button>
         }
       >
         {T.errorBody}

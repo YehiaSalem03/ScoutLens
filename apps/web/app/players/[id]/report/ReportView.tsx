@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Card } from '@scoutlens/shared';
-import Link from 'next/link';
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { HighlightCards } from '@/components/profile/HighlightCards';
 import { StatsBombLogo } from '@/components/layout/StatsBombLogo';
 import { RadarCard, ShotMapCard } from '@/components/pitch/cards';
@@ -44,9 +44,13 @@ export function ReportView({ report }: { report: ReportPayload }) {
       <style>{A4_PAGE_CSS}</style>
       <ForceLightTheme />
       <div className="flex items-center justify-between print:hidden">
-        <Link href={`/players/${header.player_id}?comp=${encodeURIComponent(header.comp_season)}`} className="text-sm text-brand-500 hover:underline">
-          {T.back}
-        </Link>
+        <Breadcrumbs
+          items={[
+            { label: strings.nav.home, href: '/' },
+            { label: displayName(header), href: `/players/${header.player_id}?comp=${encodeURIComponent(header.comp_season)}` },
+            { label: strings.shell.crumbReport },
+          ]}
+        />
         <PrintButton />
       </div>
 

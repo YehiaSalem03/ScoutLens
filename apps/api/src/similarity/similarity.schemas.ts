@@ -38,6 +38,7 @@ const dimensionSchema = z.object({
 export const similarRowSchema = z.object({
   player_id: z.number().int(),
   name: z.string(),
+  nickname: z.string().nullable(),
   comp_season: z.string(),
   competition_name: z.string().nullable(),
   team_id: z.number().int().nullable(),
@@ -64,6 +65,7 @@ const otherCompsSchema = z.object({
 export const similarResultSchema = z.object({
   player_id: z.number().int(),
   name: z.string(),
+  nickname: z.string().nullable(),
   comp_season: z.string(),
   position_group: z.enum(POSITION_GROUPS).nullable(),
   role_id: z.number().int().nullable(),

@@ -2,10 +2,14 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { MessageCircle } from 'lucide-react';
 import { DataCard } from '@/components/cards/DataCard';
+import { Button } from '@/components/ui/Button';
+import { Textarea } from '@/components/ui/Input';
 import { postChat, type ChatContext, type ChatMessage, type ChatResponse } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { AiBadge, type AiBadgeKind } from './AiBadge';
+import { CHAT_TOGGLE_EVENT } from './chat-events';
 import { FactText } from './FactText';
 import { ToolTrace } from './ToolTrace';
 
@@ -63,6 +67,11 @@ export function ChatDrawer() {
     if (open) inputRef.current?.focus();
   }, [open]);
   useEffect(() => {
+    const toggle = () => setOpen((v) => !v);
+    window.addEventListener(CHAT_TOGGLE_EVENT, toggle);
+    return () => window.removeEventListener(CHAT_TOGGLE_EVENT, toggle);
+  }, []);
+  useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: 'end' });
   }, [turns, pending]);
 
@@ -92,15 +101,18 @@ export function ChatDrawer() {
 
   return (
     <div className="print:hidden">
-      <button
-        type="button"
+      {/* Phones have no floating button (it would cover the page); the top bar's chat button toggles the drawer. */}
+      <div className="hidden md:block">
+      <Button
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-4 right-4 z-40 rounded-full border border-ai-accent bg-surface px-4 py-2 text-sm font-medium text-ai-accent shadow-lg hover:bg-surface-raised"
+        icon={<MessageCircle aria-hidden="true" className="size-4" />}
+        className="fixed bottom-4 right-4 z-40 rounded-full border-ai-accent text-ai-accent shadow-lg"
       >
         {open ? strings.chat.close : strings.chat.open}
-      </button>
+      </Button>
+      </div>
       {open && (
         <aside
           id={panelId}
@@ -109,7 +121,7 @@ export function ChatDrawer() {
           onKeyDown={(e) => {
             if (e.key === 'Escape') setOpen(false);
           }}
-          className="fixed bottom-16 right-4 z-40 flex max-h-[75vh] w-[min(28rem,calc(100vw-2rem))] flex-col rounded-lg border border-line bg-surface shadow-xl"
+          className="fixed inset-x-2 bottom-2 top-16 z-40 flex flex-col rounded-lg border border-line bg-surface shadow-xl md:inset-x-auto md:bottom-16 md:right-4 md:top-auto md:max-h-[75vh] md:w-[min(28rem,calc(100vw-2rem))]"
         >
           <header className="flex items-start justify-between gap-2 border-b border-line p-3">
             <div>
@@ -117,9 +129,9 @@ export function ChatDrawer() {
               <p className="text-xs text-ink-muted">{strings.chat.subtitle}</p>
             </div>
             {turns.length > 0 && (
-              <button type="button" onClick={() => setTurns([])} className="text-xs underline">
+              <Button variant="ghost" size="sm" onClick={() => setTurns([])}>
                 {strings.chat.clear}
-              </button>
+              </Button>
             )}
           </header>
           <div className="flex-1 space-y-3 overflow-y-auto p-3 text-sm" aria-live="polite" data-testid="chat-log">
@@ -127,9 +139,9 @@ export function ChatDrawer() {
               <ul className="space-y-1">
                 {strings.chat.suggestions.map((s) => (
                   <li key={s}>
-                    <button type="button" onClick={() => void ask(s)} className="w-full rounded-md border border-line px-2 py-1 text-left text-xs hover:bg-surface-raised">
+                    <Button size="sm" onClick={() => void ask(s)} className="w-full justify-start text-left text-xs">
                       {s}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -149,7 +161,7 @@ export function ChatDrawer() {
             <label htmlFor={`${panelId}-q`} className="sr-only">
               {strings.chat.inputLabel}
             </label>
-            <textarea
+            <Textarea
               id={`${panelId}-q`}
               ref={inputRef}
               value={draft}
@@ -163,13 +175,13 @@ export function ChatDrawer() {
                   void ask(draft);
                 }
               }}
-              className="w-full resize-none rounded-md border border-line bg-canvas p-2 text-sm"
+              className="resize-none bg-canvas"
             />
             <div className="mt-2 flex items-center justify-between">
               <span className="text-xs text-ink-muted">{strings.chat.maxLength}</span>
-              <button type="submit" disabled={pending || draft.trim().length === 0} className="rounded-md border border-line px-3 py-1 text-sm hover:bg-surface-raised disabled:opacity-60">
+              <Button type="submit" size="sm" disabled={pending || draft.trim().length === 0}>
                 {strings.chat.send}
-              </button>
+              </Button>
             </div>
           </form>
         </aside>

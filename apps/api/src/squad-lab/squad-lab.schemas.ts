@@ -20,6 +20,7 @@ export class LineupQueryDto extends createZodDto(lineupQuerySchema) {}
 const slotPlayerSchema = z.object({
   player_id: z.number().int(),
   name: z.string(),
+  nickname: z.string().nullable(),
   minutes: z.number(),
   minutes_share: z.number().describe('Minutes played over the minutes the team had available (matches x 90), 0..1.'),
 });

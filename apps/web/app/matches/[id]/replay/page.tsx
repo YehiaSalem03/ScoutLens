@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { notFound } from 'next/navigation';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ReplayView } from '@/components/replay/ReplayView';
@@ -23,9 +23,12 @@ export default async function ReplayPage({
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <div>
-        <Link href={`/matches?comp=${encodeURIComponent(match.comp_season)}`} className="text-sm text-brand-500 hover:underline">
-          {strings.matches.back}
-        </Link>
+        <Breadcrumbs
+          items={[
+            { label: strings.nav.matches, href: `/matches?comp=${encodeURIComponent(match.comp_season)}` },
+            { label: strings.replay.title(match.home.name, match.away.name) },
+          ]}
+        />
         <h1 className="text-2xl font-semibold">{strings.replay.title(match.home.name, match.away.name)}</h1>
         <p className="text-sm text-ink-muted">{strings.replay.subtitle(match.match_date, match.stage)}</p>
       </div>

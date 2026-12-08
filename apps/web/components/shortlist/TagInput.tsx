@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { Input } from '@/components/ui/Input';
 import { strings } from '@/lib/strings';
 
 export function TagInput({
@@ -31,7 +32,7 @@ export function TagInput({
           ))}
         </ul>
       )}
-      <input
+      <Input
         id={id}
         value={draft}
         placeholder={strings.shortlist.tagPlaceholder}
@@ -42,7 +43,6 @@ export function TagInput({
           onAdd(draft);
           setDraft('');
         }}
-        className="w-full rounded border border-line bg-canvas p-1.5 text-sm"
       />
     </div>
   );

@@ -1,8 +1,18 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Meta } from '@/lib/api';
 import { AppShell } from './AppShell';
+
+const push = vi.hoisted(() => vi.fn());
+const searchSpy = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => '/teams' }));
+vi.mock('@/lib/api', async (orig: () => Promise<Record<string, unknown>>) => ({
+  ...(await orig()),
+  fetchPlayerSearch: searchSpy,
+  fetchAiStatus: () => Promise.reject(new Error('offline')),
+}));
 
 const meta = {
   data_version: 'abc123',
@@ -54,5 +64,44 @@ describe('AppShell polish', () => {
     expect(text.match(/provided by/gi)).toHaveLength(1);
     expect(screen.queryByRole('combobox', { name: 'Competition and season' })).not.toBeInTheDocument();
     expect(screen.getByText('Premier League 2015/2016')).toBeInTheDocument();
+  });
+});
+
+describe('AppShell navigation', () => {
+  it('lists every screen in the sidebar and keeps the data version in the footer', () => {
+    renderShell(meta);
+    const nav = screen.getByRole('navigation', { name: 'Primary' });
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual([
+      'Players',
+      'Teams',
+      'Compare',
+      'Shortlist',
+      'Squad lab',
+      'Replay',
+    ]);
+    expect(within(screen.getByRole('contentinfo')).getByText('Data abc123')).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).queryByText('Data abc123')).not.toBeInTheDocument();
+  });
+
+  it('opens the menu drawer, then closes it with Escape', async () => {
+    const user = userEvent.setup();
+    renderShell(meta);
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    const drawer = screen.getByRole('dialog', { name: 'Menu' });
+    expect(within(drawer).getByRole('link', { name: 'Teams' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
+  });
+
+  it('opens player search with Ctrl+K and finds a player', async () => {
+    searchSpy.mockResolvedValue({ items: [{ player_id: 7, name: 'Jamie Vardy', nickname: null, comp_season: '2/27', team_name: 'Leicester', position_group: 'ST' }] });
+    const user = userEvent.setup();
+    renderShell(meta);
+    await user.keyboard('{Control>}k{/Control}');
+    await user.type(screen.getByRole('combobox', { name: 'Player name' }), 'Var');
+    expect(await screen.findByRole('option', { name: /Jamie Vardy/ })).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(push).toHaveBeenCalledWith('/players/7?comp=2%2F27');
   });
 });

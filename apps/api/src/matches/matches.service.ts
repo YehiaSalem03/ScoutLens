@@ -85,11 +85,12 @@ export class MatchesService {
         player_id: number;
         team_id: number;
         name: string | null;
+        nickname: string | null;
         started: boolean;
         minutes: number | null;
         position_group: MatchDetail['lineups']['home'][number]['position_group'];
       }>(
-        `SELECT pm.player_id, pm.team_id, p.name, pm.started, pm.minutes, pm.position_group
+        `SELECT pm.player_id, pm.team_id, p.name, p.nickname, pm.started, pm.minutes, pm.position_group
          FROM player_match pm LEFT JOIN players p ON p.player_id = pm.player_id
          WHERE pm.match_id = ?
          ORDER BY pm.started DESC, pm.minutes DESC NULLS LAST, p.name`,
@@ -103,18 +104,19 @@ export class MatchesService {
         player_on: number;
       }>('SELECT team_id, t_ms, minute, player_off, player_on FROM substitutions WHERE match_id = ? ORDER BY t_ms', [matchId]);
 
-      const names = new Map(players.map((p) => [p.player_id, p.name]));
+      const names = new Map(players.map((p) => [p.player_id, { name: p.name, nickname: p.nickname }]));
       const lineup = (teamId: number) =>
         players
           .filter((p) => p.team_id === teamId)
           .map((p) => ({
             player_id: p.player_id,
             name: p.name ?? `Player ${p.player_id}`,
+            nickname: p.nickname,
             started: p.started,
             minutes: p.minutes,
             position_group: p.position_group,
           }));
-      const ref = (id: number) => ({ player_id: id, name: names.get(id) ?? null });
+      const ref = (id: number) => ({ player_id: id, name: names.get(id)?.name ?? null, nickname: names.get(id)?.nickname ?? null });
 
       return {
         ...toSummary(row),

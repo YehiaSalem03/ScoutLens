@@ -41,6 +41,7 @@ describe('GET /players/:id/similar (two competitions)', () => {
     const { body } = (await get(two, '/players/1/similar?limit=10').expect(200)) as { body: Similar };
     expect(body.available).toBe(true);
     expect(body.position_group).toBe('ST');
+    expect(body.results[0]).toHaveProperty('nickname');
     // Keeper is a GK (other group) and Fringe has no vector: neither is a candidate
     expect(body.results.map((r) => r.name)).toEqual(['Twin', 'Cousin', 'Orthogonal', 'Opposite']);
     const byName = Object.fromEntries(body.results.map((r) => [r.name, r]));

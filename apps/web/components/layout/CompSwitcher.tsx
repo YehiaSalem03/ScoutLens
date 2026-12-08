@@ -1,6 +1,7 @@
 'use client';
 
 import { parseAsString, useQueryState } from 'nuqs';
+import { Select } from '@/components/ui/Input';
 import type { Meta } from '@/lib/api';
 import { compLabel } from '@/lib/format';
 import { strings } from '@/lib/strings';
@@ -16,7 +17,7 @@ export function CompSwitcher({ competitions }: { competitions: Meta['competition
   const only = competitions.length === 1 ? competitions[0] : undefined;
   if (only) {
     return (
-      <p className="text-sm text-ink-muted" title={strings.shell.competitionStatic}>
+      <p className="truncate text-sm text-ink-muted" title={strings.shell.competitionStatic}>
         {compLabel(only.comp_season, competitions)}
       </p>
     );
@@ -24,11 +25,11 @@ export function CompSwitcher({ competitions }: { competitions: Meta['competition
   return (
     <label className="flex items-center gap-2 text-sm text-ink-muted">
       <span className="sr-only">{strings.shell.compSwitcherLabel}</span>
-      <select
+      <Select
         aria-label={strings.shell.compSwitcherLabel}
         value={comp ?? ''}
         onChange={(e) => void setComp(e.target.value || null)}
-        className="rounded-md border border-line bg-surface px-2 py-1.5 text-ink"
+        className="py-1.5"
       >
         <option value="">{strings.shell.allCompetitions}</option>
         {competitions.map((c) => (
@@ -36,7 +37,7 @@ export function CompSwitcher({ competitions }: { competitions: Meta['competition
             {c.competition} {c.season}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }

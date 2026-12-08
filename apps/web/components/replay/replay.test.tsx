@@ -271,8 +271,8 @@ const match: MatchDetail = {
   season_name: null,
   duration_ms: 5_400_000,
   lineups: {
-    home: [{ player_id: 10, name: 'Ann', started: true, minutes: 90, position_group: 'CB' }],
-    away: [{ player_id: 20, name: 'Bob', started: true, minutes: 90, position_group: 'ST' }],
+    home: [{ player_id: 10, name: 'Ann', nickname: null, started: true, minutes: 90, position_group: 'CB' }],
+    away: [{ player_id: 20, name: 'Bob', nickname: null, started: true, minutes: 90, position_group: 'ST' }],
   },
   substitutions: [],
   replay_enabled: true,

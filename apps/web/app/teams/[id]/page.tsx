@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { notFound } from 'next/navigation';
 import { InvestigatePanel } from '@/components/ai/InvestigatePanel';
 import { TabPlaceholder } from '@/components/team/TabPlaceholder';
@@ -48,9 +49,12 @@ export default async function TeamPage({
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <header className="space-y-2 rounded-lg border border-line bg-surface p-4">
-        <Link href={`/teams?comp=${encodeURIComponent(comp)}`} className="text-sm text-brand-500 hover:underline">
-          {strings.teams.backToLeague}
-        </Link>
+        <Breadcrumbs
+          items={[
+            { label: strings.nav.teams, href: `/teams?comp=${encodeURIComponent(comp)}` },
+            { label: header.name },
+          ]}
+        />
         <h1 className="text-2xl font-semibold">{header.name}</h1>
         <p className="flex flex-wrap gap-x-4 text-sm text-ink-muted">
           <span>{compName}</span>

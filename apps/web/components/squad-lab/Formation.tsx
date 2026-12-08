@@ -2,7 +2,7 @@
 
 import { useDroppable } from '@dnd-kit/core';
 import type { LineupSlot, SquadLineup } from '@/lib/api';
-import { slotName } from '@/lib/format';
+import { displayName, slotName } from '@/lib/format';
 import { strings } from '@/lib/strings';
 
 function Slot({
@@ -26,7 +26,7 @@ function Slot({
       onClick={onSelect}
       aria-pressed={selected}
       aria-label={T.slotLabel(
-        [slotCode, slot.player?.name ?? T.slotEmpty, incomingName ? T.slotAssigned(incomingName) : null]
+        [slotCode, (slot.player ? displayName(slot.player) : T.slotEmpty), incomingName ? T.slotAssigned(incomingName) : null]
           .filter(Boolean)
           .join(' '),
         slot.label,
@@ -38,7 +38,7 @@ function Slot({
       }`}
     >
       <span className="block text-[10px] uppercase tracking-wide text-ink-muted">{slotCode}</span>{' '}
-      <span className="block truncate font-medium">{slot.player?.name ?? T.slotEmpty}</span>
+      <span className="block truncate font-medium">{(slot.player ? displayName(slot.player) : T.slotEmpty)}</span>
       {incomingName && ' '}
       {incomingName && (
         <span className="mt-0.5 block truncate rounded bg-brand-500/15 px-1 text-brand-500" data-testid={`incoming-${slot.slot_id}`}>

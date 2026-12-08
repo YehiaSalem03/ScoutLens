@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useQueryStates } from 'nuqs';
 import { useEffect, useId, useState } from 'react';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Select } from '@/components/ui/Input';
 import { fetchLineup, postWhatIf, type SquadLineup, type WhatIfBody } from '@/lib/api';
 import { buildWhatIfBody, DEFAULT_ASSUMPTIONS, squadLabParsers, type Assumptions } from '@/lib/squad-lab-params';
 import { entryKey, type ShortlistEntry } from '@/lib/storage/shortlist-schema';
@@ -72,11 +73,10 @@ export function SquadLabView({
         <label htmlFor={selectId} className="text-sm">
           {T.teamLabel}
         </label>
-        <select
+        <Select
           id={selectId}
           value={team ?? ''}
           onChange={(e) => void setParams({ team: e.target.value === '' ? null : Number(e.target.value), comp: null })}
-          className="rounded-md border border-line bg-surface px-2 py-1.5 text-sm"
         >
           <option value="">{T.pickTeam}</option>
           {teams.map((t) => (
@@ -84,7 +84,7 @@ export function SquadLabView({
               {t.name}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       {team === null ? (
         <EmptyState title={T.noTeamTitle}>{T.noTeamBody}</EmptyState>

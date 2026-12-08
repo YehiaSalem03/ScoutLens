@@ -35,7 +35,7 @@ test('search, profile, compare, similar, shortlist, report', async ({ page }) =>
   await page.getByRole('link', { name: 'Similar players' }).first().click();
   await expect(page).toHaveURL(/\/players\/\d+\/similar/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`Players similar to ${name}`);
-  await page.getByRole('link', { name: 'Back to profile' }).first().click();
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name }).click();
   await expect(page).toHaveURL(/\/players\/\d+/);
 
   // 5. Shortlist: add, then find the player on the board.

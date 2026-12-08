@@ -37,7 +37,7 @@ const LINEUP: SquadLineup = {
   matches: 38,
   formation: '4-2-3-1',
   slots: [
-    slot('ST1', 'ST', { player_id: 5, name: 'Old Striker', minutes: 2000, minutes_share: 0.58 }),
+    slot('ST1', 'ST', { player_id: 5, name: 'Old Striker', nickname: null, minutes: 2000, minutes_share: 0.58 }),
     slot('CB1', 'CB', null),
   ],
   caveats: ['4-2-3-1 is a display layout, not the real shape.'],

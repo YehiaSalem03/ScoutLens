@@ -15,6 +15,7 @@ export type SimilarResult = components['schemas']['SimilarResultDto_Output'];
 export type SimilarRow = SimilarResult['results'][number];
 export type RolesResult = components['schemas']['RolesResultDto_Output'];
 export type RoleSummary = RolesResult['roles'][number];
+export type AiStatus = components['schemas']['AiStatusDto_Output'];
 export type LeagueTable = components['schemas']['LeagueTableDto_Output'];
 export type LeagueRow = LeagueTable['rows'][number];
 export type ReportPayload = Omit<components['schemas']['ReportPayloadDto_Output'], 'cards'> & { cards: Card[] };
@@ -91,6 +92,13 @@ export async function fetchMeta(): Promise<Meta> {
   // Uncached: the page that calls this is already dynamic (it reads searchParams), and the
   // API answers /meta from its own per-data_version cache.
   const { data, error, response } = await client().GET('/meta', { cache: 'no-store' });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data;
+}
+
+/** Whether AI is on and, when it is not, why; read in the browser by the top-bar pill. */
+export async function fetchAiStatus(): Promise<AiStatus> {
+  const { data, error, response } = await client().GET('/ai/status', { cache: 'no-store' });
   if (!data) throw new ApiError(JSON.stringify(error), response.status);
   return data;
 }

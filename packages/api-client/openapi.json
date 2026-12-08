@@ -3487,6 +3487,10 @@
                 "name": {
                   "type": "string"
                 },
+                "nickname": {
+                  "type": "string",
+                  "nullable": true
+                },
                 "comp_season": {
                   "type": "string"
                 },
@@ -3605,6 +3609,7 @@
               "required": [
                 "player_id",
                 "name",
+                "nickname",
                 "comp_season",
                 "competition_name",
                 "team_id",
@@ -4627,6 +4632,10 @@
                     "name": {
                       "type": "string"
                     },
+                    "nickname": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "minutes": {
                       "type": "number"
                     },
@@ -4638,6 +4647,7 @@
                   "required": [
                     "player_id",
                     "name",
+                    "nickname",
                     "minutes",
                     "minutes_share"
                   ],
@@ -5139,6 +5149,10 @@
                     "name": {
                       "type": "string"
                     },
+                    "nickname": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "started": {
                       "type": "boolean"
                     },
@@ -5163,6 +5177,7 @@
                   "required": [
                     "player_id",
                     "name",
+                    "nickname",
                     "started",
                     "minutes",
                     "position_group"
@@ -5183,6 +5198,10 @@
                     "name": {
                       "type": "string"
                     },
+                    "nickname": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "started": {
                       "type": "boolean"
                     },
@@ -5207,6 +5226,7 @@
                   "required": [
                     "player_id",
                     "name",
+                    "nickname",
                     "started",
                     "minutes",
                     "position_group"
@@ -5257,11 +5277,16 @@
                     "name": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "nickname": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
                     "player_id",
-                    "name"
+                    "name",
+                    "nickname"
                   ],
                   "additionalProperties": false
                 },
@@ -5276,11 +5301,16 @@
                     "name": {
                       "type": "string",
                       "nullable": true
+                    },
+                    "nickname": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
                     "player_id",
-                    "name"
+                    "name",
+                    "nickname"
                   ],
                   "additionalProperties": false
                 }
