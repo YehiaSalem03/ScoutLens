@@ -85,7 +85,7 @@ export function BarVisual({ card }: { card: Card }) {
     <figure role="img" aria-label={`${card.title}. ${card.subtitle}`.trim()}>
       <div aria-hidden="true" className="h-64">
         <ResponsiveContainer width="100%" height="100%" initialDimension={INITIAL_SIZE}>
-          <BarChart data={data}>
+          <BarChart data={data} accessibilityLayer={false}>
             <CartesianGrid stroke={CHART_NEUTRAL.grid} strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="label" {...AXIS} />
             <YAxis {...AXIS} />
@@ -109,7 +109,7 @@ export function LineVisual({ card }: { card: Card }) {
     <figure role="img" aria-label={`${card.title}. ${card.subtitle}`.trim()}>
       <div aria-hidden="true" className="h-64">
         <ResponsiveContainer width="100%" height="100%" initialDimension={INITIAL_SIZE}>
-          <LineChart data={data}>
+          <LineChart data={data} accessibilityLayer={false}>
             <CartesianGrid stroke={CHART_NEUTRAL.grid} strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="label" {...AXIS} />
             <YAxis {...AXIS} />

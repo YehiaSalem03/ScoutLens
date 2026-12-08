@@ -440,7 +440,8 @@ export const strings = {
     formationLabel: (formation: string) => `Formation ${formation}`,
     slotEmpty: 'No player',
     slotAssigned: (name: string) => `In: ${name}`,
-    slotLabel: (label: string, current: string | null) => `${label} slot, ${current ?? 'no player'}`,
+    /** Starts with the visible text (code, name, incoming) so the accessible name contains it (WCAG 2.5.3). */
+    slotLabel: (visible: string, label: string) => `${visible}, ${label} slot`,
     selectedSlot: 'Selected slot',
     trayTitle: 'Shortlist',
     trayEmptyTitle: 'Your shortlist is empty',

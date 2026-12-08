@@ -56,7 +56,7 @@ test.describe('Squad lab', () => {
     });
 
     await page.goto('/squad-lab?team=901');
-    const filled = page.locator('[data-testid^="slot-"]:not([aria-label$="no player"])').first();
+    const filled = page.locator('[data-testid^="slot-"]:not([aria-label*="No player"])').first();
     await expect(filled).toBeVisible();
     const slotId = ((await filled.getAttribute('data-testid')) ?? '').replace('slot-', '');
     await page.getByLabel(`Assign ${name} to slot`).selectOption(slotId);
