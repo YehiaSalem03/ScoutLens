@@ -312,7 +312,6 @@ export const strings = {
     takeawayLeaders: (parts: { name: string; leads: number }[], total: number) =>
       `${parts.map((p) => `${p.name} leads on ${p.leads} of ${total}`).join(', ')} metrics.`,
     leads: (n: number, total: number) => `Leads ${n} of ${total} metrics`,
-    leadsLabel: 'Metrics led',
     lowerBetter: 'lower is better',
     categories: {
       shooting: 'Shooting',
@@ -447,12 +446,13 @@ export const strings = {
       result: 'Result',
       pts: 'Pts',
       xpts: 'xPts',
-      left: 'Pts vs xPts',
+      left: 'Pts vs exp.',
       home: 'H',
       away: 'A',
       dropoff: 'Sharp drop in expected points at this match',
       dropoffMark: 'drop',
-      windowLine: (label: string) => `Showing: ${label}`,
+      windowLine: (window: string, ptsVsExp: number) =>
+        `${window ? `${window[0]?.toUpperCase()}${window.slice(1)}: ` : ''}${ptsVsExp >= 0 ? '+' : '-'}${Math.abs(ptsVsExp).toFixed(1)} pts vs expected (positive = over-performance)`,
     },
     weak: {
       status: { weak: 'Weak', typical: 'Typical', strong: 'Strong' },

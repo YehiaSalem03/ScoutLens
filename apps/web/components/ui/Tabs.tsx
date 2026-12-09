@@ -8,14 +8,14 @@ import { cn } from './cn';
 export const Tabs = RadixTabs.Root;
 
 export function TabsList({ className, ...rest }: ComponentPropsWithoutRef<typeof RadixTabs.List>) {
-  return <RadixTabs.List className={cn('flex gap-1 overflow-x-auto border-b border-line', className)} {...rest} />;
+  return <RadixTabs.List className={cn('flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line', className)} {...rest} />;
 }
 
 export function TabsTrigger({ className, ...rest }: ComponentPropsWithoutRef<typeof RadixTabs.Trigger>) {
   return (
     <RadixTabs.Trigger
       className={cn(
-        '-mb-px whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-sm font-medium text-ink-muted hover:text-ink',
+        'whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-sm font-medium text-ink-muted hover:text-ink',
         'data-[state=active]:border-brand-500 data-[state=active]:text-ink',
         className,
       )}

@@ -7,6 +7,7 @@ function row(id: number, score: number): SimilarResult['results'][number] {
   return {
     player_id: id,
     name: `Player ${id}`,
+    nickname: null,
     comp_season: '2/27',
     competition_name: 'Premier League',
     team_id: 1,
@@ -26,6 +27,7 @@ function ctxWith(result: Partial<SimilarResult>, asked: number[] = []): PlayerCt
   const full: SimilarResult = {
     player_id: 1,
     name: 'X',
+    nickname: null,
     comp_season: '2/27',
     position_group: 'ST',
     role_id: null,

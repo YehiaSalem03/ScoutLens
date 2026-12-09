@@ -4,7 +4,8 @@ import type { Card } from '@scoutlens/shared';
 import { Badge } from '@/components/ui/Badge';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { strings } from '@/lib/strings';
-import { num, signed, str } from './read';
+import { PtsVsExpected } from './LeagueTable';
+import { num, str } from './read';
 
 /** Match numbers the API flagged as a sharp fall in expected points (`meta.dropoffs[].label` is `#n`). */
 export function dropoffNumbers(card: Card): Set<number> {
@@ -61,9 +62,10 @@ export function XptsTable({ card }: { card: Card }) {
       align: 'right',
       cell: (r) => {
         const left = num(r.points_left);
+        // The API's points_left is xPts - Pts; the product reads Pts - xPts (positive = over-performance).
         return (
           <>
-            {left === null ? '-' : signed(left, 2)}
+            {left === null ? '-' : <PtsVsExpected value={-left} digits={2} />}
             {isDrop(r) && (
               <Badge tone="warning" className="ml-2" title={T.dropoff}>
                 {T.dropoffMark}
@@ -76,7 +78,7 @@ export function XptsTable({ card }: { card: Card }) {
   ];
   return (
     <div className="space-y-2">
-      {windowKpi && <p className="text-xs text-ink-muted">{T.windowLine(str(windowKpi.label))}</p>}
+      {windowKpi && <p className="text-xs text-ink-muted">{T.windowLine(/\(([^)]*)\)/.exec(str(windowKpi.label))?.[1] ?? '', -(num(windowKpi.value) ?? 0))}</p>}
       <DataTable
         testId="xpts-table"
         caption={T.caption}

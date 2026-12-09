@@ -23,15 +23,18 @@ export function AppShell({ meta, children }: { meta: Meta | null; children: Reac
       >
         {strings.shell.skipToContent}
       </a>
-      <aside className="sticky top-0 hidden h-screen w-16 shrink-0 flex-col gap-6 border-r border-line bg-surface p-3 md:flex lg:w-56 lg:p-4 print:hidden">
-        <div>
-          <p className="text-lg font-semibold text-brand-500">
-            <span aria-hidden="true" className="block text-center lg:hidden">SL</span>
-            <span className="sr-only lg:not-sr-only">{strings.appName}</span>
-          </p>
-          <p className="hidden text-xs text-ink-muted lg:block">{strings.tagline}</p>
+      {/* The aside stretches to the full page height (so its background never stops short); the inner box sticks. */}
+      <aside className="hidden w-16 shrink-0 border-r border-line bg-surface md:block lg:w-56 print:hidden">
+        <div className="sticky top-0 flex h-screen flex-col gap-6 p-3 lg:p-4">
+          <div>
+            <p className="text-lg font-semibold text-brand-500">
+              <span aria-hidden="true" className="block text-center lg:hidden">SL</span>
+              <span className="sr-only lg:not-sr-only">{strings.appName}</span>
+            </p>
+            <p className="hidden text-xs text-ink-muted lg:block">{strings.tagline}</p>
+          </div>
+          <NavLinks rail />
         </div>
-        <NavLinks rail />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -44,7 +47,7 @@ export function AppShell({ meta, children }: { meta: Meta | null; children: Reac
         <main id="content" className="flex-1 px-4 py-6 md:px-6">
           {children}
         </main>
-        <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-4 py-4 text-xs text-ink-muted md:px-6">
+        <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-4 py-4 text-xs text-ink-muted md:px-6 md:pb-16">
           <StatsBombLogo />
           <p>
             {meta ? (

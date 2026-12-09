@@ -50,8 +50,8 @@ export function PercentileBar({
           <span key={t} aria-hidden="true" className="absolute top-0 h-2 w-px bg-canvas/60" style={{ left: `${t}%` }} />
         ))}
       </span>
-      <span className="w-8 shrink-0 text-right text-ink">{text}</span>
-      {display && <span className="w-24 shrink-0 text-ink-muted sm:w-28">{display}</span>}
+      <span className="num w-8 shrink-0 text-right text-ink">{text}</span>
+      {display && <span className="num w-24 shrink-0 text-ink-muted sm:w-28">{display}</span>}
     </div>
   );
 }

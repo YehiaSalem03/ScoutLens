@@ -146,16 +146,18 @@ describe('XptsTable', () => {
     expect([...dropoffNumbers(xcard)]).toEqual([2]);
   });
 
-  it('shows signed points left and marks the flagged drop with a word', () => {
+  it('shows signed points versus expected (positive = over-performance) and marks the flagged drop with a word', () => {
     render(<XptsTable card={xcard} />);
     const table = screen.getByTestId('xpts-table');
     const [, first, second] = within(table).getAllByRole('row');
     expect(first).toHaveTextContent('Beta (H)');
-    expect(first).toHaveTextContent('-0.90');
-    expect(second).toHaveTextContent('+1.80');
+    expect(first).toHaveTextContent('▲ +0.90');
+    expect(second).toHaveTextContent('▼ -1.80');
     expect(second).toHaveTextContent('drop');
     expect(first).not.toHaveTextContent('drop');
-    expect(screen.getByText('Showing: Points left on the table (last 5)')).toBeInTheDocument();
+    expect(screen.getByText(/Last 5: -0\.9 pts vs expected/)).toBeInTheDocument();
+    expect(screen.queryByText(/left on the table/i)).toBeNull();
+    expect(screen.getByRole('columnheader', { name: 'Pts vs exp.' })).toBeInTheDocument();
   });
 });
 

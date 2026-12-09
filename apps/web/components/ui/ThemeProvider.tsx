@@ -9,11 +9,11 @@ export type ResolvedTheme = 'light' | 'dark';
 export const THEME_STORAGE_KEY = 'scoutlens-theme';
 
 /**
- * Runs inline in <head> before first paint: reads the stored choice (default: system) and sets
+ * Runs inline in <head> before first paint: reads the stored choice (default: dark when nothing is stored) and sets
  * `.dark` on <html>, so there is no flash of the wrong theme. Kept as a string because it must
  * execute before React hydrates; it mirrors `resolve()` below.
  */
-export const THEME_SCRIPT = `(function(){try{var c=localStorage.getItem('${THEME_STORAGE_KEY}');var d=c==='dark'||((c!=='light')&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;
+export const THEME_SCRIPT = `(function(){try{var c=localStorage.getItem('${THEME_STORAGE_KEY}');var d=c==='system'?window.matchMedia('(prefers-color-scheme: dark)').matches:c!=='light';document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;
 
 function resolve(choice: ThemeChoice): ResolvedTheme {
   if (choice === 'light' || choice === 'dark') return choice;
@@ -25,9 +25,9 @@ function resolve(choice: ThemeChoice): ResolvedTheme {
 function readChoice(): ThemeChoice {
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    return stored === 'light' || stored === 'dark' ? stored : 'system';
+    return stored === 'light' || stored === 'system' ? stored : 'dark';
   } catch {
-    return 'system';
+    return 'dark';
   }
 }
 
@@ -38,8 +38,8 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  choice: 'system',
-  resolved: 'light',
+  choice: 'dark',
+  resolved: 'dark',
   setChoice: () => undefined,
 });
 
@@ -49,12 +49,12 @@ export function useTheme(): ThemeContextValue {
 
 /**
  * Holds the system / light / dark choice, persists it, and keeps `<html class="dark">` in step.
- * The first render reports `system`/`light` (what the server knows); the effect then reads the
+ * The first render reports `dark` (the default, what the server knows); the effect then reads the
  * stored choice, so hydration never mismatches and the inline script already painted correctly.
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [choice, setChoiceState] = useState<ThemeChoice>('system');
-  const [resolved, setResolved] = useState<ResolvedTheme>('light');
+  const [choice, setChoiceState] = useState<ThemeChoice>('dark');
+  const [resolved, setResolved] = useState<ResolvedTheme>('dark');
 
   useEffect(() => {
     const stored = readChoice();
@@ -78,8 +78,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const setChoice = useCallback((next: ThemeChoice) => {
     setChoiceState(next);
     try {
-      if (next === 'system') localStorage.removeItem(THEME_STORAGE_KEY);
-      else localStorage.setItem(THEME_STORAGE_KEY, next);
+      localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
       /* storage blocked: the choice still applies for this session */
     }

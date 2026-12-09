@@ -5,7 +5,14 @@ body {
   background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  /* Tabular figures everywhere, so columns of numbers never jitter. */
+}
+
+/*
+ * Tabular figures for numeric UI only (stat values, table cells, percentile figures, the
+ * scoreboard). On body they widen Inter's hyphens and minus signs in running text.
+ */
+.num,
+table {
   font-variant-numeric: tabular-nums;
 }
 

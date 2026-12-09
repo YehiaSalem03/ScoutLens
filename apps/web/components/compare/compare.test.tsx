@@ -159,7 +159,7 @@ describe('metric categories and leaders', () => {
     wrap(<CompareView dataVersion="v1" initialNames={{ 1: 'Ada Striker', 2: 'Bo Winger' }} initialDashboard={dashboard()} />, { searchParams: '?ids=1,2' });
     expect(screen.getByRole('heading', { level: 1, name: 'Compare players' })).toBeInTheDocument();
     expect(screen.getByText('Ada Striker leads on 1 of 2, Bo Winger leads on 0 of 2 metrics.')).toBeInTheDocument();
-    expect(screen.getAllByText('Leads 1 of 2 metrics').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Leads 1 of 2 metrics')).toHaveLength(1);
   });
 });
 

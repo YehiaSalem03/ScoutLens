@@ -25,14 +25,14 @@ describe('ThemeToggle', () => {
     document.documentElement.className = '';
   });
 
-  it('follows the system by default and persists an explicit choice', async () => {
-    stubMatchMedia(true);
+  it('defaults to dark and persists an explicit choice, system included', async () => {
+    stubMatchMedia(false);
     render(
       <ThemeProvider>
         <ThemeToggle />
       </ThemeProvider>,
     );
-    expect(screen.getByRole('radio', { name: 'System' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Dark' })).toBeChecked();
     expect(document.documentElement).toHaveClass('dark');
 
     await userEvent.click(screen.getByRole('radio', { name: 'Light' }));
@@ -44,7 +44,8 @@ describe('ThemeToggle', () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
 
     await userEvent.click(screen.getByRole('radio', { name: 'System' }));
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('system');
+    expect(document.documentElement).not.toHaveClass('dark');
   });
 
   it('restores the stored choice on load', () => {

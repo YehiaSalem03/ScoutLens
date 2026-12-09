@@ -14,13 +14,13 @@ import { signed } from './read';
  * Points won minus expected points: positive = over-performance. The arrow and the sign carry the
  * direction; the colour (green over, red under, grey level) only repeats it.
  */
-export function PtsVsExpected({ value }: { value: number }) {
+export function PtsVsExpected({ value, digits = 1 }: { value: number; digits?: number }) {
   const level = Math.abs(value) < 0.05;
   const tone = level ? 'text-ink-muted' : value > 0 ? 'text-positive' : 'text-negative';
   const arrow = level ? '' : value > 0 ? '▲' : '▼';
   return (
     <span className={tone} title={level ? undefined : value > 0 ? strings.teams.over : strings.teams.under}>
-      <span aria-hidden="true">{arrow}</span> {signed(value)}
+      <span aria-hidden="true">{arrow}</span> {signed(value, digits)}
     </span>
   );
 }

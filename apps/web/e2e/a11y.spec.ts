@@ -25,6 +25,7 @@ for (const scheme of THEMES) {
   test.describe(`axe, ${scheme} theme`, () => {
     test.beforeEach(async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
+      await page.addInitScript((s) => localStorage.setItem('scoutlens-theme', s), scheme);
     });
 
     test('Home', async ({ page }) => {

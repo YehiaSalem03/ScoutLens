@@ -6,7 +6,6 @@ import { useState } from 'react';
 import type { Dashboard } from '@scoutlens/shared';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { Stat } from '@/components/ui/Stat';
 import { resolveCard, type CardState } from '@/hooks/resolveCard';
 import { fetchCompare } from '@/lib/api';
 import { cleanIds, compareKey, compareParsers, MAX_COMPARE, MIN_COMPARE } from '@/lib/compare-params';
@@ -93,15 +92,6 @@ export function CompareView({
         kicker={C.kicker}
         title={C.title}
         takeaway={takeaway}
-        stats={
-          metricRows.length > 0 ? (
-            <dl aria-label={C.leadsLabel} className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {comparedInfo.map((p) => (
-                <Stat key={p.playerId} label={p.name} value={leadsOf(p.playerId) ?? 0} hint={C.leads(leadsOf(p.playerId) ?? 0, metricRows.length)} />
-              ))}
-            </dl>
-          ) : undefined
-        }
       />
       <PlayerPicker comp={comp} excludeIds={ids} max={MAX_COMPARE} dataVersion={dataVersion} onPick={add} />
 
