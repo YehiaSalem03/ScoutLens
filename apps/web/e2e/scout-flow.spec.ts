@@ -32,7 +32,8 @@ test('search, profile, compare, similar, shortlist, report', async ({ page }) =>
 
   // 4. Similar: back on the profile, open the similar-players screen.
   await page.goto(profileUrl);
-  await page.getByRole('link', { name: 'Similar players' }).first().click();
+  await page.getByRole('tab', { name: 'Similar' }).click();
+  await page.getByRole('link', { name: 'See all similar players' }).click();
   await expect(page).toHaveURL(/\/players\/\d+\/similar/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(`Players similar to ${name}`);
   await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name }).click();
@@ -47,6 +48,7 @@ test('search, profile, compare, similar, shortlist, report', async ({ page }) =>
 
   // 6. Report: from the profile, the print view carries the player, the attribution and the date.
   await page.goto(profileUrl);
+  await page.getByRole('tab', { name: 'Report' }).click();
   await page.getByRole('link', { name: 'Print report' }).click();
   await expect(page).toHaveURL(/\/players\/\d+\/report/);
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();

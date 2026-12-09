@@ -25,14 +25,14 @@ describe('ThemeToggle', () => {
     document.documentElement.className = '';
   });
 
-  it('follows the system by default and persists an explicit choice', async () => {
-    stubMatchMedia(true);
+  it('defaults to dark and persists an explicit choice, system included', async () => {
+    stubMatchMedia(false);
     render(
       <ThemeProvider>
         <ThemeToggle />
       </ThemeProvider>,
     );
-    expect(screen.getByRole('radio', { name: 'System' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Dark' })).toBeChecked();
     expect(document.documentElement).toHaveClass('dark');
 
     await userEvent.click(screen.getByRole('radio', { name: 'Light' }));
@@ -44,7 +44,8 @@ describe('ThemeToggle', () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
 
     await userEvent.click(screen.getByRole('radio', { name: 'System' }));
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('system');
+    expect(document.documentElement).not.toHaveClass('dark');
   });
 
   it('restores the stored choice on load', () => {
@@ -124,7 +125,8 @@ describe('PercentileBar', () => {
     expect(screen.getByRole('meter', { name: 'npxG' })).toHaveAttribute('aria-valuenow', '82.4');
     expect(screen.getByText('82')).toBeInTheDocument();
     rerender(<PercentileBar label="npxG" percentile={null} />);
-    expect(screen.getByRole('meter', { name: 'npxG' })).not.toHaveAttribute('aria-valuenow');
+    expect(screen.queryByRole('meter')).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'npxG: n/a' })).toHaveTextContent('n/a');
   });
 });
 

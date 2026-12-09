@@ -1,13 +1,14 @@
 import type { Card } from '@scoutlens/shared';
 import type { Tone } from '@/components/ui/Badge';
-import { Stat, StatGrid } from '@/components/ui/Stat';
+import { Stat } from '@/components/ui/Stat';
 import { strings } from '@/lib/strings';
-import { num, str } from './read';
+import { num, signed, str } from './read';
 
 /**
- * The one number the team page opens with: points left on the table (xPts minus points won).
- * The words say which way it points ("left on the table" vs "above expectation"), so the colour
- * is decoration, not the message.
+ * The one number the team page opens with: points won minus expected points ("+13.1 pts vs
+ * expected", the same sign as the league table). The arrow, the sign and the sentence beside it
+ * say which way it points, so the colour is decoration, not the message. Its window is stated:
+ * the whole season to date, however many matches that is.
  */
 export function HeadlineFigure({ card }: { card: Card }) {
   const k = card.kpis[0];
@@ -20,24 +21,27 @@ export function HeadlineFigure({ card }: { card: Card }) {
   const rank = T.rank(num(k.rank_xpts), num(k.of) ?? 0);
   const arrow = direction === 'left_on_table' ? '▼' : direction === 'ahead_of_expectation' ? '▲' : '';
   return (
-    <StatGrid testId="headline-figure" className="grid-cols-1 sm:grid-cols-1">
+    <dl data-testid="headline-figure">
       <Stat
-        size="lg"
-        label={T.season(num(k.matches) ?? 0)}
+        size="hero"
+        label={strings.teams.columns.left}
         tone={tone}
         value={
           <>
             {arrow && <span aria-hidden="true">{arrow} </span>}
-            {sentence}
+            {signed(direction === 'in_line' ? 0 : -value)}{' '}
+            <span className="text-xl font-medium">{T.unit}</span>
           </>
         }
         hint={
           <>
+            <span className="block text-base font-medium text-ink">{sentence}</span>
+            <span className="block">{T.season(num(k.matches) ?? 0)}</span>
             <span className="block text-sm">{T.detail(num(k.pts) ?? 0, num(k.xpts) ?? 0, num(k.matches) ?? 0)}</span>
             {rank && <span className="block">{rank}</span>}
           </>
         }
       />
-    </StatGrid>
+    </dl>
   );
 }

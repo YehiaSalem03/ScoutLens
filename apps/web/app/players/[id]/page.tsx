@@ -47,19 +47,22 @@ export default async function PlayerPage({
     fetchMeta().catch(() => null),
   ]);
   const highlights = dashboard ? resolveCard(dashboard, 'highlights') : null;
+  const keyMetrics = dashboard ? resolveCard(dashboard, 'key_metrics_table') : null;
+  const highlightsCard = highlights?.state === 'ready' ? highlights.card : null;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4">
-      <PlayerHeader header={header} />
-      <HighlightCards
-        card={highlights?.state === 'ready' ? highlights.card : null}
-        failed={highlights?.state !== 'ready'}
+    <div className="mx-auto max-w-7xl space-y-5">
+      <PlayerHeader
+        header={header}
+        takeaway={highlightsCard?.has_data ? highlightsCard.insight : null}
+        keyMetrics={keyMetrics?.state === 'ready' ? keyMetrics.card : null}
       />
       <ProfileCards
         playerId={playerId}
         comp={header.comp_season}
         dataVersion={meta?.data_version ?? 'unknown'}
         initialDashboard={dashboard}
+        highlights={<HighlightCards card={highlightsCard} failed={highlights?.state !== 'ready'} />}
       />
     </div>
   );

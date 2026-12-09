@@ -1,11 +1,16 @@
 'use client';
 
+import { FileText } from 'lucide-react';
+import Link from 'next/link';
+import type { ReactNode } from 'react';
 import type { Dashboard } from '@scoutlens/shared';
 import { NarrationScopeProvider } from '@/components/ai/narration-scope';
+import { CardSlot } from '@/components/cards/CardSlot';
+import { buttonClass } from '@/components/ui/Button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { resolveCard, type CardState } from '@/hooks/resolveCard';
 import { useDashboard } from '@/hooks/useCard';
 import { strings } from '@/lib/strings';
-import { CardSlot } from '@/components/cards/CardSlot';
 import { PitchTabs } from './PitchTabs';
 import { profileSlotCopy, profileVisual } from './profile-slot';
 
@@ -18,21 +23,26 @@ export const PROFILE_CARD_IDS = [
 ] as const;
 
 /**
- * Client cards of the profile. The server passes the dashboard it already fetched so first paint
- * has the cards; if that fetch failed it passes null and the cards fetch it themselves, with
- * their own loading and error states. `retry` refetches the one dashboard request every card
- * shares, so a failed card never needs a page reload.
+ * Client part of the profile: four tabs instead of one long scroll. Overview holds the
+ * highlights (rendered on the server and passed in), radar, form trend and key metrics; Pitch
+ * maps holds the lazily fetched pitch views; Similar the preview with a link to the full page;
+ * Report the way to the print view. The server passes the dashboard it already fetched so first
+ * paint has the cards; if that fetch failed it passes null and the cards fetch it themselves,
+ * with their own loading and error states. `retry` refetches the one dashboard request every
+ * card shares, so a failed card never needs a page reload.
  */
 export function ProfileCards({
   playerId,
   comp,
   dataVersion,
   initialDashboard,
+  highlights,
 }: {
   playerId: number;
   comp: string;
   dataVersion: string;
   initialDashboard: Dashboard | null;
+  highlights?: ReactNode;
 }) {
   const query = useDashboard({ playerId, comp, dataVersion, initial: initialDashboard });
   const stateOf = (id: string): CardState =>
@@ -41,24 +51,56 @@ export function ProfileCards({
       : query.isError
         ? { state: 'failed' }
         : { state: 'loading' };
+  const slot = (id: (typeof PROFILE_CARD_IDS)[number]) => (
+    <CardSlot
+      id={id}
+      title={strings.profile.cardTitles[id] ?? id}
+      state={stateOf(id)}
+      onRetry={() => void query.refetch()}
+      visual={profileVisual}
+      copy={profileSlotCopy}
+    />
+  );
+  const T = strings.profile.tabs;
+  const q = `?comp=${encodeURIComponent(comp)}`;
   return (
     <NarrationScopeProvider scope={{ view: 'player', id: playerId, comp, dataVersion }}>
-      <div className="space-y-4">
-        <div className="grid gap-4 lg:grid-cols-2">
-          {PROFILE_CARD_IDS.map((id) => (
-            <CardSlot
-              key={id}
-              id={id}
-              title={strings.profile.cardTitles[id] ?? id}
-              state={stateOf(id)}
-              onRetry={() => void query.refetch()}
-              visual={profileVisual}
-              copy={profileSlotCopy}
-            />
-          ))}
-        </div>
-        <PitchTabs playerId={playerId} comp={comp} dataVersion={dataVersion} />
-      </div>
+      <Tabs defaultValue="overview">
+        <TabsList aria-label={strings.profile.tabsLabel}>
+          <TabsTrigger value="overview">{T.overview}</TabsTrigger>
+          <TabsTrigger value="pitch">{T.pitch}</TabsTrigger>
+          <TabsTrigger value="similar">{T.similar}</TabsTrigger>
+          <TabsTrigger value="report">{T.report}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="overview" className="space-y-4">
+          {highlights}
+          <div className="grid gap-4 lg:grid-cols-2">
+            {slot('radar')}
+            {slot('form_trend')}
+          </div>
+          {slot('key_metrics_table')}
+        </TabsContent>
+        <TabsContent value="pitch">
+          <PitchTabs playerId={playerId} comp={comp} dataVersion={dataVersion} />
+        </TabsContent>
+        <TabsContent value="similar" className="space-y-3">
+          <p className="text-sm text-ink-muted">{strings.profile.similarIntro}</p>
+          {slot('similar_preview')}
+          <Link href={`/players/${playerId}/similar${q}`} className={buttonClass('secondary', 'md')}>
+            {strings.profile.similarAll}
+          </Link>
+        </TabsContent>
+        <TabsContent value="report">
+          <section className="flex flex-col items-start gap-3 rounded-lg border border-line bg-surface p-4">
+            <h2 className="text-base font-semibold">{strings.profile.reportTitle}</h2>
+            <p className="max-w-prose text-sm text-ink-muted">{strings.profile.reportBody}</p>
+            <Link href={`/players/${playerId}/report${q}`} className={buttonClass('primary', 'md')}>
+              <FileText aria-hidden="true" className="size-4" />
+              {strings.profile.reportLink}
+            </Link>
+          </section>
+        </TabsContent>
+      </Tabs>
     </NarrationScopeProvider>
   );
 }

@@ -52,7 +52,8 @@ test.describe('Similar players', () => {
   test('is reachable from the profile and states why the fixture has no matches', async ({ page }) => {
     await page.goto('/?minMinutes=0');
     await page.getByTestId('player-row').first().getByRole('link').first().click();
-    await page.getByRole('link', { name: 'Similar players' }).first().click();
+    await page.getByRole('tab', { name: 'Similar' }).click();
+    await page.getByRole('link', { name: 'See all similar players' }).click();
     await expect(page).toHaveURL(/\/players\/\d+\/similar/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Players similar to');
     // Fixture players are under the minutes bar for a profile: the list says so instead of staying blank.

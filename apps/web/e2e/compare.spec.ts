@@ -38,6 +38,9 @@ test.describe('Compare', () => {
       await expect(page.getByTestId(`card-${id}`)).toHaveAttribute('data-state', 'ready');
     }
     await expect(page.getByTestId('card-radar_overlay')).toContainText('percentile');
+    // Each player gets a card of their own, and the hero says how the comparison reads.
+    await expect(page.getByRole('heading', { level: 1, name: 'Compare players' })).toBeVisible();
+    await expect(page.getByTestId('compare-chip').first()).toContainText(a);
     await expect(page.getByRole('img', { name: 'StatsBomb' })).toBeVisible();
   });
 

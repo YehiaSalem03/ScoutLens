@@ -92,7 +92,7 @@ describe('FilterBar', () => {
     });
     expect(screen.getByText('Unknown age excluded: 4')).toBeInTheDocument();
 
-    await userEvent.selectOptions(screen.getByLabelText('Position'), 'ST');
+    await userEvent.click(within(screen.getByRole('group', { name: 'Position' })).getByRole('button', { name: 'Striker' }));
     await waitFor(() => expect(updates.at(-1)).toContain('pos=ST'));
 
     await userEvent.type(screen.getByLabelText('Min age'), '21');
@@ -103,7 +103,9 @@ describe('FilterBar', () => {
     wrap(<FilterBar ageUnknownExcluded={null} />, {
       searchParams: '?pos=CB&ageMax=23&minMinutes=900',
     });
-    expect(screen.getByLabelText('Position')).toHaveValue('CB');
+    const chips = within(screen.getByRole('group', { name: 'Position' }));
+    expect(chips.getByRole('button', { name: 'Centre-back' })).toHaveAttribute('aria-pressed', 'true');
+    expect(chips.getByRole('button', { name: 'All positions' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByLabelText('Max age')).toHaveValue(23);
     expect(screen.getByLabelText('Minimum minutes played')).toHaveValue(900);
   });
@@ -115,6 +117,33 @@ describe('SearchBar', () => {
     wrap(<SearchBar />, { onUrlUpdate: ({ queryString }) => updates.push(queryString) });
     await userEvent.type(within(document.body).getByRole('searchbox'), 'vardy');
     await waitFor(() => expect(updates.at(-1)).toContain('q=vardy'), { timeout: 2000 });
+  });
+});
+
+describe('ResultsTable selection', () => {
+  const rows = () => [makeRow(7, 'Jamie Vardy'), makeRow(8, 'Riyad Mahrez'), makeRow(9, 'Danny Drinkwater')];
+
+  it('offers compare only for two or three selected players and links with their ids', async () => {
+    wrap(<ResultsTable dataVersion="v1" initialPage={makePage(rows())} />);
+    expect(screen.queryByRole('region', { name: /selected/ })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Jamie Vardy' }));
+    const bar = screen.getByRole('region', { name: '1 selected' });
+    expect(within(bar).getByRole('button', { name: 'Compare selected' })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Riyad Mahrez' }));
+    const link = within(screen.getByRole('region', { name: '2 selected' })).getByRole('link', { name: 'Compare selected' });
+    expect(link).toHaveAttribute('href', '/compare?ids=7,8&comp=2%2F27');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('adds the selection to the shortlist and clears it', async () => {
+    window.localStorage.clear();
+    wrap(<ResultsTable dataVersion="v1" initialPage={makePage(rows())} />);
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Jamie Vardy' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add to shortlist' }));
+    expect(screen.queryByRole('region', { name: /selected/ })).not.toBeInTheDocument();
+    expect(window.localStorage.getItem('scoutlens.shortlist.v1')).toContain('Jamie Vardy');
   });
 });
 

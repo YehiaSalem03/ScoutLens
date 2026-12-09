@@ -1,11 +1,13 @@
 'use client';
 
 import { useDraggable } from '@dnd-kit/core';
-import Link from 'next/link';
+import { Search } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Input, Select } from '@/components/ui/Input';
 import type { LineupSlot } from '@/lib/api';
 import { entryKey, type ShortlistEntry } from '@/lib/storage/shortlist-schema';
-import { compLabel, slotName } from '@/lib/format';
+import { compLabel, displayName, slotName } from '@/lib/format';
 import { strings } from '@/lib/strings';
 
 function TrayItem({
@@ -42,20 +44,20 @@ function TrayItem({
         <span className="block truncate font-medium">{entry.name}</span>
         <span className="block truncate text-xs text-ink-muted">{entry.team_name ?? compLabel(entry.comp_season)}</span>
       </span>
-      <select
+      <Select
         aria-label={T.assignLabel(entry.name)}
         value={assignedSlot}
         onChange={(e) => onAssign(e.target.value === '' ? null : e.target.value)}
-        className="rounded-md border border-line bg-surface px-1.5 py-1 text-xs"
+        className="py-1 text-xs"
       >
         <option value="">{assignedSlot === '' ? T.assignPlaceholder : T.unassign}</option>
         {slots.map((s) => (
           <option key={s.slot_id} value={s.slot_id}>
             {slotName(s.slot_id)}
-            {s.player ? ` (${s.player.name})` : ''}
+            {s.player ? ` (${displayName(s.player)})` : ''}
           </option>
         ))}
-      </select>
+      </Select>
     </li>
   );
 }
@@ -84,9 +86,16 @@ export function ShortlistTray({
         <EmptyState
           title={T.trayEmptyTitle}
           action={
-            <Link href="/" className="rounded-md border border-line px-3 py-1.5 text-sm text-brand-500 hover:bg-surface-raised">
-              {T.trayEmptyAction}
-            </Link>
+            <form action="/" method="get" role="search" className="flex w-full max-w-xs items-center gap-2">
+              <label className="min-w-0 flex-1">
+                <span className="sr-only">{T.traySearchLabel}</span>
+                <Input type="search" name="q" required placeholder={T.traySearchPlaceholder} />
+              </label>
+              <input type="hidden" name="minMinutes" value="0" />
+              <Button type="submit" variant="primary" icon={<Search aria-hidden="true" className="size-4" />}>
+                {T.traySearchAction}
+              </Button>
+            </form>
           }
         >
           {T.trayEmptyBody}

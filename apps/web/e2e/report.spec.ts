@@ -11,6 +11,7 @@ test.describe('Player report', () => {
     await page.getByTestId('player-row').first().getByRole('link').first().click();
     await expect(page).toHaveURL(/\/players\/\d+/);
     const name = (await page.getByRole('heading', { level: 1 }).innerText()).trim();
+    await page.getByRole('tab', { name: 'Report' }).click();
     await page.getByRole('link', { name: 'Print report' }).click();
     await expect(page).toHaveURL(/\/players\/\d+\/report/);
 

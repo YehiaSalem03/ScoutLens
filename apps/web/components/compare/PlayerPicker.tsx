@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useState, type KeyboardEvent } from 'react';
+import { Input } from '@/components/ui/Input';
 import { fetchPlayerSearch, type PlayerSearchRow } from '@/lib/api';
 import { displayName, positionLabel } from '@/lib/format';
 import { strings } from '@/lib/strings';
@@ -92,9 +93,9 @@ export function PlayerPicker({
   const showList = open && enabled;
   return (
     <div className="relative max-w-md">
-      <label className="block text-xs text-ink-muted">
+      <label className="block text-xs font-medium text-ink-muted">
         {strings.compare.pickerLabel}
-        <input
+        <Input
           type="text"
           role="combobox"
           aria-expanded={showList}
@@ -111,7 +112,7 @@ export function PlayerPicker({
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted disabled:opacity-50"
+          className="mt-1"
         />
       </label>
       {full && <p className="mt-1 text-xs text-ink-muted">{strings.compare.pickerFull(max)}</p>}

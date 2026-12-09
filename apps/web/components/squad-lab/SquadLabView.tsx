@@ -6,6 +6,7 @@ import { useQueryStates } from 'nuqs';
 import { useEffect, useId, useState } from 'react';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Select } from '@/components/ui/Input';
+import { displayName } from '@/lib/format';
 import { fetchLineup, postWhatIf, type SquadLineup, type WhatIfBody } from '@/lib/api';
 import { buildWhatIfBody, DEFAULT_ASSUMPTIONS, squadLabParsers, type Assumptions } from '@/lib/squad-lab-params';
 import { entryKey, type ShortlistEntry } from '@/lib/storage/shortlist-schema';
@@ -182,7 +183,10 @@ function Lab({ lineup, dataVersion, competitionCount }: { lineup: SquadLineup; d
           <WhatIfSliders value={assumptions} onChange={setAssumptions} showAdjustment={competitionCount > 1} />
         </div>
       </div>
-      <EstimatePanel state={state} />
+      <EstimatePanel
+        state={state}
+        names={{ ...(outgoing ? { outgoing: displayName(outgoing) } : {}), ...(incoming ? { incoming: incoming.name } : {}) }}
+      />
     </DndContext>
   );
 }
