@@ -915,6 +915,7 @@ export interface components {
         SimilarResultDto_Output: {
             player_id: number;
             name: string;
+            nickname: string | null;
             comp_season: string;
             /** @enum {string|null} */
             position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
