@@ -46,6 +46,7 @@ function result(over: Partial<SimilarResult> = {}): SimilarResult {
   return {
     player_id: 11,
     name: 'Ada Striker',
+    nickname: null,
     comp_season: '2/27',
     position_group: 'ST',
     role_id: 1,
