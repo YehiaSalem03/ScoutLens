@@ -6,6 +6,8 @@ similar players with explained matches, read a team through expected points and 
 goal-difference bridge, build a shortlist and print a report, try a squad what-if, replay a match
 live, and ask questions of a grounded AI assistant that is not allowed to invent a number.
 
+Built by Yehia Salem · [yehiasalem03.github.io](https://yehiasalem03.github.io/)
+
 <!-- DEMO: add a 60 to 90 second screen recording or GIF here (search -> profile -> compare -> shortlist -> report). -->
 > Demo video / GIF: _placeholder, to be recorded._
 > Live demo: _placeholder, deploy is left to the owner (see [`docs/DEPLOY.md`](docs/DEPLOY.md))._
