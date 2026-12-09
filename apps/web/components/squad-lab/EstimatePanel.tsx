@@ -17,7 +17,7 @@ export type EstimateState =
  * (0.1 xG, 0.5 goals): re-formatting to more places would claim precision the method lacks.
  * xG against is stated as not estimated, with the API's reason, never shown as 0.
  */
-export function EstimatePanel({ state }: { state: EstimateState }) {
+export function EstimatePanel({ state, names }: { state: EstimateState; /** Display names of the swap (the API only carries legal names). */ names?: { outgoing?: string; incoming?: string } }) {
   const T = strings.squadLab;
   return (
     <section aria-label={T.estimateTitle} data-testid="estimate-panel" className="space-y-3 rounded-lg border border-line p-4">
@@ -25,12 +25,12 @@ export function EstimatePanel({ state }: { state: EstimateState }) {
         <h2 className="font-medium">{T.estimateTitle}</h2>
         <span className="rounded-full bg-brand-500/15 px-2 py-0.5 text-xs text-brand-500">{T.badge}</span>
       </div>
-      <Body state={state} />
+      <Body state={state} names={names} />
     </section>
   );
 }
 
-function Body({ state }: { state: EstimateState }) {
+function Body({ state, names }: { state: EstimateState; names: { outgoing?: string; incoming?: string } | undefined }) {
   const T = strings.squadLab;
   if (state.kind === 'idle') return <p className="text-sm text-ink-muted">{state.message}</p>;
   if (state.kind === 'loading') return <p role="status" className="text-sm text-ink-muted">{T.loading}</p>;
@@ -54,7 +54,7 @@ function Body({ state }: { state: EstimateState }) {
   const projected = r.projected?.xg_for_per_match;
   return (
     <div className="space-y-3">
-      {r.outgoing && r.incoming && <p className="text-sm text-ink-muted">{T.swapLine(r.outgoing.name, r.incoming.name)}</p>}
+      {r.outgoing && r.incoming && <p className="text-sm text-ink-muted">{T.swapLine(names?.outgoing ?? r.outgoing.name, names?.incoming ?? r.incoming.name)}</p>}
       <p className="text-2xl font-semibold" data-testid="estimate-season-goals">
         {T.seasonGoals(signed(r.delta.season_goals, 1), r.matches ?? 0)}
       </p>

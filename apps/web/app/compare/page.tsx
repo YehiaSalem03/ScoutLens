@@ -1,7 +1,7 @@
 import { CompareView } from '@/components/compare/CompareView';
 import { fetchCompare, fetchMeta, fetchPlayerHeader } from '@/lib/api';
+import { displayName } from '@/lib/format';
 import { cleanIds, compareParamsCache, MIN_COMPARE } from '@/lib/compare-params';
-import { strings } from '@/lib/strings';
 
 /**
  * Compare (server shell). Reads `?ids=&comp=`, resolves the chip names and, when there are
@@ -22,10 +22,9 @@ export default async function ComparePage({
     ids.length >= MIN_COMPARE ? fetchCompare(ids, comp).catch(() => null) : Promise.resolve(null),
   ]);
   const names: Record<number, string> = {};
-  for (const h of headers) if (h) names[h.player_id] = h.name;
+  for (const h of headers) if (h) names[h.player_id] = displayName(h);
   return (
-    <div className="mx-auto max-w-6xl space-y-4">
-      <h1 className="text-2xl font-semibold">{strings.compare.title}</h1>
+    <div className="mx-auto max-w-7xl">
       <CompareView dataVersion={meta?.data_version ?? 'unknown'} initialNames={names} initialDashboard={dashboard} />
     </div>
   );

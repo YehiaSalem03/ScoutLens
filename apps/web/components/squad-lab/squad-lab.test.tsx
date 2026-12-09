@@ -156,10 +156,13 @@ describe('params helpers', () => {
 });
 
 describe('SquadLabView', () => {
-  it('points an empty shortlist back to search', () => {
+  it('offers a player search directly when the shortlist is empty', () => {
     renderView();
     expect(screen.getByText('Your shortlist is empty')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Find players' })).toHaveAttribute('href', '/');
+    const search = screen.getByRole('search');
+    expect(search).toHaveAttribute('action', '/');
+    expect(within(search).getByRole('searchbox', { name: 'Search a player to shortlist' })).toHaveAttribute('name', 'q');
+    expect(within(search).getByRole('button', { name: 'Search' })).toHaveAttribute('type', 'submit');
     expect(screen.getByText('Assign a shortlisted player to a slot to see the estimate.')).toBeInTheDocument();
   });
 

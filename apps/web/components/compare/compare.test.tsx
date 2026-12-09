@@ -8,7 +8,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/lib/api';
 import { makeCard, makePage, makeRow } from '@/test/factories';
 import { CompareView } from './CompareView';
-import { MetricTable, readMetricTable, readComparedPlayers } from './MetricTable';
+import { METRICS_CATALOG } from '@scoutlens/shared';
+import { categoryOf } from './metric-categories';
+import { countLeads, groupByCategory, MetricTable, readMetricTable, readComparedPlayers } from './MetricTable';
 import { PlayerPicker } from './PlayerPicker';
 
 vi.mock('next/link', () => ({
@@ -124,6 +126,40 @@ describe('MetricTable', () => {
   it('drops a malformed row instead of throwing', () => {
     const card = metricCard({ rows: [{ label: 'no id' }, ...metricCard().rows] });
     expect(readMetricTable(card, readComparedPlayers(card))).toHaveLength(2);
+  });
+});
+
+describe('metric categories and leaders', () => {
+  it('puts every catalog metric in a named category', () => {
+    for (const m of METRICS_CATALOG) expect(categoryOf(m.id), m.id).not.toBe('other');
+    expect(categoryOf('not_a_metric')).toBe('other');
+  });
+
+  it('groups rows by category in a fixed order, with paired bars and a leader mark', () => {
+    const card = metricCard({
+      rows: [
+        { metric_id: 'tackles_won', label: 'Tackles won', unit: '', kind: 'per90', polarity: 'higher_better', key: false, leader_player_id: 2, values: [{ player_id: 1, value: 1, percentile: 40 }, { player_id: 2, value: 2, percentile: 80 }] },
+        { metric_id: 'fouls_committed', label: 'Fouls committed', unit: '', kind: 'per90', polarity: 'lower_better', key: false, leader_player_id: 1, values: [{ player_id: 1, value: 0.5, percentile: 70 }, { player_id: 2, value: 1.5, percentile: 20 }] },
+        { metric_id: 'npxg', label: 'Non-penalty xG', unit: '', kind: 'per90', polarity: 'higher_better', key: true, leader_player_id: 1, values: [{ player_id: 1, value: 0.55, percentile: 91 }, { player_id: 2, value: 0.31, percentile: 72 }] },
+      ],
+    });
+    const players = readComparedPlayers(card);
+    const rows = readMetricTable(card, players);
+    expect(groupByCategory(rows).map((g) => g.category)).toEqual(['shooting', 'defending']);
+    expect(countLeads(rows, players)).toEqual([{ playerId: 1, leads: 2 }, { playerId: 2, leads: 1 }]);
+
+    render(<MetricTable card={card} />);
+    expect(screen.getByRole('region', { name: 'Shooting' })).toBeInTheDocument();
+    expect(screen.getByText('(lower is better)')).toBeInTheDocument();
+    // Every leader carries the word as well as the colour.
+    expect(screen.getAllByText('best')).toHaveLength(3);
+  });
+
+  it('shows leads per player card and a takeaway in the hero', () => {
+    wrap(<CompareView dataVersion="v1" initialNames={{ 1: 'Ada Striker', 2: 'Bo Winger' }} initialDashboard={dashboard()} />, { searchParams: '?ids=1,2' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Compare players' })).toBeInTheDocument();
+    expect(screen.getByText('Ada Striker leads on 1 of 2, Bo Winger leads on 0 of 2 metrics.')).toBeInTheDocument();
+    expect(screen.getAllByText('Leads 1 of 2 metrics').length).toBeGreaterThan(0);
   });
 });
 

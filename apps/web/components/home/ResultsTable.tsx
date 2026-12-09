@@ -9,17 +9,33 @@ import { displayName, formatAge, positionLabel } from '@/lib/format';
 import { resolveSort, searchKey, toSearchParams } from '@/lib/home-params';
 import { strings } from '@/lib/strings';
 import { useHomeParams } from '@/lib/use-home-params';
-import { TermHint } from '@/components/ui/TermHint';
-import { PercentileBar } from '@/components/ui/PercentileBar';
-import { EmptyState } from '../ui/EmptyState';
-import { FilterBar } from './FilterBar';
+import { toast } from 'sonner';
+import { Badge } from '@/components/ui/Badge';
+import { Button, buttonClass } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { PercentileBar, PercentileLegend } from '@/components/ui/PercentileBar';
+import { TermHint } from '@/components/ui/TermHint';
+import { addEntry, shortlistStore } from '@/lib/storage/shortlist-store';
+import { FilterBar } from './FilterBar';
 
 /** Key metrics shown per row: the full set is on the profile; the table needs a glance. */
 const ROW_METRICS = 3;
 const SKELETON_ROWS = 6;
 
+const MAX_COMPARE = 3;
+
 type SortColumn = 'name' | 'age' | 'minutes' | 'matches';
+
+const rowKey = (row: PlayerSearchRow) => `${row.player_id}|${row.comp_season}`;
+
+/** The compare link for the selected rows; `comp` is only pinned when they all share one. */
+function compareHref(rows: readonly PlayerSearchRow[]): string {
+  const ids = [...new Set(rows.map((r) => r.player_id))];
+  const comps = new Set(rows.map((r) => r.comp_season));
+  const comp = comps.size === 1 ? `&comp=${encodeURIComponent([...comps][0] ?? '')}` : '';
+  return `/compare?ids=${ids.join(',')}${comp}`;
+}
 
 function profileHref(row: PlayerSearchRow): string {
   return `/players/${row.player_id}?comp=${encodeURIComponent(row.comp_season)}`;
@@ -55,6 +71,41 @@ export function ResultsTable({
 
   const page = query.data;
 
+  // Selection survives paging and re-sorting: a scout builds a short list across several pages.
+  const [selected, setSelected] = useState<ReadonlyMap<string, PlayerSearchRow>>(new Map());
+  function toggle(row: PlayerSearchRow) {
+    setSelected((prev) => {
+      const next = new Map(prev);
+      if (!next.delete(rowKey(row))) next.set(rowKey(row), row);
+      return next;
+    });
+  }
+  const chosen = [...selected.values()];
+  const distinctPlayers = new Set(chosen.map((r) => r.player_id)).size;
+  const canCompare = distinctPlayers >= 2 && distinctPlayers <= MAX_COMPARE;
+
+  function addSelected() {
+    const before = shortlistStore.getSnapshot().data.entries.length;
+    shortlistStore.update((d) =>
+      chosen.reduce(
+        (acc, r) =>
+          addEntry(acc, {
+            player_id: r.player_id,
+            comp_season: r.comp_season,
+            name: displayName(r),
+            team_name: r.team_name,
+            position_group: r.position_group,
+            minutes: r.minutes,
+          }),
+        d,
+      ),
+    );
+    const added = shortlistStore.getSnapshot().data.entries.length - before;
+    if (added > 0) toast.success(strings.home.addedMany(added));
+    else toast.info(strings.home.alreadyListed);
+    setSelected(new Map());
+  }
+
   const currentSort = resolveSort(params);
 
   function sortBy(column: SortColumn) {
@@ -85,16 +136,51 @@ export function ResultsTable({
         </ErrorState>
       ) : (
         <>
-          <p className="text-sm text-ink-muted" aria-live="polite">
-            {page ? strings.home.resultCount(page.total) : strings.home.loading}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-ink-muted" aria-live="polite">
+              {page ? strings.home.resultCount(page.total) : strings.home.loading}
+            </p>
+            <PercentileLegend />
+          </div>
+          {chosen.length > 0 && (
+            <div
+              role="region"
+              aria-label={strings.home.selectedCount(chosen.length)}
+              className="flex flex-wrap items-center gap-2 rounded-lg border border-brand-500/40 bg-brand-500/10 px-3 py-2"
+            >
+              <p className="mr-auto text-sm font-medium text-ink">{strings.home.selectedCount(chosen.length)}</p>
+              {canCompare ? (
+                <Link href={compareHref(chosen)} className={buttonClass('primary', 'sm')}>
+                  {strings.home.compareSelected}
+                </Link>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled
+                  title={distinctPlayers > MAX_COMPARE ? strings.home.compareMax : strings.home.compareNeed}
+                >
+                  {strings.home.compareSelected}
+                </Button>
+              )}
+              <Button size="sm" onClick={addSelected}>
+                {strings.home.addSelected}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setSelected(new Map())}>
+                {strings.home.clearSelection}
+              </Button>
+            </div>
+          )}
           <div
-            className="overflow-x-auto rounded-lg border border-line"
+            className="overflow-x-auto rounded-lg border border-line bg-surface"
             aria-busy={query.isFetching}
           >
             <table className="w-full text-left text-sm">
-              <thead className="bg-surface text-xs text-ink-muted">
+              <thead className="bg-surface-raised text-xs text-ink-muted">
                 <tr>
+                  <th scope="col" className="w-10 px-3 py-2">
+                    <span className="sr-only">{strings.home.selectColumn}</span>
+                  </th>
                   <SortHeader
                     label={strings.home.columns.player}
                     sort={ariaSort('name')}
@@ -127,7 +213,7 @@ export function ResultsTable({
                 {!page &&
                   Array.from({ length: SKELETON_ROWS }, (_, i) => (
                     <tr key={i} className="border-t border-line" aria-hidden="true">
-                      <td colSpan={6} className="px-3 py-3">
+                      <td colSpan={7} className="px-3 py-3">
                         <div className="h-4 animate-pulse rounded bg-surface-raised" />
                       </td>
                     </tr>
@@ -136,12 +222,22 @@ export function ResultsTable({
                   <tr
                     key={`${row.player_id}-${row.comp_season}`}
                     data-testid="player-row"
-                    className="cursor-pointer border-t border-line hover:bg-surface-raised"
+                    aria-selected={selected.has(rowKey(row))}
+                    className="cursor-pointer border-t border-line hover:bg-surface-raised aria-selected:bg-brand-500/10"
                     onClick={(e) => {
-                      if ((e.target as HTMLElement).closest('a')) return;
+                      if ((e.target as HTMLElement).closest('a, input, button')) return;
                       router.push(profileHref(row));
                     }}
                   >
+                    <td className="px-3 py-2">
+                      <input
+                        type="checkbox"
+                        aria-label={strings.home.selectRow(displayName(row))}
+                        checked={selected.has(rowKey(row))}
+                        onChange={() => toggle(row)}
+                        className="size-4 accent-brand-500"
+                      />
+                    </td>
                     <td className="px-3 py-2">
                       <Link
                         href={profileHref(row)}
@@ -151,7 +247,9 @@ export function ResultsTable({
                       </Link>
                       <div className="text-xs text-ink-muted">{row.team_name ?? ''}</div>
                     </td>
-                    <td className="px-3 py-2">{positionLabel(row.position_group)}</td>
+                    <td className="px-3 py-2">
+                      <Badge>{positionLabel(row.position_group)}</Badge>
+                    </td>
                     <td className="px-3 py-2 tabular-nums">{formatAge(row.age)}</td>
                     <td className="px-3 py-2 tabular-nums">{Math.round(row.minutes)}</td>
                     <td className="px-3 py-2 tabular-nums">{row.matches}</td>
@@ -232,23 +330,13 @@ function Pager({
 }) {
   return (
     <nav aria-label="Pagination" className="flex items-center justify-end gap-3 text-sm">
-      <button
-        type="button"
-        disabled={page <= 1}
-        onClick={() => onPage(page - 1)}
-        className="rounded-md border border-line px-3 py-1 enabled:hover:bg-surface-raised disabled:opacity-40"
-      >
+      <Button size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
         {strings.home.previous}
-      </button>
+      </Button>
       <span className="text-ink-muted">{strings.home.page(page, pages)}</span>
-      <button
-        type="button"
-        disabled={page >= pages}
-        onClick={() => onPage(page + 1)}
-        className="rounded-md border border-line px-3 py-1 enabled:hover:bg-surface-raised disabled:opacity-40"
-      >
+      <Button size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
         {strings.home.next}
-      </button>
+      </Button>
     </nav>
   );
 }

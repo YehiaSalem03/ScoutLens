@@ -124,7 +124,8 @@ describe('PercentileBar', () => {
     expect(screen.getByRole('meter', { name: 'npxG' })).toHaveAttribute('aria-valuenow', '82.4');
     expect(screen.getByText('82')).toBeInTheDocument();
     rerender(<PercentileBar label="npxG" percentile={null} />);
-    expect(screen.getByRole('meter', { name: 'npxG' })).not.toHaveAttribute('aria-valuenow');
+    expect(screen.queryByRole('meter')).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'npxG: n/a' })).toHaveTextContent('n/a');
   });
 });
 

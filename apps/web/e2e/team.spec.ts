@@ -48,12 +48,13 @@ test.describe('Teams', () => {
 
     await expect(page).toHaveURL(/\/teams\/\d+/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Synthetic FC Alpha');
-    await expect(page.getByTestId('headline-figure')).toBeVisible();
+    await expect(page.getByTestId('headline-figure')).toContainText('pts');
     // The bridge closes on screen: its last bar is the goal difference.
     await expect(page.getByRole('img', { name: /in total/ })).toBeVisible();
 
     await page.getByRole('link', { name: 'What-if' }).click();
-    await expect(page.getByTestId('tab-whatif')).toContainText('Not available yet');
+    const squadLab = page.getByTestId('tab-whatif').getByRole('link', { name: 'Open in Squad lab' });
+    await expect(squadLab).toHaveAttribute('href', /\/squad-lab\?team=\d+&comp=/);
     await page.getByRole('link', { name: 'Investigate' }).click();
     // Investigate is live now; with no provider key configured it still answers (AI off, said plainly).
     await expect(page.getByTestId('tab-investigate')).toContainText('step by step');
@@ -69,11 +70,22 @@ test.describe('Teams', () => {
   test('a weak position leads to the player search pre-filtered to that position', async ({ page }) => {
     await page.route('**/api/teams/*/dashboard*', (route) => route.fulfill({ json: SYNTHETIC_DASHBOARD }));
     await page.goto('/teams');
-    await page.getByTestId('team-row').first().getByRole('link').click();
-    await page.getByRole('link', { name: 'Insights' }).click();
+    const teamHref = await page.getByTestId('team-row').first().getByRole('link').getAttribute('href');
+    // A fresh page load: the Overview tab seeds the dashboard from the server, which a browser mock cannot reach.
+    await page.goto(`${teamHref}${teamHref?.includes('?') ? '&' : '?'}tab=insights`);
     await page.getByRole('link', { name: /Search for Centre-back players/ }).click();
     await expect(page).toHaveURL(/pos=CB/);
-    await expect(page.getByRole('combobox', { name: 'Position' })).toHaveValue('CB');
+    await expect(page.getByRole('group', { name: 'Position' }).getByRole('button', { name: 'Centre-back' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('the what-if tab opens the squad lab with the team already chosen', async ({ page }) => {
+    await page.goto('/teams');
+    await page.getByTestId('team-row').first().getByRole('link').click();
+    await page.getByRole('link', { name: 'What-if' }).click();
+    await page.getByRole('link', { name: 'Open in Squad lab' }).click();
+    await expect(page).toHaveURL(/\/squad-lab\?team=\d+/);
+    await expect(page.getByLabel('Team', { exact: true })).toHaveValue(/\d+/);
+    await expect(page.getByTestId('slot-GK1')).toBeVisible();
   });
 
   test('an unknown team is a 404', async ({ page }) => {

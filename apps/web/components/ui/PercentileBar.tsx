@@ -25,12 +25,17 @@ export function PercentileBar({
   const text = known ? String(Math.round(percentile)) : strings.home.noPercentile;
   return (
     <div
-      role="meter"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={percentile ?? undefined}
-      aria-valuetext={known ? strings.profile.percentile(percentile) : strings.home.noPercentile}
+      // A meter must carry a value; with no percentile it is a plain labelled figure instead.
+      {...(known
+        ? {
+            role: 'meter',
+            'aria-label': label,
+            'aria-valuemin': 0,
+            'aria-valuemax': 100,
+            'aria-valuenow': percentile,
+            'aria-valuetext': strings.profile.percentile(percentile),
+          }
+        : { role: 'img', 'aria-label': `${label}: ${strings.home.noPercentile}` })}
       className="flex items-center gap-2 text-xs"
     >
       <span className="w-28 shrink-0 truncate text-ink-muted sm:w-36" title={label}>

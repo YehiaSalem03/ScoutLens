@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { fetchRoles, type RoleSummary } from '@/lib/api';
 import type { PositionGroupId } from '@scoutlens/shared';
+import { displayName } from '@/lib/format';
 import { strings } from '@/lib/strings';
 
 /** Defining metrics listed per role: the highest-z few say what the role is. */
@@ -68,7 +69,7 @@ export function RoleExplorer({
                   <span key={e.player_id}>
                     {i > 0 && ', '}
                     <Link href={`/players/${e.player_id}?comp=${encodeURIComponent(comp)}`} className="text-brand-500 hover:underline">
-                      {e.name}
+                      {displayName(e)}
                     </Link>
                   </span>
                 ))}

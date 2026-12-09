@@ -11,6 +11,8 @@ import { HeadlineFigure } from './HeadlineFigure';
 import { HeroKpis } from './HeroKpis';
 import { PtsVsExpected } from './LeagueTable';
 import { TeamCards } from './TeamCards';
+import { TeamHero } from './TeamHero';
+import { WhatIfPanel } from './WhatIfPanel';
 import { dropoffNumbers, XptsTable } from './XptsTable';
 import { WeakPositions } from './WeakPositions';
 import { parseWaterfall, Waterfall, wrapLabel } from './Waterfall';
@@ -100,6 +102,8 @@ describe('HeadlineFigure and HeroKpis', () => {
   it('says points left on the table, with the evidence line', () => {
     render(<HeadlineFigure card={kpi({})} />);
     expect(screen.getByTestId('headline-figure')).toHaveTextContent('4.2 points below expectation');
+    expect(screen.getByTestId('headline-figure')).toHaveTextContent('▼ -4.2 pts');
+    expect(screen.getByText('Pts vs expected')).toBeInTheDocument();
     expect(screen.getByText('60 points from chances worth 64.2 xPts over 38 matches')).toBeInTheDocument();
     expect(screen.getByText('Table position by xPts: 3rd of 20')).toBeInTheDocument();
   });
@@ -107,6 +111,7 @@ describe('HeadlineFigure and HeroKpis', () => {
   it('words a team ahead of expectation as such', () => {
     render(<HeadlineFigure card={kpi({ value: -6.04, direction: 'ahead_of_expectation' })} />);
     expect(screen.getByTestId('headline-figure')).toHaveTextContent('6.0 points above expectation');
+    expect(screen.getByTestId('headline-figure')).toHaveTextContent('▲ +6.0 pts');
   });
 
   it('prints rank and league end on each hero tile', () => {
@@ -241,8 +246,7 @@ describe('TeamCards', () => {
     renderCards();
     expect(screen.getAllByRole('status', { name: 'Loading card' }).length).toBeGreaterThan(0);
     await waitFor(() => expect(screen.getByTestId('card-gd_bridge')).toHaveAttribute('data-state', 'ready'));
-    expect(screen.getByTestId('headline-figure')).toHaveTextContent('3.0 points below expectation');
-    expect(screen.getByText('No league rank is available.')).toBeInTheDocument();
+    expect(screen.queryByTestId('headline-figure')).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: /in total/ })).toBeInTheDocument();
     const failed = screen.getByTestId('card-xpts_by_match');
     expect(failed).toHaveAttribute('data-state', 'failed');
@@ -254,8 +258,8 @@ describe('TeamCards', () => {
   it('shows every card as failed with retry when the request fails', async () => {
     vi.spyOn(api, 'fetchTeamDashboard').mockRejectedValue(new api.ApiError('down', 500));
     renderCards();
-    await waitFor(() => expect(screen.getByTestId('card-points_left')).toHaveAttribute('data-state', 'failed'));
-    expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(4);
+    await waitFor(() => expect(screen.getByTestId('card-gd_bridge')).toHaveAttribute('data-state', 'failed'));
+    expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(2);
   });
 
   it('shows only the cards of the insights tab there', async () => {
@@ -291,6 +295,43 @@ describe('ActionsPanel dispositions', () => {
     expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
     expect(screen.getByText(/have changed since you handled it/)).toBeInTheDocument();
     act(() => shortlistStore.update((d) => setDisposition(d, base.fingerprint, 'hash-2', null)));
+  });
+});
+
+describe('TeamCards with a server dashboard', () => {
+  it('uses the dashboard handed over by the page without refetching', () => {
+    const spy = vi.spyOn(api, 'fetchTeamDashboard');
+    const initial = { view: 'team', charts: [card({ id: 'gd_bridge', type: 'waterfall', rows: BRIDGE_ROWS })], failed_charts: [], period_applied_to: 1 } as unknown as Dashboard;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <TeamCards teamId={1} comp="2_27" window="last_5" tab="overview" dataVersion="dv1" initialDashboard={initial} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByTestId('card-gd_bridge')).toHaveAttribute('data-state', 'ready');
+    expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe('TeamHero and WhatIfPanel', () => {
+  it('shows the hero figure and links what-if to the squad lab with the team chosen', () => {
+    const dash = {
+      view: 'team',
+      charts: [card({ id: 'points_left', type: 'kpi', insight: 'Synthetic won 60 points.', kpis: [{ id: 'points_left', value: -13.1, direction: 'ahead_of_expectation', pts: 71, xpts: 57.9, matches: 38, of: 20 }] })],
+      failed_charts: [],
+      period_applied_to: 1,
+    } as unknown as Dashboard;
+    const header = { team_id: 9, name: 'Synthetic FC', comp_season: '2_27', competition_name: 'League', season_name: '2015/2016', matches: 38, rank: 1, teams: 20, caveats: [], seasons: [] };
+    render(
+      <>
+        <TeamHero header={header} dashboard={dash} compName="League 2015/2016" />
+        <WhatIfPanel teamId={9} comp="2_27" />
+      </>,
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Synthetic FC' })).toBeInTheDocument();
+    expect(screen.getByText('Synthetic won 60 points.')).toBeInTheDocument();
+    expect(screen.getByTestId('headline-figure')).toHaveTextContent('▲ +13.1 pts');
+    expect(screen.getByRole('link', { name: 'Open in Squad lab' })).toHaveAttribute('href', '/squad-lab?team=9&comp=2_27');
   });
 });
 

@@ -2,23 +2,24 @@
 
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import type { Card } from '@scoutlens/shared';
+import type { Card, Dashboard } from '@scoutlens/shared';
 import { NarrationScopeProvider } from '@/components/ai/narration-scope';
 import { resolveCard, type CardState } from '@/hooks/resolveCard';
 import { fetchTeamDashboard, type TeamWindow } from '@/lib/api';
 import { CARD_TAB, teamHref, type TeamTab } from '@/lib/team-params';
 import { ActionsPanel } from './ActionsPanel';
-import { HeadlineFigure } from './HeadlineFigure';
-import { HeroKpis } from './HeroKpis';
 import { StyleRanks } from './StyleRanks';
 import { CardSlot } from '@/components/cards/CardSlot';
 import { strings } from '@/lib/strings';
 import { WeakPositions } from './WeakPositions';
 import { XptsTable } from './XptsTable';
 
-/** The dashboard cards of each data tab, in reading order (the other tabs are placeholders). */
+/**
+ * The dashboard cards of each data tab, in reading order. The points and hero-KPI cards are not
+ * here: the page hero shows them (TeamHero), and showing them twice would only repeat the figure.
+ */
 export const TAB_CARDS: Partial<Record<TeamTab, readonly string[]>> = {
-  overview: ['points_left', 'hero_kpis', 'gd_bridge', 'xpts_by_match'],
+  overview: ['gd_bridge', 'xpts_by_match'],
   insights: ['weak_positions', 'team_style', 'actions'],
 };
 
@@ -34,17 +35,22 @@ export function TeamCards({
   window,
   tab,
   dataVersion,
+  initialDashboard,
 }: {
   teamId: number;
   comp: string;
   window: TeamWindow;
   tab: TeamTab;
   dataVersion: string;
+  /** The dashboard the server already fetched for the hero (used on the Overview tab). */
+  initialDashboard?: Dashboard | null;
 }) {
   const query = useQuery({
     queryKey: ['team-dashboard', dataVersion, teamId, comp, window],
     queryFn: () => fetchTeamDashboard(teamId, comp, window),
     staleTime: Infinity,
+    // The hero's dashboard is the Overview one; the other data tab fetches its own on first view.
+    ...(initialDashboard && tab === 'overview' ? { initialData: initialDashboard } : {}),
   });
   const stateOf = (id: string): CardState =>
     query.data
@@ -57,8 +63,6 @@ export function TeamCards({
     teamHref(teamId, { comp, tab: CARD_TAB[cardId] ?? 'overview', window, hash: `card-${cardId}` });
 
   const visuals: Record<string, (card: Card) => ReactNode> = {
-    points_left: (card) => <HeadlineFigure card={card} />,
-    hero_kpis: (card) => <HeroKpis card={card} />,
     xpts_by_match: (card) => <XptsTable card={card} />,
     weak_positions: (card) => <WeakPositions card={card} comp={comp} />,
     team_style: (card) => <StyleRanks card={card} />,
@@ -71,14 +75,7 @@ export function TeamCards({
     <NarrationScopeProvider scope={{ view: 'team', id: teamId, comp, window, dataVersion }}>
       <div className="grid gap-4 lg:grid-cols-2">
         {ids.map((id) => (
-          <div
-            key={id}
-            className={
-              id === 'gd_bridge' || id === 'xpts_by_match' || id === 'actions'
-                ? 'lg:col-span-2'
-                : undefined
-            }
-          >
+          <div key={id} className={id === 'actions' ? 'lg:col-span-2' : undefined}>
             <CardSlot
               id={id}
               title={strings.teams.cardTitles[id] ?? id}

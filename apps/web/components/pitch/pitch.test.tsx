@@ -174,8 +174,9 @@ describe('PercentileBar', () => {
   });
   it('says n/a instead of drawing an empty bar for an unknown percentile', () => {
     render(<PercentileBar label="Tackles" percentile={null} />);
-    expect(screen.getByRole('meter')).toHaveAttribute('aria-valuetext', 'n/a');
-    expect(screen.getByRole('meter')).not.toHaveAttribute('aria-valuenow');
+    // An unknown percentile is not a meter (a meter must carry a value): a labelled "n/a" instead.
+    expect(screen.queryByRole('meter')).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Tackles: n/a' })).toHaveTextContent('n/a');
   });
 });
 

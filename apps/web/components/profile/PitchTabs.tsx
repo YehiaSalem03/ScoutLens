@@ -55,7 +55,7 @@ export function PitchTabs({
 
   return (
     <div className="space-y-3">
-      <div role="tablist" aria-label={strings.profile.pitchTabsLabel} onKeyDown={onKeyDown} className="flex gap-1 border-b border-line">
+      <div role="tablist" aria-label={strings.profile.pitchTabsLabel} onKeyDown={onKeyDown} className="flex flex-wrap gap-2">
         {PITCH_KINDS.map((kind) => (
           <button
             key={kind}
@@ -66,7 +66,7 @@ export function PitchTabs({
             aria-controls="pitch-panel"
             tabIndex={kind === active ? 0 : -1}
             onClick={() => setActive(kind)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm ${kind === active ? 'border-brand-500 text-ink' : 'border-transparent text-ink-muted hover:text-ink'}`}
+            className={`rounded-full border px-3 py-1 text-sm ${kind === active ? 'border-brand-500 bg-brand-500/10 font-medium text-ink' : 'border-line text-ink-muted hover:bg-surface-raised hover:text-ink'}`}
           >
             {strings.profile.pitchTabs[kind]}
           </button>

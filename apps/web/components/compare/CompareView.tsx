@@ -1,21 +1,21 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useQueryStates } from 'nuqs';
 import { useState } from 'react';
 import type { Dashboard } from '@scoutlens/shared';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Stat } from '@/components/ui/Stat';
 import { resolveCard, type CardState } from '@/hooks/resolveCard';
 import { fetchCompare } from '@/lib/api';
 import { cleanIds, compareKey, compareParsers, MAX_COMPARE, MIN_COMPARE } from '@/lib/compare-params';
 import { strings } from '@/lib/strings';
 import { CompareCard } from './CompareCard';
-import { readComparedPlayers } from './MetricTable';
+import { countLeads, readComparedPlayers, readMetricTable } from './MetricTable';
+import { PlayerCards } from './PlayerCards';
 import { PlayerPicker, type PickedPlayer } from './PlayerPicker';
 import { ErrorState } from '@/components/ui/ErrorState';
-
-const CARD_IDS = ['radar_overlay', 'metric_table', 'shot_maps'] as const;
 
 /**
  * The compare screen body. The ids live in the URL (`?ids=1,2,3`), so a comparison is a link;
@@ -56,6 +56,13 @@ export function CompareView({
   }
   const nameOf = (id: number) => picked[id] ?? fromDashboard.get(id) ?? strings.compare.unknownPlayer(id);
 
+  // Who leads how many rows: from the metric table the API already decided (never recomputed here).
+  const metricCard = query.data?.charts.find((c) => c.id === 'metric_table');
+  const comparedInfo = metricCard ? readComparedPlayers(metricCard) : [];
+  const metricRows = metricCard?.has_data ? readMetricTable(metricCard, comparedInfo) : [];
+  const leads = countLeads(metricRows, comparedInfo);
+  const leadsOf = (id: number) => (metricRows.length > 0 ? (leads.find((l) => l.playerId === id)?.leads ?? 0) : null);
+
   function add(player: PickedPlayer) {
     setPicked((prev) => ({ ...prev, [player.playerId]: player.name }));
     // Updater form: two quick picks must build on each other, not on a stale render's ids.
@@ -71,28 +78,40 @@ export function CompareView({
   const stateOf = (cardId: string): CardState =>
     query.data ? resolveCard(query.data, cardId) : query.isError ? { state: 'failed' } : { state: 'loading' };
 
+  const C = strings.compare;
+  const takeaway =
+    metricRows.length > 0 && comparedInfo.length >= MIN_COMPARE
+      ? C.takeawayLeaders(
+          comparedInfo.map((p) => ({ name: p.name, leads: leads.find((l) => l.playerId === p.playerId)?.leads ?? 0 })),
+          metricRows.length,
+        )
+      : C.takeawayPrompt;
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <PageHeader
+        kicker={C.kicker}
+        title={C.title}
+        takeaway={takeaway}
+        stats={
+          metricRows.length > 0 ? (
+            <dl aria-label={C.leadsLabel} className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {comparedInfo.map((p) => (
+                <Stat key={p.playerId} label={p.name} value={leadsOf(p.playerId) ?? 0} hint={C.leads(leadsOf(p.playerId) ?? 0, metricRows.length)} />
+              ))}
+            </dl>
+          ) : undefined
+        }
+      />
       <PlayerPicker comp={comp} excludeIds={ids} max={MAX_COMPARE} dataVersion={dataVersion} onPick={add} />
 
       {ids.length > 0 && (
-        <ul aria-label={strings.compare.selectedLabel} className="flex flex-wrap gap-2">
-          {ids.map((id) => (
-            <li key={id} data-testid="compare-chip" className="flex items-center gap-1 rounded-full border border-line bg-surface py-1 pl-3 pr-1 text-sm">
-              <Link href={`/players/${id}${comp ? `?comp=${encodeURIComponent(comp)}` : ''}`} className="hover:underline" aria-label={strings.compare.viewProfile(nameOf(id))}>
-                {nameOf(id)}
-              </Link>
-              <button
-                type="button"
-                onClick={() => remove(id)}
-                aria-label={strings.compare.remove(nameOf(id))}
-                className="rounded-full px-2 text-ink-muted hover:bg-surface-raised hover:text-ink"
-              >
-                <span aria-hidden="true">×</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <PlayerCards
+          players={ids.map((id) => ({ playerId: id, name: nameOf(id), info: comparedInfo.find((p) => p.playerId === id), leads: leadsOf(id) }))}
+          comp={comp}
+          totalMetrics={metricRows.length}
+          onRemove={remove}
+        />
       )}
 
       {!enough ? (
@@ -102,10 +121,12 @@ export function CompareView({
           {strings.compare.errorBody}
         </ErrorState>
       ) : (
-        <div className="space-y-4">
-          {CARD_IDS.map((id) => (
-            <CompareCard key={id} id={id} state={stateOf(id)} onRetry={() => void query.refetch()} />
-          ))}
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <CompareCard id="radar_overlay" state={stateOf('radar_overlay')} onRetry={() => void query.refetch()} />
+          <CompareCard id="metric_table" state={stateOf('metric_table')} onRetry={() => void query.refetch()} />
+          <div className="lg:col-span-2">
+            <CompareCard id="shot_maps" state={stateOf('shot_maps')} onRetry={() => void query.refetch()} />
+          </div>
         </div>
       )}
     </div>

@@ -63,10 +63,8 @@ describe('CardVisual', () => {
       '82.4',
     );
     expect(screen.getByText('82')).toBeInTheDocument();
-    expect(screen.getByRole('meter', { name: 'Pressures' })).toHaveAttribute(
-      'aria-valuetext',
-      'n/a',
-    );
+    // An unranked value is not a meter (a meter needs a value): a labelled "n/a" figure.
+    expect(screen.getByRole('img', { name: 'Pressures: n/a' })).toHaveTextContent('n/a');
   });
 
   it.each(['bar', 'line'] as const)(

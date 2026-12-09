@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveCard } from '@/hooks/resolveCard';
 import { makeCard } from '@/test/factories';
 import { HighlightCards, readHighlights } from './HighlightCards';
+import { headlineStats } from './metric-rows';
 import { ProfileCards } from './ProfileCards';
 
 const fetchPitchCard = vi.fn();
@@ -78,11 +79,13 @@ describe('HighlightCards', () => {
 
 describe('ProfileCards', () => {
   it('renders each card in its own state: ready, empty with reason', async () => {
+    const user = userEvent.setup();
     fetchPitchCard.mockResolvedValue(makeCard({ id: 'shot_map', title: 'Shot map', type: 'shot_map', has_data: false, empty_reason: 'No shots.' }));
     renderCards(dashboard());
     expect(screen.getByTestId('card-radar')).toHaveAttribute('data-state', 'ready');
     expect(within(screen.getByTestId('card-form_trend')).getByRole('status')).toHaveTextContent('Fewer than 10 matches.');
     expect(within(screen.getByTestId('card-key_metrics_table')).getByRole('meter', { name: 'npxG / 90' })).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Pitch maps' }));
     await waitFor(() => expect(within(screen.getByTestId('card-shot_map')).getByRole('status')).toHaveTextContent('No shots.'));
   });
 
@@ -116,6 +119,8 @@ describe('ProfileCards', () => {
       makeCard({ id: `${kind}_card`, title: kind, type: 'shot_map', has_data: false, empty_reason: `empty ${kind}` }),
     );
     renderCards(dashboard());
+    expect(fetchPitchCard).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('tab', { name: 'Pitch maps' }));
     await waitFor(() => expect(fetchPitchCard).toHaveBeenCalledTimes(1));
     expect(fetchPitchCard.mock.calls[0]?.[1]).toBe('shots');
     await user.click(screen.getByRole('tab', { name: 'Passes' }));
@@ -129,10 +134,31 @@ describe('ProfileCards', () => {
     fetchPitchCard.mockRejectedValueOnce(new Error('boom'));
     fetchPitchCard.mockResolvedValue(makeCard({ id: 'shot_map', title: 'Shot map', type: 'shot_map', has_data: false, empty_reason: 'No shots.' }));
     renderCards(dashboard());
-    const panel = screen.getByRole('tabpanel');
+    await user.click(screen.getByRole('tab', { name: 'Pitch maps' }));
+    const panel = await screen.findByRole('tabpanel', { name: 'Shots' });
     await waitFor(() => expect(within(panel).getByRole('alert')).toBeInTheDocument());
-    expect(screen.getByTestId('card-radar')).toHaveAttribute('data-state', 'ready');
+    expect(screen.getByRole('tab', { name: 'Overview' })).toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: 'Retry' }));
-    await waitFor(() => expect(within(screen.getByRole('tabpanel')).getByRole('status')).toHaveTextContent('No shots.'));
+    await waitFor(() => expect(within(screen.getByRole('tabpanel', { name: 'Shots' })).getByRole('status')).toHaveTextContent('No shots.'));
+  });
+
+  it('keeps similar players and the report link on their own tabs', async () => {
+    const user = userEvent.setup();
+    renderCards(dashboard());
+    expect(screen.queryByTestId('card-similar_preview')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Similar' }));
+    expect(screen.getByTestId('card-similar_preview')).toHaveAttribute('data-state', 'ready');
+    expect(screen.getByRole('link', { name: 'See all similar players' })).toHaveAttribute('href', '/players/7/similar?comp=2%2F27');
+    await user.click(screen.getByRole('tab', { name: 'Report' }));
+    expect(screen.getByRole('link', { name: 'Print report' })).toHaveAttribute('href', '/players/7/report?comp=2%2F27');
+  });
+});
+
+describe('headlineStats', () => {
+  it('prefers metrics with a percentile and takes at most four', () => {
+    const row = (id: string, percentile: number | null) => ({ metric_id: id, label: id, percentile, per90: 0.5, total: 5, unit: '', kind: 'per90' });
+    const card = makeCard({ id: 'key_metrics_table', type: 'table', rows: [row('a', null), row('b', 70), row('c', 60), row('d', 50), row('e', 40), row('f', 30)] });
+    expect(headlineStats(card).map((s) => s.id)).toEqual(['b', 'c', 'd', 'e']);
+    expect(headlineStats(null)).toEqual([]);
   });
 });

@@ -10,18 +10,39 @@ async function openFirstProfile(page: Page) {
 }
 
 test.describe('Player profile', () => {
-  test('renders the header, highlights and every card with its own state', async ({ page }) => {
+  test('opens with a hero and renders every tab with each card in its own state', async ({ page }) => {
     await openFirstProfile(page);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Headline figures' })).toBeVisible();
+    await expect(page.getByRole('tablist', { name: 'Player sections' }).getByRole('tab')).toHaveText(['Overview', 'Pitch maps', 'Similar', 'Report']);
+
+    // Overview: highlights and the cards. Fixture pools are below the percentile minimum, so some
+    // cards are empty with a reason: the contract is that none is blank or stuck loading.
     await expect(page.getByRole('heading', { name: 'Highlights' })).toBeVisible();
-    for (const id of ['radar', 'form_trend', 'key_metrics_table', 'similar_preview']) {
-      // Fixture pools are below the percentile minimum, so some cards are empty with a reason:
-      // the contract is that none of them is blank or stuck loading.
+    for (const id of ['radar', 'form_trend', 'key_metrics_table']) {
       await expect(page.getByTestId(`card-${id}`)).toHaveAttribute('data-state', 'ready');
     }
+
+    await page.getByRole('tab', { name: 'Similar' }).click();
+    await expect(page.getByTestId('card-similar_preview')).toHaveAttribute('data-state', 'ready');
+
+    await page.getByRole('tab', { name: 'Pitch maps' }).click();
     await expect(page.getByRole('tab', { name: 'Shots' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('card-shot_map')).toHaveAttribute('data-state', 'ready');
     await expect(page.getByRole('img', { name: 'StatsBomb' })).toBeVisible();
+  });
+
+  test('a compact header with the actions appears once the hero has scrolled away', async ({ page }) => {
+    await openFirstProfile(page);
+    await expect(page.getByRole('region', { name: 'Player summary' })).toHaveCount(0);
+    await page.evaluate(() => {
+      document.body.style.minHeight = '4000px';
+      window.scrollTo(0, 1200);
+    });
+    const bar = page.getByRole('region', { name: 'Player summary' });
+    await expect(bar).toBeVisible();
+    await expect(bar.getByRole('link', { name: 'Compare' })).toBeVisible();
+    await expect(bar.getByRole('button', { name: /^Add to shortlist/ })).toBeVisible();
   });
 
   test('pitch tabs load lazily and switch views', async ({ page }) => {
@@ -31,6 +52,10 @@ test.describe('Player profile', () => {
       if (m?.[1]) requested.push(m[1]);
     });
     await openFirstProfile(page);
+    // Nothing from the pitch tabs is requested until the Pitch maps tab is opened.
+    await expect(page.getByTestId('card-radar')).toHaveAttribute('data-state', 'ready');
+    expect(requested).toEqual([]);
+    await page.getByRole('tab', { name: 'Pitch maps' }).click();
     await expect(page.getByTestId('card-shot_map')).toHaveAttribute('data-state', 'ready');
     expect(requested).toEqual(['shots']);
 
@@ -48,13 +73,14 @@ test.describe('Player profile', () => {
       else await route.continue();
     });
     await openFirstProfile(page);
+    await page.getByRole('tab', { name: 'Pitch maps' }).click();
 
     const failed = page.getByTestId('card-shot_map');
     await expect(failed).toHaveAttribute('data-state', 'failed');
     await expect(failed.getByRole('alert')).toContainText('could not be built');
-    // Neighbours keep working.
-    await expect(page.getByTestId('card-key_metrics_table')).toHaveAttribute('data-state', 'ready');
+    // The rest of the page keeps working.
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible();
 
     fail = false;
     await failed.getByRole('button', { name: 'Retry' }).click();
