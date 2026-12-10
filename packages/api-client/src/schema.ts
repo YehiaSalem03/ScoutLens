@@ -415,12 +415,14 @@ export interface components {
         };
         NarrateRequestDto: {
             /**
-             * @description `player` or `team`: which dashboard the card is on.
+             * @description `player`, `team` or `compare`: which dashboard the card is on.
              * @enum {string}
              */
-            view: "player" | "team";
-            /** @description Player or team id. */
+            view: "player" | "team" | "compare";
+            /** @description Player or team id; for `compare`, the first id of `ids`. */
             id: number;
+            /** @description `compare` only: the compared players' ids, comma-separated, starting with `id`. Required for `compare`, ignored otherwise. */
+            ids?: string;
             /** @description Competition-season id; same default as the dashboard. */
             comp?: string;
             /** @description Match window preset the dashboard was fetched with. */
@@ -467,12 +469,14 @@ export interface components {
         };
         WhyRequestDto: {
             /**
-             * @description `player` or `team`: which dashboard the card is on.
+             * @description `player`, `team` or `compare`: which dashboard the card is on.
              * @enum {string}
              */
-            view: "player" | "team";
-            /** @description Player or team id. */
+            view: "player" | "team" | "compare";
+            /** @description Player or team id; for `compare`, the first id of `ids`. */
             id: number;
+            /** @description `compare` only: the compared players' ids, comma-separated, starting with `id`. Required for `compare`, ignored otherwise. */
+            ids?: string;
             /** @description Competition-season id; same default as the dashboard. */
             comp?: string;
             /** @description Match window preset the dashboard was fetched with. */

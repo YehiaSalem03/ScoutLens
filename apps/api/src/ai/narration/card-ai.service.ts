@@ -1,5 +1,7 @@
-import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { TUNABLES, type Card, type Dashboard } from '@scoutlens/shared';
+import { CompareService } from '../../compare/compare.service';
+import { parseIds } from '../../compare/compare.schemas';
 import { DataVersionService } from '../../data/data-version.service';
 import { PlayersService } from '../../players/players.service';
 import { TeamsService } from '../../teams/teams.service';
@@ -13,8 +15,10 @@ import type { NarrationResult } from './narration.schemas';
 import { PROMPT_VERSION, sanitiseUserText, type Feature } from './prompt';
 
 export interface CardRef {
-  view: 'player' | 'team';
+  view: 'player' | 'team' | 'compare';
   id: number;
+  /** `compare` only: every compared player's id, comma-separated, starting with `id`. */
+  ids?: string | undefined;
   comp?: string | undefined;
   window?: string | undefined;
   card_id: string;
@@ -60,6 +64,7 @@ export class CardAiService {
   constructor(
     @Inject(PlayersService) private readonly players: PlayersService,
     @Inject(TeamsService) private readonly teams: TeamsService,
+    @Inject(CompareService) private readonly compare: CompareService,
     @Inject(LlmClient) private readonly llm: LlmClient,
     @Inject(KnownNamesService) private readonly names: KnownNamesService,
     @Inject(DataVersionService) private readonly dataVersion: DataVersionService,
@@ -68,8 +73,9 @@ export class CardAiService {
   async generate(args: GenerateArgs): Promise<NarrationResult> {
     const { ref, feature } = args;
     const dataVersion = await this.dataVersion.get();
-    const { card, subject } = await this.resolve(ref, dataVersion);
+    const { card, subject, others } = await this.resolve(ref, dataVersion);
     const facts = buildCardFacts(card, subject);
+    registerCompared(facts, card.id, others);
     const question = args.question ? sanitiseUserText(args.question) : undefined;
     const extension = args.extend?.(card, facts);
     const caveats = [...card.caveats, ...(extension?.caveats ?? [])];
@@ -158,12 +164,17 @@ export class CardAiService {
     };
   }
 
-  private async resolve(ref: CardRef, dataVersion: string): Promise<{ card: Card; subject: Subject }> {
+  private async resolve(ref: CardRef, dataVersion: string): Promise<{ card: Card; subject: Subject; others: Subject[] }> {
     const window = ref.window ?? 'last_5';
-    const key = [dataVersion, ref.view, ref.id, ref.comp ?? '', window].join('|');
+    const ids = ref.view === 'compare' ? this.compareIds(ref) : null;
+    const key = [dataVersion, ref.view, ref.id, ids?.join(',') ?? '', ref.comp ?? '', window].join('|');
     let pending = this.dashboards.get(key);
     if (!pending) {
-      pending = ref.view === 'player' ? this.players.dashboard(ref.id, ref.comp, window) : this.teams.dashboard(ref.id, ref.comp, window);
+      pending = ids
+        ? this.compare.compare(ids.join(','), ref.comp)
+        : ref.view === 'player'
+          ? this.players.dashboard(ref.id, ref.comp, window)
+          : this.teams.dashboard(ref.id, ref.comp, window);
       this.dashboards.set(key, pending);
       pending.catch(() => this.dashboards.delete(key));
       while (this.dashboards.size > MAX_DASHBOARDS) {
@@ -175,7 +186,57 @@ export class CardAiService {
     const dashboard = await pending;
     const card = dashboard.charts.find((c) => c.id === ref.card_id);
     if (!card) throw new NotFoundException(`No card "${ref.card_id}" on this ${ref.view} dashboard.`);
+    if (ids) {
+      // Every compare card echoes the players it read, so the names come from the card, not a second lookup.
+      const players = compared(card);
+      const [first, ...others] = players;
+      if (!first) throw new NotFoundException(`The "${ref.card_id}" card does not name the compared players.`);
+      return { card, subject: first, others };
+    }
     const header = ref.view === 'player' ? await this.players.header(ref.id, ref.comp) : await this.teams.header(ref.id, ref.comp);
-    return { card, subject: { kind: ref.view, id: ref.id, name: header.name } };
+    return { card, subject: { kind: ref.view as 'player' | 'team', id: ref.id, name: header.name }, others: [] };
   }
+
+  /** The compared ids of a `compare` request; the schema checks their shape, this checks they start with `id`. */
+  private compareIds(ref: CardRef): number[] {
+    if (!ref.ids) throw new BadRequestException('A compare narration needs `ids`.');
+    const ids = parseIds(ref.ids);
+    if (ids[0] !== ref.id) throw new BadRequestException('`ids` must start with `id`.');
+    if (new Set(ids).size !== ids.length) throw new BadRequestException('ids must all be different players.');
+    return ids;
+  }
+}
+
+/** The players a compare card names in `meta.players`, in the order the API read them. */
+function compared(card: Card): Subject[] {
+  const players = card.meta['players'];
+  if (!Array.isArray(players)) return [];
+  return players.flatMap((p: unknown) => {
+    const r = p as Record<string, unknown> | null;
+    return r && typeof r['player_id'] === 'number' && typeof r['name'] === 'string'
+      ? [{ kind: 'player' as const, id: r['player_id'], name: r['name'] }]
+      : [];
+  });
+}
+
+/**
+ * On a compare card the "subject" is the first player, so the other players are registered as
+ * facts too: the model may then cite any of them by placeholder instead of typing a name the
+ * validator would reject. The first line is relabelled so the prompt does not call one player
+ * "the player this page is about".
+ */
+function registerCompared(facts: CardFacts, cardId: string, others: readonly Subject[]): void {
+  if (others.length === 0) return;
+  const first = facts.lines.find((l) => l.id === facts.subjectFactId);
+  if (first) first.label = 'the first player being compared';
+  others.forEach((p, i) => {
+    const fact = facts.registry.register({
+      kind: 'player',
+      value: p.name,
+      display: p.name,
+      entityId: String(p.id),
+      evidence: { cardRef: cardId, field: `players[${i + 1}]` },
+    });
+    facts.lines.splice(i + 1, 0, { id: fact.id, kind: 'player', label: 'another player being compared', display: p.name });
+  });
 }

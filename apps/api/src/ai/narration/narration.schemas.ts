@@ -1,13 +1,17 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { TUNABLES } from '@scoutlens/shared';
+import { compareIdsSchema } from '../../compare/compare.schemas';
 
-/** Which dashboard a card belongs to. Only these two have per-card narration (pitch cards are refused). */
-const viewField = z.enum(['player', 'team']);
+/** Which dashboard a card belongs to. Only these have per-card narration (pitch cards are refused). */
+const viewField = z.enum(['player', 'team', 'compare']);
 
 const cardRequest = {
-  view: viewField.describe('`player` or `team`: which dashboard the card is on.'),
-  id: z.number().int().positive().describe('Player or team id.'),
+  view: viewField.describe('`player`, `team` or `compare`: which dashboard the card is on.'),
+  id: z.number().int().positive().describe('Player or team id; for `compare`, the first id of `ids`.'),
+  ids: compareIdsSchema
+    .optional()
+    .describe('`compare` only: the compared players\' ids, comma-separated, starting with `id`. Required for `compare`, ignored otherwise.'),
   comp: z.string().min(1).max(40).optional().describe('Competition-season id; same default as the dashboard.'),
   window: z.string().max(20).optional().describe('Match window preset the dashboard was fetched with.'),
   card_id: z.string().min(1).max(60).describe('Card id from the dashboard, e.g. `form_trend`.'),

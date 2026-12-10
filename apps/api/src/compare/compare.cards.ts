@@ -108,7 +108,7 @@ function leadsInsight(players: readonly ComparedPlayer[], leaders: readonly (num
     .map((p) => ({ name: p.name, leads: counted.filter((l) => l === p.playerId).length }))
     .sort((a, b) => b.leads - a.leads)
     .map((p) => `${p.name} leads ${p.leads}`);
-  return `${parts.join('; ')} of ${counted.length} metrics with a clear leader.`;
+  return `${parts.join('; ')} of ${counted.length} metric${counted.length === 1 ? '' : 's'} with a clear leader.`;
 }
 
 /**
