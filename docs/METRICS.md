@@ -45,6 +45,39 @@ here (Phase 2c); team metrics follow under "Team metrics" (Phase 2d).
 - **Models not applied** (`shots.xg` or `events.xt_added` all NULL): npxG, xA and xT added are
   NULL, not 0, and leave the vector. Test: `percentile.test.ts` (models not applied).
 
+## Reliability and game state
+
+- **Per-match counts** (`player_match_metric`): every published and support count, per player
+  and match, with that match's minutes. It reuses the season SQL (`MATCH_COUNT_SQL`), so a sum
+  over a season equals `player_season_metric.total`. Sparse: no row means zero.
+  Test: `reliability.test.ts`.
+- **Split-half reliability** (`metric_reliability`, one row per competition-season and catalog
+  metric): a player's matches are numbered by date and split into odd and even halves. Per-90
+  (or the rate) is computed per half for players with at least `reliability.minHalfMinutes`
+  (450) in both halves, only in position groups the metric is ranked for. `r_half` is the Pearson
+  r across those players, NULL under `reliability.minPlayers` (10) or when a metric never varies.
+  `minutes_to_reliable` applies Spearman-Brown to reach `reliability.targetR` (0.7): with a half
+  length of L minutes, k = target x (1 - r) / (r x (1 - target)) and minutes = k x L. It is NULL
+  when r is NULL or not above 0. Metrics whose model was not applied get a row with NULL r.
+  Tournaments rarely reach the half-minutes bar, so most of their rows are NULL.
+- **`reliable`** on a key-metrics row (API): true when the player's season minutes reach
+  `minutes_to_reliable`, false when they do not or when r is not above 0, null when reliability
+  was not measured. A page may call false a "low sample"; it is not a verdict on the player.
+- **Score timeline** (`match_state_timeline`): per team and match, the score difference over
+  elapsed play time in seconds. Goals are `shots.is_goal` plus `Own Goal For` events, in playing
+  periods only (a shoot-out is ignored). Elapsed time stacks the real length of each period (the
+  latest clock reading in it), so first-half stoppage time counts.
+- **Game-state split** (`player_season_state_metric`): for the metrics flagged `gameState` in
+  the catalog (`np_shots`, `npxg`, `progressive_passes`, `progressive_carries`, `pressures`,
+  `interceptions`), the player's total, minutes and per-90 while his team was winning, drawing
+  and losing. A player's on-pitch interval is [start, start + minutes], where a starter starts at
+  0 and a substitute when his Substitution event fired, so a sending-off or injury that cut his
+  match short is covered without a card field, and state minutes add up to match minutes within
+  a minute. An action counts under the state at the moment it happened, closed on the right: a
+  goal-scoring shot counts under the score before the goal. The `game_state` player card lays the
+  three states out as columns and names any state under `gameState.minStateMinutes` (180) in a
+  caveat. Test: `game-state.test.ts`.
+
 ## Position groups and key metrics
 
 Groups: GK, CB, FB (incl. wing backs), DM_CM, AM_W (incl. wide midfielders), ST
