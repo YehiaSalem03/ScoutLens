@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CircuitBreaker } from './circuit-breaker';
-import { backoffMs, isRetryable, withRetry } from './retry';
+import { backoffMs, isRetryable, retryAfterMs, withRetry } from './retry';
 
 const err = (status: number | undefined, message = 'x') =>
   Object.assign(new Error(message), { status });
+const limited = (headers: Record<string, string>, message = 'Rate limit reached') =>
+  Object.assign(new Error(message), { status: 429, headers: new Headers(headers) });
 
 describe('isRetryable', () => {
   it.each([400, 401, 403, 404, 422])('fails fast on %i', (s) => {
@@ -46,6 +48,34 @@ describe('withRetry', () => {
     const run = vi.fn().mockRejectedValue(err(503));
     await expect(withRetry(run, { maxRetries: 2, sleep: async () => {} })).rejects.toThrow();
     expect(run).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('rate limits', () => {
+  it('reads the wait from retry-after-ms, retry-after, or the "try again in" text', () => {
+    expect(retryAfterMs(limited({ 'retry-after-ms': '1500' }))).toBe(1500);
+    expect(retryAfterMs(limited({ 'retry-after': '12' }))).toBe(12_000);
+    expect(retryAfterMs(limited({}, 'Please try again in 25.38s.'))).toBeCloseTo(25_380);
+    expect(retryAfterMs(limited({}, 'Please try again in 1m2.5s.'))).toBeCloseTo(62_500);
+    expect(retryAfterMs(limited({}, 'Please try again in 520ms.'))).toBe(520);
+    expect(retryAfterMs(limited({}))).toBeNull();
+    expect(retryAfterMs(err(503))).toBeNull();
+  });
+
+  it('waits out the wait a 429 names instead of the short backoff', async () => {
+    const sleep = vi.fn(async () => {});
+    const run = vi.fn().mockRejectedValueOnce(limited({ 'retry-after': '20' })).mockResolvedValueOnce('ok');
+    expect(await withRetry(run, { maxRetries: 3, sleep })).toEqual({ value: 'ok', attempts: 2 });
+    expect(sleep).toHaveBeenCalledWith(20_250);
+  });
+
+  it('fails at once when the named waits add up past the cap (a daily limit)', async () => {
+    const long = vi.fn().mockRejectedValue(limited({ 'retry-after': '3600' }));
+    await expect(withRetry(long, { maxRetries: 3, sleep: async () => {} })).rejects.toThrow();
+    expect(long).toHaveBeenCalledTimes(1);
+    const repeated = vi.fn().mockRejectedValue(limited({ 'retry-after': '25' }));
+    await expect(withRetry(repeated, { maxRetries: 3, sleep: async () => {} })).rejects.toThrow();
+    expect(repeated).toHaveBeenCalledTimes(2);
   });
 });
 

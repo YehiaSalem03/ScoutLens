@@ -17,7 +17,7 @@ USD budget alone would never trip (D13).
 
 ## Decision
 - Groq first (`openai/gpt-oss-20b` for narration and Ask-why, `openai/gpt-oss-120b` for chat and
-  investigate), Gemini `gemini-3.1-flash-lite` as the fallback. All model ids and base URLs are env.
+  investigate), Gemini `gemini-3.5-flash-lite` as the fallback (was `gemini-3.1-flash-lite`, switched 10 Dec 2026 when it kept returning 503). All model ids and base URLs are env.
   The Flash-Lite id is a display name in the Gemini docs, not a confirmed model id: **check it
   against the Gemini model list before the live run**, and set `LLM_FALLBACK_MODEL` if it differs.
 - Strict `json_schema` only on Groq gpt-oss. Gemini gets JSON mode plus zod validation, because

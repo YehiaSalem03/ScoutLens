@@ -19,6 +19,8 @@ export interface LlmToolCall {
   name: string;
   /** Raw JSON string exactly as the model wrote it; the tool layer zod-validates it. */
   arguments: string;
+  /** Gemini's thought signature for this call; Gemini 3 refuses tool history without one. */
+  signature?: string;
 }
 
 export type LlmMessage =

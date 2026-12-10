@@ -23,6 +23,7 @@ export const NON_RETRYABLE_MARKERS: readonly string[] = [
 export interface ErrorLike {
   status?: number;
   message?: string;
+  headers?: unknown;
 }
 
 function asErrorLike(err: unknown): ErrorLike {
@@ -36,6 +37,44 @@ export function isRetryable(err: unknown): boolean {
   const text = (message ?? '').toLowerCase();
   if (NON_RETRYABLE_MARKERS.some((m) => text.includes(m))) return false;
   return true;
+}
+
+/** A 429 the provider will lift by itself (a rate limit), as opposed to a used-up quota. */
+export function isRateLimited(err: unknown): boolean {
+  return asErrorLike(err).status === 429 && isRetryable(err);
+}
+
+function header(headers: unknown, name: string): string | null {
+  if (!headers || typeof headers !== 'object') return null;
+  if (typeof (headers as Headers).get === 'function') return (headers as Headers).get(name);
+  const value = (headers as Record<string, unknown>)[name];
+  return typeof value === 'string' ? value : null;
+}
+
+/** Parses Groq's "try again in 1m2.5s" / "in 25.38s" / "in 520ms" wording. */
+function waitFromMessage(message: string): number | null {
+  const m = /try again in ((?:\d+(?:\.\d+)?(?:h|ms|m|s))+)/i.exec(message);
+  if (!m?.[1]) return null;
+  let ms = 0;
+  for (const [, n, unit] of m[1].matchAll(/(\d+(?:\.\d+)?)(h|ms|m|s)/g)) {
+    ms += Number(n) * ({ h: 3_600_000, m: 60_000, s: 1_000, ms: 1 } as Record<string, number>)[unit as string]!;
+  }
+  return ms;
+}
+
+/**
+ * How long a rate-limited provider asked us to wait, in ms: the `retry-after-ms` or `retry-after`
+ * header, else the wait named in the error text. Null when the error is not a rate limit or names
+ * no wait.
+ */
+export function retryAfterMs(err: unknown): number | null {
+  if (!isRateLimited(err)) return null;
+  const { headers, message } = asErrorLike(err);
+  const ms = Number(header(headers, 'retry-after-ms'));
+  if (header(headers, 'retry-after-ms') !== null && Number.isFinite(ms)) return ms;
+  const secs = Number(header(headers, 'retry-after'));
+  if (header(headers, 'retry-after') !== null && Number.isFinite(secs)) return secs * 1_000;
+  return waitFromMessage(message ?? '');
 }
 
 export function backoffMs(attempt: number): number {
@@ -53,6 +92,8 @@ export interface RetryOptions {
    * reasoning_effort) and retry at once, once per distinct fix. Return true to retry without backoff.
    */
   adapt?: (err: unknown) => boolean;
+  /** Most total time to spend waiting out rate limits; default the tunable. 0 = never wait, fail at once. */
+  rateLimitWaitMaxMs?: number;
 }
 
 export async function withRetry<T>(
@@ -60,6 +101,8 @@ export async function withRetry<T>(
   opts: RetryOptions,
 ): Promise<{ value: T; attempts: number }> {
   let attempt = 0;
+  let rateLimitWaited = 0;
+  const rateLimitWaitMax = opts.rateLimitWaitMaxMs ?? TUNABLES.ai.rateLimitWaitMaxMs.value;
   for (;;) {
     try {
       return { value: await run(attempt), attempts: attempt + 1 };
@@ -69,6 +112,17 @@ export async function withRetry<T>(
         continue;
       }
       if (!isRetryable(err) || attempt >= opts.maxRetries) throw err;
+      // A rate limit says when it lifts: wait that long (plus a margin) instead of retrying into it,
+      // unless the wait would hold the request too long (a daily limit), which fails now.
+      const asked = retryAfterMs(err);
+      if (asked !== null) {
+        const wait = Math.max(asked + 250, backoffMs(attempt));
+        if (rateLimitWaited + wait > rateLimitWaitMax) throw err;
+        rateLimitWaited += wait;
+        await opts.sleep(wait);
+        attempt += 1;
+        continue;
+      }
       await opts.sleep(backoffMs(attempt));
       attempt += 1;
     }

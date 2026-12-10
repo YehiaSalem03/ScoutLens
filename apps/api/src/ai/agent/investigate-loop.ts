@@ -34,7 +34,7 @@ export interface InvestigateInput {
   question?: string | undefined;
   onStep?: (step: ToolTrace) => void;
   aborted?: () => boolean;
-  logger?: { warn(message: string): void };
+  logger?: { warn(message: string): void; log?(message: string): void };
 }
 
 /** The flagged steps listed, as the deterministic answer. */

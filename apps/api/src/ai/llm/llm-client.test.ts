@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { LlmConfig } from './config';
-import { CIRCUIT_REASON, LlmClient, adaptRequest, type TransportFactory } from './llm-client';
+import { CIRCUIT_REASON, FOREIGN_THOUGHT_SIGNATURE, LlmClient, adaptRequest, toOpenAiMessage, type TransportFactory } from './llm-client';
 import {
   LlmOutputError,
   LlmProviderError,
@@ -143,6 +143,25 @@ describe('LlmClient.complete', () => {
     const { client } = setup({ groq });
     const res = await client.complete({ kind: 'chat', role: 'agent', messages: msgs });
     expect(res).toMatchObject({ provider: 'groq', attempts: 2 });
+  });
+
+  it('does not open the circuit on rate limits, so AI comes back once the limit lifts', async () => {
+    const groq = vi.fn().mockRejectedValue(Object.assign(httpErr(429, 'Rate limit reached'), { headers: new Headers({ 'retry-after': '1' }) }));
+    const { client } = setup({ groq });
+    for (let i = 0; i < 4; i++)
+      await client.complete({ kind: 'chat', role: 'agent', messages: msgs }).catch(() => {});
+    expect(client.breakerState('groq')).toBe('closed');
+    groq.mockResolvedValue(ok('back'));
+    expect((await client.complete({ kind: 'chat', role: 'agent', messages: msgs })).content).toBe('back');
+  });
+
+  it('hands a rate-limited call to Gemini at once instead of waiting', async () => {
+    const groq = vi.fn().mockRejectedValue(Object.assign(httpErr(429, 'Rate limit reached'), { headers: new Headers({ 'retry-after': '20' }) }));
+    const gemini = vi.fn().mockResolvedValue(ok('from gemini'));
+    const { client } = setup({ groq, gemini });
+    const res = await client.complete({ kind: 'chat', role: 'agent', messages: msgs });
+    expect(res.provider).toBe('gemini');
+    expect(groq).toHaveBeenCalledTimes(1);
   });
 
   it('falls through to Gemini when Groq fails with a non-retryable error, without retrying it', async () => {
@@ -407,5 +426,19 @@ describe('LlmClient.completeJson', () => {
       structured: { name: 'x', schema: {} },
     });
     expect(seen[0]?.responseFormat).toBeUndefined();
+  });
+});
+
+describe('toOpenAiMessage', () => {
+  const call = (signature?: string) => ({ role: 'assistant' as const, content: null, toolCalls: [{ id: 'c1', name: 'search_players', arguments: '{}', ...(signature ? { signature } : {}) }] });
+  const sent = (m: ReturnType<typeof call>, p: 'groq' | 'gemini') => (toOpenAiMessage(m, p)['tool_calls'] as Array<Record<string, unknown>>)[0] as Record<string, unknown>;
+
+  it('sends Gemini its own thought signature back, and the placeholder for a call another provider made', () => {
+    expect(sent(call('sig-1'), 'gemini')['extra_content']).toEqual({ google: { thought_signature: 'sig-1' } });
+    expect(sent(call(), 'gemini')['extra_content']).toEqual({ google: { thought_signature: FOREIGN_THOUGHT_SIGNATURE } });
+  });
+
+  it('sends Groq no Gemini fields', () => {
+    expect(sent(call('sig-1'), 'groq')).not.toHaveProperty('extra_content');
   });
 });

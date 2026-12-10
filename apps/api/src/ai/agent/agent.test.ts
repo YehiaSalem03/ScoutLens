@@ -185,6 +185,33 @@ describe('tool dispatcher', () => {
     expect(state.trace[0]).toMatchObject({ tool: 'search_players', handle: 'q1', ok: true });
   });
 
+  it('search_players looks the name up alone when its filters exclude that player, and says so', async () => {
+    const calls: Array<{ q?: string; pos?: string }> = [];
+    const deps = fakeDeps({
+      search: {
+        searchPlayers: async (q: { q?: string; pos?: string; pageSize: number }) => {
+          calls.push({ q: q.q, pos: q.pos });
+          const items = q.pos ? [] : [player(7, 'Alex Example')];
+          return { items, page: 1, page_size: q.pageSize, total: items.length, sort: 'minutes', dir: 'desc', age_unknown_excluded: null };
+        },
+      },
+    });
+    const state = new AgentState();
+    const run = await runTool('search_players', JSON.stringify({ q: 'alex', pos: 'AM_W' }), state, deps);
+    expect(calls).toEqual([{ q: 'alex', pos: 'AM_W' }, { q: 'alex', pos: undefined }]);
+    expect(run.content).toContain('Alex Example');
+    expect(state.results.get('q1')?.outcome.summary).toContain('Nobody matched name "alex", position AM_W; by name alone, found 1');
+  });
+
+  it('search_players names the filters when nothing matches', async () => {
+    const empty = fakeDeps({
+      search: { searchPlayers: async (q: { pageSize: number }) => ({ items: [], page: 1, page_size: q.pageSize, total: 0, sort: 'minutes', dir: 'desc', age_unknown_excluded: null }) },
+    });
+    const state = new AgentState();
+    await runTool('search_players', JSON.stringify({ pos: 'GK', age_max: 19 }), state, empty);
+    expect(state.results.get('q1')?.outcome.summary).toBe('No player matches position GK, age at most 19.');
+  });
+
   it('returns bad arguments, unknown tools and invalid JSON as results, never as exceptions', async () => {
     const state = new AgentState();
     const bad = await runTool('search_players', JSON.stringify({ limit: 500 }), state, fakeDeps());
@@ -417,6 +444,18 @@ describe('runChat', () => {
     const budget = recordedLlm([new LlmUnavailableError('The daily AI budget has been used.', 'budget')]);
     const b = await runChat(input(budget.llm, 'Alex minutes'));
     expect(b).toMatchObject({ available: false, reason: 'The daily AI budget has been used.', fallbackCause: 'unavailable' });
+  });
+
+  it('does not repeat a sentence when two lookups summarise the same way', async () => {
+    const empty = fakeDeps({
+      search: { searchPlayers: async (q: { pageSize: number }) => ({ items: [], page: 1, page_size: q.pageSize, total: 0, sort: 'minutes', dir: 'desc', age_unknown_excluded: null }) },
+    });
+    const { llm } = recordedLlm([
+      { calls: [{ name: 'search_players', args: { q: 'zed' } }, { name: 'search_players', args: { q: 'zed' } }] },
+      new LlmProviderError('down', [{ provider: 'groq', message: 'down' }]),
+    ]);
+    const r = await runChat({ ...input(llm, 'Who is zed?'), deps: empty });
+    expect(r.text).toBe('No player matches name "zed".');
   });
 
   it('caps history at six messages in the prompt', async () => {

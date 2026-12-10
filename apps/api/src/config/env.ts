@@ -53,7 +53,7 @@ export const envSchema = z.object({
   /** Model for chat and investigate (tool calling). */
   LLM_MODEL_AGENT: z.string().min(1).default('openai/gpt-oss-120b'),
   /** Gemini model used by the fallback provider for both roles. */
-  LLM_FALLBACK_MODEL: z.string().min(1).default('gemini-3.1-flash-lite'),
+  LLM_FALLBACK_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
   LLM_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(300).default(60),
   LLM_MAX_RETRIES: z.coerce.number().int().min(0).max(6).default(3),
   /** Append every call to the JSONL ledger (stdout when the directory is not writable). */

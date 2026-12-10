@@ -71,7 +71,7 @@ export interface ChatLoopInput {
   messages: readonly ChatMessage[];
   context?: PageContext | undefined;
   tools?: readonly ToolDef[];
-  logger?: { warn(message: string): void };
+  logger?: { warn(message: string): void; log?(message: string): void };
   /**
    * Investigate reuses this loop (same gates, same fallback discipline) with its own brief,
    * round budget and deterministic summary; chat leaves all of these unset.
@@ -149,8 +149,9 @@ function publicFacts(template: string, state: AgentState): PublicFact[] {
 
 /** Deterministic text: the tool results summarised (PLAN section 10: "chat = the tool results summarised by a template"). */
 function summariseResults(state: AgentState): string {
-  const parts = [...state.results.values()].slice(0, 3).map((r) => r.outcome.summary);
-  return parts.length > 0 ? parts.join(' ') : '';
+  // Two lookups that both came back empty must not print the same sentence twice.
+  const parts = [...new Set([...state.results.values()].map((r) => r.outcome.summary))].slice(0, 3);
+  return parts.join(' ');
 }
 
 export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
@@ -253,6 +254,8 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
       messages.push({ role: 'assistant', content: result.content, toolCalls: result.toolCalls });
       for (const [i, call] of result.toolCalls.entries()) {
         const traced = state.trace.length;
+        // What the model asked for, so a wrong answer can be traced to its tool arguments.
+        input.logger?.log?.(`agent tool ${call.name} ${call.arguments.slice(0, 300)}`);
         const run =
           i < maxPerRound
             ? await runTool(call.name, call.arguments, state, input.deps, (tool, error) =>

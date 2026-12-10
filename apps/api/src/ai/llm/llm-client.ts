@@ -17,7 +17,7 @@ import { modelProfile, type LlmConfig, type ProviderConfig } from './config';
 import { CircuitBreaker } from './circuit-breaker';
 import { extractJson } from './json-extract';
 import { estimateCost } from './pricing';
-import { withRetry } from './retry';
+import { isRateLimited, withRetry } from './retry';
 import {
   LlmOutputError,
   LlmProviderError,
@@ -82,7 +82,7 @@ export const openAiTransportFactory: TransportFactory = (provider, config) => {
     async complete(req) {
       const body: Record<string, unknown> = {
         model: req.model,
-        messages: req.messages.map(toOpenAiMessage),
+        messages: req.messages.map((m) => toOpenAiMessage(m, provider.id)),
         [req.tokenParam]: req.maxOutputTokens,
       };
       if (req.reasoningEffort) body['reasoning_effort'] = req.reasoningEffort;
@@ -112,7 +112,7 @@ export const openAiTransportFactory: TransportFactory = (provider, config) => {
       const choice = res.choices[0];
       const toolCalls = (choice?.message.tool_calls ?? []).flatMap((c) =>
         c.type === 'function'
-          ? [{ id: c.id, name: c.function.name, arguments: c.function.arguments }]
+          ? [{ id: c.id, name: c.function.name, arguments: c.function.arguments, ...signatureOf(c) }]
           : [],
       );
       return {
@@ -132,7 +132,19 @@ export const openAiTransportFactory: TransportFactory = (provider, config) => {
   };
 };
 
-function toOpenAiMessage(m: LlmMessage): Record<string, unknown> {
+/**
+ * Gemini 3 rejects tool-call history without a thought signature. Its own calls carry one, which is
+ * sent back as given; a call another provider made (a mid-turn hand-over from Groq) has none, so it
+ * gets the placeholder Google documents for history from a different model.
+ */
+export const FOREIGN_THOUGHT_SIGNATURE = 'skip_thought_signature_validator';
+
+function signatureOf(call: object): { signature?: string } {
+  const sig = (call as { extra_content?: { google?: { thought_signature?: unknown } } }).extra_content?.google?.thought_signature;
+  return typeof sig === 'string' ? { signature: sig } : {};
+}
+
+export function toOpenAiMessage(m: LlmMessage, provider: ProviderId): Record<string, unknown> {
   if (m.role === 'tool') return { role: 'tool', tool_call_id: m.toolCallId, content: m.content };
   if (m.role === 'assistant') {
     return {
@@ -144,6 +156,9 @@ function toOpenAiMessage(m: LlmMessage): Record<string, unknown> {
               id: c.id,
               type: 'function',
               function: { name: c.name, arguments: c.arguments },
+              ...(provider === 'gemini'
+                ? { extra_content: { google: { thought_signature: c.signature ?? FOREIGN_THOUGHT_SIGNATURE } } }
+                : {}),
             })),
           }
         : {}),
@@ -206,7 +221,7 @@ export class LlmClient {
     let skippedCircuit = false;
     const estimate = this.estimateTokens(req);
 
-    for (const provider of config.providers) {
+    for (const [index, provider] of config.providers.entries()) {
       const breaker = this.breakers.get(provider.id) as CircuitBreaker;
       try {
         ledger.checkBudget(provider.id, estimate);
@@ -222,11 +237,19 @@ export class LlmClient {
         continue;
       }
       try {
-        const result = await this.callProvider(provider, req);
+        // With another provider still usable, a rate limit hands over to it at once rather than
+        // holding the user while this one's per-minute window resets.
+        const canHandOver = config.providers
+          .slice(index + 1)
+          .some((p) => this.breakers.get(p.id)?.state() !== 'open' && ledger.hasBudget(p.id));
+        const result = await this.callProvider(provider, req, canHandOver ? 0 : undefined);
         breaker.onSuccess();
         return result;
       } catch (e) {
-        breaker.onFailure();
+        // A rate limit is the free tier working as designed, not a dead provider: it must not
+        // open the circuit and lock AI out for minutes after it has already lifted.
+        if (isRateLimited(e)) breaker.release();
+        else breaker.onFailure();
         failures.push({ provider: provider.id, message: (e as Error).message });
         this.deps.logger?.warn(`LLM provider ${provider.id} failed: ${(e as Error).message}`);
       }
@@ -290,7 +313,11 @@ export class LlmClient {
     return t;
   }
 
-  private async callProvider(provider: ProviderConfig, req: CompleteRequest): Promise<LlmResult> {
+  private async callProvider(
+    provider: ProviderConfig,
+    req: CompleteRequest,
+    rateLimitWaitMaxMs?: number,
+  ): Promise<LlmResult> {
     const model = provider.models[req.role];
     const profile = modelProfile(provider.id, model);
     const request: TransportRequest = {
@@ -313,6 +340,7 @@ export class LlmClient {
     const { value, attempts } = await withRetry(() => transport.complete({ ...request }), {
       maxRetries: this.deps.config.maxRetries,
       sleep: this.sleep,
+      ...(rateLimitWaitMaxMs !== undefined ? { rateLimitWaitMaxMs } : {}),
       adapt: (err) => adaptRequest(err, request, fixed),
     });
     this.meter(provider.id, req, model, request, value);
