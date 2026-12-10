@@ -1,6 +1,7 @@
 # Runs the eval questions against the real provider (Groq first, then Gemini). Not part of CI: it
 # spends free-tier quota and its answers vary. Writes evals/results/latest.json, which the README
-# results table is generated from. The same gate applies: any invented figure fails the run.
+# results table is generated from. The same gate applies: any invented figure in any of the k runs fails the run.
+# Each question runs 3 times (pass^3) and an LLM judge counts claims the tool results do not support.
 name: evals-live
 
 on:
@@ -19,11 +20,13 @@ concurrency:
 jobs:
   live:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       DATA_SCOPE: fixture
       AI_ENABLED: '1'
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      # Optional repository variable; unset, the judge uses the narrate model.
+      EVAL_JUDGE_MODEL: ${{ vars.EVAL_JUDGE_MODEL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d # v6.1.1
@@ -36,7 +39,7 @@ jobs:
       - name: Check the key is present
         run: '[ -n "$GROQ_API_KEY" ] || (echo "GROQ_API_KEY secret is not set; the live eval needs it." && exit 1)'
       - name: Run the questions against the live model
-        run: pnpm --filter evals run --live
+        run: pnpm --filter evals run --live --k 3 --judge
       - name: Publish the results table
         if: always()
         run: '[ -f evals/results/latest.md ] && cat evals/results/latest.md >> "$GITHUB_STEP_SUMMARY" || true'
