@@ -156,6 +156,22 @@ Team-level limits: PPDA and field tilt are match-level in the actor's frame and 
 state; xPts ignores the correlation between a team's own shots (a chain of rebounds is not
 independent); a red card is not modelled.
 
+## Source fields kept for later metrics
+
+No published metric reads these yet except `tackles` (above). They are nullable, and NULL means
+"not recorded or not applicable", never a default.
+
+- `events.pass_type`, `pass_height`, `pass_technique`, `pass_cross`, `pass_cut_back`,
+  `pass_switch`: the pass subtype. The three flags are StatsBomb's present-only-when-true
+  fields, so they are `false` on a pass and NULL on every other event.
+- `events.gk_type`: the `Goal Keeper` event subtype (collected, shot saved, goal conceded...).
+- `events.duel_type`: `Tackle` or `Aerial Lost`.
+- `shots.end_z`: the height at which the shot crossed the goal line. NULL when the end
+  location is 2D (a blocked shot, for example).
+- `players.height_cm`, `preferred_foot` (`left`, `right`, `both`) and `nationality`: from
+  Wikidata, only for players whose QID matched, and NULL where Wikidata holds conflicting
+  values. They are applied from the same state file as ages, on every rebuild.
+
 ## Known limits (honest list)
 
 - **Tackles vs aerials.** The `Duel` subtype is kept as `events.duel_type` (`Tackle` or
