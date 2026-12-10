@@ -6,7 +6,8 @@ import { buildCardFacts } from './card-facts';
 import { Limiter } from './limiter';
 import { narrate, type NarrationLlm, type NarrateInput, type NarrationOutcome } from './narrate';
 import { NarrativeCache, isCacheable, narrationKey } from './narrative-cache';
-import { PROMPT_VERSION, sanitiseUserText } from './prompt';
+import { validate } from '../grounding/validator';
+import { FEW_SHOT, PROMPT_VERSION, repairMessage, sanitiseUserText, systemPrompt } from './prompt';
 
 const subject = { kind: 'player' as const, id: 7, name: 'Pat Example' };
 
@@ -81,6 +82,100 @@ describe('buildCardFacts', () => {
   });
 });
 
+describe('buildCardFacts: bands, trends and low samples', () => {
+  const metricCard = () =>
+    new CardBuilder({
+      id: 'key_metrics_table',
+      title: 'Key metrics',
+      type: 'table',
+      rows: [
+        { metric_id: 'fouls_committed', label: 'Fouls committed', per90: 1.4, percentile: 91, pool_size: 40, reliable: false },
+        { metric_id: 'key_passes', label: 'Key passes', per90: 1.1, percentile: null, reliable: true },
+        { label: 'Delta row', metric_id: 'fouls_committed', delta: 0.5 },
+      ],
+    }).toCard();
+
+  it('attaches the row band, polarity and low-sample flag to the figures of a metric row', () => {
+    const facts = buildCardFacts(metricCard(), subject);
+    const per90 = facts.lines.find((l) => l.label === 'Fouls committed, per90');
+    expect(per90).toMatchObject({ band: 'excellent', low_sample: true });
+    const fact = facts.registry.get(per90?.id ?? '');
+    expect(fact).toMatchObject({ metricId: 'fouls_committed', polarity: 'lower_better', band: 'excellent', lowSample: true });
+    // The pool size describes the sample, not the metric, so it carries no band.
+    const pool = facts.lines.find((l) => l.label === 'Fouls committed, pool size');
+    expect(pool?.band).toBeUndefined();
+    // A percentile is already direction-adjusted, so it always reads higher-is-better.
+    const pct = facts.lines.find((l) => l.label === 'Fouls committed, percentile');
+    expect(facts.registry.get(pct?.id ?? '')?.polarity).toBe('higher_better');
+  });
+
+  it('gives no band when the percentile is null', () => {
+    const facts = buildCardFacts(metricCard(), subject);
+    expect(facts.lines.find((l) => l.label === 'Key passes, per90')?.band).toBeUndefined();
+  });
+
+  it('reads a rise in fouls as declining', () => {
+    const facts = buildCardFacts(metricCard(), subject);
+    expect(facts.lines.find((l) => l.label === 'Delta row, delta')).toMatchObject({ trend: 'declining' });
+  });
+
+  it('gives the form trend window a trend from the window before', () => {
+    const card = new CardBuilder({
+      id: 'form_trend',
+      title: 'Form trend',
+      type: 'line',
+      labels: ['M1'],
+      series: [{ name: 'xG + xA per 90', points: [] }],
+      kpis: [
+        { id: 'season_mean', label: 'Season', value: 0.4, unit: 'per 90' },
+        { id: 'window', label: 'Last 5', value: 0.7, unit: 'per 90' },
+        { id: 'previous_window', label: 'Previous 5', value: 0.4, unit: 'per 90' },
+      ],
+    }).toCard();
+    const facts = buildCardFacts(card, subject);
+    expect(facts.lines.find((l) => l.label === 'Last 5')?.trend).toBe('improving');
+    expect(facts.lines.find((l) => l.label === 'Previous 5')?.trend).toBeUndefined();
+  });
+});
+
+describe('prompt', () => {
+  it('has four parts and a bumped version', () => {
+    const text = systemPrompt('narration');
+    for (const part of ['## Role', '## Facts', '## Rules', '## Examples']) expect(text).toContain(part);
+    expect(text).toMatch(/\n10\. /);
+    expect(PROMPT_VERSION).toBe('narration-v2');
+  });
+
+  it('shows two few-shot examples that pass the validator', () => {
+    expect(FEW_SHOT).toHaveLength(2);
+    for (const ex of FEW_SHOT) {
+      const registry = new FactRegistry();
+      for (const line of ex.facts) {
+        const fact = registry.register({
+          kind: line.kind as 'player' | 'number',
+          value: line.kind === 'player' ? line.display : Number.parseFloat(line.display),
+          display: line.display,
+          evidence: { cardRef: 'c', field: line.id },
+          ...(line.band ? { band: line.band } : {}),
+          ...(line.trend ? { trend: line.trend } : {}),
+        });
+        expect(fact.id).toBe(line.id);
+      }
+      expect(validate(ex.reply, { registry, names: [{ name: 'Pat Example', kind: 'player' }] }).violations).toEqual([]);
+    }
+  });
+
+  it('adds a specific hint to the repair for rules 9 and 10 only', () => {
+    const msg = repairMessage([
+      { rule: 9, message: '"elite" does not fit.' },
+      { rule: 10, message: '"improving" says improving.' },
+    ]);
+    expect(msg).toContain('To fix rule 9');
+    expect(msg).toContain('To fix rule 10');
+    expect(repairMessage([{ rule: 1, message: 'digit' }])).not.toContain('To fix');
+  });
+});
+
 describe('narrate', () => {
   it('renders a clean answer, substitutes the placeholders and lists the cited facts', async () => {
     const { llm } = fakeLlm(['{f1} is creating chances at {f2}, up from {f3} across the season.']);
@@ -114,6 +209,22 @@ describe('narrate', () => {
     const repair = calls[1]?.messages.at(-1)?.content ?? '';
     expect(repair).toContain('rule 1');
     expect(repair).toContain('0.42');
+  });
+
+  it('repairs a judgement the cited band does not allow, with the rule 9 message', async () => {
+    const card = new CardBuilder({
+      id: 'key_metrics_table',
+      title: 'Key metrics',
+      type: 'table',
+      rows: [{ metric_id: 'key_passes', label: 'Key passes', per90: 1.1, percentile: 55 }],
+      insight: 'Computed insight.',
+    }).toCard();
+    const facts = buildCardFacts(card, subject);
+    const id = facts.lines.find((l) => l.label === 'Key passes, per90')?.id ?? 'f2';
+    const { llm, calls } = fakeLlm([`{f1} is elite at {${id}}.`, `{f1} is average at {${id}}.`]);
+    const out = await narrate(input(llm, { registry: facts.registry, evidence: [card.rows] }));
+    expect(out).toMatchObject({ source: 'ai', attempts: 2 });
+    expect(calls[1]?.messages.at(-1)?.content).toContain('rule 9');
   });
 
   it('falls back to the deterministic text when the repair is also rejected', async () => {
@@ -172,7 +283,7 @@ describe('NarrativeCache', () => {
     const key = narrationKey(base);
     expect(narrationKey({ ...base })).toBe(key);
     expect(narrationKey({ ...base, dataVersion: 'dv2' })).not.toBe(key);
-    expect(narrationKey({ ...base, promptVersion: 'narration-v2' })).not.toBe(key);
+    expect(narrationKey({ ...base, promptVersion: 'narration-v0' })).not.toBe(key);
     expect(narrationKey({ ...base, feature: 'ask_why' })).not.toBe(key);
     expect(narrationKey({ ...base, payload: [2] })).not.toBe(key);
   });

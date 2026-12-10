@@ -168,6 +168,7 @@ export async function narrate(input: NarrateInput): Promise<NarrationOutcome> {
     const verdict = validate(text, {
       registry,
       names: input.names,
+      wordRules: true,
       ...(input.maxChars !== undefined ? { maxChars: input.maxChars } : {}),
       ...(input.maxSentences !== undefined ? { maxSentences: input.maxSentences } : {}),
     });
