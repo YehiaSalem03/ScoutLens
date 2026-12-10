@@ -26,7 +26,7 @@ export const searchPlayersTool = defineTool({
     'Find players by name, position, age, minutes or a metric. Returns each player with an id for the other tools and a few key metrics. Use this first to turn a name into a player id.',
   schema,
   async run(args, deps) {
-    const query = playerSearchQuerySchema.parse({
+    const queryFor = (args: z.infer<typeof schema>) => playerSearchQuerySchema.parse({
       ...(args.q ? { q: args.q } : {}),
       ...(args.comp ? { comp: args.comp } : {}),
       ...(args.pos ? { pos: args.pos } : {}),
@@ -38,7 +38,15 @@ export const searchPlayersTool = defineTool({
       page: 1,
       pageSize: args.limit ?? 5,
     });
-    const page = await deps.search.searchPlayers(query);
+    const filters = describeFilters(args);
+    let page = await deps.search.searchPlayers(queryFor(args));
+    // A name plus filters that exclude that player (a position carried over from an earlier
+    // question, say) finds nobody; the name is what the user meant, so look it up alone.
+    let relaxed = false;
+    if (page.total === 0 && args.q && filters.length > 1) {
+      page = await deps.search.searchPlayers(queryFor({ q: args.q, ...(args.limit ? { limit: args.limit } : {}) }));
+      relaxed = page.total > 0;
+    }
     const rows = page.items.map((p) => {
       const row: Record<string, unknown> = { label: p.name, player_id: p.player_id, minutes: p.minutes, matches: p.matches };
       if (p.age !== null) row['age'] = p.age;
@@ -63,16 +71,29 @@ export const searchPlayersTool = defineTool({
       emptyReason: rows.length === 0 ? 'No player matches those filters.' : null,
       meta: { total: page.total },
     });
+    if (relaxed) card.note(`Nobody matched ${filters.join(', ')}, so these match the name alone.`);
     if (page.age_unknown_excluded) card.note(`${page.age_unknown_excluded} players were left out because their age is unknown.`);
     return {
       title: `Searched players (${page.items.length} of ${page.total})`,
       summary:
         rows.length === 0
-          ? 'No player matches those filters.'
-          : `Found ${page.total} matching players; the first ${page.items.length} are ${page.items.map((p) => p.name).join(', ')}.`,
+          ? `No player matches ${filters.length > 0 ? filters.join(', ') : 'that search'}.`
+          : `${relaxed ? `Nobody matched ${filters.join(', ')}; by name alone, found` : 'Found'} ${page.total} matching players; the first ${page.items.length} are ${page.items.map((p) => p.name).join(', ')}.`,
       entities,
       cards: [card.toCard()],
       caveats: [],
     };
   },
 });
+
+/** The filters a search used, in words the model and the reader can check (`name "x"`, `position AM_W`). */
+function describeFilters(args: z.infer<typeof schema>): string[] {
+  const out: string[] = [];
+  if (args.q) out.push(`name "${args.q}"`);
+  if (args.comp) out.push(`competition ${args.comp}`);
+  if (args.pos) out.push(`position ${args.pos}`);
+  if (args.age_min !== undefined) out.push(`age at least ${args.age_min}`);
+  if (args.age_max !== undefined) out.push(`age at most ${args.age_max}`);
+  if (args.min_minutes !== undefined) out.push(`at least ${args.min_minutes} minutes`);
+  return out;
+}
