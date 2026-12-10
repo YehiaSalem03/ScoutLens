@@ -77,28 +77,29 @@ CREATE TABLE player_season_metric (
 
 -- Per-match counts of every published and support metric, built from the same definitions as the
 -- season table. Sparse: a player with no such action in a match has no row (a zero is implied).
--- `minutes` is the player's minutes in that match, so per-90 values can be rebuilt from any subset.
+-- `minutes` is the minutes played in that match, so per-90 values can be rebuilt from any subset.
 CREATE TABLE player_match_metric (
   comp_season TEXT, match_id INT, player_id INT, metric_id TEXT, minutes DOUBLE NULL, total DOUBLE
 );
 
 -- Split-half reliability per competition-season and metric: r_half is the Pearson r between a
--- player's per-90 in odd and even matches. minutes_to_reliable is the Spearman-Brown length at
--- which a per-90 reaches reliability.targetR; NULL when r is NULL or not above 0.
+-- per-90 of a player in odd and even matches. minutes_to_reliable is the Spearman-Brown length at
+-- which a per-90 reaches reliability.targetR, and is NULL when r is NULL or not above 0.
 CREATE TABLE metric_reliability (
   comp_season TEXT, metric_id TEXT, r_half DOUBLE NULL, n_players INT, minutes_to_reliable DOUBLE NULL,
   PRIMARY KEY (comp_season, metric_id)
 );
 
--- Score difference over elapsed play time (seconds), for each team of each match: diff is the
--- team's goals minus the opponent's during [start_s, end_s]. Goals are shots.is_goal plus own goals.
+-- Score difference over elapsed play time (seconds), for each team of each match. diff is the
+-- goals of the team minus the goals of the opponent during [start_s, end_s]. Goals are
+-- shots.is_goal plus own goals.
 CREATE TABLE match_state_timeline (
   match_id INT, team_id INT, start_s DOUBLE, end_s DOUBLE, diff INT
 );
 
 -- Game-state split of the metrics flagged gameState in the catalog. state is winning, drawing or
--- losing; minutes is the player's time in that state in the competition-season; per90 is NULL
--- when minutes is 0.
+-- losing. minutes is the time the player spent in that state in the competition-season, and per90
+-- is NULL when minutes is 0.
 CREATE TABLE player_season_state_metric (
   comp_season TEXT, player_id INT, state TEXT, metric_id TEXT, minutes DOUBLE, total DOUBLE,
   per90 DOUBLE NULL, PRIMARY KEY (comp_season, player_id, state, metric_id)
