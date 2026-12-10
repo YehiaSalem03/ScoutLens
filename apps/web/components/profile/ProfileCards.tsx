@@ -19,12 +19,13 @@ export const PROFILE_CARD_IDS = [
   'radar',
   'form_trend',
   'key_metrics_table',
+  'game_state',
   'similar_preview',
 ] as const;
 
 /**
  * Client part of the profile: four tabs instead of one long scroll. Overview holds the
- * highlights (rendered on the server and passed in), radar, form trend and key metrics; Pitch
+ * highlights (rendered on the server and passed in), radar, form trend, key metrics and game state; Pitch
  * maps holds the lazily fetched pitch views; Similar the preview with a link to the full page;
  * Report the way to the print view. The server passes the dashboard it already fetched so first
  * paint has the cards; if that fetch failed it passes null and the cards fetch it themselves,
@@ -79,6 +80,7 @@ export function ProfileCards({
             {slot('form_trend')}
           </div>
           {slot('key_metrics_table')}
+          {slot('game_state')}
         </TabsContent>
         <TabsContent value="pitch">
           <PitchTabs playerId={playerId} comp={comp} dataVersion={dataVersion} />

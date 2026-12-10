@@ -241,6 +241,7 @@ export const strings = {
       radar: 'Season radar',
       form_trend: 'Form trend',
       key_metrics_table: 'Key metrics',
+      game_state: 'Game state',
       similar_preview: 'Similar players',
       shot_map: 'Shot map',
       heatmap: 'Touch heatmap',

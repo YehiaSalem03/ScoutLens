@@ -15,9 +15,17 @@ import {
 import { rows } from '../../build/duck.ts';
 import { defaultPlayerMetricConfig } from './config.ts';
 import type { PlayerMetricConfig } from './config.ts';
+import { GAME_STATE_TEMP_TABLES, TIMELINE_SQL, insertStateMetricSql } from './game-state.ts';
+import {
+  INSERT_MATCH_METRIC_SQL,
+  RELIABILITY_TEMP_TABLES,
+  reliabilitySql,
+} from './reliability.ts';
 import {
   CREATE_SHOTS_SQL,
   COUNT_SQL,
+  MATCH_COUNT_SQL,
+  STATE_COUNT_SQL,
   INSERT_HEATMAP_SQL,
   INSERT_PLAYER_SEASON_SQL,
   INSERT_VECTOR_SQL,
@@ -34,9 +42,32 @@ export interface PlayerMetricCounts {
   metricRows: number;
   vectors: number;
   heatmapBins: number;
+  matchMetricRows: number;
+  reliabilityRows: number;
+  timelineRows: number;
+  stateMetricRows: number;
 }
 
-const TEMP_TABLES = ['_ev', '_shots', '_season', '_catalog', '_totals', '_metric'];
+const TEMP_TABLES = [
+  '_ev',
+  '_shots',
+  '_season',
+  '_catalog',
+  '_totals',
+  '_metric',
+  ...RELIABILITY_TEMP_TABLES,
+  ...GAME_STATE_TEMP_TABLES,
+];
+const OUTPUT_TABLES = [
+  'player_season_metric',
+  'player_vector',
+  'heatmap_bins',
+  'player_season',
+  'player_match_metric',
+  'metric_reliability',
+  'match_state_timeline',
+  'player_season_state_metric',
+];
 
 async function count(conn: DuckDBConnection, table: string): Promise<number> {
   const r = await rows<{ n: string }>(conn, `SELECT count(*)::VARCHAR AS n FROM ${table}`);
@@ -48,8 +79,7 @@ export async function applyPlayerMetrics(
   config: PlayerMetricConfig = defaultPlayerMetricConfig(),
 ): Promise<PlayerMetricCounts> {
   for (const t of TEMP_TABLES) await conn.run(`DROP TABLE IF EXISTS ${t}`);
-  for (const t of ['player_season_metric', 'player_vector', 'heatmap_bins', 'player_season'])
-    await conn.run(`DELETE FROM ${t}`);
+  for (const t of OUTPUT_TABLES) await conn.run(`DELETE FROM ${t}`);
 
   const [avail] = await rows<{ xg: string; xt: string }>(
     conn,
@@ -73,6 +103,12 @@ export async function applyPlayerMetrics(
     ...SUPPORT_COUNT_IDS,
   ];
   for (const id of countIds) if (!(id in COUNT_SQL)) throw new Error(`no COUNT_SQL for ${id}`);
+  // Metrics whose model (xG or xT) was not applied have no counts, here as in the season table.
+  const unavailable = METRICS_CATALOG.filter(
+    (m) => (m.needs === 'xg' && !available.xg) || (m.needs === 'xt' && !available.xt),
+  ).map((m) => m.id);
+  const computable = (id: string): boolean => !unavailable.includes(id);
+  const stateIds = METRICS_CATALOG.filter((m) => m.gameState && computable(m.id)).map((m) => m.id);
 
   try {
     await conn.run(createEvSql(config));
@@ -85,11 +121,25 @@ export async function applyPlayerMetrics(
     await conn.run(insertMetricSql(config));
     await conn.run(INSERT_VECTOR_SQL);
     await conn.run(INSERT_HEATMAP_SQL);
+
+    // Per-match counts, then split-half reliability from them.
+    await conn.run(createTotalsSql(countIds.filter(computable), '_match_totals', MATCH_COUNT_SQL));
+    await conn.run(INSERT_MATCH_METRIC_SQL);
+    for (const stmt of reliabilitySql(config, unavailable)) await conn.run(stmt);
+
+    // Game state: score timeline, then the state-split metrics.
+    for (const stmt of TIMELINE_SQL) await conn.run(stmt);
+    await conn.run(createTotalsSql(stateIds, '_state_totals', STATE_COUNT_SQL));
+    await conn.run(insertStateMetricSql(stateIds));
     return {
       playerSeasons: await count(conn, 'player_season'),
       metricRows: await count(conn, 'player_season_metric'),
       vectors: await count(conn, 'player_vector'),
       heatmapBins: await count(conn, 'heatmap_bins'),
+      matchMetricRows: await count(conn, 'player_match_metric'),
+      reliabilityRows: await count(conn, 'metric_reliability'),
+      timelineRows: await count(conn, 'match_state_timeline'),
+      stateMetricRows: await count(conn, 'player_season_state_metric'),
     };
   } finally {
     for (const t of TEMP_TABLES) await conn.run(`DROP TABLE IF EXISTS ${t}`);

@@ -144,7 +144,7 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       log(`roles: none applied (${vectors} vectors exported for data/ml/ml/roles)`);
     }
     log(
-      `metrics: ${player.playerSeasons} player-seasons, ${player.metricRows} metric rows, ${team.teamMatches} team-matches, ${team.teamSeasons} team-seasons, ${team.positionStrengths} position strengths`,
+      `metrics: ${player.playerSeasons} player-seasons, ${player.metricRows} metric rows, ${player.reliabilityRows} reliability rows, ${player.stateMetricRows} game-state rows, ${team.teamMatches} team-matches, ${team.teamSeasons} team-seasons, ${team.positionStrengths} position strengths`,
     );
 
     const coverage = manifest.compSeasons.map((c) => ({
@@ -175,6 +175,10 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       'player_season_metric',
       'player_vector',
       'heatmap_bins',
+      'player_match_metric',
+      'metric_reliability',
+      'match_state_timeline',
+      'player_season_state_metric',
       'team_match',
       'team_season',
       'position_strength',

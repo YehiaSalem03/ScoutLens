@@ -32,6 +32,8 @@ export interface MetricDef {
   needs: 'xg' | 'xt' | null;
   /** Rate metrics: ids of the two count metrics the percentage divides. */
   rate?: { numerator: string; denominator: string };
+  /** Split by game state (winning, drawing, losing) in `player_season_state_metric`. Per-90 count metrics only. */
+  gameState: boolean;
 }
 
 const OUTFIELD = ['CB', 'FB', 'DM_CM', 'AM_W', 'ST'] as const;
@@ -47,7 +49,7 @@ function def(
   polarityProvenance: string,
   groups: readonly PositionGroupId[],
   keyFor: readonly PositionGroupId[] = [],
-  extra: { needs?: 'xg' | 'xt'; rate?: MetricDef['rate'] } = {},
+  extra: { needs?: 'xg' | 'xt'; rate?: MetricDef['rate']; gameState?: true } = {},
 ): MetricDef {
   return {
     id,
@@ -59,6 +61,7 @@ function def(
     groups,
     keyFor,
     needs: extra.needs ?? null,
+    gameState: extra.gameState ?? false,
     ...(extra.rate ? { rate: extra.rate } : {}),
   };
 }
@@ -66,25 +69,25 @@ function def(
 /** Order matters: it is the vector dimension order (vectorMetricIds) and the display order. */
 export const METRICS_CATALOG: readonly MetricDef[] = [
   def('np_goals', 'Non-penalty goals', 'per90', 'higher_better', 'Goals are the outcome of attacking play; penalties are removed so a taker is not rewarded for the award.', ['AM_W', 'ST'], ['ST']),
-  def('np_shots', 'Non-penalty shots', 'per90', 'higher_better', MORE, ['DM_CM', 'AM_W', 'ST'], ['ST']),
-  def('npxg', 'Non-penalty xG', 'per90', 'higher_better', 'Chance quality created for the shooter, independent of finishing luck.', ['DM_CM', 'AM_W', 'ST'], ['AM_W', 'ST'], { needs: 'xg' }),
+  def('np_shots', 'Non-penalty shots', 'per90', 'higher_better', MORE, ['DM_CM', 'AM_W', 'ST'], ['ST'], { gameState: true }),
+  def('npxg', 'Non-penalty xG', 'per90', 'higher_better', 'Chance quality created for the shooter, independent of finishing luck.', ['DM_CM', 'AM_W', 'ST'], ['AM_W', 'ST'], { needs: 'xg', gameState: true }),
   def('xa', 'Expected assists (xA)', 'per90', 'higher_better', 'xG of the shots a player\'s passes created.', ['FB', 'DM_CM', 'AM_W', 'ST'], ['FB', 'AM_W', 'ST'], { needs: 'xg' }),
   def('key_passes', 'Key passes', 'per90', 'higher_better', MORE, ['FB', 'DM_CM', 'AM_W', 'ST'], ['AM_W']),
   def('assists', 'Assists', 'per90', 'higher_better', 'Passes that led directly to a goal.', ['FB', 'DM_CM', 'AM_W', 'ST']),
   def('box_touches', 'Touches in the box', 'per90', 'higher_better', 'On-ball actions inside the penalty area are the strongest proxy for presence in dangerous zones.', ['AM_W', 'ST'], ['ST']),
   def('dribbles_completed', 'Dribbles completed', 'per90', 'higher_better', MORE, ['FB', 'DM_CM', 'AM_W', 'ST'], ['AM_W']),
   def('dribble_success_pct', 'Dribble success', 'rate', 'higher_better', 'Share of take-ons that beat the opponent.', ['FB', 'AM_W', 'ST'], [], { rate: { numerator: 'dribbles_completed', denominator: 'dribbles_attempted' } }),
-  def('progressive_passes', 'Progressive passes', 'per90', 'higher_better', 'Wyscout definition: completed passes that move the ball decisively toward goal.', ['GK', 'CB', 'FB', 'DM_CM', 'AM_W'], ['GK', 'CB', 'FB', 'DM_CM']),
-  def('progressive_carries', 'Progressive carries', 'per90', 'higher_better', 'Wyscout definition applied to carries.', [...OUTFIELD], ['FB', 'AM_W']),
+  def('progressive_passes', 'Progressive passes', 'per90', 'higher_better', 'Wyscout definition: completed passes that move the ball decisively toward goal.', ['GK', 'CB', 'FB', 'DM_CM', 'AM_W'], ['GK', 'CB', 'FB', 'DM_CM'], { gameState: true }),
+  def('progressive_carries', 'Progressive carries', 'per90', 'higher_better', 'Wyscout definition applied to carries.', [...OUTFIELD], ['FB', 'AM_W'], { gameState: true }),
   def('pass_completion_pct', 'Pass completion', 'rate', 'higher_better', 'Share of attempted passes that reach a teammate.', ['GK', ...OUTFIELD], ['GK', 'CB', 'DM_CM'], { rate: { numerator: 'passes_completed', denominator: 'passes_attempted' } }),
   def('xt_added', 'xT added', 'per90', 'higher_better', 'Sum of the threat added by completed passes and carries.', [...OUTFIELD], ['DM_CM'], { needs: 'xt' }),
   def('tackles_won', 'Tackles won', 'per90', 'higher_better', MORE, ['CB', 'FB', 'DM_CM', 'AM_W'], ['FB', 'DM_CM']),
   def('tackle_win_pct', 'Tackle success', 'rate', 'higher_better', 'Share of tackles that win the ball or the duel.', ['CB', 'FB', 'DM_CM'], ['CB'], { rate: { numerator: 'tackles_won', denominator: 'tackles' } }),
-  def('interceptions', 'Interceptions', 'per90', 'higher_better', MORE, ['CB', 'FB', 'DM_CM'], ['CB', 'FB', 'DM_CM']),
+  def('interceptions', 'Interceptions', 'per90', 'higher_better', MORE, ['CB', 'FB', 'DM_CM'], ['CB', 'FB', 'DM_CM'], { gameState: true }),
   def('blocks', 'Blocks', 'per90', 'higher_better', MORE, ['CB', 'FB', 'DM_CM']),
   def('clearances', 'Clearances', 'per90', 'neutral', 'Volume mixes good defending with a team under pressure, so no direction is asserted.', ['CB', 'FB']),
   def('ball_recoveries', 'Ball recoveries', 'per90', 'higher_better', MORE, ['CB', 'FB', 'DM_CM', 'AM_W']),
-  def('pressures', 'Pressures', 'per90', 'higher_better', 'Pressing intensity; whether it is wanted is a style call, so it is not a key metric.', ['FB', 'DM_CM', 'AM_W', 'ST']),
+  def('pressures', 'Pressures', 'per90', 'higher_better', 'Pressing intensity; whether it is wanted is a style call, so it is not a key metric.', ['FB', 'DM_CM', 'AM_W', 'ST'], [], { gameState: true }),
   def('fouls_committed', 'Fouls committed', 'per90', 'lower_better', FEWER, ['CB', 'FB', 'DM_CM']),
   def('fouls_won', 'Fouls won', 'per90', 'higher_better', 'Fouls drawn win the team a restart.', ['FB', 'DM_CM', 'AM_W', 'ST']),
   def('dispossessed', 'Dispossessed', 'per90', 'lower_better', FEWER, ['FB', 'DM_CM', 'AM_W', 'ST']),

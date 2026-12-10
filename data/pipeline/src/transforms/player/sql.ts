@@ -38,56 +38,89 @@ const BOX_Y_MAX = 62;
 /** Tackle outcomes that count as won. Only tackles carry an outcome on a Duel (aerials do not). */
 const WON = `('Won', 'Success In Play', 'Success Out')`;
 
-const evCount = (where: string): string =>
-  `SELECT comp_season, player_id, count(*)::DOUBLE AS total FROM _ev WHERE ${where} GROUP BY comp_season, player_id`;
+/**
+ * Where a count query reads from and how it groups. The same metric definitions run three
+ * ways, so a per-match or per-state count can never drift from the season total: per season
+ * (`_ev`, `_shots`), per match (adds match_id) and per game state (`_ev_s` / `_shots_s`, which
+ * carry the player's game state at the moment of each action).
+ */
+export interface CountSource {
+  ev: string;
+  shots: string;
+  /** Grouping columns, always starting with comp_season, player_id. */
+  keys: readonly string[];
+}
 
-/** Shots a player's passes created, joined through shots.key_pass_id. */
-const assisted = (agg: string, where = 'TRUE'): string =>
-  `SELECT p.comp_season, p.player_id, ${agg}::DOUBLE AS total FROM _shots s JOIN _ev p ON p.event_id = s.key_pass_id WHERE ${where} GROUP BY p.comp_season, p.player_id`;
+const SEASON_SOURCE: CountSource = { ev: '_ev', shots: '_shots', keys: ['comp_season', 'player_id'] };
+const MATCH_SOURCE: CountSource = {
+  ev: '_ev',
+  shots: '_shots',
+  keys: ['comp_season', 'player_id', 'match_id'],
+};
+const STATE_SOURCE: CountSource = {
+  ev: '_ev_s',
+  shots: '_shots_s',
+  keys: ['comp_season', 'player_id', 'state'],
+};
 
-const shotAgg = (agg: string, where: string): string =>
-  `SELECT comp_season, player_id, ${agg}::DOUBLE AS total FROM _shots WHERE ${where} GROUP BY comp_season, player_id`;
+function countSqlFor(src: CountSource): Readonly<Record<string, string>> {
+  const cols = (prefix = ''): string => src.keys.map((k) => `${prefix}${k}`).join(', ');
+  const evCount = (where: string): string =>
+    `SELECT ${cols()}, count(*)::DOUBLE AS total FROM ${src.ev} WHERE ${where} GROUP BY ${cols()}`;
+  /** Shots a player's passes created, joined through shots.key_pass_id; keyed by the passer's row. */
+  const assisted = (agg: string, where = 'TRUE'): string =>
+    `SELECT ${cols('p.')}, ${agg}::DOUBLE AS total FROM ${src.shots} s JOIN ${src.ev} p ON p.event_id = s.key_pass_id WHERE ${where} GROUP BY ${cols('p.')}`;
+  const shotAgg = (agg: string, where: string): string =>
+    `SELECT ${cols()}, ${agg}::DOUBLE AS total FROM ${src.shots} WHERE ${where} GROUP BY ${cols()}`;
+  return {
+    np_goals: shotAgg('count(*)', 'is_goal AND NOT is_penalty'),
+    np_shots: shotAgg('count(*)', 'NOT is_penalty'),
+    npxg: shotAgg('sum(xg)', 'NOT is_penalty'),
+    xa: assisted('sum(s.xg)'),
+    key_passes: assisted('count(*)'),
+    assists: assisted('count(*)', 's.is_goal'),
+    box_touches: evCount(
+      `is_touch AND x >= ${BOX_X_MIN} AND y BETWEEN ${BOX_Y_MIN} AND ${BOX_Y_MAX}`,
+    ),
+    dribbles_completed: evCount(`type = 'Dribble' AND outcome = 'Complete'`),
+    dribbles_attempted: evCount(`type = 'Dribble'`),
+    progressive_passes: evCount('is_prog_pass'),
+    progressive_carries: evCount('is_prog_carry'),
+    passes_attempted: evCount(`type = 'Pass' AND outcome <> 'Injury Clearance'`),
+    passes_completed: evCount(`type = 'Pass' AND outcome = 'Complete'`),
+    xt_added: `SELECT ${cols()}, sum(xt_added)::DOUBLE AS total FROM ${src.ev} WHERE type IN ('Pass', 'Carry') GROUP BY ${cols()}`,
+    // duel_type is 'Tackle' or 'Aerial Lost'. A NULL duel_type (older data, or a provider without
+    // the field) falls back to the old rule: only a tackle carries an outcome on a Duel.
+    tackles: evCount(
+      `type = 'Duel' AND (duel_type = 'Tackle' OR (duel_type IS NULL AND outcome IS NOT NULL))`,
+    ),
+    tackles_won: evCount(`type = 'Duel' AND outcome IN ${WON}`),
+    interceptions: evCount(`type = 'Interception' AND outcome IN ${WON}`),
+    blocks: evCount(`type = 'Block'`),
+    clearances: evCount(`type = 'Clearance'`),
+    ball_recoveries: evCount(`type = 'Ball Recovery'`),
+    pressures: evCount(`type = 'Pressure'`),
+    fouls_committed: evCount(`type = 'Foul Committed'`),
+    fouls_won: evCount(`type = 'Foul Won'`),
+    dispossessed: evCount(`type = 'Dispossessed'`),
+    miscontrols: evCount(`type = 'Miscontrol'`),
+    dribbled_past: evCount(`type = 'Dribbled Past'`),
+    gk_actions: evCount(`type = 'Goal Keeper'`),
+  };
+}
 
 /**
  * One query per count metric (published or support), each returning
  * (comp_season, player_id, total) for players with at least one such action. Zero-fill and
  * the unavailable-model NULLs are applied later, in the metric table.
  */
-export const COUNT_SQL: Readonly<Record<string, string>> = {
-  np_goals: shotAgg('count(*)', 'is_goal AND NOT is_penalty'),
-  np_shots: shotAgg('count(*)', 'NOT is_penalty'),
-  npxg: shotAgg('sum(xg)', 'NOT is_penalty'),
-  xa: assisted('sum(s.xg)'),
-  key_passes: assisted('count(*)'),
-  assists: assisted('count(*)', 's.is_goal'),
-  box_touches: evCount(
-    `is_touch AND x >= ${BOX_X_MIN} AND y BETWEEN ${BOX_Y_MIN} AND ${BOX_Y_MAX}`,
-  ),
-  dribbles_completed: evCount(`type = 'Dribble' AND outcome = 'Complete'`),
-  dribbles_attempted: evCount(`type = 'Dribble'`),
-  progressive_passes: evCount('is_prog_pass'),
-  progressive_carries: evCount('is_prog_carry'),
-  passes_attempted: evCount(`type = 'Pass' AND outcome <> 'Injury Clearance'`),
-  passes_completed: evCount(`type = 'Pass' AND outcome = 'Complete'`),
-  xt_added: `SELECT comp_season, player_id, sum(xt_added)::DOUBLE AS total FROM _ev WHERE type IN ('Pass', 'Carry') GROUP BY comp_season, player_id`,
-  // duel_type is 'Tackle' or 'Aerial Lost'. A NULL duel_type (older data, or a provider without
-  // the field) falls back to the old rule: only a tackle carries an outcome on a Duel.
-  tackles: evCount(
-    `type = 'Duel' AND (duel_type = 'Tackle' OR (duel_type IS NULL AND outcome IS NOT NULL))`,
-  ),
-  tackles_won: evCount(`type = 'Duel' AND outcome IN ${WON}`),
-  interceptions: evCount(`type = 'Interception' AND outcome IN ${WON}`),
-  blocks: evCount(`type = 'Block'`),
-  clearances: evCount(`type = 'Clearance'`),
-  ball_recoveries: evCount(`type = 'Ball Recovery'`),
-  pressures: evCount(`type = 'Pressure'`),
-  fouls_committed: evCount(`type = 'Foul Committed'`),
-  fouls_won: evCount(`type = 'Foul Won'`),
-  dispossessed: evCount(`type = 'Dispossessed'`),
-  miscontrols: evCount(`type = 'Miscontrol'`),
-  dribbled_past: evCount(`type = 'Dribbled Past'`),
-  gk_actions: evCount(`type = 'Goal Keeper'`),
-};
+export const COUNT_SQL: Readonly<Record<string, string>> = countSqlFor(SEASON_SOURCE);
+
+/** The same queries per match: (comp_season, player_id, match_id, total). */
+export const MATCH_COUNT_SQL: Readonly<Record<string, string>> = countSqlFor(MATCH_SOURCE);
+
+/** The same queries per game state: (comp_season, player_id, state, total), over `_ev_s` / `_shots_s`. */
+export const STATE_COUNT_SQL: Readonly<Record<string, string>> = countSqlFor(STATE_SOURCE);
 
 const list = (items: readonly string[]): string => items.map((i) => `'${i}'`).join(', ');
 
@@ -133,7 +166,7 @@ FROM geo`;
 }
 
 export const CREATE_SHOTS_SQL = `CREATE TEMP TABLE _shots AS
-SELECT m.comp_season, s.player_id, s.event_id, s.key_pass_id, s.is_goal, s.is_penalty, s.xg
+SELECT m.comp_season, s.match_id, s.player_id, s.event_id, s.key_pass_id, s.is_goal, s.is_penalty, s.xg
 FROM shots s JOIN matches m ON m.match_id = s.match_id`;
 
 /**
@@ -211,10 +244,14 @@ export function createCatalogSql(rows: readonly CatalogRow[]): string[] {
   ];
 }
 
-export function createTotalsSql(ids: readonly string[]): string {
-  return `CREATE TEMP TABLE _totals AS\n${ids
+export function createTotalsSql(
+  ids: readonly string[],
+  table = '_totals',
+  sqlById: Readonly<Record<string, string>> = COUNT_SQL,
+): string {
+  return `CREATE TEMP TABLE ${table} AS\n${ids
     .map((id) => {
-      const sql = COUNT_SQL[id];
+      const sql = sqlById[id];
       if (!sql) throw new Error(`no COUNT_SQL for metric ${id}`);
       return `SELECT '${id}' AS metric_id, t.* FROM (${sql}) t`;
     })

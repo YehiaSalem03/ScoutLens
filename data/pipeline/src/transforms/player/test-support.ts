@@ -27,7 +27,8 @@ const str = (v: string | null | undefined): string => (v === undefined || v === 
 
 export interface Ev {
   id: number;
-  player: number;
+  /** NULL for events that belong to no player (Half End, Own Goal For). */
+  player: number | null;
   type: string;
   outcome?: string | null;
   x?: number | null;
@@ -39,13 +40,18 @@ export interface Ev {
   possession?: number;
   pattern?: string | null;
   xt?: number | null;
+  /** Match clock, for the game-state tests. Period 2 starts at 45:00. */
+  period?: number;
+  minute?: number;
+  second?: number;
+  tMs?: number;
 }
 
 let idx = 0;
 export async function addEvents(duck: Duck, events: Ev[]): Promise<void> {
   const values = events.map((e) => {
     idx += 1;
-    return `('${uuid(e.id)}', ${e.match ?? 1}, ${idx}, 1, 0, 0, ${idx * 1000}, ${e.team ?? 10}, ${e.player},
+    return `('${uuid(e.id)}', ${e.match ?? 1}, ${idx}, ${e.period ?? 1}, ${e.minute ?? 0}, ${e.second ?? 0}, ${e.tMs ?? idx * 1000}, ${e.team ?? 10}, ${e.player},
       ${e.possession ?? idx}, ${str(e.pattern)}, '${e.type}', ${str(e.outcome)}, ${num(e.x)}, ${num(e.y)},
       ${num(e.endX)}, ${num(e.endY)}, NULL, FALSE, NULL, ${num(e.xt)}, NULL,
       NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)`;
@@ -62,12 +68,32 @@ export interface Shot {
   xg: number | null;
   keyPass?: number | null;
   match?: number;
+  team?: number;
+  /** Match clock [minute, second]: also inserts the Shot event row the game-state join reads. */
+  clock?: [number, number];
 }
 
 export async function addShots(duck: Duck, shots: Shot[]): Promise<void> {
+  const timed = shots.filter((s) => s.clock);
+  if (timed.length > 0)
+    await addEvents(
+      duck,
+      timed.map((s) => ({
+        id: s.id,
+        player: s.player,
+        type: 'Shot',
+        x: 100,
+        y: 40,
+        match: s.match,
+        team: s.team,
+        period: (s.clock?.[0] ?? 0) >= 45 ? 2 : 1,
+        minute: s.clock?.[0],
+        second: s.clock?.[1],
+      })),
+    );
   const values = shots.map(
     (s) =>
-      `('${uuid(s.id)}', ${s.match ?? 1}, 10, ${s.player}, 100, 40, 10, NULL, NULL, NULL, NULL, FALSE, FALSE,
+      `('${uuid(s.id)}', ${s.match ?? 1}, ${s.team ?? 10}, ${s.player}, 100, 40, 10, NULL, NULL, NULL, NULL, FALSE, FALSE,
       NULL, NULL, NULL, ${s.penalty ? 'TRUE' : 'FALSE'}, '${s.goal ? 'Goal' : 'Saved'}',
       ${s.goal ? 'TRUE' : 'FALSE'}, ${num(s.xg)}, NULL, ${s.keyPass ? `'${uuid(s.keyPass)}'` : 'NULL'}, NULL)`,
   );
@@ -86,6 +112,8 @@ export interface Fixture {
     minutes: number | null;
     spells?: [string, number][];
     birth?: string | null;
+    /** Defaults to true; false for a substitute. */
+    started?: boolean;
   }[];
 }
 
@@ -111,7 +139,7 @@ export async function addCompetition(duck: Duck, f: Fixture): Promise<void> {
     const team = a.team ?? 10;
     const groups = a.spells?.map(([g]) => g);
     await c.run(
-      `INSERT INTO player_match VALUES (${a.match}, ${a.player}, ${team}, ${num(a.minutes)}, TRUE, ${str(groups?.[0])})`,
+      `INSERT INTO player_match VALUES (${a.match}, ${a.player}, ${team}, ${num(a.minutes)}, ${a.started === false ? 'FALSE' : 'TRUE'}, ${str(groups?.[0])})`,
     );
     for (const [g, mins] of a.spells ?? [])
       await c.run(

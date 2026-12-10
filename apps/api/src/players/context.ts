@@ -9,6 +9,10 @@ export interface PlayerMetricRow {
   per90: number | null;
   percentile: number | null;
   pool_size: number;
+  /** Split-half r of the metric in the competition-season (metric_reliability); absent or NULL when not measured. */
+  r_half?: number | null;
+  /** Minutes at which a per-90 of this metric reaches the target reliability; NULL when r is not above 0. */
+  minutes_to_reliable?: number | null;
 }
 
 /** A match of the player's team(s), in chronological order. */

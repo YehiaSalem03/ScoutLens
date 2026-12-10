@@ -125,8 +125,11 @@ export class PlayersService {
       minutes: season.minutes,
       metrics: () =>
         (metrics ??= db.all<PlayerMetricRow>(
-          `SELECT metric_id, total, per90, percentile, pool_size::INTEGER AS pool_size
-           FROM player_season_metric WHERE player_id = ? AND comp_season = ?`,
+          `SELECT m.metric_id, m.total, m.per90, m.percentile, m.pool_size::INTEGER AS pool_size,
+                  r.r_half, r.minutes_to_reliable
+           FROM player_season_metric m
+           LEFT JOIN metric_reliability r ON r.comp_season = m.comp_season AND r.metric_id = m.metric_id
+           WHERE m.player_id = ? AND m.comp_season = ?`,
           [playerId, season.comp_season],
         )),
       similar: (limit) => this.similarity.similar(playerId, { comp: season.comp_season, limit }),

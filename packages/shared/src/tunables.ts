@@ -166,6 +166,35 @@ export const TUNABLES = {
       'Design choice (2c): about 10% of a full-time player season of the denominator event; revisit against the pl1516 attempt distribution.',
     ),
   },
+  /**
+   * Split-half reliability of the per-90 metrics. Read by the pipeline's player transforms, so
+   * it must stay import-free (Node loads this file directly, see transforms/player/config.ts).
+   */
+  reliability: {
+    /** Minutes a player needs in EACH half of his matches (odd and even matches by date) to enter the split-half pool. */
+    minHalfMinutes: tunable(
+      450,
+      'Design choice (Q5): half of the 900-minute league bar, so every player in the pool is also eligible for a published per-90; revisit if a league pool drops under minPlayers.',
+    ),
+    /** Reliability the "minutes to reliable" figure aims for (Pearson r of a full-length measure). */
+    targetR: tunable(
+      0.7,
+      'Common psychometric rule of thumb for "acceptable" reliability; Spearman-Brown gives the minutes at which a per-90 reaches it. Revisit if the figures look too strict.',
+    ),
+    /** Players needed in the pool before a split-half correlation is reported at all. */
+    minPlayers: tunable(
+      10,
+      'Design choice (Q5): a Pearson r over fewer than ten players is dominated by one or two of them; the row stays with a NULL r so a screen can say why.',
+    ),
+  },
+  /** Game-state (winning / drawing / losing) splits of the per-90 metrics. */
+  gameState: {
+    /** Minutes in a state below which its per-90 is flagged as a small sample on the card. */
+    minStateMinutes: tunable(
+      180,
+      'Design choice (Q5): two full matches in one state; below it a per-90 moves by a third on a single action.',
+    ),
+  },
   /** Wyscout progressive pass/carry rule (PLAN §9), distances toward the goal centre. */
   progressive: {
     /** StatsBomb coordinates are yards; the Wyscout thresholds are metres. */

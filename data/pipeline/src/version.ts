@@ -3,7 +3,7 @@
  * change to standardisation or the DuckDB build alters the data, so every API cache and
  * AI narration keyed on data_version invalidates by itself.
  */
-export const PIPELINE_VERSION = '0.2.0';
+export const PIPELINE_VERSION = '0.3.0';
 
 /** Placeholder until the xG model is applied in the build (no models passed to the build). */
 export const NO_MODEL_ID = 'none';
