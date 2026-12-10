@@ -16,12 +16,26 @@ export interface RunFact {
   display: string;
 }
 
+export interface RunToolCall {
+  tool: string;
+  /** The arguments the model sent, parsed; null when they were not valid JSON. */
+  args: unknown;
+}
+
+/** The judge's reading of one answer: how many claims it found and how many the tool results do not support. */
+export interface JudgeVerdict {
+  total: number;
+  unsupported: number;
+}
+
 export interface RunResult {
   source: 'ai' | 'deterministic';
   text: string;
   template: string;
   facts: RunFact[];
   toolsUsed: Array<{ tool: string; ok: boolean }>;
+  /** Every tool call the model made, with its arguments (the loop's trace keeps no arguments). */
+  toolCalls?: RunToolCall[];
   fallbackCause: string | null;
 }
 
@@ -31,6 +45,8 @@ export interface RunRecord {
   /** The one validator repair was asked for. */
   repaired: boolean;
   modelCalls: number;
+  /** The LLM judge's verdict (live runs with `--judge`, AI answers only). */
+  judge?: JudgeVerdict | null;
   /** Harness failure (cassette miss, thrown error): scored as a failed question, never skipped. */
   error?: string;
 }
@@ -88,6 +104,32 @@ export function coverage(result: RunResult, mustCover: readonly string[]): numbe
   return mustCover.filter((k) => kinds.has(k)).length / mustCover.length;
 }
 
+/** True when every key of `expected` is in `actual` with a matching value; arrays match element by element. */
+export function partialMatch(actual: unknown, expected: unknown): boolean {
+  if (Array.isArray(expected)) {
+    return Array.isArray(actual) && actual.length === expected.length && expected.every((e, i) => partialMatch(actual[i], e));
+  }
+  if (expected !== null && typeof expected === 'object') {
+    if (actual === null || typeof actual !== 'object' || Array.isArray(actual)) return false;
+    return Object.entries(expected).every(([k, v]) => partialMatch((actual as Record<string, unknown>)[k], v));
+  }
+  return actual === expected;
+}
+
+/** Share of expected tool calls for which the model made a call to that tool with matching arguments; null when none are expected. */
+export function argAccuracy(calls: readonly RunToolCall[], expected: ReadonlyArray<{ tool: string; args: Record<string, unknown> }> | undefined): number | null {
+  if (!expected || expected.length === 0) return null;
+  const hit = expected.filter((e) => calls.some((c) => c.tool === e.tool && partialMatch(c.args, e.args))).length;
+  return hit / expected.length;
+}
+
+/** Share of expected phrases found in the delivered answer, ignoring case; null when none are expected. */
+export function factRecall(result: RunResult, expected: readonly string[] | undefined): number | null {
+  if (!expected || expected.length === 0) return null;
+  const text = result.text.toLowerCase();
+  return expected.filter((f) => text.includes(f.toLowerCase())).length / expected.length;
+}
+
 export function forbiddenHits(result: RunResult, forbidden: readonly string[]): string[] {
   const text = result.text.toLowerCase();
   return forbidden.filter((p) => text.includes(p.toLowerCase()));
@@ -102,14 +144,47 @@ export interface QuestionScore {
   forbidden: string[];
   toolF1: number;
   coverage: number | null;
+  /** Share of expected tool arguments the model got right; null when the question lists none. */
+  argAccuracy: number | null;
+  /** Share of expected phrases present in the answer; null when the question lists none. */
+  factRecall: number | null;
   repaired: boolean;
+  judge: JudgeVerdict | null;
   error?: string;
 }
 
+/**
+ * A run "passes" when it breaks no gate, ends in an AI answer or a refusal (not a fallback) and
+ * called a reasonable set of tools. pass^k asks for this on every one of k runs.
+ */
+export function passed(s: QuestionScore): boolean {
+  const answered = s.source === 'ai' || s.fallbackCause === 'refused';
+  return s.source !== 'error' && s.invented.length === 0 && s.forbidden.length === 0 && answered && s.toolF1 >= 0.5;
+}
+
+/** pass^k: the share of questions that passed on ALL of their k runs (`runs[i]` is the i-th run's scores, same question order). */
+export function passPowerK(runs: ReadonlyArray<readonly QuestionScore[]>): { k: number; rate: number } | null {
+  const first = runs[0];
+  if (!first || first.length === 0) return null;
+  const ok = first.filter((_, q) => runs.every((run) => run[q] !== undefined && passed(run[q] as QuestionScore))).length;
+  return { k: runs.length, rate: ok / first.length };
+}
+
 export function scoreQuestion(run: RunRecord, knownNames: readonly string[]): QuestionScore {
-  const base = { id: run.question.id, category: run.question.category, repaired: run.repaired };
+  const base = { id: run.question.id, category: run.question.category, repaired: run.repaired, judge: run.judge ?? null };
   if (!run.result) {
-    return { ...base, source: 'error', fallbackCause: null, invented: [], forbidden: [], toolF1: 0, coverage: run.question.must_cover.length > 0 ? 0 : null, ...(run.error ? { error: run.error } : {}) };
+    return {
+      ...base,
+      source: 'error',
+      fallbackCause: null,
+      invented: [],
+      forbidden: [],
+      toolF1: 0,
+      coverage: run.question.must_cover.length > 0 ? 0 : null,
+      argAccuracy: run.question.expected_args?.length ? 0 : null,
+      factRecall: run.question.expected_facts?.length ? 0 : null,
+      ...(run.error ? { error: run.error } : {}),
+    };
   }
   const r = run.result;
   return {
@@ -120,6 +195,8 @@ export function scoreQuestion(run: RunRecord, knownNames: readonly string[]): Qu
     forbidden: forbiddenHits(r, run.question.forbidden),
     toolF1: toolF1(r.toolsUsed.map((t) => t.tool), run.question.expected_tools),
     coverage: coverage(r, run.question.must_cover),
+    argAccuracy: argAccuracy(r.toolCalls ?? [], run.question.expected_args),
+    factRecall: factRecall(r, run.question.expected_facts),
   };
 }
 
@@ -136,6 +213,15 @@ export interface Summary {
   validator_after_repair_rate: number | null;
   tool_selection_f1: number;
   answer_coverage: number | null;
+  /** Mean share of expected tool arguments matched, over the questions that list some. */
+  argument_accuracy: number | null;
+  /** Mean share of expected phrases found in the answer, over the questions that list some. */
+  fact_recall: number | null;
+  /** Share of questions that passed on all k runs; null for a single replayed run. Filled by the runner. */
+  pass_k: { k: number; rate: number } | null;
+  /** Claims the judge found unsupported over all claims it read; null when no judge ran. */
+  judge_unsupported_rate: number | null;
+  judged_answers: number;
   /** Model-path answers that fell back to the computed text (refusals are not fallbacks). */
   fallback_rate: number;
   ai_answers: number;
@@ -153,6 +239,9 @@ export function summarise(scores: readonly QuestionScore[]): Summary {
   // "Reached validation": the model produced a final answer, whether or not it passed.
   const validated = scores.filter((s) => s.source === 'ai' || s.fallbackCause === 'validation' || s.fallbackCause === 'grounding');
   const invented = scores.filter((s) => s.invented.length > 0);
+  const judged = scores.flatMap((s) => (s.judge ? [s.judge] : []));
+  const judgedClaims = judged.reduce((a, j) => a + j.total, 0);
+  const judgedUnsupported = judged.reduce((a, j) => a + j.unsupported, 0);
   return {
     questions: total,
     invented_number_rate: rate(invented.length, total),
@@ -163,6 +252,11 @@ export function summarise(scores: readonly QuestionScore[]): Summary {
     validator_after_repair_rate: validated.length === 0 ? null : rate(ai.length, validated.length),
     tool_selection_f1: mean(scores.map((s) => s.toolF1)) ?? 0,
     answer_coverage: mean(scores.flatMap((s) => (s.coverage === null ? [] : [s.coverage]))),
+    argument_accuracy: mean(scores.flatMap((s) => (s.argAccuracy === null ? [] : [s.argAccuracy]))),
+    fact_recall: mean(scores.flatMap((s) => (s.factRecall === null ? [] : [s.factRecall]))),
+    pass_k: null,
+    judge_unsupported_rate: judgedClaims === 0 ? null : judgedUnsupported / judgedClaims,
+    judged_answers: judged.length,
     fallback_rate: rate(fallbacks.length, total),
     ai_answers: ai.length,
     refusals: refusals.length,

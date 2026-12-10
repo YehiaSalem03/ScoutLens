@@ -37,6 +37,10 @@ export function markdown(report: EvalReport): string {
     ['Validator pass, after repair', pct(s.validator_after_repair_rate), 'reported'],
     ['Tool-selection F1', s.tool_selection_f1.toFixed(2), 'reported, 0.8 target'],
     ['Answer coverage', pct(s.answer_coverage), 'reported'],
+    ['Argument accuracy', pct(s.argument_accuracy), 'reported'],
+    ['Fact recall', pct(s.fact_recall), 'reported'],
+    [s.pass_k ? `pass^${s.pass_k.k}` : 'pass^k', s.pass_k ? pct(s.pass_k.rate) : 'n/a', 'reported, live and record runs'],
+    ['Unsupported-claim rate (judge)', s.judge_unsupported_rate === null ? 'n/a' : `${pct(s.judge_unsupported_rate)} of ${s.judged_answers} answers`, 'reported, live with --judge'],
     ['Fallback rate', pct(s.fallback_rate), 'reported'],
   ];
   const lines = [
