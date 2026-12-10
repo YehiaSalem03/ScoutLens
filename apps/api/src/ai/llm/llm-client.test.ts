@@ -145,6 +145,16 @@ describe('LlmClient.complete', () => {
     expect(res).toMatchObject({ provider: 'groq', attempts: 2 });
   });
 
+  it('does not open the circuit on rate limits, so AI comes back once the limit lifts', async () => {
+    const groq = vi.fn().mockRejectedValue(Object.assign(httpErr(429, 'Rate limit reached'), { headers: new Headers({ 'retry-after': '1' }) }));
+    const { client } = setup({ groq });
+    for (let i = 0; i < 4; i++)
+      await client.complete({ kind: 'chat', role: 'agent', messages: msgs }).catch(() => {});
+    expect(client.breakerState('groq')).toBe('closed');
+    groq.mockResolvedValue(ok('back'));
+    expect((await client.complete({ kind: 'chat', role: 'agent', messages: msgs })).content).toBe('back');
+  });
+
   it('falls through to Gemini when Groq fails with a non-retryable error, without retrying it', async () => {
     const groq = vi.fn().mockRejectedValue(httpErr(401, 'Invalid API Key'));
     const gemini = vi.fn().mockResolvedValue(ok('from gemini'));

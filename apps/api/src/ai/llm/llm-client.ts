@@ -17,7 +17,7 @@ import { modelProfile, type LlmConfig, type ProviderConfig } from './config';
 import { CircuitBreaker } from './circuit-breaker';
 import { extractJson } from './json-extract';
 import { estimateCost } from './pricing';
-import { withRetry } from './retry';
+import { isRateLimited, withRetry } from './retry';
 import {
   LlmOutputError,
   LlmProviderError,
@@ -226,7 +226,10 @@ export class LlmClient {
         breaker.onSuccess();
         return result;
       } catch (e) {
-        breaker.onFailure();
+        // A rate limit is the free tier working as designed, not a dead provider: it must not
+        // open the circuit and lock AI out for minutes after it has already lifted.
+        if (isRateLimited(e)) breaker.release();
+        else breaker.onFailure();
         failures.push({ provider: provider.id, message: (e as Error).message });
         this.deps.logger?.warn(`LLM provider ${provider.id} failed: ${(e as Error).message}`);
       }

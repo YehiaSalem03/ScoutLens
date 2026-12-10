@@ -307,6 +307,8 @@ export const TUNABLES = {
     retryBackoffCapMs: tunable(8_000, 'Skill references/llm-config.md: exponential backoff capped at 8s.'),
     /** First retry delay; doubles each attempt up to the cap. */
     retryBackoffBaseMs: tunable(500, 'Design choice (6a): 0.5s, 1s, 2s, 4s, 8s reaches the cap in five tries, inside the 8K TPM minute window.'),
+    /** Most time one call may spend waiting out a provider's rate limit (its Retry-After), across all retries. */
+    rateLimitWaitMaxMs: tunable(40_000, 'Measured 10 Dec 2026: Groq free tier gpt-oss-120b allows 8K tokens per minute and a chat round sends 3-4.6K, so a second or third round hits 429 with a reset of up to ~35s. Waiting it out beats failing; a longer wait (a daily limit) fails at once.'),
     /** Characters per token used to estimate a prompt before the provider reports real usage. */
     charsPerTokenEstimate: tunable(4, 'Common English-text rule of thumb; only used by the pre-call budget check, never billed.'),
     /** Narration/ask-why calls in flight at once; PLAN section 4 `p-limit(LLM_NARRATION_CONCURRENCY)`. */

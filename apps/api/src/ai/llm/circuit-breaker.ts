@@ -52,6 +52,11 @@ export class CircuitBreaker {
     this.probing = false;
   }
 
+  /** The call failed for a reason that says nothing about the provider's health (a rate limit): free the probe, count nothing. */
+  release(): void {
+    this.probing = false;
+  }
+
   onFailure(): void {
     this.probing = false;
     this.failures += 1;
