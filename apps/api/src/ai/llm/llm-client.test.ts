@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { LlmConfig } from './config';
-import { CIRCUIT_REASON, LlmClient, adaptRequest, type TransportFactory } from './llm-client';
+import { CIRCUIT_REASON, FOREIGN_THOUGHT_SIGNATURE, LlmClient, adaptRequest, toOpenAiMessage, type TransportFactory } from './llm-client';
 import {
   LlmOutputError,
   LlmProviderError,
@@ -426,5 +426,19 @@ describe('LlmClient.completeJson', () => {
       structured: { name: 'x', schema: {} },
     });
     expect(seen[0]?.responseFormat).toBeUndefined();
+  });
+});
+
+describe('toOpenAiMessage', () => {
+  const call = (signature?: string) => ({ role: 'assistant' as const, content: null, toolCalls: [{ id: 'c1', name: 'search_players', arguments: '{}', ...(signature ? { signature } : {}) }] });
+  const sent = (m: ReturnType<typeof call>, p: 'groq' | 'gemini') => (toOpenAiMessage(m, p)['tool_calls'] as Array<Record<string, unknown>>)[0] as Record<string, unknown>;
+
+  it('sends Gemini its own thought signature back, and the placeholder for a call another provider made', () => {
+    expect(sent(call('sig-1'), 'gemini')['extra_content']).toEqual({ google: { thought_signature: 'sig-1' } });
+    expect(sent(call(), 'gemini')['extra_content']).toEqual({ google: { thought_signature: FOREIGN_THOUGHT_SIGNATURE } });
+  });
+
+  it('sends Groq no Gemini fields', () => {
+    expect(sent(call('sig-1'), 'groq')).not.toHaveProperty('extra_content');
   });
 });

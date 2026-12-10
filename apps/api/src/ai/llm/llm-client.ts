@@ -82,7 +82,7 @@ export const openAiTransportFactory: TransportFactory = (provider, config) => {
     async complete(req) {
       const body: Record<string, unknown> = {
         model: req.model,
-        messages: req.messages.map(toOpenAiMessage),
+        messages: req.messages.map((m) => toOpenAiMessage(m, provider.id)),
         [req.tokenParam]: req.maxOutputTokens,
       };
       if (req.reasoningEffort) body['reasoning_effort'] = req.reasoningEffort;
@@ -112,7 +112,7 @@ export const openAiTransportFactory: TransportFactory = (provider, config) => {
       const choice = res.choices[0];
       const toolCalls = (choice?.message.tool_calls ?? []).flatMap((c) =>
         c.type === 'function'
-          ? [{ id: c.id, name: c.function.name, arguments: c.function.arguments }]
+          ? [{ id: c.id, name: c.function.name, arguments: c.function.arguments, ...signatureOf(c) }]
           : [],
       );
       return {
@@ -132,7 +132,19 @@ export const openAiTransportFactory: TransportFactory = (provider, config) => {
   };
 };
 
-function toOpenAiMessage(m: LlmMessage): Record<string, unknown> {
+/**
+ * Gemini 3 rejects tool-call history without a thought signature. Its own calls carry one, which is
+ * sent back as given; a call another provider made (a mid-turn hand-over from Groq) has none, so it
+ * gets the placeholder Google documents for history from a different model.
+ */
+export const FOREIGN_THOUGHT_SIGNATURE = 'skip_thought_signature_validator';
+
+function signatureOf(call: object): { signature?: string } {
+  const sig = (call as { extra_content?: { google?: { thought_signature?: unknown } } }).extra_content?.google?.thought_signature;
+  return typeof sig === 'string' ? { signature: sig } : {};
+}
+
+export function toOpenAiMessage(m: LlmMessage, provider: ProviderId): Record<string, unknown> {
   if (m.role === 'tool') return { role: 'tool', tool_call_id: m.toolCallId, content: m.content };
   if (m.role === 'assistant') {
     return {
@@ -144,6 +156,9 @@ function toOpenAiMessage(m: LlmMessage): Record<string, unknown> {
               id: c.id,
               type: 'function',
               function: { name: c.name, arguments: c.arguments },
+              ...(provider === 'gemini'
+                ? { extra_content: { google: { thought_signature: c.signature ?? FOREIGN_THOUGHT_SIGNATURE } } }
+                : {}),
             })),
           }
         : {}),
