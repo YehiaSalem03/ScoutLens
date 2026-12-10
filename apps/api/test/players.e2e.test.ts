@@ -68,9 +68,9 @@ describe('GET /players/:id', () => {
 });
 
 describe('GET /players/:id/dashboard', () => {
-  it('builds all five cards, none failed, with the scope declared on each', async () => {
+  it('builds all six cards, none failed, with the scope declared on each', async () => {
     const dash = (await http().get(`/players/${ST}/dashboard`).expect(200)).body as Dashboard;
-    expect(dash.charts.map((c) => c.id)).toEqual(['highlights', 'radar', 'form_trend', 'key_metrics_table', 'similar_preview']);
+    expect(dash.charts.map((c) => c.id)).toEqual(['highlights', 'radar', 'form_trend', 'key_metrics_table', 'game_state', 'similar_preview']);
     expect(dash.failed_charts).toEqual([]);
     expect(dash.period?.preset).toBe('last_5');
     expect(dash.period_applied_to).toBe(1);
@@ -80,6 +80,7 @@ describe('GET /players/:id/dashboard', () => {
       radar: 'snapshot',
       form_trend: 'filtered',
       key_metrics_table: 'snapshot',
+      game_state: 'snapshot',
       similar_preview: 'snapshot',
     });
   });
