@@ -1,6 +1,7 @@
 import { TUNABLES, type Card } from '@scoutlens/shared';
 import { describe, expect, it } from 'vitest';
 import { CardBuilder } from '../../cards/card';
+import { Corpus } from '../grounding/corpus';
 import { LlmProviderError, LlmUnavailableError, type LlmResult } from '../llm/types';
 import { AgentState, type ToolOutcome } from './agent-state';
 import { CANNOT_ANSWER, DOMAIN_NOTES, buildBrief, screenQuestion } from './brief';
@@ -247,6 +248,13 @@ describe('tool dispatcher', () => {
     const { view } = registerOutcome(new AgentState(), 'q1', 'x', outcome);
     expect(view.truncated).toEqual([{ card_id: 'big', shown: 10, total: 14 }]);
     expect(view.caveats.join(' ')).toContain('first 10 of 14');
+  });
+
+  it('treats an entity name the model was shown as evidence, so a digit inside it is not an invented figure', () => {
+    const state = new AgentState();
+    const { stored } = registerOutcome(state, 'q1', 'x', { title: 't', summary: 's', entities: [{ kind: 'player', id: 1, name: 'Player Synthetic901x2' }], cards: [], caveats: [] });
+    expect(Corpus.of(...stored.evidence).supports('Player Synthetic901x2 is profiled.')).toBe(true);
+    expect(Corpus.of(...stored.evidence).supports('Player Synthetic902 is profiled.')).toBe(false);
   });
 
   it('caps the size of a tool result sent to the model and says so', () => {
