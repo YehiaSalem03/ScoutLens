@@ -175,7 +175,9 @@ export async function run(args: CliArgs): Promise<number> {
 const entry = process.argv[1];
 if (entry && import.meta.url === pathToFileURL(entry).href) {
   run(parseCliArgs(process.argv.slice(2))).then(
-    (code) => process.exit(code),
+    (code) => {
+      process.exitCode = code;
+    },
     (err: unknown) => {
       console.error(err instanceof Error ? err.message : err);
       process.exit(1);
