@@ -33,7 +33,7 @@ export class InvestigateService {
             n += 1;
             emit({ type: 'step', n, tool: step.tool, handle: step.handle, ok: step.ok, note: step.note });
           },
-          logger: { warn: (m) => this.logger.warn(m) },
+          logger: { warn: (m) => this.logger.warn(m), log: (m) => this.logger.log(m) },
         }),
         this.limiter,
       );

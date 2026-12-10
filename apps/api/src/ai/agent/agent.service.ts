@@ -39,7 +39,7 @@ export class AgentService {
 
   async chat(body: ChatRequestDto): Promise<ChatResponse> {
     const result = await this.withLoopDeps((deps) =>
-      runChat({ ...deps, messages: body.messages, context: body.context, logger: { warn: (m) => this.logger.warn(m) } }),
+      runChat({ ...deps, messages: body.messages, context: body.context, logger: { warn: (m) => this.logger.warn(m), log: (m) => this.logger.log(m) } }),
     );
     return toResponse(result);
   }
