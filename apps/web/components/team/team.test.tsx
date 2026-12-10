@@ -180,6 +180,34 @@ describe('WeakPositions', () => {
   });
 });
 
+describe('WeakPositions targets', () => {
+  const tcard = card({
+    id: 'weak_positions',
+    type: 'bar',
+    rows: [
+      {
+        position_group: 'CB', label: 'Centre-back', weighted_percentile: 12.4, minutes: 3100, status: 'weak', search: { pos: 'CB' },
+        targets: [
+          { player_id: 9, name: 'Ana Silva', team: 'Rovers', weighted_percentile: 88.2, minutes: 2500, role_label: 'Ball-playing CB' },
+          { player_id: 'bad', name: 'No Id', weighted_percentile: 70 },
+        ],
+      },
+      { position_group: 'ST', label: 'Striker', weighted_percentile: 81, minutes: 2000, status: 'strong', search: { pos: 'ST' } },
+    ],
+  });
+
+  it('lists a weak group\'s targets with team, role and a profile link, and none for other groups', () => {
+    render(<WeakPositions card={tcard} comp="2_27" />);
+    const lists = screen.getAllByTestId('position-targets');
+    expect(lists).toHaveLength(1);
+    expect(within(lists[0]!).getByRole('link', { name: 'Ana Silva' })).toHaveAttribute('href', '/players/9?comp=2_27');
+    expect(lists[0]).toHaveTextContent('Rovers');
+    expect(lists[0]).toHaveTextContent('Ball-playing CB');
+    expect(lists[0]).toHaveTextContent('88th percentile · 2500 min');
+    expect(lists[0]).not.toHaveTextContent('No Id');
+  });
+});
+
 describe('ActionsPanel', () => {
   const action = {
     fingerprint: 'weak_position:1:2_27:CB',
@@ -203,6 +231,57 @@ describe('ActionsPanel', () => {
     expect(screen.getByRole('link', { name: 'See evidence' })).toHaveAttribute('href', '/teams/1?tab=insights#card-weak_positions');
     expect(screen.getByRole('link', { name: 'Scout players' })).toHaveAttribute('href', '/?pos=CB&comp=2_27');
     expect(screen.getByText(/saved in this browser only/)).toBeInTheDocument();
+  });
+});
+
+describe('ActionsPanel feedback', () => {
+  const row = {
+    fingerprint: 'finishing_regression:1:2_27',
+    evidence_hash: 'h1',
+    rule: 'finishing_regression',
+    tone: 'risk',
+    title: 'Finishing is above the chances',
+    detail: 'Scored more than the shots were worth.',
+    impact: 6.2,
+    why: '6.2 goals come from finishing rather than chance quality.',
+    evidence: [
+      { card_id: 'gd_bridge', label: 'Finishing vs xG', value: 6.2, unit: 'goals' },
+      { card_id: 'gd_bridge', label: 'xG difference', value: 4, unit: 'goals' },
+    ],
+    cta: null,
+  };
+  const fcard = card({ id: 'actions', type: 'table', rows: [row] });
+
+  it('shows the why and keeps impact on the parsed row', () => {
+    expect(parseActions(fcard)[0]).toMatchObject({ impact: 6.2, why: row.why });
+    render(<ActionsPanel card={fcard} comp="2_27" evidenceHref={() => '#'} />);
+    expect(screen.getByTestId('action-why')).toHaveTextContent('6.2 goals come from finishing');
+  });
+
+  it('hides a thumbs-downed action under "Hidden by you" and shows it again on request', async () => {
+    const { actionFeedbackStore, setVote } = await import('@/lib/storage/action-feedback-store');
+    const { act } = await import('@testing-library/react');
+    const user = (await import('@testing-library/user-event')).default;
+    render(<ActionsPanel card={fcard} comp="2_27" evidenceHref={() => '#'} />);
+    await user.click(screen.getByRole('button', { name: /Hide "Finishing is above the chances" as not useful/ }));
+    expect(screen.queryByTestId('actions-list')?.children.length ?? 0).toBe(0);
+    expect(screen.getByText('Hidden by you (1)')).toBeInTheDocument();
+    expect(screen.getByTestId('hidden-actions')).toHaveTextContent('Finishing is above the chances');
+    await user.click(screen.getByRole('button', { name: 'Show again' }));
+    expect(screen.getByTestId('actions-list').children).toHaveLength(1);
+    act(() => actionFeedbackStore.update((d) => setVote(d, row.fingerprint, null)));
+  });
+
+  it('marks a thumbs-up without hiding the action', async () => {
+    const { actionFeedbackStore, setVote } = await import('@/lib/storage/action-feedback-store');
+    const { act } = await import('@testing-library/react');
+    const user = (await import('@testing-library/user-event')).default;
+    render(<ActionsPanel card={fcard} comp="2_27" evidenceHref={() => '#'} />);
+    const up = screen.getByRole('button', { name: /as useful/ });
+    await user.click(up);
+    expect(up).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('actions-list').children).toHaveLength(1);
+    act(() => actionFeedbackStore.update((d) => setVote(d, row.fingerprint, null)));
   });
 });
 

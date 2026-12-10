@@ -22,7 +22,7 @@ vi.mock('next/link', () => ({
 }));
 
 const PLAYERS = [
-  { player_id: 1, name: 'Ada Striker', team_name: 'A FC', comp_season: '2/27', position_group: 'ST', minutes: 1800 },
+  { player_id: 1, name: 'Ada Striker', team_name: 'A FC', comp_season: '2/27', position_group: 'ST', role_label: 'Poacher', minutes: 1800 },
   { player_id: 2, name: 'Bo Winger', team_name: 'B FC', comp_season: '2/27', position_group: 'AM_W', minutes: 1500 },
 ];
 
@@ -227,6 +227,22 @@ describe('CompareView', () => {
     expect(screen.getAllByTestId('shot-map-player')).toHaveLength(2);
     // Chip names come from the dashboard when the server did not resolve them.
     expect(screen.getByRole('link', { name: /Bo Winger/ })).toBeInTheDocument();
+  });
+
+  it('shows each player\'s role as a chip when one is assigned', () => {
+    wrap(<CompareView dataVersion="v1" initialNames={{}} initialDashboard={dashboard()} />, { searchParams: '?ids=1,2' });
+    const chips = screen.getAllByTestId('compare-chip');
+    expect(within(chips[0]!).getByText('Poacher')).toBeInTheDocument();
+    expect(within(chips[1]!).queryByText('Poacher')).toBeNull();
+  });
+
+  it('asks for the cards\' commentary on the compare view with every id', async () => {
+    const narrate = vi.spyOn(api, 'fetchNarration').mockRejectedValue(new Error('off'));
+    wrap(<CompareView dataVersion="v1" initialNames={{}} initialDashboard={dashboard()} />, { searchParams: '?ids=1,2&comp=2/27' });
+    await waitFor(() =>
+      expect(narrate).toHaveBeenCalledWith(expect.objectContaining({ view: 'compare', id: 1, ids: '1,2', comp: '2/27' }), 'metric_table'),
+    );
+    expect(narrate.mock.calls.map((c) => c[1])).not.toContain('shot_maps');
   });
 
   it('keeps working cards when one fails and retries only through the shared request', async () => {

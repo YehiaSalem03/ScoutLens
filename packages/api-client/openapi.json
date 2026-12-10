@@ -1255,16 +1255,23 @@
             "type": "string",
             "enum": [
               "player",
-              "team"
+              "team",
+              "compare"
             ],
-            "description": "`player` or `team`: which dashboard the card is on."
+            "description": "`player`, `team` or `compare`: which dashboard the card is on."
           },
           "id": {
             "type": "integer",
             "exclusiveMinimum": true,
             "maximum": 9007199254740991,
-            "description": "Player or team id.",
+            "description": "Player or team id; for `compare`, the first id of `ids`.",
             "minimum": 0
+          },
+          "ids": {
+            "description": "`compare` only: the compared players' ids, comma-separated, starting with `id`. Required for `compare`, ignored otherwise.",
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^\\d{1,9}(,\\d{1,9}){1,2}$"
           },
           "comp": {
             "description": "Competition-season id; same default as the dashboard.",
@@ -1451,16 +1458,23 @@
             "type": "string",
             "enum": [
               "player",
-              "team"
+              "team",
+              "compare"
             ],
-            "description": "`player` or `team`: which dashboard the card is on."
+            "description": "`player`, `team` or `compare`: which dashboard the card is on."
           },
           "id": {
             "type": "integer",
             "exclusiveMinimum": true,
             "maximum": 9007199254740991,
-            "description": "Player or team id.",
+            "description": "Player or team id; for `compare`, the first id of `ids`.",
             "minimum": 0
+          },
+          "ids": {
+            "description": "`compare` only: the compared players' ids, comma-separated, starting with `id`. Required for `compare`, ignored otherwise.",
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^\\d{1,9}(,\\d{1,9}){1,2}$"
           },
           "comp": {
             "description": "Competition-season id; same default as the dashboard.",

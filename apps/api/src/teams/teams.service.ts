@@ -8,11 +8,11 @@
  * stop the others (`buildDashboard` isolates it).
  */
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { MatchWindow, TUNABLES, type Dashboard } from '@scoutlens/shared';
+import { MatchWindow, TUNABLES, keyMetricIds, type Dashboard } from '@scoutlens/shared';
 import { buildDashboard } from '../cards/build-dashboard';
 import { DuckDbService, type Db } from '../data/duckdb.service';
 import { TEAM_BUILDERS } from './builders';
-import type { PositionRow, SetPieceRow, TeamCtx, TeamMatchRow, TeamSeasonRow } from './context';
+import type { PositionRow, SetPieceRow, TargetRow, TeamCtx, TeamMatchRow, TeamSeasonRow } from './context';
 import type { LeagueTable, TeamHeader } from './teams.schemas';
 
 const SEASON_COLUMNS = `
@@ -242,6 +242,34 @@ export class TeamsService {
         );
         return row ?? { set_piece_xg: 0, total_xg: 0 };
       }),
+      targets: async (group, limit) => {
+        const metricIds = keyMetricIds(group);
+        if (metricIds.length === 0 || limit <= 0) return [];
+        const marks = metricIds.map(() => '?').join(', ');
+        // One row per player-season, as the search does; a player with any minutes for this team is never a target.
+        return db.all<TargetRow>(
+          `WITH ps AS (
+             SELECT player_id, sum(minutes) AS minutes,
+                    arg_max(position_group, minutes) AS position_group,
+                    arg_max(team_id, minutes) AS team_id,
+                    arg_max(role_label, minutes) AS role_label
+             FROM player_season WHERE comp_season = ? GROUP BY player_id
+           )
+           SELECT ps.player_id::INTEGER AS player_id, p.name, t.name AS team,
+                  avg(psm.percentile) AS weighted_percentile, ps.minutes, ps.role_label
+           FROM ps
+           JOIN players p ON p.player_id = ps.player_id
+           LEFT JOIN teams t ON t.team_id = ps.team_id AND t.comp_season = ?
+           JOIN player_season_metric psm ON psm.comp_season = ? AND psm.player_id = ps.player_id AND psm.metric_id IN (${marks})
+           WHERE ps.position_group = ? AND ps.minutes >= ?
+             AND NOT EXISTS (SELECT 1 FROM player_season own WHERE own.player_id = ps.player_id AND own.comp_season = ? AND own.team_id = ?)
+           GROUP BY ps.player_id, p.name, t.name, ps.minutes, ps.role_label
+           HAVING avg(psm.percentile) IS NOT NULL
+           ORDER BY weighted_percentile DESC, ps.minutes DESC, ps.player_id
+           LIMIT ${Math.trunc(limit)}`,
+          [compSeason, compSeason, compSeason, ...metricIds, group, TUNABLES.metrics.minMinutesLeague.value, compSeason, teamId],
+        );
+      },
       memo: <T>(key: string, make: () => Promise<T>): Promise<T> => {
         if (!memo.has(key)) memo.set(key, make());
         return memo.get(key) as Promise<T>;

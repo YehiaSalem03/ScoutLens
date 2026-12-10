@@ -33,10 +33,12 @@ export type NarrationFact = NarrationResult['facts'][number];
 
 /** Which dashboard card an AI request is about; the server rebuilds the card, the client sends no figures. */
 export interface CardScope {
-  view: 'player' | 'team';
+  view: 'player' | 'team' | 'compare';
   id: number;
   comp: string;
   window?: string;
+  /** `compare` only: every compared player's id, comma-separated, starting with `id`. */
+  ids?: string;
 }
 
 /** Windows the team dashboard accepts (only the xPts-by-match card responds to it). */
@@ -264,7 +266,14 @@ export async function fetchMatch(id: number): Promise<MatchDetail | null> {
 /** Commentary for one card. Always resolves for a reachable API: AI being off is `available:false`, not an error. */
 export async function fetchNarration(scope: CardScope, cardId: string): Promise<NarrationResult> {
   const { data, error, response } = await client().POST('/ai/narrate', {
-    body: { view: scope.view, id: scope.id, comp: scope.comp, ...(scope.window ? { window: scope.window } : {}), card_id: cardId },
+    body: {
+      view: scope.view,
+      id: scope.id,
+      ...(scope.comp ? { comp: scope.comp } : {}),
+      ...(scope.window ? { window: scope.window } : {}),
+      ...(scope.ids ? { ids: scope.ids } : {}),
+      card_id: cardId,
+    },
   });
   if (!data) throw new ApiError(JSON.stringify(error), response.status);
   return data;
@@ -276,8 +285,9 @@ export async function fetchWhy(scope: CardScope, cardId: string, question?: stri
     body: {
       view: scope.view,
       id: scope.id,
-      comp: scope.comp,
+      ...(scope.comp ? { comp: scope.comp } : {}),
       ...(scope.window ? { window: scope.window } : {}),
+      ...(scope.ids ? { ids: scope.ids } : {}),
       card_id: cardId,
       ...(question ? { question } : {}),
     },

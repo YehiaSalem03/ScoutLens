@@ -1,11 +1,11 @@
-import { MatchWindow } from '@scoutlens/shared';
+import { MatchWindow, type PositionGroupId } from '@scoutlens/shared';
 import { describe, expect, it } from 'vitest';
 import { buildDashboard } from '../cards/build-dashboard';
 import { TEAM_BUILDERS } from './builders';
-import { ordinal, type PositionRow, type TeamCtx, type TeamMatchRow, type TeamSeasonRow } from './context';
+import { ordinal, type PositionRow, type TargetRow, type TeamCtx, type TeamMatchRow, type TeamSeasonRow } from './context';
 import { bridgeTotal, gdBridge } from './gd-bridge';
 import { buildHeroKpis, buildPointsLeft, buildTeamStyle } from './season-cards';
-import { scorePositions, statusOf } from './weak-positions';
+import { buildWeakPositions, scorePositions, statusOf } from './weak-positions';
 import { buildXptsByMatch } from './xpts-by-match';
 
 const SEASON: TeamSeasonRow = {
@@ -23,7 +23,7 @@ function matches(n: number, xpts = 1.5, pts = 1): TeamMatchRow[] {
   }));
 }
 
-function ctx(over: Partial<{ season: TeamSeasonRow; n: number; matches: TeamMatchRow[]; positions: PositionRow[]; sp: [number, number] }> = {}): TeamCtx {
+function ctx(over: Partial<{ season: TeamSeasonRow; n: number; matches: TeamMatchRow[]; positions: PositionRow[]; sp: [number, number]; targets: Partial<Record<PositionGroupId, TargetRow[]>> }> = {}): TeamCtx {
   const memo = new Map<string, Promise<unknown>>();
   return {
     teamId: 7, name: 'Team Seven', compSeason: '1_1',
@@ -32,6 +32,7 @@ function ctx(over: Partial<{ season: TeamSeasonRow; n: number; matches: TeamMatc
     matches: async () => over.matches ?? matches(38),
     positions: async () => over.positions ?? [],
     setPiece: async () => ({ set_piece_xg: over.sp?.[0] ?? 0, total_xg: over.sp?.[1] ?? 0 }),
+    targets: async (group, limit) => (over.targets?.[group] ?? []).slice(0, limit),
     memo: (k, make) => {
       if (!memo.has(k)) memo.set(k, make());
       return memo.get(k) as Promise<never>;
@@ -111,6 +112,34 @@ describe('weak positions', () => {
     expect(scored.map((r) => [r.position_group, r.status])).toEqual([['CB', 'weak'], ['FB', 'typical'], ['ST', 'strong']]);
     expect(scored[0]!.search).toEqual({ pos: 'CB' });
     expect(unscored.map((r) => r.position_group)).toEqual(['GK']);
+  });
+});
+
+describe('weak positions targets', () => {
+  const target = (id: number, name: string, pct: number): TargetRow => ({
+    player_id: id, name, team: 'Rovers', weighted_percentile: pct, minutes: 2000, role_label: null,
+  });
+
+  it('attaches the context targets to weak groups only, capped at the tunable', async () => {
+    const positions: PositionRow[] = [
+      { position_group: 'CB', weighted_percentile: 10, minutes: 3000 },
+      { position_group: 'ST', weighted_percentile: 90, minutes: 2000 },
+    ];
+    const four = [1, 2, 3, 4].map((i) => target(i, `P${i}`, 90 - i));
+    const card = (await buildWeakPositions(ctx({ positions, targets: { CB: four, ST: four } }))).toCard();
+    const cb = card.rows.find((r) => r['position_group'] === 'CB')!;
+    const st = card.rows.find((r) => r['position_group'] === 'ST')!;
+    expect((cb['targets'] as TargetRow[]).map((t) => t.name)).toEqual(['P1', 'P2', 'P3']);
+    expect(st['targets']).toBeUndefined();
+  });
+
+  it('the actions card lists a target as evidence on the weak-position action', async () => {
+    const positions: PositionRow[] = [{ position_group: 'CB', weighted_percentile: 10, minutes: 3000 }];
+    const dash = await buildDashboard(TEAM_BUILDERS, ctx({ positions, targets: { CB: [target(1, 'Ana Silva', 88)] } }), { view: 'team' });
+    const action = dash.charts.find((c) => c.id === 'actions')!.rows.find((r) => r['rule'] === 'weak_position')!;
+    const labels = (action['evidence'] as { label: string }[]).map((e) => e.label);
+    expect(labels).toContain('Target: Ana Silva (Rovers)');
+    expect(action['impact']).toBeGreaterThan(0);
   });
 });
 

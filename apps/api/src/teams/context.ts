@@ -54,6 +54,16 @@ export interface PositionRow {
   minutes: number;
 }
 
+/** A player from another team who would lift a weak group: his key-metric percentiles averaged, as the group's are. */
+export interface TargetRow {
+  player_id: number;
+  name: string;
+  team: string | null;
+  weighted_percentile: number;
+  minutes: number;
+  role_label: string | null;
+}
+
 export interface SetPieceRow {
   set_piece_xg: number;
   total_xg: number;
@@ -69,6 +79,8 @@ export interface TeamCtx {
   matches(): Promise<TeamMatchRow[]>;
   positions(): Promise<PositionRow[]>;
   setPiece(): Promise<SetPieceRow>;
+  /** Up to `limit` players of other teams in the group, best key-metric percentile first. */
+  targets(group: PositionGroupId, limit: number): Promise<TargetRow[]>;
   /** Runs `make` once per request per key, so the actions card reuses the cards it reads. */
   memo<T>(key: string, make: () => Promise<T>): Promise<T>;
 }

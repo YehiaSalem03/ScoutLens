@@ -58,10 +58,14 @@ export async function buildWeakPositions(ctx: TeamCtx): Promise<CardBuilder> {
     });
   }
   const weak = scored.filter((r) => r.status === 'weak');
+  // Targets only for weak groups: the point of finding one is to look for who would fix it.
+  const targets = new Map(
+    await Promise.all(weak.map(async (r) => [r.position_group, await ctx.targets(r.position_group, TUNABLES.actions.maxTargets.value)] as const)),
+  );
   const card = new CardBuilder({
     ...base,
     labels: scored.map((r) => r.label),
-    rows: scored,
+    rows: scored.map((r) => (targets.has(r.position_group) ? { ...r, targets: targets.get(r.position_group) } : r)),
     insight: weak.length
       ? `Weakest: ${weak.map((r) => `${r.label} (${Math.round(r.weighted_percentile)}th percentile)`).join(', ')}.`
       : `No group is in the bottom third; the lowest is ${scored[0]!.label} (${Math.round(scored[0]!.weighted_percentile)}th percentile).`,
