@@ -20,7 +20,9 @@ CREATE TABLE teams (
 
 CREATE TABLE players (
   player_id INT PRIMARY KEY, name TEXT, nickname TEXT, country TEXT,
-  birth_date DATE NULL, birth_date_source TEXT NULL, wikidata_qid TEXT NULL
+  birth_date DATE NULL, birth_date_source TEXT NULL, wikidata_qid TEXT NULL,
+  -- Wikidata context, filled only where wikidata_qid matched (new columns go last: positional inserts).
+  height_cm INT NULL, preferred_foot TEXT NULL, nationality TEXT NULL
 );
 
 CREATE TABLE matches (

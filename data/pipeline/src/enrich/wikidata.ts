@@ -31,6 +31,24 @@ export interface Candidate {
   birthDates: string[];
   countries: string[];
   clubs: string[];
+  /*
+   * Context fields. Optional because state files written before they existed hold
+   * candidates without them; an absent field means "not looked up", an empty array
+   * "looked up, Wikidata has nothing".
+   */
+  /** Height in cm (P2048), plausible range only. */
+  heightsCm?: number[];
+  /** Preferred foot (P423), normalised to left / right / both. */
+  feet?: string[];
+  /** Country for sport (P1532): the national team a player plays for, not a citizenship. */
+  sportCountries?: string[];
+}
+
+/** Wikidata context stored for a matched player. NULL means unknown, never a guess. */
+export interface PlayerProfile {
+  heightCm: number | null;
+  preferredFoot: 'left' | 'right' | 'both' | null;
+  nationality: string | null;
 }
 
 export type MatchStatus = 'matched' | 'ambiguous' | 'unknown';
@@ -91,10 +109,35 @@ export function sparqlLabel(value: string): string {
   return `"${escaped}"@en`;
 }
 
+/** Heights outside this range (cm) are data errors on a footballer item, not a short or tall player. */
+export const HEIGHT_CM_RANGE = [140, 220] as const;
+
+/**
+ * Height in cm from a quantity amount. The query reads the NORMALISED value, which Wikidata
+ * stores in metres ("+1.85"); a value of 3 or more is taken to be centimetres already.
+ */
+export function heightCmOf(amount: string): number | null {
+  const n = Number(amount);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const cm = Math.round(n < 3 ? n * 100 : n);
+  return cm >= HEIGHT_CM_RANGE[0] && cm <= HEIGHT_CM_RANGE[1] ? cm : null;
+}
+
+/** "left-footed", "Right foot", "both feet" and "ambidextrous" to left / right / both; anything else null. */
+export function footOf(label: string): 'left' | 'right' | 'both' | null {
+  const f = label.toLowerCase();
+  if (/\b(both|ambi)/.test(f)) return 'both';
+  if (/\bleft\b|\bleft-/.test(f)) return 'left';
+  if (/\bright\b|\bright-/.test(f)) return 'right';
+  return null;
+}
+
 /**
  * The batch query. Birth date must be day precision and not deprecated; country (P27)
  * and club (P54, which includes past clubs) are OPTIONAL so a sparse item is still a
- * candidate. Several rows per item (countries x clubs) are folded by parseResponse.
+ * candidate. Height (P2048, normalised to metres), preferred foot (P423) and country for
+ * sport (P1532) are OPTIONAL too: they are context, never a reason to reject a match.
+ * Several rows per item (countries x clubs x ...) are folded by parseResponse.
  */
 export function buildQuery(labels: string[]): string {
   return `SELECT ?label ?p ?birth ?countryLabel ?clubLabel WHERE {
@@ -106,6 +149,9 @@ export function buildQuery(labels: string[]): string {
   FILTER(?precision >= ${MIN_BIRTH_DATE_PRECISION} && ?rank != wikibase:DeprecatedRank)
   OPTIONAL { ?p wdt:P27 ?c . ?c rdfs:label ?countryLabel . FILTER(lang(?countryLabel) = "en") }
   OPTIONAL { ?p wdt:P54 ?t . ?t rdfs:label ?clubLabel . FILTER(lang(?clubLabel) = "en") }
+  OPTIONAL { ?p p:P2048 ?hs . ?hs psn:P2048 ?hn . ?hn wikibase:quantityAmount ?heightM }
+  OPTIONAL { ?p wdt:P423 ?f . ?f rdfs:label ?footLabel . FILTER(lang(?footLabel) = "en") }
+  OPTIONAL { ?p wdt:P1532 ?sc . ?sc rdfs:label ?sportCountryLabel . FILTER(lang(?sportCountryLabel) = "en") }
 }`;
 }
 
@@ -138,7 +184,16 @@ export function parseResponse(response: SparqlResponse): Candidate[] {
     const key = `${foldName(label)}|${qid}`;
     let c = byKey.get(key);
     if (!c) {
-      c = { qid, label, birthDates: [], countries: [], clubs: [] };
+      c = {
+        qid,
+        label,
+        birthDates: [],
+        countries: [],
+        clubs: [],
+        heightsCm: [],
+        feet: [],
+        sportCountries: [],
+      };
       byKey.set(key, c);
     }
     if (!c.birthDates.includes(day)) c.birthDates.push(day);
@@ -146,6 +201,12 @@ export function parseResponse(response: SparqlResponse): Candidate[] {
     if (country && !c.countries.includes(country)) c.countries.push(country);
     const club = b['clubLabel']?.value;
     if (club && !c.clubs.includes(club)) c.clubs.push(club);
+    const height = b['heightM'] ? heightCmOf(b['heightM'].value) : null;
+    if (height !== null && !c.heightsCm?.includes(height)) c.heightsCm?.push(height);
+    const foot = b['footLabel'] ? footOf(b['footLabel'].value) : null;
+    if (foot && !c.feet?.includes(foot)) c.feet?.push(foot);
+    const sport = b['sportCountryLabel']?.value;
+    if (sport && !c.sportCountries?.includes(sport)) c.sportCountries?.push(sport);
   }
   return [...byKey.values()];
 }
@@ -277,12 +338,48 @@ export function candidatesFor(player: PlayerRef, all: Candidate[]): Candidate[] 
         birthDates: [...c.birthDates],
         countries: [...c.countries],
         clubs: [...c.clubs],
+        heightsCm: [...(c.heightsCm ?? [])],
+        feet: [...(c.feet ?? [])],
+        sportCountries: [...(c.sportCountries ?? [])],
       });
       continue;
     }
     for (const d of c.birthDates) if (!have.birthDates.includes(d)) have.birthDates.push(d);
     for (const d of c.countries) if (!have.countries.includes(d)) have.countries.push(d);
     for (const d of c.clubs) if (!have.clubs.includes(d)) have.clubs.push(d);
+    have.heightsCm ??= [];
+    for (const d of c.heightsCm ?? []) if (!have.heightsCm.includes(d)) have.heightsCm.push(d);
+    have.feet ??= [];
+    for (const d of c.feet ?? []) if (!have.feet.includes(d)) have.feet.push(d);
+    have.sportCountries ??= [];
+    for (const d of c.sportCountries ?? [])
+      if (!have.sportCountries.includes(d)) have.sportCountries.push(d);
   }
   return [...byQid.values()];
+}
+
+/** The only element of a list, or null when it is empty or the values disagree. */
+function onlyValue<T>(values: T[]): T | null {
+  return values.length === 1 ? (values[0] as T) : null;
+}
+
+/**
+ * Height, foot and nationality for a player already matched to `candidate`. A field with
+ * conflicting values stays NULL. Nationality prefers country for sport (P1532), else
+ * citizenship (P27). Wikidata has one United Kingdom citizenship where StatsBomb has the
+ * four home nations, so a UK result takes StatsBomb's own (corroborated) home nation.
+ */
+export function profileOf(candidate: Candidate, statsbombCountry: string | null): PlayerProfile {
+  const pool = (candidate.sportCountries ?? []).length > 0 ? candidate.sportCountries : candidate.countries;
+  const countries = pool ?? [];
+  const nationality =
+    statsbombCountry && countryMatches(statsbombCountry, countries)
+      ? statsbombCountry
+      : onlyValue(countries);
+  const foot = onlyValue(candidate.feet ?? []);
+  return {
+    heightCm: onlyValue(candidate.heightsCm ?? []),
+    preferredFoot: foot === 'left' || foot === 'right' || foot === 'both' ? foot : null,
+    nationality,
+  };
 }

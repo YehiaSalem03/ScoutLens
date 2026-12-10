@@ -105,7 +105,7 @@ export async function addCompetition(duck: Duck, f: Fixture): Promise<void> {
     if (!seen.has(a.player)) {
       seen.add(a.player);
       await c.run(
-        `INSERT INTO players VALUES (${a.player}, 'P${a.player}', NULL, NULL, ${str(a.birth ?? null)}, NULL, NULL)`,
+        `INSERT INTO players VALUES (${a.player}, 'P${a.player}', NULL, NULL, ${str(a.birth ?? null)}, NULL, NULL, NULL, NULL, NULL)`,
       );
     }
     const team = a.team ?? 10;
