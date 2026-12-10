@@ -43,7 +43,10 @@ CREATE TABLE events (
   event_id UUID PRIMARY KEY, match_id INT, idx INT, period INT, minute INT, second INT, t_ms BIGINT,
   team_id INT, player_id INT NULL, possession INT, play_pattern TEXT, type TEXT, outcome TEXT NULL,
   x DOUBLE NULL, y DOUBLE NULL, end_x DOUBLE NULL, end_y DOUBLE NULL, body_part TEXT NULL,
-  under_pressure BOOLEAN, is_progressive BOOLEAN NULL, xt_added DOUBLE NULL, recipient_id INT NULL
+  under_pressure BOOLEAN, is_progressive BOOLEAN NULL, xt_added DOUBLE NULL, recipient_id INT NULL,
+  -- Subtype fields StatsBomb nests under the type's detail; NULL where not applicable.
+  pass_type TEXT NULL, pass_height TEXT NULL, pass_technique TEXT NULL, pass_cross BOOLEAN NULL,
+  pass_cut_back BOOLEAN NULL, pass_switch BOOLEAN NULL, gk_type TEXT NULL, duel_type TEXT NULL
 );
 
 CREATE TABLE shots (
@@ -51,7 +54,7 @@ CREATE TABLE shots (
   body_part TEXT NULL, technique TEXT NULL, shot_type TEXT NULL, assist_type TEXT NULL, first_time BOOLEAN,
   under_pressure BOOLEAN, defenders_in_cone INT NULL, gk_distance DOUBLE NULL, gk_off_line DOUBLE NULL,
   is_penalty BOOLEAN, outcome TEXT, is_goal BOOLEAN, xg DOUBLE NULL, xg_statsbomb DOUBLE NULL,
-  key_pass_id UUID NULL
+  key_pass_id UUID NULL, end_z DOUBLE NULL
 );
 
 CREATE TABLE substitutions (

@@ -70,7 +70,11 @@ export const COUNT_SQL: Readonly<Record<string, string>> = {
   passes_attempted: evCount(`type = 'Pass' AND outcome <> 'Injury Clearance'`),
   passes_completed: evCount(`type = 'Pass' AND outcome = 'Complete'`),
   xt_added: `SELECT comp_season, player_id, sum(xt_added)::DOUBLE AS total FROM _ev WHERE type IN ('Pass', 'Carry') GROUP BY comp_season, player_id`,
-  tackles: evCount(`type = 'Duel' AND outcome IS NOT NULL`),
+  // duel_type is 'Tackle' or 'Aerial Lost'. A NULL duel_type (older data, or a provider without
+  // the field) falls back to the old rule: only a tackle carries an outcome on a Duel.
+  tackles: evCount(
+    `type = 'Duel' AND (duel_type = 'Tackle' OR (duel_type IS NULL AND outcome IS NOT NULL))`,
+  ),
   tackles_won: evCount(`type = 'Duel' AND outcome IN ${WON}`),
   interceptions: evCount(`type = 'Interception' AND outcome IN ${WON}`),
   blocks: evCount(`type = 'Block'`),
@@ -105,7 +109,7 @@ export function createEvSql(cfg: PlayerMetricConfig): string {
   return `CREATE TEMP TABLE _ev AS
 WITH base AS (
   SELECT m.comp_season, e.player_id, e.match_id, e.event_id, e.type, e.outcome, e.x, e.y,
-         e.end_x, e.end_y, e.xt_added,
+         e.end_x, e.end_y, e.xt_added, e.duel_type,
          COALESCE(e.type = 'Pass' AND e.play_pattern = 'From Throw In'
           AND row_number() OVER (PARTITION BY e.match_id, e.possession, e.type ORDER BY e.idx) = 1, FALSE) AS is_throw_in
   FROM events e JOIN matches m ON m.match_id = e.match_id
@@ -119,7 +123,7 @@ WITH base AS (
          WHEN x >= ${half} AND end_x >= ${half} THEN ${cfg.progressiveYards.opp} END AS need
   FROM base
 )
-SELECT comp_season, player_id, match_id, event_id, type, outcome, x, y, xt_added,
+SELECT comp_season, player_id, match_id, event_id, type, outcome, x, y, xt_added, duel_type,
   COALESCE(type = 'Pass' AND outcome = 'Complete' AND NOT is_throw_in AND gain >= need, FALSE) AS is_prog_pass,
   COALESCE(type = 'Carry' AND gain >= need, FALSE) AS is_prog_carry,
   (type IN (${list(TOUCH_TYPES)}) AND x IS NOT NULL) AS is_touch,

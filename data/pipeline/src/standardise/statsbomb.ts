@@ -9,7 +9,7 @@
  *   - under_pressure absent      -> false (present only when true, by spec)
  * Coordinates are kept in the acting team's frame (trap 1); see geometry.ts.
  */
-import { CoercionStats, flag, idOf, int, nameOf, num, opt, point } from '../coerce.ts';
+import { CoercionStats, flag, idOf, int, nameOf, num, opt, point, point3 } from '../coerce.ts';
 import { defendersInCone, goalkeeperFeatures } from './geometry.ts';
 import type { FreezeFrameEntry } from './geometry.ts';
 import { MAX_PLAYING_PERIOD, minutesPlayed, parseTimestampMs, spellSeconds } from './minutes.ts';
@@ -197,7 +197,7 @@ export function standardiseStatsBomb(
     stats.record('event.location', loc !== null);
 
     // Pass, carry and shot all keep their end point under `end_location` (a shot's has a z too).
-    const endLoc = point(detail?.['end_location']);
+    const endLoc = point3(detail?.['end_location']);
 
     let outcome = nameOf(detail?.['outcome']);
     let bodyPart: string | null = null;
@@ -208,6 +208,9 @@ export function standardiseStatsBomb(
     // Outcome is present only on a FAILED pass; absence means complete, by spec.
     if (type === 'Pass' && outcome === null) outcome = 'Complete';
 
+    // Subtype fields. `cross`, `cut_back` and `switch` are present only when true, so on a
+    // pass absence is false; on any other event they are not applicable (NULL).
+    const isPass = type === 'Pass';
     const underPressure = flag(ev['under_pressure']);
     events.push({
       event_id: id,
@@ -229,7 +232,15 @@ export function standardiseStatsBomb(
       end_y: endLoc?.y ?? null,
       body_part: bodyPart,
       under_pressure: underPressure,
-      recipient_id: type === 'Pass' ? idOf(detail?.['recipient']) : null,
+      recipient_id: isPass ? idOf(detail?.['recipient']) : null,
+      pass_type: isPass ? nameOf(detail?.['type']) : null,
+      pass_height: isPass ? nameOf(detail?.['height']) : null,
+      pass_technique: isPass ? nameOf(detail?.['technique']) : null,
+      pass_cross: isPass ? flag(detail?.['cross']) : null,
+      pass_cut_back: isPass ? flag(detail?.['cut_back']) : null,
+      pass_switch: isPass ? flag(detail?.['switch']) : null,
+      gk_type: type === 'Goal Keeper' ? nameOf(detail?.['type']) : null,
+      duel_type: type === 'Duel' ? nameOf(detail?.['type']) : null,
     });
 
     if (type === 'Substitution') {
@@ -285,6 +296,7 @@ export function standardiseStatsBomb(
         xg: null,
         xg_statsbomb: xgStatsbomb,
         key_pass_id: keyPassId,
+        end_z: endLoc?.z ?? null,
       });
     }
   }

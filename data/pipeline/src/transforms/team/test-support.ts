@@ -37,7 +37,8 @@ export async function addTeamEvents(duck: Duck, events: TeamEv[]): Promise<strin
     ids.push(id);
     return `('${id}', ${e.match ?? 1}, ${idx}, ${e.period ?? 1}, 0, 0, ${idx * 1000}, ${e.team}, 1, ${idx},
       ${str(e.pattern ?? 'Regular Play')}, '${e.type}', ${str(e.outcome)}, ${num(e.x)}, ${num(e.y)},
-      ${num(e.endX)}, ${num(e.endY)}, NULL, FALSE, NULL, ${num(e.xt)}, NULL)`;
+      ${num(e.endX)}, ${num(e.endY)}, NULL, FALSE, NULL, ${num(e.xt)}, NULL,
+      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)`;
   });
   if (values.length > 0) await duck.conn.run(`INSERT INTO events VALUES ${values.join(',\n')}`);
   return ids;
@@ -56,7 +57,7 @@ export async function addTeamShots(
     (s, i) =>
       `('${ids[i]}', ${s.match ?? 1}, ${s.team}, 1, 100, 40, 10, NULL, NULL, NULL, NULL, FALSE, FALSE,
       NULL, NULL, NULL, ${s.penalty ? 'TRUE' : 'FALSE'}, '${s.goal ? 'Goal' : 'Saved'}',
-      ${s.goal ? 'TRUE' : 'FALSE'}, ${num(s.xg)}, NULL, NULL)`,
+      ${s.goal ? 'TRUE' : 'FALSE'}, ${num(s.xg)}, NULL, NULL, NULL)`,
   );
   if (values.length > 0) await duck.conn.run(`INSERT INTO shots VALUES ${values.join(',\n')}`);
 }

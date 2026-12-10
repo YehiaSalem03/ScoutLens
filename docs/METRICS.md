@@ -82,7 +82,7 @@ metric; a test fails if a catalog metric has no row). Event names are the standa
 | Pass completion (`pass_completion_pct`) | higher | 100 x `Complete` / all `Pass` except `Injury Clearance` | `Unknown`, `Out`, `Incomplete`, `Pass Offside` count as attempted, not complete. |
 | xT added (`xt_added`) | higher | sum of `events.xt_added` over the player's `Pass` and `Carry` events | Failed passes add 0 (2b); NULL when no xT grid applied. |
 | Tackles won (`tackles_won`) | higher | `Duel` with outcome `Won`, `Success In Play` or `Success Out` | See the tackle note. |
-| Tackle success (`tackle_win_pct`) | higher | 100 x tackles won / `Duel` with any outcome | |
+| Tackle success (`tackle_win_pct`) | higher | 100 x tackles won / tackles (`Duel` with `duel_type = 'Tackle'`) | Tackles changed from "`Duel` with any outcome" to `duel_type`; identical on StatsBomb data, which gives no outcome to an aerial. |
 | Interceptions (`interceptions`) | higher | `Interception` with a successful outcome (same three) | Lost interceptions are not counted. |
 | Blocks (`blocks`) | higher | `Block` | |
 | Clearances (`clearances`) | neutral | `Clearance` | Volume reflects pressure faced as much as skill. |
@@ -158,12 +158,15 @@ independent); a red card is not modelled.
 
 ## Known limits (honest list)
 
-- **Tackles vs aerials.** The standardised `Duel` events keep no duel subtype. In StatsBomb a
-  tackle carries an outcome and an aerial lost has none, so "tackle" is `Duel` with a non-NULL
-  outcome. Aerial duels won are not derivable and are not published.
-- **Goalkeeper shot-stopping** (save %, PSxG minus goals against) needs the goalkeeper event
-  subtype, which is not kept. GK key metrics are therefore only distribution (pass completion,
-  progressive passes). Revisit by keeping `goalkeeper.type` in the standardise step.
+- **Tackles vs aerials.** The `Duel` subtype is kept as `events.duel_type` (`Tackle` or
+  `Aerial Lost`), and `tackles` counts `duel_type = 'Tackle'`. Where `duel_type` is NULL (a
+  provider without it) the count falls back to "a `Duel` with a non-NULL outcome", because in
+  StatsBomb only a tackle carries an outcome. `tackles_won` still reads the outcome. Aerial
+  duels won are not derivable and are not published.
+- **Goalkeeper shot-stopping** (save %, PSxG minus goals against) is not computed yet. The
+  goalkeeper event subtype is now kept as `events.gk_type`, and a shot's end height as
+  `shots.end_z`, so the inputs exist; the metric itself is a later change. GK key metrics are
+  still only distribution (pass completion, progressive passes).
 - **Penalty takers and own goals**: penalties are excluded from np_* metrics; own goals are
   not credited to anyone.
 - **Percentiles are polarity-adjusted**: do not flip them again in the UI.

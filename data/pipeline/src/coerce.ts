@@ -66,6 +66,16 @@ export function point(value: unknown): { x: number; y: number } | null {
 }
 
 /**
+ * `[x, y, z?]`: the pair plus the height. A shot's end location is 3D (z is how high it
+ * crossed the goal line); a pass or carry end is 2D, so `z` is null there, never 0.
+ */
+export function point3(value: unknown): { x: number; y: number; z: number | null } | null {
+  const p = point(value);
+  if (!p) return null;
+  return { ...p, z: Array.isArray(value) && value.length >= 3 ? num(value[2]) : null };
+}
+
+/**
  * Counts how often each coerced field was present, so a standardise run can print
  * NULL rates per field. docs/DATA_EXPANSION.md step 4: a jump versus the previous
  * scope's rate means a new upstream trap, and this is how it gets noticed.

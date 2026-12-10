@@ -275,9 +275,16 @@ function buildEvents(spec: MatchSpec): Json[] {
         const pass: Json = {
           length: 12,
           angle: 0.3,
-          height: { id: 1, name: 'Ground Pass' },
+          height: k % 4 === 1 ? { id: 3, name: 'High Pass' } : { id: 1, name: 'Ground Pass' },
           end_location: [ex, ey],
         };
+        // Subtype flags, present only when true (by spec) except `type` and `technique`.
+        if (k === 0) pass['type'] = { id: 62, name: 'Free Kick' };
+        if (k === 2) pass['type'] = { id: 66, name: 'Corner' };
+        if (k === 3) pass['cross'] = true;
+        if (k === 5) pass['technique'] = { id: 108, name: 'Through Ball' };
+        if (k === 8) pass['cut_back'] = true;
+        if (k === 10) pass['switch'] = true;
         if (!failed) pass['recipient'] = ref(sides[side].players[to] as PlayerSpec);
         if (k % 7 !== 3) pass['body_part'] = { id: 40, name: 'Right Foot' };
         if (failed) pass['outcome'] = { id: 9, name: 'Incomplete' };
@@ -331,6 +338,31 @@ function buildEvents(spec: MatchSpec): Json[] {
         1100,
         `rec-${period}-${side}`,
         base('Ball Recovery', 2, side, 2, [40, 30], { ball_recovery: {} }),
+      );
+      // A tackle carries an outcome; an aerial duel lost has none. Goalkeeper events carry a type.
+      add(
+        period,
+        1300,
+        `tk-${period}-${side}`,
+        base('Duel', 4, side, 3, [30, 40], {
+          duel: { type: { id: 11, name: 'Tackle' }, outcome: { id: 4, name: 'Won' } },
+        }),
+      );
+      add(
+        period,
+        1500,
+        `aer-${period}-${side}`,
+        base('Duel', 4, side, 4, [60, 20], {
+          duel: { type: { id: 10, name: 'Aerial Lost' } },
+        }),
+      );
+      add(
+        period,
+        1700,
+        `gk-${period}-${side}`,
+        base('Goal Keeper', 23, side, 0, [8, 40], {
+          goalkeeper: { type: { id: 33, name: 'Collected' }, technique: { id: 45, name: 'Standing' } },
+        }),
       );
       add(
         period,
@@ -396,7 +428,9 @@ function buildEvents(spec: MatchSpec): Json[] {
     });
     const shot: Json = {
       statsbomb_xg: s.xg,
-      end_location: [120, round1(s.at[1] + 1), 1.1],
+      // A blocked shot never reaches the goal line, so StatsBomb gives it a 2D end location.
+      end_location:
+        s.outcome === 'Blocked' ? [round1(s.at[0] + 2), s.at[1]] : [120, round1(s.at[1] + 1), 1.1],
       freeze_frame: frame,
       outcome: { id: 100, name: s.outcome },
       technique: { id: 93, name: 'Normal' },
