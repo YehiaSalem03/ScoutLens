@@ -13,6 +13,8 @@ import type { KnownName } from '../grounding/validator';
 import { runChat, type ChatLlm, type ChatResult } from './chat-loop';
 import type { AgentDeps } from './tools';
 import type { ChatRequestDto, ChatResponse } from './chat.schemas';
+import { buildFollowUps } from './follow-ups';
+import { personaSuffix } from './personas';
 
 /**
  * POST /ai/chat's service: wires the read-only services into the loop and maps its result.
@@ -39,9 +41,16 @@ export class AgentService {
 
   async chat(body: ChatRequestDto): Promise<ChatResponse> {
     const result = await this.withLoopDeps((deps) =>
-      runChat({ ...deps, messages: body.messages, context: body.context, logger: { warn: (m) => this.logger.warn(m), log: (m) => this.logger.log(m) } }),
+      runChat({
+        ...deps,
+        messages: body.messages,
+        context: body.context,
+        mode: { systemSuffix: personaSuffix(body.persona) },
+        logger: { warn: (m) => this.logger.warn(m), log: (m) => this.logger.log(m) },
+      }),
     );
-    return toResponse(result);
+    const asked = body.messages.at(-1)?.content ?? '';
+    return toResponse(result, buildFollowUps(result.facts, body.persona, asked));
   }
 
   /** The wiring both loops need (model, read-only services, known names), under the shared concurrency bound. */
@@ -60,7 +69,8 @@ export class AgentService {
   }
 }
 
-export function toResponse(r: ChatResult): ChatResponse {
+/** `followUps` is chat's; investigate answers carry none. */
+export function toResponse(r: ChatResult, followUps: string[] = []): ChatResponse {
   const ai = r.source === 'ai';
   return {
     insight_source: r.source,
@@ -75,5 +85,6 @@ export function toResponse(r: ChatResult): ChatResponse {
     tools_used: r.toolsUsed,
     cards: r.cards,
     rounds: r.rounds,
+    follow_ups: followUps,
   };
 }

@@ -156,11 +156,37 @@ export const strings = {
     analyst: 'Scout Desk',
     failed: 'The analyst could not be reached. Your question was not answered; try again.',
     maxLength: 'Questions are limited to 500 characters.',
-    suggestions: [
-      'Who are the best strikers by goals per 90?',
-      'Find players similar to the top scorer',
-      'How is the league leader doing?',
-    ],
+    personaLabel: 'Ask as',
+    personas: {
+      scouting: 'Scouting',
+      opposition: 'Opposition',
+      match: 'Match',
+      season: 'Season',
+    },
+    /** Three starter questions per persona, shown before the first question. */
+    starters: {
+      scouting: [
+        'Who are the best strikers by goals per 90?',
+        'Find players similar to the top scorer',
+        'Which young players have played the most minutes?',
+      ],
+      opposition: [
+        'How is the league leader doing?',
+        'Where is the league leader weakest?',
+        'Which team creates the most chances?',
+      ],
+      match: [
+        'Which stretch of matches changed the leader\'s season?',
+        'How did the league leader do in its last matches?',
+        'Which team had the biggest swing in results?',
+      ],
+      season: [
+        'How is the league leader doing this season?',
+        'Which team left the most points on the table?',
+        'Is the league leader over or under performing its chances?',
+      ],
+    },
+    followUpLabel: 'Ask next',
     toolsUsed: (n: number) => (n === 1 ? 'Looked up 1 thing' : `Looked up ${n} things`),
     toolOk: 'done',
     toolFailed: 'failed',

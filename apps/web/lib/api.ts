@@ -303,14 +303,15 @@ export interface ChatMessage {
   content: string;
 }
 export type ChatContext = NonNullable<components['schemas']['ChatRequestDto']['context']>;
+export type ChatPersona = NonNullable<components['schemas']['ChatRequestDto']['persona']>;
 
 /**
  * One chat turn. The client resends the conversation (the server keeps none) and always gets a 200
  * for a well-formed request: AI being off is `available:false` with a computed notice, not an error.
  */
-export async function postChat(messages: ChatMessage[], context?: ChatContext): Promise<ChatResponse> {
+export async function postChat(messages: ChatMessage[], context?: ChatContext, persona?: ChatPersona): Promise<ChatResponse> {
   const { data, error, response } = await client().POST('/ai/chat', {
-    body: { messages, ...(context ? { context } : {}) },
+    body: { messages, ...(context ? { context } : {}), ...(persona ? { persona } : {}) },
   });
   if (!data) throw new ApiError(JSON.stringify(error), response.status);
   return data as ChatResponse;

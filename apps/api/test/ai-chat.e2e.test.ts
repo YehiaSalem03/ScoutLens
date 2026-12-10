@@ -42,6 +42,13 @@ describe('POST /ai/chat with no provider configured', () => {
     expect(res.body.rounds).toBe(0);
   });
 
+  it('accepts a persona and returns an empty follow-up list when nothing was cited', async () => {
+    const res = await http()
+      .post('/ai/chat')
+      .send({ messages: [{ role: 'user', content: 'How is the team doing?' }], persona: 'opposition' })
+      .expect(200);
+    expect(res.body.follow_ups).toEqual([]);
+  });
 });
 
 /** A separate app: the chat route is throttled at 6 a minute and rejected bodies count too. */
@@ -62,5 +69,6 @@ describe('POST /ai/chat validation', () => {
     await post().send({ messages: [msg('user'), msg('assistant')] }).expect(400);
     await post().send({ messages: [msg('user', 'x'.repeat(501))] }).expect(400);
     await post().send({ messages: [msg('user')], context: { view: 'nowhere' } }).expect(400);
+    await post().send({ messages: [msg('user')], persona: 'pirate' }).expect(400);
   });
 });
