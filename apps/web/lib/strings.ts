@@ -128,6 +128,17 @@ export const strings = {
     askWhyFailed: 'Could not load an explanation. The figures above are unaffected.',
     whyLabel: 'Why this card looks this way',
     factFrom: (field: string, card: string) => `From the ${card} card, field ${field}`,
+    draftLabel: 'AI draft: check the numbers',
+    citation: (n: number, display: string) => `Source ${n}: ${display}`,
+    sources: {
+      summary: (n: number) => `Sources considered (${n})`,
+      cited: 'cited',
+      none: 'No figures were offered for this card.',
+    },
+    confidence: {
+      lowSample: 'Low sample',
+      notRated: 'Not rated',
+    },
     unavailable: (reason: string) => `AI commentary is off: ${reason}${DEV_AI_HINT}`,
   },
   chat: {
