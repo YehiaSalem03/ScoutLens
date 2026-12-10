@@ -2,6 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { METRICS_CATALOG } from '../../../../packages/shared/src/metrics-catalog.ts';
 import { resolveScope } from '../../config/scopes.ts';
 import type { Scope } from '../../config/scopes.ts';
 import { createProvider } from '../cli.ts';
@@ -210,6 +211,34 @@ describe('fixture B build (two competitions)', () => {
       { match_id: 9100001, team_id: 901 },
       { match_id: 9200001, team_id: 903 },
     ]);
+  });
+
+  it('writes one reliability row per metric and competition-season, with no minutes when r is not above 0', async () => {
+    const paths = scopePaths(resolveScope('fixture', 'b'), dataDir);
+    const r = await query<{ comp_season: string; n: string; bad: string }>(
+      paths.duckdbPath,
+      `SELECT comp_season, count(*)::VARCHAR AS n,
+              count(*) FILTER (WHERE r_half <= 0 AND minutes_to_reliable IS NOT NULL)::VARCHAR AS bad
+       FROM metric_reliability GROUP BY comp_season ORDER BY 1`,
+    );
+    expect(r.map((x) => [x.comp_season, Number(x.n), Number(x.bad)])).toEqual([
+      ['9001_1', METRICS_CATALOG.length, 0],
+      ['9002_1', METRICS_CATALOG.length, 0],
+    ]);
+  });
+
+  it('splits every player-season across the three game states without losing minutes', async () => {
+    const paths = scopePaths(resolveScope('fixture', 'b'), dataDir);
+    const r = await query<{ player_id: number; split: number; played: number }>(
+      paths.duckdbPath,
+      `SELECT s.player_id, s.split, p.played FROM (
+         SELECT comp_season, player_id, sum(minutes) AS split
+         FROM player_season_state_metric WHERE metric_id = 'np_shots' GROUP BY comp_season, player_id) s
+       JOIN (SELECT comp_season, player_id, sum(minutes) AS played FROM player_season GROUP BY comp_season, player_id) p
+         ON p.comp_season = s.comp_season AND p.player_id = s.player_id`,
+    );
+    expect(r.length).toBeGreaterThan(0);
+    for (const x of r) expect(Math.abs(x.split - x.played), `player ${x.player_id}`).toBeLessThanOrEqual(1);
   });
 
   it('a fixture build never touches the real build path', () => {

@@ -20,6 +20,8 @@ export interface PlayerMetricConfig {
   progressiveYards: { own: number; cross: number; opp: number };
   /** Heatmap bin edge in yards. */
   binYards: number;
+  /** Split-half reliability: minutes per half, target r and the smallest pool a correlation is reported for. */
+  reliability: { minHalfMinutes: number; targetR: number; minPlayers: number };
 }
 
 export function defaultPlayerMetricConfig(): PlayerMetricConfig {
@@ -36,5 +38,10 @@ export function defaultPlayerMetricConfig(): PlayerMetricConfig {
       opp: t.progressive.oppHalfMetres.value * yards,
     },
     binYards: t.heatmap.binYards.value,
+    reliability: {
+      minHalfMinutes: t.reliability.minHalfMinutes.value,
+      targetR: t.reliability.targetR.value,
+      minPlayers: t.reliability.minPlayers.value,
+    },
   };
 }
