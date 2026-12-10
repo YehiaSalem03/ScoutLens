@@ -1,0 +1,20 @@
+{
+  "id": "golden-05",
+  "source": "scripted",
+  "entries": {
+    "44137c23de26c4cb479c87d7468833f72fd1373ab3efb18ff84a55a5fcd78a3e": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "find_similar",
+          "arguments": "{\"player_id\":90106}"
+        }
+      ]
+    },
+    "77418b01d9a5f97341ef9b6b45e5f0764c2551b96fdcf72076ad1a3e39dbc2d5": {
+      "content": "The similarity result is shown below, with the limits it states.",
+      "toolCalls": []
+    }
+  }
+}

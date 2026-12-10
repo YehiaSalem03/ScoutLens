@@ -78,7 +78,8 @@ export function registerOutcome(
   const rowCap = TUNABLES.ai.agentToolMaxRows.value;
   const maxFacts = TUNABLES.ai.narrationMaxFacts.value;
   const truncated: ModelView['truncated'] = [];
-  const evidence: unknown[] = [];
+  // The entity names are shown to the model too, so a digit inside a name is evidence, not an invented figure.
+  const evidence: unknown[] = outcome.entities.length > 0 ? [outcome.entities.map((e) => e.name)] : [];
   let figures = 0;
 
   const addFigure = (card: Card, field: string, label: string, value: number, key: string, unit: string): void => {

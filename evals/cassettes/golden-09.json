@@ -1,0 +1,30 @@
+{
+  "id": "golden-09",
+  "source": "scripted",
+  "entries": {
+    "ce676b0c5fbfa9a4e5797812bf16abb73ce5334f6a233ed2f26b4ab548b3e1cc": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "search_players",
+          "arguments": "{\"pos\":\"ST\",\"sort\":\"age\",\"dir\":\"asc\",\"limit\":1}"
+        }
+      ]
+    },
+    "d653ebe7a3c519afdf8d3523bde48e10e7e44b701abf574ed8649f021c9094bd": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "find_similar",
+          "arguments": "{\"player_id\":90101}"
+        }
+      ]
+    },
+    "04223ec448fe4eed009adfe5c446244388fb85dc45efb2919fd179c08654dbd8": {
+      "content": "{f1} was found, and the similarity result is shown.",
+      "toolCalls": []
+    }
+  }
+}

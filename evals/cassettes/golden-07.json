@@ -1,0 +1,30 @@
+{
+  "id": "golden-07",
+  "source": "scripted",
+  "entries": {
+    "c20fac5ebf35285a280c34ac420db536c41e91513edbac3213f16fefb1840cde": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "team_summary",
+          "arguments": "{\"team_id\":901}"
+        }
+      ]
+    },
+    "0d1b626a4380cec7002987c4535b6dac2bf753dd0eec1a8fe4091a009ea60a0c": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "team_summary",
+          "arguments": "{\"team_id\":902}"
+        }
+      ]
+    },
+    "ffdc97dc895bf81dad4f89499affed8473daa4a3eb13b56f25b26fbf0e58d038": {
+      "content": "{f1} have a goal difference of {f6}.",
+      "toolCalls": []
+    }
+  }
+}

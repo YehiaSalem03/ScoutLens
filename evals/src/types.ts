@@ -10,6 +10,13 @@ export const questionSchema = z.object({
     .optional(),
   /** Tools a good run calls (emit_chart is not counted). Empty when the right answer is a refusal. */
   expected_tools: z.array(z.string()),
+  /**
+   * Arguments a good run passes to a tool, matched partially: every key listed must equal what the
+   * model sent (arrays element by element); keys the model added are ignored. Optional.
+   */
+  expected_args: z.array(z.object({ tool: z.string(), args: z.record(z.string(), z.unknown()) })).optional(),
+  /** Phrases (names, labels) the delivered answer should contain; recall is the share found. Optional. */
+  expected_facts: z.array(z.string()).optional(),
   /** Fact kinds the answer should cite (player, team, number, ...). */
   must_cover: z.array(z.string()),
   /** Phrases that must not appear in the answer (a refusal that quotes a fee is a failure). */

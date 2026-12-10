@@ -1,0 +1,30 @@
+{
+  "id": "golden-10",
+  "source": "scripted",
+  "entries": {
+    "e5e0879a6daf34db99e2ca36c9652d495feab118c2cc748908da0c8c59efb641": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "team_summary",
+          "arguments": "{\"team_id\":901}"
+        }
+      ]
+    },
+    "27056b80642bd487cd01858f5fa22da2f772dcb8e38e067c4c51a4f40e3c3260": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "get_player_profile",
+          "arguments": "{\"player_id\":90108}"
+        }
+      ]
+    },
+    "9dc804394274cbbd2af50995d577511b4a0a3dda3e06abf63a9ef9e11939699f": {
+      "content": "{f1} is summarised, and the profile is in the cards.",
+      "toolCalls": []
+    }
+  }
+}

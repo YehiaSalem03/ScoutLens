@@ -17,12 +17,12 @@
       "toolCalls": [
         {
           "id": "call_1",
-          "name": "player_profile",
+          "name": "get_player_profile",
           "arguments": "{\"player_id\":90101}"
         }
       ]
     },
-    "4edb8be7b89ca4fd9ec9fb1cfe2520e2aadeb2aec19c1c187b908210fbdf9729": {
+    "b2d5a8e2a860cbfd57e11c6eb713b81d0f3bfe845e00d51291bb627bbe9da724": {
       "content": "{f1} was found and profiled.",
       "toolCalls": []
     }

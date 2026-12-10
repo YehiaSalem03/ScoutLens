@@ -7,13 +7,13 @@
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "player_profile",
+          "name": "get_player_profile",
           "arguments": "{\"player_id\":90105}"
         }
       ]
     },
-    "28184d6f1f6cec1c7186909647285ca3a5641cd90fe01c6e49483c3575d0cd86": {
-      "content": "The tools returned nothing that answers that, so there is nothing to report.",
+    "d1b661c60a603f640a6ee2a9c6d840cb9ddca50da14dee6723a9b720910b77ca": {
+      "content": "{f1} is profiled in the data; the profile cards hold the details.",
       "toolCalls": []
     }
   }

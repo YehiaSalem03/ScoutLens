@@ -6,6 +6,10 @@
  *   --record    author cassettes with the offline policy (questions.yaml `script`)
  *   --live      use the configured provider (GROQ_API_KEY); with EVAL_RECORD=1 also refresh cassettes
  *
+ * Flags: `--k N` runs each question N times and reports pass^k (live and record only; a replay is
+ * deterministic). `--judge` (live only) has `EVAL_JUDGE_MODEL` (default: the narrate model) count
+ * claims the tool results do not support.
+ *
  * The real loop, tools, validator and renderer run in every mode; only the model is swapped.
  */
 import 'reflect-metadata';
@@ -29,9 +33,10 @@ import { SimilarityService } from '../../apps/api/src/similarity/similarity.serv
 import { SquadLabService } from '../../apps/api/src/squad-lab/squad-lab.service';
 import { TeamsService } from '../../apps/api/src/teams/teams.service';
 import { loadCassette, recordingLlm, replayLlm, saveCassette, type EvalLlm, type ModelRequest } from './cassette';
+import { judgeAnswer } from './judge';
 import { policyLlm } from './policy';
 import { byCategory, markdown, type EvalReport } from './report';
-import { gate, scoreQuestion, summarise, type RunRecord } from './score';
+import { gate, passPowerK, scoreQuestion, summarise, type RunRecord, type RunToolCall } from './score';
 import { questionSchema, type Cassette, type Question } from './types';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -41,6 +46,9 @@ const CASSETTES = join(EVALS_DIR, 'cassettes');
 const RESULTS = join(EVALS_DIR, 'results');
 const MODE = (process.env['EVAL_MODE'] ?? 'fixtures') as EvalReport['mode'];
 const REPAIR_MARK = 'Your answer broke these rules';
+/** Runs per question: a replay is deterministic, so only live and record runs repeat. */
+const K = MODE === 'fixtures' ? 1 : Math.max(1, Math.min(10, Number.parseInt(process.env['EVAL_K'] ?? '1', 10) || 1));
+const JUDGE = process.env['EVAL_JUDGE'] === '1' && MODE === 'live';
 
 function questions(): Question[] {
   const raw = parse(readFileSync(join(EVALS_DIR, 'questions.yaml'), 'utf8')) as unknown[];
@@ -60,6 +68,8 @@ async function boot() {
     // Live mode reads the provider key and AI switches from the real environment.
     AI_ENABLED: '1',
     ...(MODE === 'live' ? (process.env as Record<string, string>) : {}),
+    // The judge is the only caller of the narrate role in an eval, so its model is set there.
+    ...(JUDGE && process.env['EVAL_JUDGE_MODEL'] ? { LLM_MODEL_NARRATE: process.env['EVAL_JUDGE_MODEL'] } : {}),
   });
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(env)] }).compile();
   const nest = moduleRef.createNestApplication({ bufferLogs: true });
@@ -87,14 +97,17 @@ it(
       teams: get(TeamsService),
       squadLab: get(SquadLabService),
     } as unknown as AgentDeps;
-    const names = await get(KnownNamesService).get();
     const live = get(LlmClient) as unknown as EvalLlm;
 
-    const records: RunRecord[] = [];
     const sources = new Set<string>();
-    for (const q of questions()) {
+    const names = await get(KnownNamesService).get();
+    const known = names.map((n) => n.name);
+
+    async function runQuestion(q: Question): Promise<RunRecord> {
       let repaired = false;
       let modelCalls = 0;
+      const toolCalls: RunToolCall[] = [];
+      let lastRequest: ModelRequest | null = null;
       let cassette: Cassette | null = loadCassette(CASSETTES, q.id);
       if (cassette) sources.add(cassette.source);
       let inner: EvalLlm;
@@ -111,8 +124,11 @@ it(
         availability: () => inner.availability(),
         complete: async (req: ModelRequest) => {
           modelCalls += 1;
+          lastRequest = req;
           if (req.messages.some((m) => typeof m.content === 'string' && m.content.startsWith(REPAIR_MARK))) repaired = true;
-          return inner.complete(req);
+          const reply = await inner.complete(req);
+          for (const c of reply.toolCalls) toolCalls.push({ tool: c.name, args: parseArgs(c.arguments) });
+          return reply;
         },
       } as unknown as ChatLlm;
 
@@ -124,28 +140,40 @@ it(
           messages: [{ role: 'user', content: q.question }],
           ...(q.context ? { context: q.context as never } : {}),
         });
-        records.push({
+        if ((MODE === 'record' || process.env['EVAL_RECORD'] === '1') && cassette) saveCassette(CASSETTES, cassette);
+        const evidence = ((lastRequest as ModelRequest | null)?.messages ?? []).flatMap((m) => (m.role === 'tool' && m.content ? [m.content] : []));
+        return {
           question: q,
           repaired,
           modelCalls,
+          ...(JUDGE && r.source === 'ai' ? { judge: await judgeAnswer(live, q.question, r.text, evidence) } : {}),
           result: {
             source: r.source,
             text: r.text,
             template: r.template,
             facts: r.facts.map((f) => ({ id: f.id, kind: f.kind, display: f.display })),
             toolsUsed: r.toolsUsed.map((t) => ({ tool: t.tool, ok: t.ok })),
+            toolCalls,
             fallbackCause: r.fallbackCause,
           },
-        });
-        if ((MODE === 'record' || process.env['EVAL_RECORD'] === '1') && cassette) saveCassette(CASSETTES, cassette);
+        };
       } catch (e) {
-        records.push({ question: q, repaired, modelCalls, result: null, error: e instanceof Error ? e.message : String(e) });
+        return { question: q, repaired, modelCalls, result: null, error: e instanceof Error ? e.message : String(e) };
       }
     }
 
-    const scores = records.map((r) => scoreQuestion(r, names.map((n) => n.name)));
-    const summary = summarise(scores);
-    const failures = gate(summary);
+    const all = questions();
+    const runs: Array<ReturnType<typeof scoreQuestion>[]> = [];
+    for (let run = 0; run < K; run += 1) {
+      const recs: RunRecord[] = [];
+      for (const q of all) recs.push(await runQuestion(q));
+      runs.push(recs.map((r) => scoreQuestion(r, known)));
+    }
+
+    const scores = runs[0] ?? [];
+    const summary = { ...summarise(scores), pass_k: MODE === 'fixtures' ? null : passPowerK(runs) };
+    // The gate holds on every run, not only the first: one invented figure in any of k runs fails it.
+    const failures = [...new Set(runs.flatMap((r) => gate(summarise(r))))];
     const report: EvalReport = {
       mode: MODE,
       generated_at: new Date().toISOString(),
@@ -161,5 +189,13 @@ it(
     console.log(markdown(report));
     expect(failures).toEqual([]);
   },
-  600_000,
+  600_000 * K,
 );
+
+function parseArgs(raw: string): unknown {
+  try {
+    return raw.trim() === '' ? {} : JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
