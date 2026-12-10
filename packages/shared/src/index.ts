@@ -1,6 +1,7 @@
 /** Public surface of @scoutlens/shared: zod schemas are the single source of truth. */
 export const PACKAGE_NAME = '@scoutlens/shared';
 
+export * from './bands';
 export * from './card';
 export * from './dashboard';
 export * from './facts';
