@@ -67,6 +67,7 @@ export function useNarration(args: {
       scope.id,
       scope.comp,
       scope.window ?? '',
+      scope.ids ?? '',
       cardId,
     ],
     queryFn: () => fetchNarration(scope, cardId),

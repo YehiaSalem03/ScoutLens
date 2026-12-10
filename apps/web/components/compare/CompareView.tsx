@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useQueryStates } from 'nuqs';
 import { useState } from 'react';
 import type { Dashboard } from '@scoutlens/shared';
+import { NarrationScopeProvider } from '@/components/ai/narration-scope';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { resolveCard, type CardState } from '@/hooks/resolveCard';
@@ -111,13 +112,15 @@ export function CompareView({
           {strings.compare.errorBody}
         </ErrorState>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <CompareCard id="radar_overlay" state={stateOf('radar_overlay')} onRetry={() => void query.refetch()} />
-          <CompareCard id="metric_table" state={stateOf('metric_table')} onRetry={() => void query.refetch()} />
-          <div className="lg:col-span-2">
-            <CompareCard id="shot_maps" state={stateOf('shot_maps')} onRetry={() => void query.refetch()} />
+        <NarrationScopeProvider scope={{ view: 'compare', id: ids[0] as number, ids: ids.join(','), comp: comp ?? '', dataVersion }}>
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <CompareCard id="radar_overlay" state={stateOf('radar_overlay')} onRetry={() => void query.refetch()} />
+            <CompareCard id="metric_table" state={stateOf('metric_table')} onRetry={() => void query.refetch()} />
+            <div className="lg:col-span-2">
+              <CompareCard id="shot_maps" state={stateOf('shot_maps')} onRetry={() => void query.refetch()} />
+            </div>
           </div>
-        </div>
+        </NarrationScopeProvider>
       )}
     </div>
   );

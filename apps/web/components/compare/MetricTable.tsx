@@ -10,6 +10,8 @@ export interface ComparedPlayerInfo {
   name: string;
   teamName?: string | null;
   positionGroup?: string | null;
+  /** The player's role in his group, when the pipeline assigned one. */
+  roleLabel?: string | null;
   minutes?: number | null;
 }
 
@@ -45,6 +47,7 @@ export function readComparedPlayers(card: Card): ComparedPlayerInfo[] {
             name: r.name,
             teamName: typeof r.team_name === 'string' ? r.team_name : null,
             positionGroup: typeof r.position_group === 'string' ? r.position_group : null,
+            roleLabel: typeof r.role_label === 'string' ? r.role_label : null,
             minutes: num(r.minutes),
           },
         ]

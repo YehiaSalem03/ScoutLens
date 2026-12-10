@@ -3,6 +3,7 @@
 import { X } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/Badge';
+import { RoleBadge } from '@/components/similar/RoleBadge';
 import { IconButton } from '@/components/ui/Button';
 import { seriesColor } from '@/lib/chart-theme';
 import { positionLabel } from '@/lib/format';
@@ -53,6 +54,7 @@ export function PlayerCards({
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
                 <span>{p.info.teamName ?? '–'}</span>
                 {p.info.positionGroup && <Badge>{positionLabel(p.info.positionGroup)}</Badge>}
+                {p.info.roleLabel && <RoleBadge label={p.info.roleLabel} />}
                 {p.info.minutes != null && <span>{Math.round(p.info.minutes)} min</span>}
               </p>
             )}
