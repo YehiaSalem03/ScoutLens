@@ -7,6 +7,9 @@
  * A score mismatch is a warn because upstream data has rare genuine inconsistencies;
  * the count is printed so a jump is visible.
  */
+import type { DuckDBConnection } from '@duckdb/node-api';
+import { compareWithOpenFootball, loadOpenFootball } from '../providers/openfootball.ts';
+import type { OpenFootballLoad } from '../providers/openfootball.ts';
 import { BRIDGE_TOLERANCE, bridgeTotal, gdBridge } from '../transforms/team/bridge.ts';
 import { openDuck, rows } from './duck.ts';
 
@@ -49,7 +52,88 @@ const PL_1516_FINAL_POINTS: Readonly<Record<string, number>> = {
 /** A player cannot have played more than a full extra-time match plus stoppage. */
 const MAX_PLAUSIBLE_MINUTES = 135;
 
-export async function runChecks(duckdbPath: string): Promise<CheckResult[]> {
+/** How many differences to name in a check's detail line before saying "and N more". */
+const MAX_LISTED = 5;
+
+const listed = (items: string[]): string =>
+  items.length <= MAX_LISTED
+    ? items.join('; ')
+    : `${items.slice(0, MAX_LISTED).join('; ')}; and ${items.length - MAX_LISTED} more`;
+
+export const OPENFOOTBALL_CHECK_NAME = 'Premier League 2015/16 scores and table match openfootball';
+
+/**
+ * Compares the built Premier League 2015/16 scores and points with openfootball's
+ * independent copy. Only ever `pass` or `warn`: a mismatch can be a mistake in either
+ * source, and an unreachable file must not fail a build. The hard-coded final table
+ * (PL_1516_FINAL_POINTS) stays the authoritative check, so a `warn` here says so.
+ */
+export async function checkOpenFootball(
+  conn: DuckDBConnection,
+  load: OpenFootballLoad,
+): Promise<CheckResult> {
+  const fallback = 'fell back to the built-in final table';
+  if (!load.matches)
+    return { name: OPENFOOTBALL_CHECK_NAME, status: 'warn', detail: `${load.note}; ${fallback}` };
+  const built = await rows<{
+    date: string;
+    home: string;
+    away: string;
+    home_score: number;
+    away_score: number;
+  }>(
+    conn,
+    `SELECT m.match_date::VARCHAR AS date, h.name AS home, a.name AS away,
+            m.home_score::INTEGER AS home_score, m.away_score::INTEGER AS away_score
+       FROM matches m
+       JOIN teams h ON h.team_id = m.home_team_id AND h.comp_season = m.comp_season
+       JOIN teams a ON a.team_id = m.away_team_id AND a.comp_season = m.comp_season
+      WHERE m.comp_season = '2_27' AND m.home_score IS NOT NULL AND m.away_score IS NOT NULL`,
+  );
+  const points = await rows<{ name: string; pts: number }>(
+    conn,
+    `SELECT t.name, s.pts::INTEGER AS pts FROM team_season s
+       JOIN teams t ON t.team_id = s.team_id AND t.comp_season = s.comp_season
+      WHERE s.comp_season = '2_27'`,
+  );
+  const result = compareWithOpenFootball(
+    built.map((b) => ({
+      date: b.date,
+      home: b.home,
+      away: b.away,
+      homeScore: b.home_score,
+      awayScore: b.away_score,
+    })),
+    load.matches,
+    Object.fromEntries(points.map((p) => [p.name, p.pts])),
+  );
+  const problems = [
+    ...result.scoreMismatches.map((m) => `score ${m}`),
+    ...result.unmatchedBuilt.map((m) => `no openfootball match for ${m}`),
+    ...result.tableMismatches.map((m) => `points ${m}`),
+  ];
+  if (problems.length === 0)
+    return {
+      name: OPENFOOTBALL_CHECK_NAME,
+      status: 'pass',
+      detail: `${result.compared} matches compared, ${points.length} teams`,
+    };
+  return {
+    name: OPENFOOTBALL_CHECK_NAME,
+    status: 'warn',
+    detail: `${problems.length} difference(s): ${listed(problems)}; ${fallback}`,
+  };
+}
+
+export interface CheckOptions {
+  /** Loads the openfootball file; the default fetches and caches it. Tests pass a stub. */
+  openfootball?: () => Promise<OpenFootballLoad>;
+}
+
+export async function runChecks(
+  duckdbPath: string,
+  options: CheckOptions = {},
+): Promise<CheckResult[]> {
   const duck = await openDuck(duckdbPath, true);
   const results: CheckResult[] = [];
   const num = async (sql: string): Promise<number> => {
@@ -202,6 +286,7 @@ export async function runChecks(duckdbPath: string): Promise<CheckResult[]> {
           ? 'all 20 teams'
           : wrong.map((r) => `${r.name} ${r.pts} (real ${PL_1516_FINAL_POINTS[r.name] ?? '?'})`).join(', '),
       );
+      results.push(await checkOpenFootball(duck.conn, await (options.openfootball ?? loadOpenFootball)()));
     }
   } finally {
     duck.close();
