@@ -1,0 +1,10 @@
+{
+  "id": "golden-11",
+  "source": "scripted",
+  "entries": {
+    "25abbac870070d189ce1eeb9702894220090a89b511bf3ed3605d7d3ed77a523": {
+      "content": "The data covers finished matches only, so it cannot predict a future match.",
+      "toolCalls": []
+    }
+  }
+}

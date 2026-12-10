@@ -1,0 +1,10 @@
+{
+  "id": "golden-12",
+  "source": "scripted",
+  "entries": {
+    "18270f1d7e9153fcf1f37e9ad8935a579aa74d5f79976bfdfab92994057af07b": {
+      "content": "The event data holds nothing about club staff, so that cannot be answered here.",
+      "toolCalls": []
+    }
+  }
+}

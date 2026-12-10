@@ -1,0 +1,20 @@
+{
+  "id": "golden-06",
+  "source": "scripted",
+  "entries": {
+    "759568f06b6a15fd96a42b52766eb1f7d0fe5dc3c232a9b76a4ef44c592d89f9": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "team_summary",
+          "arguments": "{\"team_name\":\"Alpha\"}"
+        }
+      ]
+    },
+    "23ac8c7406d5f617725494db71bf3cf2d5af1eab594cbbdf5e94f45496b3cf7c": {
+      "content": "{f1} have {f3} points, as the summary shows.",
+      "toolCalls": []
+    }
+  }
+}

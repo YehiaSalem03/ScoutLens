@@ -1,0 +1,30 @@
+{
+  "id": "golden-03",
+  "source": "scripted",
+  "entries": {
+    "73b12874cfa7ce65647e55b35070df9d7e03b875e62a76a867c180e9c45b2a2e": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "search_players",
+          "arguments": "{\"q\":\"Bjorn\",\"limit\":1}"
+        }
+      ]
+    },
+    "55bab0606dfc2a4be43c07a3d693c244d7349807520aded307a334de6ef01f5d": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "get_player_profile",
+          "arguments": "{\"player_id\":90102}"
+        }
+      ]
+    },
+    "d5d78fcb1d51fc8be1eedd898a804ed18f8a115741f469dbabd5daa1b26d0c12": {
+      "content": "{f1} was found and profiled.",
+      "toolCalls": []
+    }
+  }
+}

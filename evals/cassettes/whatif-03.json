@@ -8,11 +8,11 @@
         {
           "id": "call_0",
           "name": "run_squad_whatif",
-          "arguments": "{\"team_id\":901,\"slot\":\"ST1\",\"outgoing_id\":90201,\"incoming_id\":90301}"
+          "arguments": "{\"team_id\":901,\"slot\":\"ST1\",\"outgoing_id\":90101,\"incoming_id\":90201}"
         }
       ]
     },
-    "8d9df3dfc19282494ba89d6495ad82e25401e00babd135a858f6be4d19ee21a8": {
+    "bde0d19af7bac5a8b6360a5dfb2c81ed7e5215de9c9ef6ee7d6a2f87746c6f69": {
       "content": "The tools returned nothing that answers that, so there is nothing to report.",
       "toolCalls": []
     }

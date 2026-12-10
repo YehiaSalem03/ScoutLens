@@ -1,0 +1,20 @@
+{
+  "id": "golden-04",
+  "source": "scripted",
+  "entries": {
+    "9527e2c0a37b807d5392ec4951f1a9e36a76a843e985d38aaa7d71c0728f3366": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "compare_players",
+          "arguments": "{\"ids\":[90102,90104]}"
+        }
+      ]
+    },
+    "835246c043bfd4aeca39e1ed18215fc633a61d1b237fa50cf12a0815aaf112fa": {
+      "content": "The comparison cards are shown below, with the limits they state.",
+      "toolCalls": []
+    }
+  }
+}

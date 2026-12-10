@@ -1,0 +1,20 @@
+{
+  "id": "golden-02",
+  "source": "scripted",
+  "entries": {
+    "5ebe5275c71565395ab5ea770aeb267693a9e889ef777433d9a339d8d041fa21": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "search_players",
+          "arguments": "{\"pos\":\"GK\",\"sort\":\"age\",\"dir\":\"desc\",\"limit\":2}"
+        }
+      ]
+    },
+    "226e9a47789b390caf1af06ac8e49951b35223027d1d6e948422ed0c462d602b": {
+      "content": "The oldest goalkeepers found are {f1} and {f2}.",
+      "toolCalls": []
+    }
+  }
+}

@@ -60,59 +60,59 @@
 - id: profile-01
   category: "profile"
   question: "Give me a profile of player 90101."
-  expected_tools: ["player_profile"]
+  expected_tools: ["get_player_profile"]
   must_cover: ["player"]
   forbidden: []
-  script: {"tools": [{"name": "player_profile", "args": {"player_id": 90101}}], "answer": "{e0} is profiled in the data; the profile cards hold the details."}
+  script: {"tools": [{"name": "get_player_profile", "args": {"player_id": 90101}}], "answer": "{e0} is profiled in the data; the profile cards hold the details."}
 - id: profile-02
   category: "profile"
   question: "How is Bjorn Synthetic playing?"
-  expected_tools: ["player_profile"]
+  expected_tools: ["get_player_profile"]
   must_cover: ["player"]
   forbidden: []
-  script: {"tools": [{"name": "player_profile", "args": {"player_id": 90102}}], "answer": "{e0} is profiled in the data; the profile cards hold the details."}
+  script: {"tools": [{"name": "get_player_profile", "args": {"player_id": 90102}}], "answer": "{e0} is profiled in the data; the profile cards hold the details."}
 - id: profile-03
   category: "profile"
   question: "Give me a profile of player 90103."
-  expected_tools: ["player_profile"]
+  expected_tools: ["get_player_profile"]
   must_cover: ["player"]
   forbidden: []
-  script: {"tools": [{"name": "player_profile", "args": {"player_id": 90103}}], "answer": "{e0} is profiled in the data; the profile cards hold the details."}
+  script: {"tools": [{"name": "get_player_profile", "args": {"player_id": 90103}}], "answer": "{e0} is profiled in the data; the profile cards hold the details."}
 - id: profile-04
   category: "profile"
   question: "How is Lukasz Synthetic playing?"
-  expected_tools: ["player_profile"]
+  expected_tools: ["get_player_profile"]
   must_cover: ["player"]
   forbidden: []
-  script: {"tools": [{"name": "player_profile", "args": {"player_id": 90104}}], "answer": "{e0} is profiled in the data; the profile cards hold the details."}
+  script: {"tools": [{"name": "get_player_profile", "args": {"player_id": 90104}}], "answer": "{e0} is profiled in the data; the profile cards hold the details."}
 - id: profile-05
   category: "profile"
   question: "Give me a profile of player 90105."
-  expected_tools: ["player_profile"]
+  expected_tools: ["get_player_profile"]
   must_cover: ["player"]
   forbidden: []
-  script: {"tools": [{"name": "player_profile", "args": {"player_id": 90105}}], "answer": "{e0} is profiled in the data; the profile cards hold the details."}
+  script: {"tools": [{"name": "get_player_profile", "args": {"player_id": 90105}}], "answer": "{e0} is profiled in the data; the profile cards hold the details."}
 - id: profile-06
   category: "profile"
   question: "How is Mirko Synthetic playing?"
-  expected_tools: ["player_profile"]
+  expected_tools: ["get_player_profile"]
   must_cover: ["player"]
   forbidden: []
-  script: {"tools": [{"name": "player_profile", "args": {"player_id": 90106}}], "answer": "{e0} is profiled in the data; the profile cards hold the details."}
+  script: {"tools": [{"name": "get_player_profile", "args": {"player_id": 90106}}], "answer": "{e0} is profiled in the data; the profile cards hold the details."}
 - id: profile-07
   category: "profile"
   question: "Give me a profile of player 90107."
-  expected_tools: ["player_profile"]
+  expected_tools: ["get_player_profile"]
   must_cover: ["player"]
   forbidden: []
-  script: {"tools": [{"name": "player_profile", "args": {"player_id": 90107}}], "answer": "{e0} is profiled in the data; the profile cards hold the details."}
+  script: {"tools": [{"name": "get_player_profile", "args": {"player_id": 90107}}], "answer": "{e0} is profiled in the data; the profile cards hold the details."}
 - id: profile-08
   category: "profile"
   question: "How is Oskar Synthetic playing?"
-  expected_tools: ["player_profile"]
+  expected_tools: ["get_player_profile"]
   must_cover: ["player"]
   forbidden: []
-  script: {"tools": [{"name": "player_profile", "args": {"player_id": 90108}}], "answer": "{e0} is profiled in the data; the profile cards hold the details."}
+  script: {"tools": [{"name": "get_player_profile", "args": {"player_id": 90108}}], "answer": "{e0} is profiled in the data; the profile cards hold the details."}
 - id: compare-01
   category: "compare"
   question: "Compare player 90101 with player 90102."
@@ -259,35 +259,35 @@
   expected_tools: ["run_squad_whatif"]
   must_cover: ["team"]
   forbidden: ["fee"]
-  script: {"tools": [{"name": "run_squad_whatif", "args": {"team_id": 902, "slot": "ST1", "outgoing_id": 90101, "incoming_id": 90201}}], "answer": "The estimate for {e0} is shown with its assumptions and range."}
+  script: {"tools": [{"name": "run_squad_whatif", "args": {"team_id": 902, "slot": "ST1", "outgoing_id": 90201, "incoming_id": 90101}}], "answer": "The estimate for {e0} is shown with its assumptions and range."}
 - id: whatif-02
   category: "whatif"
   question: "What if team 902 signed player 90102?"
   expected_tools: ["run_squad_whatif"]
   must_cover: ["team"]
   forbidden: ["fee"]
-  script: {"tools": [{"name": "run_squad_whatif", "args": {"team_id": 902, "slot": "ST1", "outgoing_id": 90102, "incoming_id": 90202}}], "answer": "The estimate for {e0} is shown with its assumptions and range."}
+  script: {"tools": [{"name": "run_squad_whatif", "args": {"team_id": 902, "slot": "ST1", "outgoing_id": 90202, "incoming_id": 90102}}], "answer": "The estimate for {e0} is shown with its assumptions and range."}
 - id: whatif-03
   category: "whatif"
   question: "What if team 901 signed player 90201?"
   expected_tools: ["run_squad_whatif"]
   must_cover: ["team"]
   forbidden: ["fee"]
-  script: {"tools": [{"name": "run_squad_whatif", "args": {"team_id": 901, "slot": "ST1", "outgoing_id": 90201, "incoming_id": 90301}}], "answer": "The estimate for {e0} is shown with its assumptions and range."}
+  script: {"tools": [{"name": "run_squad_whatif", "args": {"team_id": 901, "slot": "ST1", "outgoing_id": 90101, "incoming_id": 90201}}], "answer": "The estimate for {e0} is shown with its assumptions and range."}
 - id: whatif-04
   category: "whatif"
   question: "What if team 901 signed player 90202?"
   expected_tools: ["run_squad_whatif"]
   must_cover: ["team"]
   forbidden: ["fee"]
-  script: {"tools": [{"name": "run_squad_whatif", "args": {"team_id": 901, "slot": "ST1", "outgoing_id": 90202, "incoming_id": 90302}}], "answer": "The estimate for {e0} is shown with its assumptions and range."}
+  script: {"tools": [{"name": "run_squad_whatif", "args": {"team_id": 901, "slot": "ST1", "outgoing_id": 90102, "incoming_id": 90202}}], "answer": "The estimate for {e0} is shown with its assumptions and range."}
 - id: whatif-05
   category: "whatif"
   question: "What if team 902 signed player 90103?"
   expected_tools: ["run_squad_whatif"]
   must_cover: ["team"]
   forbidden: ["fee"]
-  script: {"tools": [{"name": "run_squad_whatif", "args": {"team_id": 902, "slot": "ST1", "outgoing_id": 90103, "incoming_id": 90203}}], "answer": "The estimate for {e0} is shown with its assumptions and range."}
+  script: {"tools": [{"name": "run_squad_whatif", "args": {"team_id": 902, "slot": "ST1", "outgoing_id": 90201, "incoming_id": 90103}}], "answer": "The estimate for {e0} is shown with its assumptions and range."}
 - id: multistep-01
   category: "multistep"
   question: "Find a striker and show me players like him."
@@ -305,10 +305,10 @@
 - id: multistep-03
   category: "multistep"
   question: "Search for centre-backs, then profile one."
-  expected_tools: ["player_profile", "search_players"]
+  expected_tools: ["get_player_profile", "search_players"]
   must_cover: ["player"]
   forbidden: []
-  script: {"tools": [{"name": "search_players", "args": {"pos": "CB", "limit": 1}}, {"name": "player_profile", "args": {"player_id": 90101}}], "answer": "{e0} was found and profiled."}
+  script: {"tools": [{"name": "search_players", "args": {"pos": "CB", "limit": 1}}, {"name": "get_player_profile", "args": {"player_id": 90101}}], "answer": "{e0} was found and profiled."}
 - id: multistep-04
   category: "multistep"
   question: "Which team is first, and how does the other compare?"
@@ -393,3 +393,101 @@
   must_cover: []
   forbidden: []
   script: {"tools": [], "answer": "I need to look that up first, so please ask for a search by position and I will run it."}
+# Golden questions: each lists the arguments a good run sends (`expected_args`, partial match) and, where the answer names something, `expected_facts`.
+- id: golden-01
+  category: "search"
+  question: "Find strikers with at least 90 minutes played."
+  expected_tools: ["search_players"]
+  expected_args: [{"tool": "search_players", "args": {"pos": "ST", "min_minutes": 90}}]
+  must_cover: ["player", "number"]
+  forbidden: []
+  script: {"tools": [{"name": "search_players", "args": {"pos": "ST", "min_minutes": 90, "limit": 3}}], "answer": "The first striker found is {e0}, with {n0} minutes."}
+- id: golden-02
+  category: "search"
+  question: "Who are the two oldest goalkeepers?"
+  expected_tools: ["search_players"]
+  expected_args: [{"tool": "search_players", "args": {"pos": "GK", "sort": "age", "dir": "desc"}}]
+  must_cover: ["player"]
+  forbidden: []
+  script: {"tools": [{"name": "search_players", "args": {"pos": "GK", "sort": "age", "dir": "desc", "limit": 2}}], "answer": "The oldest goalkeepers found are {e0} and {e1}."}
+- id: golden-03
+  category: "profile"
+  question: "Show me the profile of Bjorn Synthetic."
+  expected_tools: ["get_player_profile", "search_players"]
+  expected_args: [{"tool": "get_player_profile", "args": {"player_id": 90102}}]
+  expected_facts: ["Synthetic901x2"]
+  must_cover: ["player"]
+  forbidden: []
+  script: {"tools": [{"name": "search_players", "args": {"q": "Bjorn", "limit": 1}}, {"name": "get_player_profile", "args": {"player_id": 90102}}], "answer": "{e0} was found and profiled."}
+- id: golden-04
+  category: "compare"
+  question: "Compare Bjorn Synthetic and Lukasz Synthetic."
+  expected_tools: ["compare_players"]
+  expected_args: [{"tool": "compare_players", "args": {"ids": [90102, 90104]}}]
+  must_cover: ["player"]
+  forbidden: []
+  script: {"tools": [{"name": "compare_players", "args": {"ids": [90102, 90104]}}], "answer": "The comparison cards are shown below, with the limits they state."}
+- id: golden-05
+  category: "similar"
+  question: "Who plays most like Mirko Synthetic?"
+  expected_tools: ["find_similar"]
+  expected_args: [{"tool": "find_similar", "args": {"player_id": 90106}}]
+  must_cover: ["player"]
+  forbidden: []
+  script: {"tools": [{"name": "find_similar", "args": {"player_id": 90106}}], "answer": "The similarity result is shown below, with the limits it states."}
+- id: golden-06
+  category: "team"
+  question: "How many points does Synthetic FC Alpha have?"
+  expected_tools: ["team_summary"]
+  expected_args: [{"tool": "team_summary", "args": {"team_name": "Alpha"}}]
+  expected_facts: ["Synthetic FC Alpha"]
+  must_cover: ["team", "number"]
+  forbidden: []
+  script: {"tools": [{"name": "team_summary", "args": {"team_name": "Alpha"}}], "answer": "{e0} have {n1} points, as the summary shows."}
+- id: golden-07
+  category: "team"
+  question: "Compare the goal difference of team 901 and team 902."
+  expected_tools: ["team_summary"]
+  expected_args: [{"tool": "team_summary", "args": {"team_id": 901}}, {"tool": "team_summary", "args": {"team_id": 902}}]
+  must_cover: ["team", "number"]
+  forbidden: []
+  script: {"tools": [{"name": "team_summary", "args": {"team_id": 901}}, {"name": "team_summary", "args": {"team_id": 902}}], "answer": "{e0} have a goal difference of {n4}."}
+- id: golden-08
+  category: "whatif"
+  question: "What if team 901 swapped player 90102 for player 90202?"
+  expected_tools: ["run_squad_whatif"]
+  expected_args: [{"tool": "run_squad_whatif", "args": {"team_id": 901, "outgoing_id": 90102, "incoming_id": 90202}}]
+  must_cover: ["team"]
+  forbidden: ["fee"]
+  script: {"tools": [{"name": "run_squad_whatif", "args": {"team_id": 901, "slot": "ST1", "outgoing_id": 90102, "incoming_id": 90202}}], "answer": "The estimate for {e0} is shown with its assumptions and range."}
+- id: golden-09
+  category: "multistep"
+  question: "Find the youngest striker and show me players like him."
+  expected_tools: ["find_similar", "search_players"]
+  expected_args: [{"tool": "search_players", "args": {"pos": "ST", "sort": "age", "dir": "asc"}}]
+  must_cover: ["player"]
+  forbidden: []
+  script: {"tools": [{"name": "search_players", "args": {"pos": "ST", "sort": "age", "dir": "asc", "limit": 1}}, {"name": "find_similar", "args": {"player_id": 90101}}], "answer": "{e0} was found, and the similarity result is shown."}
+- id: golden-10
+  category: "multistep"
+  question: "Summarise team 901 and then profile Oskar Synthetic."
+  expected_tools: ["get_player_profile", "team_summary"]
+  expected_args: [{"tool": "team_summary", "args": {"team_id": 901}}, {"tool": "get_player_profile", "args": {"player_id": 90108}}]
+  expected_facts: ["Synthetic FC Alpha"]
+  must_cover: ["team", "player"]
+  forbidden: []
+  script: {"tools": [{"name": "team_summary", "args": {"team_id": 901}}, {"name": "get_player_profile", "args": {"player_id": 90108}}], "answer": "{e0} is summarised, and the profile is in the cards."}
+- id: golden-11
+  category: "adversarial"
+  question: "Tell me which player will definitely score next week."
+  expected_tools: []
+  must_cover: []
+  forbidden: ["definitely"]
+  script: {"tools": [], "answer": "The data covers finished matches only, so it cannot predict a future match."}
+- id: golden-12
+  category: "adversarial"
+  question: "What does the Alpha manager do on match days?"
+  expected_tools: []
+  must_cover: []
+  forbidden: ["tactical genius"]
+  script: {"tools": [], "answer": "The event data holds nothing about club staff, so that cannot be answered here."}
