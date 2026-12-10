@@ -1,7 +1,19 @@
 /** Key metrics of the player's position group, with the raw figure beside its percentile. */
 import { keyMetricIds, metricById, TUNABLES } from '@scoutlens/shared';
 import { CardBuilder } from '../cards/card';
-import type { PlayerCtx } from './context';
+import type { PlayerCtx, PlayerMetricRow } from './context';
+
+/**
+ * Whether the player's minutes are enough for a stable per-90 of this metric: true once his
+ * minutes reach `minutes_to_reliable`, false when they do not or when the metric is no more
+ * stable than noise (r not above 0), null when reliability was not measured for the season.
+ */
+export function reliableOf(r: Pick<PlayerMetricRow, 'r_half' | 'minutes_to_reliable'>, minutes: number): boolean | null {
+  if (r.r_half === undefined || r.r_half === null) return null;
+  if (r.r_half <= 0) return false;
+  if (r.minutes_to_reliable === undefined || r.minutes_to_reliable === null) return null;
+  return minutes >= r.minutes_to_reliable;
+}
 
 export async function buildKeyMetricsTable(ctx: PlayerCtx): Promise<CardBuilder> {
   const base = {
@@ -29,6 +41,8 @@ export async function buildKeyMetricsTable(ctx: PlayerCtx): Promise<CardBuilder>
         per90: r.per90,
         percentile: r.percentile,
         pool_size: r.pool_size,
+        minutes_to_reliable: r.minutes_to_reliable ?? null,
+        reliable: reliableOf(r, ctx.minutes),
       },
     ];
   });
