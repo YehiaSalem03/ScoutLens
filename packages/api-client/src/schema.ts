@@ -501,6 +501,11 @@ export interface components {
                 id?: number;
                 comp?: string;
             };
+            /**
+             * @description The framing the user chose: scouting, opposition, match or season. Changes the brief, never the grounding rules.
+             * @enum {string}
+             */
+            persona?: "scouting" | "opposition" | "match" | "season";
         };
         ChatResponseDto_Output: {
             /** @enum {string} */
@@ -571,6 +576,8 @@ export interface components {
             }[];
             /** @description Model calls made for this turn. */
             rounds: number;
+            /** @description Up to three questions about the players and teams the answer cited, built from templates; send one as the next user message. */
+            follow_ups: string[];
         };
         InvestigateRequestDto: {
             /** @description The team to investigate. */

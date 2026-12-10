@@ -5,9 +5,12 @@ import { LlmProviderError, LlmUnavailableError, type LlmResult } from '../llm/ty
 import { AgentState, type ToolOutcome } from './agent-state';
 import { CANNOT_ANSWER, DOMAIN_NOTES, buildBrief, screenQuestion } from './brief';
 import { runChat, prepareHistory, extractAnswer, type ChatLlm } from './chat-loop';
+import { buildFollowUps } from './follow-ups';
+import { PERSONAS, personaSuffix } from './personas';
 import { emitChart } from './emit-chart';
 import { DATA_TOOLS, runTool, toolSpecs } from './tools';
-import { registerOutcome, renderForModel } from './tools/register';
+import type { PublicFact } from '../narration/narrate';
+import { capOutcomeRows, registerOutcome, renderForModel } from './tools/register';
 import { defineTool, ToolInputError, type AgentDeps } from './tools/types';
 import { z } from 'zod';
 
@@ -472,5 +475,111 @@ describe('runChat', () => {
     await runChat({ ...input(llm, 'Tell me about this player'), context: { view: 'player', id: 7, comp: '9001_1' } });
     const system = requests[0]?.messages[0]?.content ?? '';
     expect(system).toContain('<data>{"view":"player","id":7,"comp":"9001_1"}</data>');
+  });
+});
+
+// ---------------------------------------------------------------- row caps
+
+describe('tool row cap', () => {
+  const max = TUNABLES.agent.toolMaxCardRows.value;
+  const bigCard = () =>
+    new CardBuilder({ id: 'big', title: 'Big', type: 'table', rows: Array.from({ length: max * 3 }, (_, i) => ({ label: `Row ${i}`, value: i + 1 })) }).toCard();
+
+  it('trims rows past the cap, says so on the card and keeps the original total for the model note', () => {
+    const { outcome, totals } = capOutcomeRows({ title: 't', summary: 's', entities: [], cards: [bigCard()], caveats: [] });
+    expect(outcome.cards[0]?.rows).toHaveLength(max);
+    expect(outcome.cards[0]?.caveats.join(' ')).toContain(`first ${max} of ${max * 3} rows`);
+    expect(totals.get('big')).toBe(max * 3);
+    const { view } = registerOutcome(new AgentState(), 'q1', 'x', { title: 't', summary: 's', entities: [], cards: [bigCard()], caveats: [] });
+    expect(view.truncated).toEqual([{ card_id: 'big', shown: TUNABLES.ai.agentToolMaxRows.value, total: max * 3 }]);
+  });
+
+  it('leaves a card within the cap untouched', () => {
+    const small = new CardBuilder({ id: 's', title: 'S', type: 'table', rows: [{ label: 'a', value: 1 }] }).toCard();
+    expect(capOutcomeRows({ title: 't', summary: 's', entities: [], cards: [small], caveats: [] }).outcome.cards[0]).toBe(small);
+  });
+
+  it('is applied to every registered tool, and to the card emit_chart draws from it', async () => {
+    expect(DATA_TOOLS.length).toBeGreaterThan(0);
+    // Each registered tool is run through the dispatcher with its own name but a stub body that returns an oversized card.
+    const stubs = DATA_TOOLS.map((t) =>
+      defineTool({ name: t.name, description: t.description, schema: z.object({}).passthrough(), run: async () => ({ title: t.name, summary: 's', entities: [], cards: [bigCard()], caveats: [] }) }),
+    );
+    for (const tool of stubs) {
+      const state = new AgentState();
+      const run = await runTool(tool.name, '{}', state, fakeDeps(), undefined, stubs);
+      expect(run.ok, tool.name).toBe(true);
+      const stored = state.results.get('q1')?.outcome.cards[0];
+      expect(stored?.rows, tool.name).toHaveLength(max);
+      expect(emitChart({ handle: 'q1' }, state).ok).toBe(true);
+      expect(state.emitted[0]?.rows, tool.name).toHaveLength(max);
+    }
+  });
+
+  it('is applied on the real dispatcher path, not only in a stub', async () => {
+    const rows = Array.from({ length: max + 20 }, (_, i) => player(i + 1, `Player ${i}`));
+    const deps = fakeDeps({
+      search: { searchPlayers: async () => ({ items: rows, page: 1, page_size: rows.length, total: rows.length, sort: 'minutes', dir: 'desc', age_unknown_excluded: null }) },
+    });
+    const state = new AgentState();
+    await runTool('search_players', JSON.stringify({ q: 'p', limit: 5 }), state, deps);
+    for (const card of state.results.get('q1')?.outcome.cards ?? []) expect(card.rows.length).toBeLessThanOrEqual(max);
+  });
+});
+
+// ---------------------------------------------------------------- personas and follow-ups
+
+describe('personas', () => {
+  it('add nothing without a persona, and a distinct framing for each one', () => {
+    expect(personaSuffix(undefined)).toBe('');
+    const suffixes = PERSONAS.map((p) => personaSuffix(p));
+    expect(new Set(suffixes).size).toBe(PERSONAS.length);
+    for (const s of suffixes) expect(s.length).toBeGreaterThan(40);
+  });
+
+  it('changes the system prompt the model sees and keeps the grounding rules', async () => {
+    const plain = recordedLlm([{ content: 'I can look that up.' }]);
+    await runChat(input(plain.llm, 'Tell me something'));
+    const opposition = recordedLlm([{ content: 'I can look that up.' }]);
+    await runChat({ ...input(opposition.llm, 'Tell me something'), mode: { systemSuffix: personaSuffix('opposition') } });
+    const base = plain.requests[0]?.messages[0]?.content ?? '';
+    const withPersona = opposition.requests[0]?.messages[0]?.content ?? '';
+    expect(withPersona).not.toBe(base);
+    expect(withPersona.startsWith(base)).toBe(true);
+    expect(withPersona).toContain('preparing to face a team');
+    expect(withPersona).toContain('Never write a digit'); // rules survive
+  });
+
+  it('still validates a persona answer: a typed digit is refused like any other', async () => {
+    const { llm } = recordedLlm([{ content: 'He scored 12 goals.' }, { content: 'He scored 12 goals.' }]);
+    const r = await runChat({ ...input(llm, 'Tell me something'), mode: { systemSuffix: personaSuffix('scouting') } });
+    expect(r.source).toBe('deterministic');
+    expect(r.fallbackCause).toBe('validation');
+  });
+});
+
+describe('follow-ups', () => {
+  const fact = (id: string, kind: string, display: string): PublicFact => ({ id, kind, display, card_ref: null, field: 'q1' });
+  const facts = [fact('f1', 'player', 'Alex Example'), fact('f2', 'player', 'Blake Sample'), fact('f3', 'team', 'Alpha FC'), fact('f4', 'number', '1200')];
+
+  it('are built from the entity facts only and capped at three', () => {
+    const out = buildFollowUps(facts, 'scouting');
+    expect(out).toHaveLength(TUNABLES.agent.maxFollowUps.value);
+    expect(out[0]).toBe('Compare Alex Example with Blake Sample.');
+    for (const q of out) expect(['Alex Example', 'Blake Sample', 'Alpha FC'].some((n) => q.includes(n))).toBe(true);
+    expect(out.join(' ')).not.toContain('1200'); // a number fact never becomes a question
+  });
+
+  it('lead with the team for an opposition persona', () => {
+    expect(buildFollowUps(facts, 'opposition')[0]).toBe('Where is Alpha FC weakest?');
+  });
+
+  it('are empty when the answer cited no player or team, and never repeat the question just asked', () => {
+    expect(buildFollowUps([fact('f1', 'number', '4')])).toEqual([]);
+    expect(buildFollowUps([fact('f3', 'team', 'Alpha FC')], 'opposition', 'where is alpha fc weakest?')).not.toContain('Where is Alpha FC weakest?');
+  });
+
+  it('skip a question the cannot-answer screen would refuse', () => {
+    expect(buildFollowUps([fact('f1', 'player', 'Odds Bet')])).toEqual([]);
   });
 });

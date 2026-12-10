@@ -1569,6 +1569,16 @@
             "required": [
               "view"
             ]
+          },
+          "persona": {
+            "description": "The framing the user chose: scouting, opposition, match or season. Changes the brief, never the grounding rules.",
+            "type": "string",
+            "enum": [
+              "scouting",
+              "opposition",
+              "match",
+              "season"
+            ]
           }
         },
         "required": [
@@ -1854,6 +1864,13 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "Model calls made for this turn."
+          },
+          "follow_ups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to three questions about the players and teams the answer cited, built from templates; send one as the next user message."
           }
         },
         "required": [
@@ -1868,7 +1885,8 @@
           "evidenced",
           "tools_used",
           "cards",
-          "rounds"
+          "rounds",
+          "follow_ups"
         ],
         "additionalProperties": false
       },

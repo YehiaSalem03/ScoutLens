@@ -1,6 +1,7 @@
 import { CardSchema, TUNABLES } from '@scoutlens/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
+import { personaSchema } from './personas';
 
 const MAX_USER_CHARS = TUNABLES.ai.userInputMaxChars.value;
 /** Our own earlier answers come back as history; they may be longer than a question. */
@@ -26,6 +27,9 @@ export const chatRequestSchema = z
       })
       .optional()
       .describe('The page the drawer is open on, so "this player" can be resolved.'),
+    persona: personaSchema
+      .optional()
+      .describe('The framing the user chose: scouting, opposition, match or season. Changes the brief, never the grounding rules.'),
   })
   .refine((v) => v.messages.at(-1)?.role === 'user', { message: 'The last message must be from the user.', path: ['messages'] })
   .refine((v) => (v.messages.at(-1)?.content.length ?? 0) <= MAX_USER_CHARS, {
@@ -65,6 +69,9 @@ export const chatResponseSchema = z.object({
   tools_used: z.array(toolTraceSchema),
   cards: z.array(CardSchema).describe('Cards the agent chose to show, built by the server from tool results.'),
   rounds: z.number().int().describe('Model calls made for this turn.'),
+  follow_ups: z
+    .array(z.string())
+    .describe('Up to three questions about the players and teams the answer cited, built from templates; send one as the next user message.'),
 });
 export class ChatResponseDto extends createZodDto(chatResponseSchema) {}
 export type ChatResponse = z.infer<typeof chatResponseSchema>;
