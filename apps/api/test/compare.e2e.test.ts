@@ -45,6 +45,11 @@ describe('GET /compare', () => {
     expect(body.charts.every((c) => c.period_scope === 'snapshot')).toBe(true);
   });
 
+  it('echoes each player\'s role label in meta.players', async () => {
+    const table = card((await get('/compare?ids=1,2&comp=9001_1')).body, 'metric_table');
+    expect((table as unknown as { meta: { players: Rec[] } }).meta.players.map((p) => p['role_label'])).toEqual(['Poacher', 'Poacher']);
+  });
+
   it('overlays one polygon per player on the axes every player has a percentile for', async () => {
     const radar = card((await get('/compare?ids=1,2&comp=9001_1')).body, 'radar_overlay');
     expect(radar.type).toBe('radar');

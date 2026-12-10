@@ -41,9 +41,10 @@ export class CompareService {
   private async load(db: Db, playerId: number, comp?: string): Promise<ComparedPlayer> {
     const [player] = await db.all<{ name: string }>('SELECT name FROM players WHERE player_id = ?', [playerId]);
     const seasons = player
-      ? await db.all<{ comp_season: string; team_name: string | null; position_group: PositionGroupId | null; minutes: number }>(
+      ? await db.all<{ comp_season: string; team_name: string | null; position_group: PositionGroupId | null; role_label: string | null; minutes: number }>(
           `SELECT ps.comp_season, arg_max(t.name, ps.minutes) AS team_name,
-                  arg_max(ps.position_group, ps.minutes) AS position_group, sum(ps.minutes) AS minutes
+                  arg_max(ps.position_group, ps.minutes) AS position_group,
+                  arg_max(ps.role_label, ps.minutes) AS role_label, sum(ps.minutes) AS minutes
            FROM player_season ps LEFT JOIN teams t ON t.team_id = ps.team_id AND t.comp_season = ps.comp_season
            WHERE ps.player_id = ? GROUP BY ps.comp_season ORDER BY sum(ps.minutes) DESC, ps.comp_season`,
           [playerId],
@@ -63,6 +64,7 @@ export class CompareService {
       teamName: season.team_name,
       compSeason: season.comp_season,
       positionGroup: season.position_group,
+      roleLabel: season.role_label,
       minutes: season.minutes,
       metrics: new Map(metrics.map((m) => [m.metric_id, m])),
     };

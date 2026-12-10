@@ -33,6 +33,8 @@ export interface ComparedPlayer {
   teamName: string | null;
   compSeason: string;
   positionGroup: PositionGroupId | null;
+  /** The player's role in that group, written from the cluster centroid; NULL when none is assigned. */
+  roleLabel: string | null;
   minutes: number;
   metrics: Map<string, MetricRow>;
 }
@@ -51,6 +53,7 @@ const playersMeta = (ctx: CompareCtx) =>
     team_name: p.teamName,
     comp_season: p.compSeason,
     position_group: p.positionGroup,
+    role_label: p.roleLabel,
     minutes: p.minutes,
   }));
 
@@ -77,6 +80,57 @@ function mixedCompCaveat(ctx: CompareCtx): string | null {
     : null;
 }
 
+/** The axis where the players are furthest apart, in words: the one place a reader should look first. */
+function radarInsight(players: readonly ComparedPlayer[], axes: readonly MetricDef[]): string {
+  let widest: { label: string; hi: ComparedPlayer; lo: ComparedPlayer; hiPct: number; loPct: number } | null = null;
+  for (const axis of axes) {
+    const ranked = players
+      .map((p) => ({ p, pct: p.metrics.get(axis.id)?.percentile ?? null }))
+      .filter((r): r is { p: ComparedPlayer; pct: number } => r.pct !== null)
+      .sort((a, b) => b.pct - a.pct);
+    const hi = ranked[0];
+    const lo = ranked[ranked.length - 1];
+    if (!hi || !lo || hi === lo) continue;
+    if (!widest || hi.pct - lo.pct > widest.hiPct - widest.loPct) {
+      widest = { label: axis.label, hi: hi.p, lo: lo.p, hiPct: hi.pct, loPct: lo.pct };
+    }
+  }
+  return widest && widest.hiPct > widest.loPct
+    ? `Widest gap: ${widest.label}, ${widest.hi.name} at the ${Math.round(widest.hiPct)}th percentile against ${widest.lo.name} at the ${Math.round(widest.loPct)}th.`
+    : '';
+}
+
+/** "A leads 6 of 11 metrics; B leads 3." Counts only rows that have a leader, so a tie or neutral row is nobody's. */
+function leadsInsight(players: readonly ComparedPlayer[], leaders: readonly (number | null)[]): string {
+  const counted = leaders.filter((l): l is number => l !== null);
+  if (counted.length === 0) return '';
+  const parts = players
+    .map((p) => ({ name: p.name, leads: counted.filter((l) => l === p.playerId).length }))
+    .sort((a, b) => b.leads - a.leads)
+    .map((p) => `${p.name} leads ${p.leads}`);
+  return `${parts.join('; ')} of ${counted.length} metrics with a clear leader.`;
+}
+
+/**
+ * Each player's figure on its own numeric field of the row, named after the player, so the
+ * narration fact walk (which reads top-level numbers) can cite "Goals per 90, Mohamed Salah"
+ * without the card repeating the nested `values` array a second time.
+ */
+function figuresByName(
+  players: readonly ComparedPlayer[],
+  values: readonly { player_id: number; value: number | null }[],
+): Record<string, number> {
+  const names = players.map((p) => p.name);
+  const out: Record<string, number> = {};
+  for (const v of values) {
+    const player = players.find((p) => p.playerId === v.player_id);
+    if (!player || v.value === null) continue;
+    // Two players can share a name; the id keeps their keys apart.
+    out[names.filter((n) => n === player.name).length > 1 ? `${player.name} #${player.playerId}` : player.name] = v.value;
+  }
+  return out;
+}
+
 export function buildRadarOverlay(ctx: CompareCtx): CardBuilder {
   const base = {
     id: 'radar_overlay',
@@ -97,6 +151,7 @@ export function buildRadarOverlay(ctx: CompareCtx): CardBuilder {
   }
   const card = new CardBuilder({
     ...base,
+    insight: radarInsight(ctx.players, axes),
     labels: axes.map((a) => a.label),
     series: ctx.players.map((p) => ({
       name: p.name,
@@ -149,13 +204,16 @@ export function buildMetricTable(ctx: CompareCtx): CardBuilder {
         key: ctx.players.some((p) => p.positionGroup !== null && m.keyFor.includes(p.positionGroup)),
         leader_player_id: leaderOf(m, values),
         values,
+        ...figuresByName(ctx.players, values),
       },
     ];
   });
   if (rows.length === 0) {
     return new CardBuilder({ ...base, emptyReason: 'None of these players has published per-90 figures (under the minutes bar), or they share no ranked metrics.' });
   }
-  return new CardBuilder({ ...base, rows }).note(mixedGroupCaveat(ctx)).note(mixedCompCaveat(ctx));
+  return new CardBuilder({ ...base, rows, insight: leadsInsight(ctx.players, rows.map((r) => r.leader_player_id)) })
+    .note(mixedGroupCaveat(ctx))
+    .note(mixedCompCaveat(ctx));
 }
 
 export async function buildShotMaps(ctx: CompareCtx): Promise<CardBuilder> {
