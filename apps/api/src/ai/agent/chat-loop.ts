@@ -149,8 +149,9 @@ function publicFacts(template: string, state: AgentState): PublicFact[] {
 
 /** Deterministic text: the tool results summarised (PLAN section 10: "chat = the tool results summarised by a template"). */
 function summariseResults(state: AgentState): string {
-  const parts = [...state.results.values()].slice(0, 3).map((r) => r.outcome.summary);
-  return parts.length > 0 ? parts.join(' ') : '';
+  // Two lookups that both came back empty must not print the same sentence twice.
+  const parts = [...new Set([...state.results.values()].map((r) => r.outcome.summary))].slice(0, 3);
+  return parts.join(' ');
 }
 
 export async function runChat(input: ChatLoopInput): Promise<ChatResult> {

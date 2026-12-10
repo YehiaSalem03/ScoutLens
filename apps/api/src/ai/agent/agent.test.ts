@@ -446,6 +446,18 @@ describe('runChat', () => {
     expect(b).toMatchObject({ available: false, reason: 'The daily AI budget has been used.', fallbackCause: 'unavailable' });
   });
 
+  it('does not repeat a sentence when two lookups summarise the same way', async () => {
+    const empty = fakeDeps({
+      search: { searchPlayers: async (q: { pageSize: number }) => ({ items: [], page: 1, page_size: q.pageSize, total: 0, sort: 'minutes', dir: 'desc', age_unknown_excluded: null }) },
+    });
+    const { llm } = recordedLlm([
+      { calls: [{ name: 'search_players', args: { q: 'zed' } }, { name: 'search_players', args: { q: 'zed' } }] },
+      new LlmProviderError('down', [{ provider: 'groq', message: 'down' }]),
+    ]);
+    const r = await runChat({ ...input(llm, 'Who is zed?'), deps: empty });
+    expect(r.text).toBe('No player matches name "zed".');
+  });
+
   it('caps history at six messages in the prompt', async () => {
     const history = Array.from({ length: 9 }, (_, i) => ({ role: i % 2 === 0 ? ('user' as const) : ('assistant' as const), content: `turn ${i}` }));
     const { llm, requests } = recordedLlm([{ content: 'I can look up players and teams.' }]);
