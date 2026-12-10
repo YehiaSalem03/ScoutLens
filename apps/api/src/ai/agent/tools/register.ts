@@ -34,14 +34,33 @@ export interface ModelView {
   cards: Array<{ card_id: string; title: string; has_data: boolean }>;
 }
 
+/**
+ * Every card a tool returns keeps at most `agent.toolMaxCardRows` rows and KPIs, and says so on the
+ * card. This is the one place the cap lives: the model's view, the stored result `emit_chart`
+ * draws from and the cards shown to the user all come from the capped outcome, so a tool cannot
+ * skip it. `totals` keeps the original row counts for the truncation notes.
+ */
+export function capOutcomeRows(outcome: ToolOutcome): { outcome: ToolOutcome; totals: Map<string, number> } {
+  const max = TUNABLES.agent.toolMaxCardRows.value;
+  const totals = new Map<string, number>();
+  const cards = outcome.cards.map((card) => {
+    totals.set(card.id, card.rows.length);
+    if (card.rows.length <= max && card.kpis.length <= max) return card;
+    const note = card.rows.length > max ? `Showing the first ${max} of ${card.rows.length} rows.` : `Showing the first ${max} of ${card.kpis.length} figures.`;
+    return { ...card, rows: card.rows.slice(0, max), kpis: card.kpis.slice(0, max), caveats: [...card.caveats, note] };
+  });
+  return { outcome: { ...outcome, cards }, totals };
+}
+
 /** Registers the outcome's entities and figures into `state` and stores it under `handle`. */
 export function registerOutcome(
   state: AgentState,
   handle: string,
   tool: string,
-  outcome: ToolOutcome,
+  raw: ToolOutcome,
 ): { stored: StoredResult; view: ModelView } {
   const { registry } = state;
+  const { outcome, totals } = capOutcomeRows(raw);
   const lines: FactLine[] = [];
   const entities: ModelView['entities'] = [];
   for (const e of outcome.entities) {
@@ -91,7 +110,8 @@ export function registerOutcome(
   for (const card of outcome.cards) {
     if (!card.has_data || NON_NARRATABLE_TYPES.has(card.type)) continue;
     if (figureIds && !figureIds.has(card.id)) continue;
-    if (card.rows.length > rowCap) truncated.push({ card_id: card.id, shown: rowCap, total: card.rows.length });
+    const total = totals.get(card.id) ?? card.rows.length;
+    if (total > rowCap) truncated.push({ card_id: card.id, shown: rowCap, total });
     card.kpis.slice(0, rowCap).forEach((r, i) => addRecord(card, r, `kpis[${i}]`, card.title));
     card.rows.slice(0, rowCap).forEach((r, i) => addRecord(card, r, `rows[${i}]`, `row ${i + 1}`));
     card.series.slice(0, rowCap).forEach((s, i) => {

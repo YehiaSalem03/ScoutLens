@@ -433,6 +433,19 @@ export const TUNABLES = {
     /** Most recent matches a query_matches call may look back over. */
     queryMatchesMaxLastN: tunable(40, 'Design choice (6d): a 38-match league season plus two spare, so "the whole season" is expressible without an unbounded scan.'),
   },
+  /** Chat agent output shaping (Q8, Q10b). Model-call limits live in `ai.agent*`. */
+  agent: {
+    /** Rows kept on every card a chat tool returns, whether the model sees it or the user is shown it. */
+    toolMaxCardRows: tunable(
+      50,
+      'Design choice (Q10b): a card the chat draws is a readable table, not a dump; fifty rows is two screens and 5x the rows the model is offered as figures (ai.agentToolMaxRows).',
+    ),
+    /** Follow-up questions offered after an answer. */
+    maxFollowUps: tunable(
+      3,
+      'Design choice (Q8): three buttons fit under an answer without becoming a menu.',
+    ),
+  },
   heatmap: {
     /** Bin edge in yards: 5 gives the 24 x 16 grid of PLAN §6 over the 120 x 80 pitch. */
     binYards: tunable(5, 'PLAN §6 heatmap_bins is 24 x 16 over 120 x 80 yards.'),
