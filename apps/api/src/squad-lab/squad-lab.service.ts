@@ -10,7 +10,14 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { TUNABLES } from '@scoutlens/shared';
 import { DuckDbService, type Db } from '../data/duckdb.service';
 import { POSITION_LABELS } from '../teams/context';
-import { contributionPer90, estimate, splitHalfStdError, type Contribution, type MatchRates, type PlayerRates } from './contribution';
+import {
+  contributionPer90,
+  estimate,
+  splitHalfStdError,
+  type Contribution,
+  type MatchRates,
+  type PlayerRates,
+} from './contribution';
 import { FORMATION_NAME, FORMATION_SLOTS } from './formation';
 import { XG_AGAINST_REASON, type SquadLineup, type WhatIfResult } from './squad-lab.schemas';
 
@@ -44,7 +51,8 @@ interface PlayerSeason {
 const CAVEAT =
   'An estimate from last-season rates, not a forecast: it ignores tactics, fit, injuries and how a new team changes a player. Expected goals for only; expected goals against is not estimated.';
 
-const MATCHES_NOTE = (n: number): string => `Spread over the ${n} matches the team played in this competition-season.`;
+const MATCHES_NOTE = (n: number): string =>
+  `Spread over the ${n} matches the team played in this competition-season.`;
 
 @Injectable()
 export class SquadLabService {
@@ -114,17 +122,26 @@ export class SquadLabService {
         badge: 'Estimate',
       });
 
-      if (req.outgoingId === req.incomingId) return unavailable('Outgoing and incoming are the same player, so nothing changes.');
+      if (req.outgoingId === req.incomingId)
+        return unavailable('Outgoing and incoming are the same player, so nothing changes.');
 
-      const [outRates, inRates] = await Promise.all([this.rates(db, outgoing), this.rates(db, incoming)]);
+      const [outRates, inRates] = await Promise.all([
+        this.rates(db, outgoing),
+        this.rates(db, incoming),
+      ]);
       const outContribution = outRates && contributionPer90(outRates, req.finishingRegresses);
       const inContribution = inRates && contributionPer90(inRates, req.finishingRegresses);
       if (!outContribution || !inContribution) {
         const who = !outContribution ? outgoing.name : incoming.name;
-        return unavailable(`No per-90 figures for ${who}: their minutes are unknown or under the bar for published rates.`);
+        return unavailable(
+          `No per-90 figures for ${who}: their minutes are unknown or under the bar for published rates.`,
+        );
       }
 
-      const [outMatches, inMatches] = await Promise.all([this.matchRates(db, outgoing), this.matchRates(db, incoming)]);
+      const [outMatches, inMatches] = await Promise.all([
+        this.matchRates(db, outgoing),
+        this.matchRates(db, incoming),
+      ]);
       const outSe = splitHalfStdError(outMatches, req.finishingRegresses);
       const inSe = splitHalfStdError(inMatches, req.finishingRegresses);
       const result = estimate({
@@ -133,7 +150,8 @@ export class SquadLabService {
         minutesShare: req.minutesShare,
         adjustment: req.adjustment,
         matches: team.matches,
-        teamXgForPerMatch: team.xg_for === null || team.matches === 0 ? null : team.xg_for / team.matches,
+        teamXgForPerMatch:
+          team.xg_for === null || team.matches === 0 ? null : team.xg_for / team.matches,
         outgoingStdError: outSe,
         incomingStdError: inSe,
       });
@@ -195,12 +213,18 @@ export class SquadLabService {
     );
     if (rows.length === 0) throw new NotFoundException(`No team with id ${teamId}.`);
     const team = comp ? rows.find((r) => r.comp_season === comp) : rows[0];
-    if (!team) throw new NotFoundException(`Team ${teamId} has no matches in competition-season "${comp}".`);
+    if (!team)
+      throw new NotFoundException(`Team ${teamId} has no matches in competition-season "${comp}".`);
     return team;
   }
 
   /** One player-season: the named season (and team when given), else the one with most minutes. */
-  private async playerSeason(db: Db, playerId: number, comp?: string, teamId?: number): Promise<PlayerSeason> {
+  private async playerSeason(
+    db: Db,
+    playerId: number,
+    comp?: string,
+    teamId?: number,
+  ): Promise<PlayerSeason> {
     const rows = await db.all<PlayerSeason>(
       `SELECT ps.player_id::INTEGER AS player_id, p.name, ps.comp_season, sum(ps.minutes) AS minutes
        FROM player_season ps JOIN players p ON p.player_id = ps.player_id

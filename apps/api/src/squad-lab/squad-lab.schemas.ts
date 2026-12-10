@@ -22,7 +22,9 @@ const slotPlayerSchema = z.object({
   name: z.string(),
   nickname: z.string().nullable(),
   minutes: z.number(),
-  minutes_share: z.number().describe('Minutes played over the minutes the team had available (matches x 90), 0..1.'),
+  minutes_share: z
+    .number()
+    .describe('Minutes played over the minutes the team had available (matches x 90), 0..1.'),
 });
 
 export const lineupSchema = z.object({
@@ -38,7 +40,9 @@ export const lineupSchema = z.object({
       label: z.string(),
       x: z.number().describe('Percent from the left of the drawn pitch.'),
       y: z.number().describe('Percent from the top of the drawn pitch; own goal at the bottom.'),
-      player: slotPlayerSchema.nullable().describe('Null when the team used fewer players in this group.'),
+      player: slotPlayerSchema
+        .nullable()
+        .describe('Null when the team used fewer players in this group.'),
     }),
   ),
   caveats: z.array(z.string()),
@@ -58,8 +62,14 @@ export const whatIfBodySchema = z.object({
     .max(40)
     .optional()
     .describe("The incoming player's competition-season; defaults to the one with most minutes."),
-  minutesShare: z.number().min(T.minutesShareMin.value).max(1).describe("Share of the slot's 90 minutes the incoming player plays."),
-  finishingRegresses: z.boolean().describe('True: use npxG instead of goals, assuming finishing returns to chance quality.'),
+  minutesShare: z
+    .number()
+    .min(T.minutesShareMin.value)
+    .max(1)
+    .describe("Share of the slot's 90 minutes the incoming player plays."),
+  finishingRegresses: z
+    .boolean()
+    .describe('True: use npxG instead of goals, assuming finishing returns to chance quality.'),
   adjustment: z
     .number()
     .min(T.adjustmentMin.value)
@@ -110,4 +120,5 @@ export const whatIfResultSchema = z.object({
 export type WhatIfResult = z.infer<typeof whatIfResultSchema>;
 export class WhatIfResultDto extends createZodDto(whatIfResultSchema) {}
 
-export const XG_AGAINST_REASON = 'Not estimated: event data cannot attribute chances conceded to an individual defender.';
+export const XG_AGAINST_REASON =
+  'Not estimated: event data cannot attribute chances conceded to an individual defender.';

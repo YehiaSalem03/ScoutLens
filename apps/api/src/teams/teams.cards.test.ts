@@ -2,31 +2,80 @@ import { MatchWindow, type PositionGroupId } from '@scoutlens/shared';
 import { describe, expect, it } from 'vitest';
 import { buildDashboard } from '../cards/build-dashboard';
 import { TEAM_BUILDERS } from './builders';
-import { ordinal, type PositionRow, type TargetRow, type TeamCtx, type TeamMatchRow, type TeamSeasonRow } from './context';
+import {
+  ordinal,
+  type PositionRow,
+  type TargetRow,
+  type TeamCtx,
+  type TeamMatchRow,
+  type TeamSeasonRow,
+} from './context';
 import { bridgeTotal, gdBridge } from './gd-bridge';
 import { buildHeroKpis, buildPointsLeft, buildTeamStyle } from './season-cards';
 import { buildWeakPositions, scorePositions, statusOf } from './weak-positions';
 import { buildXptsByMatch } from './xpts-by-match';
 
 const SEASON: TeamSeasonRow = {
-  team_id: 7, comp_season: '1_1', matches: 38, pts: 60, gf: 70, ga: 40, own_goals_for: 2, own_goals_against: 1,
-  xg_for: 62.5, xg_against: 41.25, xpts: 66.5, xpts_poisson: 65, ppda: 9.5, field_tilt: 0.58, directness: 0.31,
-  npxg_per_shot: 0.11, xt_for: 30, league_rank_pts: 4, league_rank_xg_for: 1, league_rank_xg_against: 10,
-  league_rank_ppda: 2, league_rank_xpts: 3, league_rank_field_tilt: 11, league_rank_directness: 20,
-  league_rank_npxg_per_shot: 6, league_rank_xt_for: 5,
+  team_id: 7,
+  comp_season: '1_1',
+  matches: 38,
+  pts: 60,
+  gf: 70,
+  ga: 40,
+  own_goals_for: 2,
+  own_goals_against: 1,
+  xg_for: 62.5,
+  xg_against: 41.25,
+  xpts: 66.5,
+  xpts_poisson: 65,
+  ppda: 9.5,
+  field_tilt: 0.58,
+  directness: 0.31,
+  npxg_per_shot: 0.11,
+  xt_for: 30,
+  league_rank_pts: 4,
+  league_rank_xg_for: 1,
+  league_rank_xg_against: 10,
+  league_rank_ppda: 2,
+  league_rank_xpts: 3,
+  league_rank_field_tilt: 11,
+  league_rank_directness: 20,
+  league_rank_npxg_per_shot: 6,
+  league_rank_xt_for: 5,
 };
 
 function matches(n: number, xpts = 1.5, pts = 1): TeamMatchRow[] {
   return Array.from({ length: n }, (_, i) => ({
-    match_id: String(100 + i), number: i + 1, date: `2016-01-${String(i + 1).padStart(2, '0')}`,
-    opponent_id: 8, opponent: 'Opp', home: i % 2 === 0, gf: 1, ga: 1, xg_for: 1.2, xg_against: 1, pts, xpts,
+    match_id: String(100 + i),
+    number: i + 1,
+    date: `2016-01-${String(i + 1).padStart(2, '0')}`,
+    opponent_id: 8,
+    opponent: 'Opp',
+    home: i % 2 === 0,
+    gf: 1,
+    ga: 1,
+    xg_for: 1.2,
+    xg_against: 1,
+    pts,
+    xpts,
   }));
 }
 
-function ctx(over: Partial<{ season: TeamSeasonRow; n: number; matches: TeamMatchRow[]; positions: PositionRow[]; sp: [number, number]; targets: Partial<Record<PositionGroupId, TargetRow[]>> }> = {}): TeamCtx {
+function ctx(
+  over: Partial<{
+    season: TeamSeasonRow;
+    n: number;
+    matches: TeamMatchRow[];
+    positions: PositionRow[];
+    sp: [number, number];
+    targets: Partial<Record<PositionGroupId, TargetRow[]>>;
+  }> = {},
+): TeamCtx {
   const memo = new Map<string, Promise<unknown>>();
   return {
-    teamId: 7, name: 'Team Seven', compSeason: '1_1',
+    teamId: 7,
+    name: 'Team Seven',
+    compSeason: '1_1',
     season: async () => over.season ?? SEASON,
     leagueSize: async () => over.n ?? 20,
     matches: async () => over.matches ?? matches(38),
@@ -42,14 +91,33 @@ function ctx(over: Partial<{ season: TeamSeasonRow; n: number; matches: TeamMatc
 
 describe('gdBridge', () => {
   it('closes exactly: the four bars sum to the goal difference', () => {
-    for (const [gf, ga, ogf, oga, xf, xa] of [[70, 40, 2, 1, 62.5, 41.25], [30, 55, 0, 4, 38.1, 52.9], [0, 0, 0, 0, 0, 0], [12, 12, 3, 3, 9.87, 10.01]] as const) {
-      const b = gdBridge({ gf, ga, ownGoalsFor: ogf, ownGoalsAgainst: oga, xgFor: xf, xgAgainst: xa });
+    for (const [gf, ga, ogf, oga, xf, xa] of [
+      [70, 40, 2, 1, 62.5, 41.25],
+      [30, 55, 0, 4, 38.1, 52.9],
+      [0, 0, 0, 0, 0, 0],
+      [12, 12, 3, 3, 9.87, 10.01],
+    ] as const) {
+      const b = gdBridge({
+        gf,
+        ga,
+        ownGoalsFor: ogf,
+        ownGoalsAgainst: oga,
+        xgFor: xf,
+        xgAgainst: xa,
+      });
       expect(Math.abs(bridgeTotal(b) - b.goalDifference)).toBeLessThan(1e-9);
     }
   });
 
   it('separates finishing from own goals', () => {
-    const b = gdBridge({ gf: 70, ga: 40, ownGoalsFor: 2, ownGoalsAgainst: 1, xgFor: 62.5, xgAgainst: 41.25 });
+    const b = gdBridge({
+      gf: 70,
+      ga: 40,
+      ownGoalsFor: 2,
+      ownGoalsAgainst: 1,
+      xgFor: 62.5,
+      xgAgainst: 41.25,
+    });
     expect(b.finishing).toBeCloseTo(5.5, 9);
     expect(b.goalkeepingAndOppositionFinishing).toBeCloseTo(41.25 - 39, 9);
     expect(b.ownGoals).toBe(1);
@@ -60,9 +128,17 @@ describe('gdBridge', () => {
 describe('team cards', () => {
   it('points_left: xPts minus Pts, signed and worded by direction', async () => {
     const left = (await buildPointsLeft(ctx())).toCard();
-    expect(left.kpis[0]).toMatchObject({ value: 6.5, direction: 'left_on_table', label: 'Points left on the table', of: 20 });
+    expect(left.kpis[0]).toMatchObject({
+      value: 6.5,
+      direction: 'left_on_table',
+      label: 'Points left on the table',
+      of: 20,
+    });
     const ahead = (await buildPointsLeft(ctx({ season: { ...SEASON, pts: 80 } }))).toCard();
-    expect(ahead.kpis[0]).toMatchObject({ direction: 'ahead_of_expectation', label: 'Points above expectation' });
+    expect(ahead.kpis[0]).toMatchObject({
+      direction: 'ahead_of_expectation',
+      label: 'Points above expectation',
+    });
     expect(ahead.insight).toContain('more than the chances justify');
   });
 
@@ -89,8 +165,13 @@ describe('team cards', () => {
   });
 
   it('team_style: a missing rank is listed, not zeroed', async () => {
-    const card = (await buildTeamStyle(ctx({ season: { ...SEASON, ppda: null, league_rank_ppda: null } }))).toCard();
-    expect(card.rows.find((r) => r['metric_id'] === 'ppda')).toMatchObject({ percentile: null, display: 'Not available' });
+    const card = (
+      await buildTeamStyle(ctx({ season: { ...SEASON, ppda: null, league_rank_ppda: null } }))
+    ).toCard();
+    expect(card.rows.find((r) => r['metric_id'] === 'ppda')).toMatchObject({
+      percentile: null,
+      display: 'Not available',
+    });
     expect(card.caveats.join(' ')).toContain('Pressing (PPDA)');
   });
 });
@@ -109,7 +190,11 @@ describe('weak positions', () => {
       { position_group: 'GK', weighted_percentile: null, minutes: 100 },
       { position_group: 'FB', weighted_percentile: 55, minutes: 2500 },
     ]);
-    expect(scored.map((r) => [r.position_group, r.status])).toEqual([['CB', 'weak'], ['FB', 'typical'], ['ST', 'strong']]);
+    expect(scored.map((r) => [r.position_group, r.status])).toEqual([
+      ['CB', 'weak'],
+      ['FB', 'typical'],
+      ['ST', 'strong'],
+    ]);
     expect(scored[0]!.search).toEqual({ pos: 'CB' });
     expect(unscored.map((r) => r.position_group)).toEqual(['GK']);
   });
@@ -117,7 +202,12 @@ describe('weak positions', () => {
 
 describe('weak positions targets', () => {
   const target = (id: number, name: string, pct: number): TargetRow => ({
-    player_id: id, name, team: 'Rovers', weighted_percentile: pct, minutes: 2000, role_label: null,
+    player_id: id,
+    name,
+    team: 'Rovers',
+    weighted_percentile: pct,
+    minutes: 2000,
+    role_label: null,
   });
 
   it('attaches the context targets to weak groups only, capped at the tunable', async () => {
@@ -126,7 +216,9 @@ describe('weak positions targets', () => {
       { position_group: 'ST', weighted_percentile: 90, minutes: 2000 },
     ];
     const four = [1, 2, 3, 4].map((i) => target(i, `P${i}`, 90 - i));
-    const card = (await buildWeakPositions(ctx({ positions, targets: { CB: four, ST: four } }))).toCard();
+    const card = (
+      await buildWeakPositions(ctx({ positions, targets: { CB: four, ST: four } }))
+    ).toCard();
     const cb = card.rows.find((r) => r['position_group'] === 'CB')!;
     const st = card.rows.find((r) => r['position_group'] === 'ST')!;
     expect((cb['targets'] as TargetRow[]).map((t) => t.name)).toEqual(['P1', 'P2', 'P3']);
@@ -134,9 +226,17 @@ describe('weak positions targets', () => {
   });
 
   it('the actions card lists a target as evidence on the weak-position action', async () => {
-    const positions: PositionRow[] = [{ position_group: 'CB', weighted_percentile: 10, minutes: 3000 }];
-    const dash = await buildDashboard(TEAM_BUILDERS, ctx({ positions, targets: { CB: [target(1, 'Ana Silva', 88)] } }), { view: 'team' });
-    const action = dash.charts.find((c) => c.id === 'actions')!.rows.find((r) => r['rule'] === 'weak_position')!;
+    const positions: PositionRow[] = [
+      { position_group: 'CB', weighted_percentile: 10, minutes: 3000 },
+    ];
+    const dash = await buildDashboard(
+      TEAM_BUILDERS,
+      ctx({ positions, targets: { CB: [target(1, 'Ana Silva', 88)] } }),
+      { view: 'team' },
+    );
+    const action = dash.charts
+      .find((c) => c.id === 'actions')!
+      .rows.find((r) => r['rule'] === 'weak_position')!;
     const labels = (action['evidence'] as { label: string }[]).map((e) => e.label);
     expect(labels).toContain('Target: Ana Silva (Rovers)');
     expect(action['impact']).toBeGreaterThan(0);
@@ -146,23 +246,32 @@ describe('weak positions targets', () => {
 describe('xpts_by_match', () => {
   it('shows only the window, compares with the equal-length previous window, and declares the filter', async () => {
     const all = [...matches(5, 1, 0), ...matches(5, 2, 3).map((m, i) => ({ ...m, number: 6 + i }))];
-    const card = (await buildXptsByMatch(ctx({ matches: all }), MatchWindow.resolve('last_5', 10))).toCard();
+    const card = (
+      await buildXptsByMatch(ctx({ matches: all }), MatchWindow.resolve('last_5', 10))
+    ).toCard();
     expect(card.rows).toHaveLength(5);
     expect(card.rows[0]!['number']).toBe(6);
-    expect(card.kpis.map((k) => [k['id'], k['value']])).toEqual([['window_points_left', -5], ['previous_points_left', 5]]);
+    expect(card.kpis.map((k) => [k['id'], k['value']])).toEqual([
+      ['window_points_left', -5],
+      ['previous_points_left', 5],
+    ]);
     expect(card.period_scope).toBe('filtered');
     expect(card.period).toMatchObject({ preset: 'last_5', matches: 5 });
   });
 
   it('says why there is no comparison when fewer than 2N matches were played', async () => {
-    const card = (await buildXptsByMatch(ctx({ matches: matches(7) }), MatchWindow.resolve('last_5', 7))).toCard();
+    const card = (
+      await buildXptsByMatch(ctx({ matches: matches(7) }), MatchWindow.resolve('last_5', 7))
+    ).toCard();
     expect(card.kpis).toHaveLength(1);
     expect(card.caveats.join(' ')).toMatch(/needs at least 10 played/);
   });
 
   it('flags a collapse in per-match xPts', async () => {
     const all = matches(8).map((m, i) => ({ ...m, xpts: i < 4 ? 2.6 : 0.4 }));
-    const card = (await buildXptsByMatch(ctx({ matches: all }), MatchWindow.resolve('season', 8))).toCard();
+    const card = (
+      await buildXptsByMatch(ctx({ matches: all }), MatchWindow.resolve('season', 8))
+    ).toCard();
     const dropoffs = card.meta['dropoffs'] as { label: string; delta: number }[];
     expect(dropoffs.map((d) => d.label)).toEqual(['#5']);
   });
@@ -184,16 +293,36 @@ describe('team dashboard', () => {
       window: MatchWindow.resolve('last_5', 38),
     });
     expect(dash.failed_charts).toEqual([]);
-    expect(dash.charts.map((c) => c.id)).toEqual(['points_left', 'hero_kpis', 'gd_bridge', 'weak_positions', 'team_style', 'xpts_by_match', 'actions']);
+    expect(dash.charts.map((c) => c.id)).toEqual([
+      'points_left',
+      'hero_kpis',
+      'gd_bridge',
+      'weak_positions',
+      'team_style',
+      'xpts_by_match',
+      'actions',
+    ]);
     expect(dash.period_applied_to).toBe(1);
     const actions = dash.charts.find((c) => c.id === 'actions')!;
     const rules = actions.rows.map((r) => r['rule']);
-    expect(rules).toEqual(expect.arrayContaining(['weak_position', 'strong_position', 'set_piece_reliance', 'finishing_regression']));
+    expect(rules).toEqual(
+      expect.arrayContaining([
+        'weak_position',
+        'strong_position',
+        'set_piece_reliance',
+        'finishing_regression',
+      ]),
+    );
     expect(dash.charts.find((c) => c.id === 'gd_bridge')!.meta['closes']).toBe(true);
   });
 
   it('names a failing card and still renders the rest; actions then say a rule input is missing', async () => {
-    const failing = { ...ctx(), positions: async () => { throw new Error('boom'); } };
+    const failing = {
+      ...ctx(),
+      positions: async () => {
+        throw new Error('boom');
+      },
+    };
     const dash = await buildDashboard(TEAM_BUILDERS, failing, { view: 'team' });
     expect(dash.failed_charts).toEqual(['weak_positions']);
     const actions = dash.charts.find((c) => c.id === 'actions')!;
@@ -201,6 +330,16 @@ describe('team dashboard', () => {
   });
 
   it('ordinal reads ranks aloud', () => {
-    expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd']);
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal)).toEqual([
+      '1st',
+      '2nd',
+      '3rd',
+      '4th',
+      '11th',
+      '12th',
+      '13th',
+      '21st',
+      '22nd',
+    ]);
   });
 });

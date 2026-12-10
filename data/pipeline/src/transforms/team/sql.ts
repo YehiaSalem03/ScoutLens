@@ -12,7 +12,8 @@
 import { PITCH_LENGTH } from '../../standardise/geometry.ts';
 import type { TeamMetricConfig } from './config.ts';
 
-const list = (values: readonly string[]): string => values.map((v) => `'${v.replaceAll("'", "''")}'`).join(', ');
+const list = (values: readonly string[]): string =>
+  values.map((v) => `'${v.replaceAll("'", "''")}'`).join(', ');
 
 /** Events the team metrics read, from playing periods only (a shoot-out is not a match event). */
 export const CREATE_EV_SQL = `CREATE TEMP TABLE _t_ev AS

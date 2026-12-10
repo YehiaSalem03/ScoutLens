@@ -36,13 +36,22 @@ function ctxWith(result: Partial<SimilarResult>, asked: number[] = []): PlayerCt
     reason: null,
     dimensions: 12,
     pool_size: 80,
-    filters: { max_age: null, max_minutes: null, limit: 5, other_comps_only: { requested: false, available: false, applied: false, reason: null } },
+    filters: {
+      max_age: null,
+      max_minutes: null,
+      limit: 5,
+      other_comps_only: { requested: false, available: false, applied: false, reason: null },
+    },
     results: [],
     caveats: [],
     ...result,
   };
   return {
-    db: { async all() { return []; } },
+    db: {
+      async all() {
+        return [];
+      },
+    },
     playerId: 1,
     name: 'X',
     compSeason: '2/27',
@@ -70,7 +79,9 @@ describe('similar preview card', () => {
   });
 
   it('states the engine reason when the player has no similarity profile', async () => {
-    const card = (await buildSimilarPreview(ctxWith({ available: false, reason: 'Too few minutes.' }))).toCard();
+    const card = (
+      await buildSimilarPreview(ctxWith({ available: false, reason: 'Too few minutes.' }))
+    ).toCard();
     expect(card.has_data).toBe(false);
     expect(card.empty_reason).toBe('Too few minutes.');
   });

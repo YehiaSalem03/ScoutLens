@@ -3,7 +3,12 @@ import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
 export const rolesQuerySchema = z.object({
-  comp: z.string().min(1).max(40).optional().describe('Competition-season; defaults to the one with most profiled players.'),
+  comp: z
+    .string()
+    .min(1)
+    .max(40)
+    .optional()
+    .describe('Competition-season; defaults to the one with most profiled players.'),
   pos: z.enum(POSITION_GROUPS).optional().describe('Restrict to one position group.'),
 });
 export class RolesQueryDto extends createZodDto(rolesQuerySchema) {}
@@ -11,12 +16,17 @@ export class RolesQueryDto extends createZodDto(rolesQuerySchema) {}
 export const roleSummarySchema = z.object({
   comp_season: z.string(),
   position_group: z.enum(POSITION_GROUPS),
-  role_id: z.number().int().describe('1-based within the position group; (position_group, role_id) identifies a role.'),
-  role_label: z.string().describe('Written by a person from the centroid profile (docs/roles-validation.md).'),
+  role_id: z
+    .number()
+    .int()
+    .describe('1-based within the position group; (position_group, role_id) identifies a role.'),
+  role_label: z
+    .string()
+    .describe('Written by a person from the centroid profile (docs/roles-validation.md).'),
   size: z.number().int().describe('Profiled players of this role in the competition-season.'),
   centroid: z
     .array(z.object({ metric_id: z.string(), label: z.string(), z: z.number() }))
-    .describe('Mean z-score of the role\'s members on every profile dimension, in catalog order.'),
+    .describe("Mean z-score of the role's members on every profile dimension, in catalog order."),
   exemplars: z
     .array(
       z.object({

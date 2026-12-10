@@ -11,10 +11,24 @@ function bridge() {
     title: 'Goal difference bridge',
     type: 'waterfall',
     rows: [
-      { key: 'xg_difference', label: 'xG difference', value: 8.5, kind: 'delta', start: 0, end: 8.5 },
+      {
+        key: 'xg_difference',
+        label: 'xG difference',
+        value: 8.5,
+        kind: 'delta',
+        start: 0,
+        end: 8.5,
+      },
       { key: 'finishing', label: 'Finishing', value: 3.2, kind: 'delta', start: 8.5, end: 11.7 },
       { key: 'own_goals', label: 'Own goals', value: -1, kind: 'delta', start: 11.7, end: 10.7 },
-      { key: 'goal_difference', label: 'Goal difference', value: 10.7, kind: 'total', start: 0, end: 10.7 },
+      {
+        key: 'goal_difference',
+        label: 'Goal difference',
+        value: 10.7,
+        kind: 'total',
+        start: 0,
+        end: 10.7,
+      },
     ],
     insight: 'Computed bridge insight.',
   }).toCard();
@@ -26,7 +40,11 @@ describe('buildWhyEvidence', () => {
     const facts = buildCardFacts(card, subject);
     const ev = buildWhyEvidence(card, facts.subjectFactId, facts.registry);
     const causes = facts.registry.ofKind('cause');
-    expect(causes.map((c) => c.display)).toEqual(['xG difference (+8.5)', 'Finishing (+3.2)', 'Own goals (-1)']);
+    expect(causes.map((c) => c.display)).toEqual([
+      'xG difference (+8.5)',
+      'Finishing (+3.2)',
+      'Own goals (-1)',
+    ]);
     expect(causes[0]?.evidence).toEqual({ cardRef: 'gd_bridge', field: 'rows[0].value' });
     expect(ev.pack?.causes[0]).toMatchObject({ name: 'xG difference' });
     expect(ev.pack?.coverage_pct).toBe(100);
@@ -48,7 +66,12 @@ describe('buildWhyEvidence', () => {
       title: 'Form trend',
       type: 'line',
       labels: ['1', '2', '3', '4', '5', '6'],
-      series: [{ name: 'xG per 90', points: [0.3, 0.32, 0.31, 0.3, 1.4, 0.33].map((value) => ({ value })) }],
+      series: [
+        {
+          name: 'xG per 90',
+          points: [0.3, 0.32, 0.31, 0.3, 1.4, 0.33].map((value) => ({ value })),
+        },
+      ],
     }).toCard();
     const facts = buildCardFacts(card, subject);
     const ev = buildWhyEvidence(card, facts.subjectFactId, facts.registry);

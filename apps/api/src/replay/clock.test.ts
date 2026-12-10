@@ -63,7 +63,10 @@ describe('replayClock', () => {
   it('emits nothing and completes for an empty list', async () => {
     const seen: number[] = [];
     let done = false;
-    replayClock<number>([], OPTS).subscribe({ next: (v) => seen.push(v), complete: () => (done = true) });
+    replayClock<number>([], OPTS).subscribe({
+      next: (v) => seen.push(v),
+      complete: () => (done = true),
+    });
     await vi.advanceTimersByTimeAsync(0);
     expect(seen).toEqual([]);
     expect(done).toBe(true);

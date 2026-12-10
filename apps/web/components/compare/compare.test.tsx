@@ -10,7 +10,13 @@ import { makeCard, makePage, makeRow } from '@/test/factories';
 import { CompareView } from './CompareView';
 import { METRICS_CATALOG } from '@scoutlens/shared';
 import { categoryOf } from './metric-categories';
-import { countLeads, groupByCategory, MetricTable, readMetricTable, readComparedPlayers } from './MetricTable';
+import {
+  countLeads,
+  groupByCategory,
+  MetricTable,
+  readMetricTable,
+  readComparedPlayers,
+} from './MetricTable';
 import { PlayerPicker } from './PlayerPicker';
 
 vi.mock('next/link', () => ({
@@ -22,8 +28,23 @@ vi.mock('next/link', () => ({
 }));
 
 const PLAYERS = [
-  { player_id: 1, name: 'Ada Striker', team_name: 'A FC', comp_season: '2/27', position_group: 'ST', role_label: 'Poacher', minutes: 1800 },
-  { player_id: 2, name: 'Bo Winger', team_name: 'B FC', comp_season: '2/27', position_group: 'AM_W', minutes: 1500 },
+  {
+    player_id: 1,
+    name: 'Ada Striker',
+    team_name: 'A FC',
+    comp_season: '2/27',
+    position_group: 'ST',
+    role_label: 'Poacher',
+    minutes: 1800,
+  },
+  {
+    player_id: 2,
+    name: 'Bo Winger',
+    team_name: 'B FC',
+    comp_season: '2/27',
+    position_group: 'AM_W',
+    minutes: 1500,
+  },
 ];
 
 function metricCard(overrides: Partial<ReturnType<typeof makeCard>> = {}) {
@@ -75,7 +96,9 @@ function dashboard(over: Partial<Dashboard> = {}): Dashboard {
       { name: 'Bo Winger', player_id: 2, values: [72, 80, 85] },
     ],
     meta: { players: PLAYERS },
-    caveats: ['These players are in different position groups. Percentiles are each against their own group.'],
+    caveats: [
+      'These players are in different position groups. Percentiles are each against their own group.',
+    ],
   });
   const shots = makeCard({
     id: 'shot_maps',
@@ -86,15 +109,45 @@ function dashboard(over: Partial<Dashboard> = {}): Dashboard {
       { name: 'Bo Winger', player_id: 2, shots: 0, shown: 0, goals: 0, xg: null },
     ],
     rows: [
-      { player_id: 1, event_id: 'a', minute: 10, x: 105, y: 40, xg: 0.3, outcome: 'Goal', is_goal: true },
-      { player_id: 1, event_id: 'b', minute: 50, x: 100, y: 30, xg: 0.1, outcome: 'Saved', is_goal: false },
+      {
+        player_id: 1,
+        event_id: 'a',
+        minute: 10,
+        x: 105,
+        y: 40,
+        xg: 0.3,
+        outcome: 'Goal',
+        is_goal: true,
+      },
+      {
+        player_id: 1,
+        event_id: 'b',
+        minute: 50,
+        x: 100,
+        y: 30,
+        xg: 0.1,
+        outcome: 'Saved',
+        is_goal: false,
+      },
     ],
     meta: { players: PLAYERS },
   });
-  return { view: 'compare', charts: [radar, metricCard(), shots], failed_charts: [], has_data: true, period: null, period_applied_to: 0, period_scopes: ['snapshot'], ...over };
+  return {
+    view: 'compare',
+    charts: [radar, metricCard(), shots],
+    failed_charts: [],
+    has_data: true,
+    period: null,
+    period_applied_to: 0,
+    period_scopes: ['snapshot'],
+    ...over,
+  };
 }
 
-function wrap(ui: ReactNode, opts: { searchParams?: string; onUrlUpdate?: OnUrlUpdateFunction } = {}) {
+function wrap(
+  ui: ReactNode,
+  opts: { searchParams?: string; onUrlUpdate?: OnUrlUpdateFunction } = {},
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <NuqsTestingAdapter searchParams={opts.searchParams ?? ''} onUrlUpdate={opts.onUrlUpdate}>
@@ -138,15 +191,54 @@ describe('metric categories and leaders', () => {
   it('groups rows by category in a fixed order, with paired bars and a leader mark', () => {
     const card = metricCard({
       rows: [
-        { metric_id: 'tackles_won', label: 'Tackles won', unit: '', kind: 'per90', polarity: 'higher_better', key: false, leader_player_id: 2, values: [{ player_id: 1, value: 1, percentile: 40 }, { player_id: 2, value: 2, percentile: 80 }] },
-        { metric_id: 'fouls_committed', label: 'Fouls committed', unit: '', kind: 'per90', polarity: 'lower_better', key: false, leader_player_id: 1, values: [{ player_id: 1, value: 0.5, percentile: 70 }, { player_id: 2, value: 1.5, percentile: 20 }] },
-        { metric_id: 'npxg', label: 'Non-penalty xG', unit: '', kind: 'per90', polarity: 'higher_better', key: true, leader_player_id: 1, values: [{ player_id: 1, value: 0.55, percentile: 91 }, { player_id: 2, value: 0.31, percentile: 72 }] },
+        {
+          metric_id: 'tackles_won',
+          label: 'Tackles won',
+          unit: '',
+          kind: 'per90',
+          polarity: 'higher_better',
+          key: false,
+          leader_player_id: 2,
+          values: [
+            { player_id: 1, value: 1, percentile: 40 },
+            { player_id: 2, value: 2, percentile: 80 },
+          ],
+        },
+        {
+          metric_id: 'fouls_committed',
+          label: 'Fouls committed',
+          unit: '',
+          kind: 'per90',
+          polarity: 'lower_better',
+          key: false,
+          leader_player_id: 1,
+          values: [
+            { player_id: 1, value: 0.5, percentile: 70 },
+            { player_id: 2, value: 1.5, percentile: 20 },
+          ],
+        },
+        {
+          metric_id: 'npxg',
+          label: 'Non-penalty xG',
+          unit: '',
+          kind: 'per90',
+          polarity: 'higher_better',
+          key: true,
+          leader_player_id: 1,
+          values: [
+            { player_id: 1, value: 0.55, percentile: 91 },
+            { player_id: 2, value: 0.31, percentile: 72 },
+          ],
+        },
       ],
     });
     const players = readComparedPlayers(card);
     const rows = readMetricTable(card, players);
     expect(groupByCategory(rows).map((g) => g.category)).toEqual(['shooting', 'defending']);
-    expect(countLeads(rows, players)).toEqual([{ playerId: 1, leads: 2 }, { playerId: 2, leads: 1 }]);
+    expect(countLeads(rows, players)).toEqual([
+      { playerId: 1, leads: 2 },
+      { playerId: 2, leads: 1 },
+    ]);
 
     render(<MetricTable card={card} />);
     expect(screen.getByRole('region', { name: 'Shooting' })).toBeInTheDocument();
@@ -156,9 +248,18 @@ describe('metric categories and leaders', () => {
   });
 
   it('shows leads per player card and a takeaway in the hero', () => {
-    wrap(<CompareView dataVersion="v1" initialNames={{ 1: 'Ada Striker', 2: 'Bo Winger' }} initialDashboard={dashboard()} />, { searchParams: '?ids=1,2' });
+    wrap(
+      <CompareView
+        dataVersion="v1"
+        initialNames={{ 1: 'Ada Striker', 2: 'Bo Winger' }}
+        initialDashboard={dashboard()}
+      />,
+      { searchParams: '?ids=1,2' },
+    );
     expect(screen.getByRole('heading', { level: 1, name: 'Compare players' })).toBeInTheDocument();
-    expect(screen.getByText('Ada Striker leads on 1 of 2, Bo Winger leads on 0 of 2 metrics.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Ada Striker leads on 1 of 2, Bo Winger leads on 0 of 2 metrics.'),
+    ).toBeInTheDocument();
     expect(screen.getAllByText('Leads 1 of 2 metrics')).toHaveLength(1);
   });
 });
@@ -210,7 +311,10 @@ describe('PlayerPicker', () => {
 describe('CompareView', () => {
   it('prompts for two players when there are fewer', () => {
     const fetch = vi.spyOn(api, 'fetchCompare');
-    wrap(<CompareView dataVersion="v1" initialNames={{ 1: 'Ada Striker' }} initialDashboard={null} />, { searchParams: '?ids=1' });
+    wrap(
+      <CompareView dataVersion="v1" initialNames={{ 1: 'Ada Striker' }} initialDashboard={null} />,
+      { searchParams: '?ids=1' },
+    );
     expect(screen.getByText(/Add at least one more/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Ada Striker/ })).toHaveAttribute('href', '/players/1');
     expect(fetch).not.toHaveBeenCalled();
@@ -218,7 +322,9 @@ describe('CompareView', () => {
 
   it('renders the three cards from the server dashboard, with the mixed-position caveat on the radar', () => {
     const fetch = vi.spyOn(api, 'fetchCompare');
-    wrap(<CompareView dataVersion="v1" initialNames={{}} initialDashboard={dashboard()} />, { searchParams: '?ids=1,2' });
+    wrap(<CompareView dataVersion="v1" initialNames={{}} initialDashboard={dashboard()} />, {
+      searchParams: '?ids=1,2',
+    });
     expect(fetch).not.toHaveBeenCalled();
     expect(screen.getByRole('img', { name: /Radar comparison/ })).toBeInTheDocument();
     const radar = screen.getByTestId('card-radar_overlay');
@@ -229,18 +335,25 @@ describe('CompareView', () => {
     expect(screen.getByRole('link', { name: /Bo Winger/ })).toBeInTheDocument();
   });
 
-  it('shows each player\'s role as a chip when one is assigned', () => {
-    wrap(<CompareView dataVersion="v1" initialNames={{}} initialDashboard={dashboard()} />, { searchParams: '?ids=1,2' });
+  it("shows each player's role as a chip when one is assigned", () => {
+    wrap(<CompareView dataVersion="v1" initialNames={{}} initialDashboard={dashboard()} />, {
+      searchParams: '?ids=1,2',
+    });
     const chips = screen.getAllByTestId('compare-chip');
     expect(within(chips[0]!).getByText('Poacher')).toBeInTheDocument();
     expect(within(chips[1]!).queryByText('Poacher')).toBeNull();
   });
 
-  it('asks for the cards\' commentary on the compare view with every id', async () => {
+  it("asks for the cards' commentary on the compare view with every id", async () => {
     const narrate = vi.spyOn(api, 'fetchNarration').mockRejectedValue(new Error('off'));
-    wrap(<CompareView dataVersion="v1" initialNames={{}} initialDashboard={dashboard()} />, { searchParams: '?ids=1,2&comp=2/27' });
+    wrap(<CompareView dataVersion="v1" initialNames={{}} initialDashboard={dashboard()} />, {
+      searchParams: '?ids=1,2&comp=2/27',
+    });
     await waitFor(() =>
-      expect(narrate).toHaveBeenCalledWith(expect.objectContaining({ view: 'compare', id: 1, ids: '1,2', comp: '2/27' }), 'metric_table'),
+      expect(narrate).toHaveBeenCalledWith(
+        expect.objectContaining({ view: 'compare', id: 1, ids: '1,2', comp: '2/27' }),
+        'metric_table',
+      ),
     );
     expect(narrate.mock.calls.map((c) => c[1])).not.toContain('shot_maps');
   });
@@ -248,30 +361,48 @@ describe('CompareView', () => {
   it('keeps working cards when one fails and retries only through the shared request', async () => {
     const fetch = vi.spyOn(api, 'fetchCompare').mockResolvedValue(dashboard());
     wrap(
-      <CompareView dataVersion="v1" initialNames={{}} initialDashboard={dashboard({ failed_charts: ['shot_maps'], charts: dashboard().charts.slice(0, 2) })} />,
+      <CompareView
+        dataVersion="v1"
+        initialNames={{}}
+        initialDashboard={dashboard({
+          failed_charts: ['shot_maps'],
+          charts: dashboard().charts.slice(0, 2),
+        })}
+      />,
       { searchParams: '?ids=1,2' },
     );
     const failed = screen.getByTestId('card-shot_maps');
     expect(failed).toHaveAttribute('data-state', 'failed');
     expect(screen.getByTestId('card-metric_table')).toHaveAttribute('data-state', 'ready');
     await userEvent.click(within(failed).getByRole('button', { name: 'Retry' }));
-    await waitFor(() => expect(screen.getByTestId('card-shot_maps')).toHaveAttribute('data-state', 'ready'));
+    await waitFor(() =>
+      expect(screen.getByTestId('card-shot_maps')).toHaveAttribute('data-state', 'ready'),
+    );
     expect(fetch).toHaveBeenCalledWith([1, 2], undefined);
   });
 
   it('shows an error state when the comparison cannot load', async () => {
     vi.spyOn(api, 'fetchCompare').mockRejectedValue(new api.ApiError('nope', 404));
-    wrap(<CompareView dataVersion="v1" initialNames={{}} initialDashboard={null} />, { searchParams: '?ids=1,2' });
+    wrap(<CompareView dataVersion="v1" initialNames={{}} initialDashboard={null} />, {
+      searchParams: '?ids=1,2',
+    });
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
   });
 
   it('removing a player updates the URL ids', async () => {
     const onUrlUpdate = vi.fn();
     vi.spyOn(api, 'fetchCompare').mockResolvedValue(dashboard());
-    wrap(<CompareView dataVersion="v1" initialNames={{ 1: 'Ada Striker', 2: 'Bo Winger' }} initialDashboard={dashboard()} />, {
-      searchParams: '?ids=1,2',
-      onUrlUpdate,
-    });
+    wrap(
+      <CompareView
+        dataVersion="v1"
+        initialNames={{ 1: 'Ada Striker', 2: 'Bo Winger' }}
+        initialDashboard={dashboard()}
+      />,
+      {
+        searchParams: '?ids=1,2',
+        onUrlUpdate,
+      },
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Remove Bo Winger' }));
     await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled());
     expect(onUrlUpdate.mock.calls.at(-1)?.[0].searchParams.get('ids')).toBe('1');

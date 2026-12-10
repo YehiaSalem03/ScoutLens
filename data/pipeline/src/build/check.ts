@@ -284,9 +284,13 @@ export async function runChecks(
         wrong.length === 0 ? 'pass' : 'fail',
         wrong.length === 0
           ? 'all 20 teams'
-          : wrong.map((r) => `${r.name} ${r.pts} (real ${PL_1516_FINAL_POINTS[r.name] ?? '?'})`).join(', '),
+          : wrong
+              .map((r) => `${r.name} ${r.pts} (real ${PL_1516_FINAL_POINTS[r.name] ?? '?'})`)
+              .join(', '),
       );
-      results.push(await checkOpenFootball(duck.conn, await (options.openfootball ?? loadOpenFootball)()));
+      results.push(
+        await checkOpenFootball(duck.conn, await (options.openfootball ?? loadOpenFootball)()),
+      );
     }
   } finally {
     duck.close();

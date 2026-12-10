@@ -35,13 +35,19 @@ export function XptsTable({ card }: { card: Card }) {
     return n !== null && drops.has(n);
   };
   const columns: Column<Row>[] = [
-    { key: 'number', header: '#', cell: (r) => <span className="text-ink-muted">{num(r.number) ?? ''}</span>, className: 'w-10' },
+    {
+      key: 'number',
+      header: '#',
+      cell: (r) => <span className="text-ink-muted">{num(r.number) ?? ''}</span>,
+      className: 'w-10',
+    },
     {
       key: 'opponent',
       header: T.opponent,
       cell: (r) => (
         <>
-          {str(r.opponent)} <span className="text-xs text-ink-muted">({r.home === true ? T.home : T.away})</span>
+          {str(r.opponent)}{' '}
+          <span className="text-xs text-ink-muted">({r.home === true ? T.home : T.away})</span>
         </>
       ),
     },
@@ -50,12 +56,19 @@ export function XptsTable({ card }: { card: Card }) {
       header: T.result,
       cell: (r) => (
         <>
-          {num(r.gf) ?? '-'}-{num(r.ga) ?? '-'} <span className="text-xs text-ink-muted">({str(r.result)})</span>
+          {num(r.gf) ?? '-'}-{num(r.ga) ?? '-'}{' '}
+          <span className="text-xs text-ink-muted">({str(r.result)})</span>
         </>
       ),
     },
     { key: 'pts', header: T.pts, align: 'right', cell: (r) => num(r.pts) ?? '-' },
-    { key: 'xpts', header: T.xpts, term: 'xpts', align: 'right', cell: (r) => num(r.xpts)?.toFixed(2) ?? '-' },
+    {
+      key: 'xpts',
+      header: T.xpts,
+      term: 'xpts',
+      align: 'right',
+      cell: (r) => num(r.xpts)?.toFixed(2) ?? '-',
+    },
     {
       key: 'left',
       header: T.left,
@@ -78,7 +91,14 @@ export function XptsTable({ card }: { card: Card }) {
   ];
   return (
     <div className="space-y-2">
-      {windowKpi && <p className="text-xs text-ink-muted">{T.windowLine(/\(([^)]*)\)/.exec(str(windowKpi.label))?.[1] ?? '', -(num(windowKpi.value) ?? 0))}</p>}
+      {windowKpi && (
+        <p className="text-xs text-ink-muted">
+          {T.windowLine(
+            /\(([^)]*)\)/.exec(str(windowKpi.label))?.[1] ?? '',
+            -(num(windowKpi.value) ?? 0),
+          )}
+        </p>
+      )}
       <DataTable
         testId="xpts-table"
         caption={T.caption}

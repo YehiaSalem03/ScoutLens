@@ -12,8 +12,15 @@ import { z } from 'zod';
 import type { AgentState } from './agent-state';
 
 export const emitChartSchema = z.object({
-  handle: z.string().regex(/^q\d+$/).describe('Handle of an earlier tool result, e.g. q1.'),
-  card_id: z.string().max(60).optional().describe('Which card of that result; optional when it has one card with data.'),
+  handle: z
+    .string()
+    .regex(/^q\d+$/)
+    .describe('Handle of an earlier tool result, e.g. q1.'),
+  card_id: z
+    .string()
+    .max(60)
+    .optional()
+    .describe('Which card of that result; optional when it has one card with data.'),
 });
 
 export const EMIT_CHART_DESCRIPTION =
@@ -24,19 +31,32 @@ export interface EmitChartReply {
   message: string;
 }
 
-export function emitChart(args: z.infer<typeof emitChartSchema>, state: AgentState): EmitChartReply {
+export function emitChart(
+  args: z.infer<typeof emitChartSchema>,
+  state: AgentState,
+): EmitChartReply {
   if (!state.queried) {
-    return { ok: false, message: 'Call a data tool first. emit_chart only draws a result you have already fetched.' };
+    return {
+      ok: false,
+      message: 'Call a data tool first. emit_chart only draws a result you have already fetched.',
+    };
   }
   const stored = state.results.get(args.handle);
   if (!stored) {
-    return { ok: false, message: `No result with handle ${args.handle}. Handles so far: ${[...state.results.keys()].join(', ')}.` };
+    return {
+      ok: false,
+      message: `No result with handle ${args.handle}. Handles so far: ${[...state.results.keys()].join(', ')}.`,
+    };
   }
   const drawable = stored.outcome.cards.filter((c) => c.has_data);
   if (drawable.length === 0) {
     return { ok: false, message: `Result ${args.handle} has no card with data to draw.` };
   }
-  const card = args.card_id ? drawable.find((c) => c.id === args.card_id) : drawable.length === 1 ? drawable[0] : undefined;
+  const card = args.card_id
+    ? drawable.find((c) => c.id === args.card_id)
+    : drawable.length === 1
+      ? drawable[0]
+      : undefined;
   if (!card) {
     return {
       ok: false,
@@ -45,9 +65,13 @@ export function emitChart(args: z.infer<typeof emitChartSchema>, state: AgentSta
         : `Result ${args.handle} has several cards; pass card_id. Cards: ${drawable.map((c) => c.id).join(', ')}.`,
     };
   }
-  if (state.emitted.includes(card)) return { ok: true, message: `Card ${card.id} is already shown.` };
+  if (state.emitted.includes(card))
+    return { ok: true, message: `Card ${card.id} is already shown.` };
   if (state.emitted.length >= TUNABLES.ai.agentMaxChartsPerTurn.value) {
-    return { ok: false, message: `At most ${TUNABLES.ai.agentMaxChartsPerTurn.value} charts per answer.` };
+    return {
+      ok: false,
+      message: `At most ${TUNABLES.ai.agentMaxChartsPerTurn.value} charts per answer.`,
+    };
   }
   state.emitted.push(card);
   return { ok: true, message: `Card ${card.id} will be shown with the answer.` };

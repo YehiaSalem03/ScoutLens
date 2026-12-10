@@ -16,15 +16,26 @@ afterAll(async () => {
 });
 
 function targetsFor(teamId: number, group: Parameters<TeamCtx['targets']>[0], limit: number) {
-  const service = app.get(TeamsService) as unknown as { context(db: Db, id: number, name: string, comp: string): TeamCtx };
-  return app.get(DuckDbService).withConnection((db) => service.context(db, teamId, 'T', '9001_1').targets(group, limit));
+  const service = app.get(TeamsService) as unknown as {
+    context(db: Db, id: number, name: string, comp: string): TeamCtx;
+  };
+  return app
+    .get(DuckDbService)
+    .withConnection((db) => service.context(db, teamId, 'T', '9001_1').targets(group, limit));
 }
 
 describe('TeamCtx.targets', () => {
   it('lists players of other teams only, above the minutes bar, with team and role', async () => {
     const rows = await targetsFor(10, 'ST', 3);
     expect(rows).toEqual([
-      { player_id: 2, name: 'Twin', team: 'Team 11', weighted_percentile: 70, minutes: 2500, role_label: 'Poacher' },
+      {
+        player_id: 2,
+        name: 'Twin',
+        team: 'Team 11',
+        weighted_percentile: 70,
+        minutes: 2500,
+        role_label: 'Poacher',
+      },
     ]);
   });
 

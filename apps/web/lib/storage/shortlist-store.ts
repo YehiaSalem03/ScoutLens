@@ -23,21 +23,45 @@ import {
 
 export const STORAGE_KEY = 'scoutlens.shortlist.v1';
 
-export type NewEntry = Pick<ShortlistEntry, 'player_id' | 'comp_season' | 'name' | 'team_name' | 'position_group' | 'minutes'>;
+export type NewEntry = Pick<
+  ShortlistEntry,
+  'player_id' | 'comp_season' | 'name' | 'team_name' | 'position_group' | 'minutes'
+>;
 
-export function addEntry(data: ShortlistData, entry: NewEntry, now: Date = new Date()): ShortlistData {
-  if (data.entries.some((e) => entryKey(e) === entryKey(entry)) || data.entries.length >= MAX_ENTRIES) return data;
-  const added: ShortlistEntry = { ...entry, column: 'watching', notes: '', tags: [], added_at: now.toISOString() };
+export function addEntry(
+  data: ShortlistData,
+  entry: NewEntry,
+  now: Date = new Date(),
+): ShortlistData {
+  if (
+    data.entries.some((e) => entryKey(e) === entryKey(entry)) ||
+    data.entries.length >= MAX_ENTRIES
+  )
+    return data;
+  const added: ShortlistEntry = {
+    ...entry,
+    column: 'watching',
+    notes: '',
+    tags: [],
+    added_at: now.toISOString(),
+  };
   return { ...data, entries: [...data.entries, added] };
 }
 
-const patch = (data: ShortlistData, key: string, change: Partial<ShortlistEntry>): ShortlistData => ({
+const patch = (
+  data: ShortlistData,
+  key: string,
+  change: Partial<ShortlistEntry>,
+): ShortlistData => ({
   ...data,
   entries: data.entries.map((e) => (entryKey(e) === key ? { ...e, ...change } : e)),
 });
 
-export const moveEntry = (data: ShortlistData, key: string, column: ShortlistColumn): ShortlistData =>
-  patch(data, key, { column });
+export const moveEntry = (
+  data: ShortlistData,
+  key: string,
+  column: ShortlistColumn,
+): ShortlistData => patch(data, key, { column });
 
 export const setNotes = (data: ShortlistData, key: string, notes: string): ShortlistData =>
   patch(data, key, { notes: notes.slice(0, MAX_NOTES_CHARS) });
@@ -71,7 +95,10 @@ export function setDisposition(
   const rest = data.dispositions.filter((d) => d.fingerprint !== fingerprint);
   return {
     ...data,
-    dispositions: state === null ? rest : [...rest, { fingerprint, evidence_hash: evidenceHash, state, at: now.toISOString() }],
+    dispositions:
+      state === null
+        ? rest
+        : [...rest, { fingerprint, evidence_hash: evidenceHash, state, at: now.toISOString() }],
   };
 }
 
@@ -83,7 +110,11 @@ export interface ShortlistSnapshot {
   loadWarning: string | null;
 }
 
-const SERVER_SNAPSHOT: ShortlistSnapshot = { data: EMPTY_SHORTLIST, persistent: true, loadWarning: null };
+const SERVER_SNAPSHOT: ShortlistSnapshot = {
+  data: EMPTY_SHORTLIST,
+  persistent: true,
+  loadWarning: null,
+};
 
 export class ShortlistStore {
   private storage: SafeStorage | null = null;
@@ -140,9 +171,12 @@ export class ShortlistStore {
       try {
         const parsed = shortlistSchema.safeParse(JSON.parse(text));
         if (parsed.success) data = parsed.data;
-        else loadWarning = 'The saved shortlist could not be read. Starting empty; your next change replaces it.';
+        else
+          loadWarning =
+            'The saved shortlist could not be read. Starting empty; your next change replaces it.';
       } catch {
-        loadWarning = 'The saved shortlist could not be read. Starting empty; your next change replaces it.';
+        loadWarning =
+          'The saved shortlist could not be read. Starting empty; your next change replaces it.';
       }
     }
     return { data, persistent: storage.persistent, loadWarning };

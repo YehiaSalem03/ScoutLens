@@ -43,11 +43,25 @@ export function FactText({
       }`;
       const marked = active === fact.id ? { 'data-active': 'true' } : {};
       return fact.card_ref ? (
-        <a key={i} href={`#card-${fact.card_ref}`} title={hint} data-fact-id={fact.id} className={className} {...marked}>
+        <a
+          key={i}
+          href={`#card-${fact.card_ref}`}
+          title={hint}
+          data-fact-id={fact.id}
+          className={className}
+          {...marked}
+        >
           {fact.display}
         </a>
       ) : (
-        <span key={i} tabIndex={0} title={hint} data-fact-id={fact.id} className={className} {...marked}>
+        <span
+          key={i}
+          tabIndex={0}
+          title={hint}
+          data-fact-id={fact.id}
+          className={className}
+          {...marked}
+        >
           {fact.display}
         </span>
       );

@@ -60,9 +60,15 @@ describe('AppShell', () => {
 describe('AppShell polish', () => {
   it('says "Data provided by StatsBomb" once and shows a single competition as a label', () => {
     const one = { ...meta, competitions: [meta.competitions[0]!] } as unknown as Meta;
-    const text = renderShell({ ...one, attribution: { ...one.attribution, text: 'Data provided by StatsBomb' } } as Meta).container.textContent ?? '';
+    const text =
+      renderShell({
+        ...one,
+        attribution: { ...one.attribution, text: 'Data provided by StatsBomb' },
+      } as Meta).container.textContent ?? '';
     expect(text.match(/provided by/gi)).toHaveLength(1);
-    expect(screen.queryByRole('combobox', { name: 'Competition and season' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: 'Competition and season' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText('Premier League 2015/2016')).toBeInTheDocument();
   });
 });
@@ -71,14 +77,11 @@ describe('AppShell navigation', () => {
   it('lists every screen in the sidebar and keeps the data version in the footer', () => {
     renderShell(meta);
     const nav = screen.getByRole('navigation', { name: 'Primary' });
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      'Players',
-      'Teams',
-      'Compare',
-      'Shortlist',
-      'Squad lab',
-      'Replay',
-    ]);
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['Players', 'Teams', 'Compare', 'Shortlist', 'Squad lab', 'Replay']);
     expect(within(screen.getByRole('contentinfo')).getByText('Data abc123')).toBeInTheDocument();
     expect(within(screen.getByRole('banner')).queryByText('Data abc123')).not.toBeInTheDocument();
   });
@@ -95,7 +98,18 @@ describe('AppShell navigation', () => {
   });
 
   it('opens player search with Ctrl+K and finds a player', async () => {
-    searchSpy.mockResolvedValue({ items: [{ player_id: 7, name: 'Jamie Vardy', nickname: null, comp_season: '2/27', team_name: 'Leicester', position_group: 'ST' }] });
+    searchSpy.mockResolvedValue({
+      items: [
+        {
+          player_id: 7,
+          name: 'Jamie Vardy',
+          nickname: null,
+          comp_season: '2/27',
+          team_name: 'Leicester',
+          position_group: 'ST',
+        },
+      ],
+    });
     const user = userEvent.setup();
     renderShell(meta);
     await user.keyboard('{Control>}k{/Control}');

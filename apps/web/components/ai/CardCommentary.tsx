@@ -82,7 +82,9 @@ export function useCommentary(card: Card, scope: NarrationScope): Commentary {
   const result = narration.data;
   const ai = result?.insight_source === 'ai';
   const hint =
-    result && !result.available && result.reason ? strings.ai.unavailable(result.reason) : undefined;
+    result && !result.available && result.reason
+      ? strings.ai.unavailable(result.reason)
+      : undefined;
   const kind = badgeKind(result);
 
   const insight =
@@ -90,7 +92,11 @@ export function useCommentary(card: Card, scope: NarrationScope): Commentary {
       <div className="mt-3 text-sm">
         <p>
           {ai && result ? (
-            <FactText template={result.template} facts={result.facts} sentences={result.sentences} />
+            <FactText
+              template={result.template}
+              facts={result.facts}
+              sentences={result.sentences}
+            />
           ) : (
             card.insight
           )}{' '}
@@ -107,14 +113,24 @@ export function useCommentary(card: Card, scope: NarrationScope): Commentary {
     ) : null;
 
   const answer = why.data && (
-    <div role="region" aria-label={strings.ai.whyLabel} className="mt-3 rounded-md border border-line p-2 text-sm">
+    <div
+      role="region"
+      aria-label={strings.ai.whyLabel}
+      className="mt-3 rounded-md border border-line p-2 text-sm"
+    >
       <p>
         {why.data.insight_source === 'ai' ? (
-          <FactText template={why.data.template} facts={why.data.facts} sentences={why.data.sentences} />
+          <FactText
+            template={why.data.template}
+            facts={why.data.facts}
+            sentences={why.data.sentences}
+          />
         ) : (
           why.data.text
         )}{' '}
-        {why.data.insight_source === 'ai' && <AiBadge kind={badgeKind(why.data)} hint={why.data.insight_basis} />}
+        {why.data.insight_source === 'ai' && (
+          <AiBadge kind={badgeKind(why.data)} hint={why.data.insight_basis} />
+        )}
         {(why.data.insight_source === 'ai' || why.data.confidence === 'low_sample') && (
           <>
             {' '}

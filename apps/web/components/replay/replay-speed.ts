@@ -7,6 +7,7 @@ export const DEFAULT_REPLAY_SPEED: ReplaySpeed = 5;
 /** `?speed=` from the URL; anything that is not an offered speed falls back to the default. */
 export function parseReplaySpeed(raw: string | string[] | undefined | null): ReplaySpeed {
   const n = Number(Array.isArray(raw) ? raw[0] : raw);
-  return (REPLAY_SPEEDS as readonly number[]).includes(n) ? (n as ReplaySpeed) : DEFAULT_REPLAY_SPEED;
+  return (REPLAY_SPEEDS as readonly number[]).includes(n)
+    ? (n as ReplaySpeed)
+    : DEFAULT_REPLAY_SPEED;
 }
-

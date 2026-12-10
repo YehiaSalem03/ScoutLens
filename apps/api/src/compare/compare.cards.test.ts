@@ -1,7 +1,13 @@
 import { metricById } from '@scoutlens/shared';
 import { describe, expect, it } from 'vitest';
 import type { Db } from '../data/duckdb.service';
-import { buildMetricTable, buildRadarOverlay, commonMetrics, leaderOf, type ComparedPlayer } from './compare.cards';
+import {
+  buildMetricTable,
+  buildRadarOverlay,
+  commonMetrics,
+  leaderOf,
+  type ComparedPlayer,
+} from './compare.cards';
 
 const player = (group: ComparedPlayer['positionGroup']): ComparedPlayer => ({
   playerId: 1,
@@ -44,21 +50,44 @@ describe('commonMetrics', () => {
 });
 
 describe('compare cards for narration', () => {
-  const metric = (per90: number, percentile: number) => ({ metric_id: 'np_goals', total: per90 * 20, per90, percentile, pool_size: 40 });
-  const withMetrics = (id: number, name: string, role: string | null, per90: number, percentile: number): ComparedPlayer => ({
+  const metric = (per90: number, percentile: number) => ({
+    metric_id: 'np_goals',
+    total: per90 * 20,
+    per90,
+    percentile,
+    pool_size: 40,
+  });
+  const withMetrics = (
+    id: number,
+    name: string,
+    role: string | null,
+    per90: number,
+    percentile: number,
+  ): ComparedPlayer => ({
     ...player('ST'),
     playerId: id,
     name,
     roleLabel: role,
     metrics: new Map(
-      ['np_goals', 'np_shots', 'npxg', 'xa', 'key_passes'].map((m) => [m, { ...metric(per90, percentile), metric_id: m }]),
+      ['np_goals', 'np_shots', 'npxg', 'xa', 'key_passes'].map((m) => [
+        m,
+        { ...metric(per90, percentile), metric_id: m },
+      ]),
     ),
   });
-  const ctx = { db: {} as Db, players: [withMetrics(1, 'Ana Silva', 'Poacher', 0.6, 90), withMetrics(2, 'Bo Lee', null, 0.4, 60)] };
+  const ctx = {
+    db: {} as Db,
+    players: [
+      withMetrics(1, 'Ana Silva', 'Poacher', 0.6, 90),
+      withMetrics(2, 'Bo Lee', null, 0.4, 60),
+    ],
+  };
 
-  it('carries each player\'s role label in meta.players', () => {
+  it("carries each player's role label in meta.players", () => {
     const card = buildMetricTable(ctx).toCard();
-    expect((card.meta['players'] as { role_label: string | null }[]).map((p) => p.role_label)).toEqual(['Poacher', null]);
+    expect(
+      (card.meta['players'] as { role_label: string | null }[]).map((p) => p.role_label),
+    ).toEqual(['Poacher', null]);
   });
 
   it('writes each figure on a field named after the player and a leaders sentence', () => {
@@ -66,17 +95,24 @@ describe('compare cards for narration', () => {
     const row = card.rows.find((r) => r['metric_id'] === 'np_goals')!;
     expect(row['Ana Silva']).toBe(0.6);
     expect(row['Bo Lee']).toBe(0.4);
-    expect(card.insight).toBe('Ana Silva leads 5; Bo Lee leads 0 of 5 metrics with a clear leader.');
+    expect(card.insight).toBe(
+      'Ana Silva leads 5; Bo Lee leads 0 of 5 metrics with a clear leader.',
+    );
   });
 
   it('keeps two players with the same name apart by id', () => {
-    const twins = { db: {} as Db, players: [withMetrics(1, 'Sam', null, 0.6, 90), withMetrics(2, 'Sam', null, 0.4, 60)] };
+    const twins = {
+      db: {} as Db,
+      players: [withMetrics(1, 'Sam', null, 0.6, 90), withMetrics(2, 'Sam', null, 0.4, 60)],
+    };
     const row = buildMetricTable(twins).toCard().rows[0]!;
     expect(row['Sam #1']).toBe(0.6);
     expect(row['Sam #2']).toBe(0.4);
   });
 
   it('describes the widest radar gap', () => {
-    expect(buildRadarOverlay(ctx).toCard().insight).toContain('Ana Silva at the 90th percentile against Bo Lee at the 60th');
+    expect(buildRadarOverlay(ctx).toCard().insight).toContain(
+      'Ana Silva at the 90th percentile against Bo Lee at the 60th',
+    );
   });
 });

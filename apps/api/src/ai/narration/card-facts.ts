@@ -138,18 +138,30 @@ export function buildCardFacts(card: Card, subject: Subject): CardFacts {
     entityId: String(subject.id),
     evidence: { cardRef: card.id, field: 'subject' },
   });
-  lines.push({ id: subjectFact.id, kind: subject.kind, label: `the ${subject.kind} this page is about`, display: subject.name });
+  lines.push({
+    id: subjectFact.id,
+    kind: subject.kind,
+    label: `the ${subject.kind} this page is about`,
+    display: subject.name,
+  });
 
   let figures = 0;
-  const addRecord = (record: Record<string, unknown>, where: string, fallbackLabel: string, extra: RowContext = {}): void => {
+  const addRecord = (
+    record: Record<string, unknown>,
+    where: string,
+    fallbackLabel: string,
+    extra: RowContext = {},
+  ): void => {
     const rowLabel = labelOf(record, fallbackLabel);
     const row = { ...rowContext(record), ...extra };
     for (const [key, value] of Object.entries(record)) {
       if (figures >= max) return;
       if (typeof value !== 'number' || !Number.isFinite(value) || SKIPPED_KEY.test(key)) continue;
       // The unit rides in the display ("0.42 per 90") so the model never has to type a digit to write it.
-      const unit = key === 'value' && typeof record['unit'] === 'string' ? record['unit'].trim() : '';
-      const display = unit && unit !== '%' ? `${formatFigure(value, key)} ${unit}` : formatFigure(value, key);
+      const unit =
+        key === 'value' && typeof record['unit'] === 'string' ? record['unit'].trim() : '';
+      const display =
+        unit && unit !== '%' ? `${formatFigure(value, key)} ${unit}` : formatFigure(value, key);
       const onMetric = !NON_METRIC_KEY.test(key);
       const band = onMetric ? row.band : undefined;
       const trend =
@@ -159,7 +171,11 @@ export function buildCardFacts(card: Card, subject: Subject): CardFacts {
             ? (trendOf(value, row.polarity) ?? undefined)
             : undefined;
       // A percentile is already direction-adjusted, so a higher one is always better.
-      const polarity = !onMetric ? undefined : /percentile/i.test(key) && row.polarity ? 'higher_better' : row.polarity;
+      const polarity = !onMetric
+        ? undefined
+        : /percentile/i.test(key) && row.polarity
+          ? 'higher_better'
+          : row.polarity;
       const lowSample = onMetric && row.lowSample ? true : undefined;
       const fact = registry.register({
         kind: 'number',
@@ -189,9 +205,16 @@ export function buildCardFacts(card: Card, subject: Subject): CardFacts {
 
   const rowCap = TUNABLES.ai.narrationMaxRows.value;
   const recentTrend = formTrend(card);
-  card.kpis.slice(0, rowCap).forEach((r, i) =>
-    addRecord(r, `kpis[${i}]`, card.title, r['id'] === 'window' && recentTrend ? { valueTrend: recentTrend } : {}),
-  );
+  card.kpis
+    .slice(0, rowCap)
+    .forEach((r, i) =>
+      addRecord(
+        r,
+        `kpis[${i}]`,
+        card.title,
+        r['id'] === 'window' && recentTrend ? { valueTrend: recentTrend } : {},
+      ),
+    );
   card.rows.slice(0, rowCap).forEach((r, i) => addRecord(r, `rows[${i}]`, `row ${i + 1}`));
   card.series.slice(0, rowCap).forEach((s, i) => {
     const name = typeof s['name'] === 'string' ? s['name'] : `series ${i + 1}`;
@@ -208,7 +231,12 @@ export function buildCardFacts(card: Card, subject: Subject): CardFacts {
         });
         if (lines.some((l) => l.id === fact.id)) return;
         figures += 1;
-        lines.push({ id: fact.id, kind: 'number', label: `${name}, ${card.labels[j] ?? `point ${j + 1}`}`, display });
+        lines.push({
+          id: fact.id,
+          kind: 'number',
+          label: `${name}, ${card.labels[j] ?? `point ${j + 1}`}`,
+          display,
+        });
       });
     }
   });
@@ -218,5 +246,9 @@ export function buildCardFacts(card: Card, subject: Subject): CardFacts {
 
 /** The card payload that counts as evidence for the Corpus gate: figures only, never the registry. */
 export function cardEvidence(card: Card): unknown[] {
-  return [card.kpis.slice(0, TUNABLES.ai.narrationMaxRows.value), card.rows.slice(0, TUNABLES.ai.narrationMaxRows.value), card.series];
+  return [
+    card.kpis.slice(0, TUNABLES.ai.narrationMaxRows.value),
+    card.rows.slice(0, TUNABLES.ai.narrationMaxRows.value),
+    card.series,
+  ];
 }

@@ -51,7 +51,11 @@ export interface CountSource {
   keys: readonly string[];
 }
 
-const SEASON_SOURCE: CountSource = { ev: '_ev', shots: '_shots', keys: ['comp_season', 'player_id'] };
+const SEASON_SOURCE: CountSource = {
+  ev: '_ev',
+  shots: '_shots',
+  keys: ['comp_season', 'player_id'],
+};
 const MATCH_SOURCE: CountSource = {
   ev: '_ev',
   shots: '_shots',

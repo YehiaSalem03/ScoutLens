@@ -24,8 +24,13 @@ async function seededDb(): Promise<string> {
       await conn.run(
         `INSERT INTO matches VALUES (${id}, '9001_1', '2015-09-${String(n).padStart(2, '0')}', 'Regular Season', 10, 11, 1, 0, NULL)`,
       );
-      for (const [player, team] of [[5, 10], [2, 11]] as const) {
-        await conn.run(`INSERT INTO player_match VALUES (${id}, ${player}, ${team}, 90, TRUE, 'ST')`);
+      for (const [player, team] of [
+        [5, 10],
+        [2, 11],
+      ] as const) {
+        await conn.run(
+          `INSERT INTO player_match VALUES (${id}, ${player}, ${team}, 90, TRUE, 'ST')`,
+        );
       }
       // Player 5 scores (xG 0.2) in the first half of the season only.
       const goal = n <= 5;
@@ -63,7 +68,12 @@ const body = (over: Record<string, unknown> = {}) => ({
 describe('GET /teams/:id/lineup', () => {
   it('fills each slot with the n-th player of the group by minutes, and leaves unfilled slots empty', async () => {
     const res = await http().get('/teams/10/lineup').expect(200);
-    expect(res.body).toMatchObject({ team_id: 10, comp_season: '9001_1', matches: 38, formation: '4-2-3-1' });
+    expect(res.body).toMatchObject({
+      team_id: 10,
+      comp_season: '9001_1',
+      matches: 38,
+      formation: '4-2-3-1',
+    });
     expect(res.body.slots).toHaveLength(11);
     const slot = (id: string) => res.body.slots.find((s: { slot_id: string }) => s.slot_id === id);
     expect(slot('ST1').player).toMatchObject({ player_id: 1, name: 'Target', minutes: 2000 });
@@ -84,7 +94,12 @@ describe('GET /teams/:id/lineup', () => {
 describe('POST /squad-lab/whatif', () => {
   it('estimates the change with goals persisting: (0.6 + 0.1 - 0.4 - 0.1) x 0.6 = 0.12 per match', async () => {
     const res = await http().post('/squad-lab/whatif').send(body()).expect(200);
-    expect(res.body).toMatchObject({ available: true, reason: null, badge: 'Estimate', matches: 38 });
+    expect(res.body).toMatchObject({
+      available: true,
+      reason: null,
+      badge: 'Estimate',
+      matches: 38,
+    });
     expect(res.body.current.xg_for_per_match).toBe(1.6);
     expect(res.body.projected.xg_for_per_match).toBe(1.8);
     expect(res.body.delta.xg_for_per_match).toBe(0.1);
@@ -107,7 +122,10 @@ describe('POST /squad-lab/whatif', () => {
   });
 
   it('with finishing regressing both players have 0.35 npxG, so the change is 0', async () => {
-    const res = await http().post('/squad-lab/whatif').send(body({ finishingRegresses: true })).expect(200);
+    const res = await http()
+      .post('/squad-lab/whatif')
+      .send(body({ finishingRegresses: true }))
+      .expect(200);
     expect(res.body.delta).toMatchObject({ xg_for_per_match: 0, season_goals: 0 });
     expect(Object.is(res.body.delta.season_goals, 0)).toBe(true);
     expect(res.body.assumptions.join(' ')).toContain('Finishing regresses');
@@ -117,35 +135,63 @@ describe('POST /squad-lab/whatif', () => {
     const res = await http().post('/squad-lab/whatif').send(body()).expect(200);
     expect(res.body.delta.xg_against).toEqual({
       available: false,
-      reason: 'Not estimated: event data cannot attribute chances conceded to an individual defender.',
+      reason:
+        'Not estimated: event data cannot attribute chances conceded to an individual defender.',
     });
   });
 
   it('omits the range with a reason when a player has too few minutes in a half', async () => {
     // Player 1 has no match rows at all: a swap involving them has an estimate but no range.
-    const res = await http().post('/squad-lab/whatif').send(body({ incomingId: 1 })).expect(200);
+    const res = await http()
+      .post('/squad-lab/whatif')
+      .send(body({ incomingId: 1 }))
+      .expect(200);
     expect(res.body.available).toBe(true);
     expect(res.body.range).toBeNull();
     expect(res.body.range_reason).toContain('450 minutes');
   });
 
   it('is unavailable, with a reason, for the same player or one with no per-90 figures', async () => {
-    const same = await http().post('/squad-lab/whatif').send(body({ incomingId: 5 })).expect(200);
+    const same = await http()
+      .post('/squad-lab/whatif')
+      .send(body({ incomingId: 5 }))
+      .expect(200);
     expect(same.body).toMatchObject({ available: false, delta: null });
     expect(same.body.reason).toContain('same player');
     // Player 7 (Fringe) is under the minutes bar and has no metric rows.
-    const fringe = await http().post('/squad-lab/whatif').send(body({ incomingId: 7 })).expect(200);
+    const fringe = await http()
+      .post('/squad-lab/whatif')
+      .send(body({ incomingId: 7 }))
+      .expect(200);
     expect(fringe.body.available).toBe(false);
     expect(fringe.body.reason).toContain('Fringe');
   });
 
   it('rejects out-of-range sliders and unknown slots with 400, unknown ids with 404', async () => {
-    await http().post('/squad-lab/whatif').send(body({ minutesShare: 0.01 })).expect(400);
-    await http().post('/squad-lab/whatif').send(body({ adjustment: 3 })).expect(400);
-    await http().post('/squad-lab/whatif').send(body({ slot: 'XX9' })).expect(400);
-    await http().post('/squad-lab/whatif').send(body({ teamId: 999999 })).expect(404);
-    await http().post('/squad-lab/whatif').send(body({ incomingId: 999999 })).expect(404);
+    await http()
+      .post('/squad-lab/whatif')
+      .send(body({ minutesShare: 0.01 }))
+      .expect(400);
+    await http()
+      .post('/squad-lab/whatif')
+      .send(body({ adjustment: 3 }))
+      .expect(400);
+    await http()
+      .post('/squad-lab/whatif')
+      .send(body({ slot: 'XX9' }))
+      .expect(400);
+    await http()
+      .post('/squad-lab/whatif')
+      .send(body({ teamId: 999999 }))
+      .expect(404);
+    await http()
+      .post('/squad-lab/whatif')
+      .send(body({ incomingId: 999999 }))
+      .expect(404);
     // Player 2 played for team 11, not team 10: not a valid outgoing player.
-    await http().post('/squad-lab/whatif').send(body({ outgoingId: 2, incomingId: 5 })).expect(404);
+    await http()
+      .post('/squad-lab/whatif')
+      .send(body({ outgoingId: 2, incomingId: 5 }))
+      .expect(404);
   });
 });

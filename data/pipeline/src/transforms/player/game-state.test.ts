@@ -48,14 +48,20 @@ afterAll(() => duck.close());
 
 describe('match_state_timeline', () => {
   it('turns goals and own goals into score-difference intervals for each team', async () => {
-    const ten = await q(duck, 'SELECT start_s, end_s, diff FROM match_state_timeline WHERE team_id = 10 ORDER BY start_s');
+    const ten = await q(
+      duck,
+      'SELECT start_s, end_s, diff FROM match_state_timeline WHERE team_id = 10 ORDER BY start_s',
+    );
     expect(ten).toEqual([
       { start_s: 0, end_s: 1200, diff: 0 },
       { start_s: 1200, end_s: 3000, diff: 1 },
       { start_s: 3000, end_s: 4200, diff: 0 },
       { start_s: 4200, end_s: 5400, diff: -1 },
     ]);
-    const twenty = await q(duck, 'SELECT diff FROM match_state_timeline WHERE team_id = 20 ORDER BY start_s');
+    const twenty = await q(
+      duck,
+      'SELECT diff FROM match_state_timeline WHERE team_id = 20 ORDER BY start_s',
+    );
     expect(twenty.map((r) => (r as { diff: number }).diff)).toEqual([0, -1, 0, 1]);
   });
 });
@@ -120,7 +126,10 @@ describe('player_season_state_metric', () => {
   });
 
   it('only splits the metrics flagged gameState and leaves the model-based one out when no xG was applied', async () => {
-    const r = await q<{ metric_id: string }>(duck, 'SELECT DISTINCT metric_id FROM player_season_state_metric ORDER BY 1');
+    const r = await q<{ metric_id: string }>(
+      duck,
+      'SELECT DISTINCT metric_id FROM player_season_state_metric ORDER BY 1',
+    );
     expect(r.map((x) => x.metric_id)).toEqual([
       'interceptions',
       'np_shots',

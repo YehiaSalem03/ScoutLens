@@ -33,7 +33,8 @@ export default async function TeamsPage({
       </div>
     );
   }
-  const name = [table.competition_name, table.season_name].filter(Boolean).join(' ') || table.comp_season;
+  const name =
+    [table.competition_name, table.season_name].filter(Boolean).join(' ') || table.comp_season;
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <div>
@@ -42,7 +43,11 @@ export default async function TeamsPage({
           {name}. {strings.teams.leagueIntro}
         </p>
       </div>
-      {table.rows.length === 0 ? <EmptyState>{strings.teams.unknownComp}</EmptyState> : <LeagueTable table={table} />}
+      {table.rows.length === 0 ? (
+        <EmptyState>{strings.teams.unknownComp}</EmptyState>
+      ) : (
+        <LeagueTable table={table} />
+      )}
       {table.caveats.length > 0 && (
         <ul aria-label={strings.card.caveatLabel} className="text-xs text-ink-muted">
           {table.caveats.map((c) => (

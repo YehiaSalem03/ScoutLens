@@ -6,7 +6,13 @@ import { MessageCircle } from 'lucide-react';
 import { DataCard } from '@/components/cards/DataCard';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Input';
-import { postChat, type ChatContext, type ChatMessage, type ChatPersona, type ChatResponse } from '@/lib/api';
+import {
+  postChat,
+  type ChatContext,
+  type ChatMessage,
+  type ChatPersona,
+  type ChatResponse,
+} from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { AiBadge, type AiBadgeKind } from './AiBadge';
 import { CHAT_TOGGLE_EVENT } from './chat-events';
@@ -31,7 +37,8 @@ export function contextFromPath(path: string | null): ChatContext | undefined {
   const hasId = Number.isInteger(id) && id > 0;
   const [section, , sub] = parts;
   if (parts.length === 0) return { view: 'home' };
-  if (section === 'players' && hasId) return { view: sub === 'similar' ? 'similar' : sub === 'report' ? 'report' : 'player', id };
+  if (section === 'players' && hasId)
+    return { view: sub === 'similar' ? 'similar' : sub === 'report' ? 'report' : 'player', id };
   if (section === 'teams' && hasId) return { view: 'team', id };
   if (section === 'compare') return { view: 'compare' };
   if (section === 'shortlist') return { view: 'shortlist' };
@@ -97,7 +104,9 @@ export function ChatDrawer() {
     setFailed(false);
     setPending(true);
     try {
-      const history: ChatMessage[] = next.slice(-MAX_HISTORY).map((t) => ({ role: t.role, content: t.content }));
+      const history: ChatMessage[] = next
+        .slice(-MAX_HISTORY)
+        .map((t) => ({ role: t.role, content: t.content }));
       const response = await postChat(history, context, persona);
       setTurns([...next, { role: 'assistant', content: response.text, response }]);
     } catch {
@@ -116,15 +125,15 @@ export function ChatDrawer() {
     <div className="print:hidden">
       {/* Phones have no floating button (it would cover the page); the top bar's chat button toggles the drawer. */}
       <div className="hidden md:block">
-      <Button
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((v) => !v)}
-        icon={<MessageCircle aria-hidden="true" className="size-4" />}
-        className="fixed bottom-4 right-4 z-40 rounded-full border-ai-accent text-ai-accent shadow-lg"
-      >
-        {open ? strings.chat.close : strings.chat.open}
-      </Button>
+        <Button
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((v) => !v)}
+          icon={<MessageCircle aria-hidden="true" className="size-4" />}
+          className="fixed bottom-4 right-4 z-40 rounded-full border-ai-accent text-ai-accent shadow-lg"
+        >
+          {open ? strings.chat.close : strings.chat.open}
+        </Button>
       </div>
       {open && (
         <aside
@@ -147,7 +156,11 @@ export function ChatDrawer() {
               </Button>
             )}
           </header>
-          <div role="group" aria-label={strings.chat.personaLabel} className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-2">
+          <div
+            role="group"
+            aria-label={strings.chat.personaLabel}
+            className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-2"
+          >
             <span className="text-xs text-ink-muted">{strings.chat.personaLabel}</span>
             {PERSONAS.map((p) => (
               <Button
@@ -162,12 +175,20 @@ export function ChatDrawer() {
               </Button>
             ))}
           </div>
-          <div className="flex-1 space-y-3 overflow-y-auto p-3 text-sm" aria-live="polite" data-testid="chat-log">
+          <div
+            className="flex-1 space-y-3 overflow-y-auto p-3 text-sm"
+            aria-live="polite"
+            data-testid="chat-log"
+          >
             {turns.length === 0 && (
               <ul className="space-y-1" data-testid="chat-starters">
                 {strings.chat.starters[persona].map((s) => (
                   <li key={s}>
-                    <Button size="sm" onClick={() => void ask(s)} className="w-full justify-start text-left text-xs">
+                    <Button
+                      size="sm"
+                      onClick={() => void ask(s)}
+                      className="w-full justify-start text-left text-xs"
+                    >
                       {s}
                     </Button>
                   </li>
@@ -175,7 +196,11 @@ export function ChatDrawer() {
               </ul>
             )}
             {turns.map((t, i) => (
-              <Message key={i} turn={t} onFollowUp={i === turns.length - 1 && !pending ? (q) => void ask(q) : undefined} />
+              <Message
+                key={i}
+                turn={t}
+                onFollowUp={i === turns.length - 1 && !pending ? (q) => void ask(q) : undefined}
+              />
             ))}
             {pending && <p className="text-xs text-ink-muted">{strings.chat.sending}</p>}
             {failed && (
@@ -218,7 +243,13 @@ export function ChatDrawer() {
   );
 }
 
-function Message({ turn, onFollowUp }: { turn: Turn; onFollowUp?: ((question: string) => void) | undefined }) {
+function Message({
+  turn,
+  onFollowUp,
+}: {
+  turn: Turn;
+  onFollowUp?: ((question: string) => void) | undefined;
+}) {
   if (turn.role === 'user') {
     return (
       <div>
@@ -237,7 +268,11 @@ function Message({ turn, onFollowUp }: { turn: Turn; onFollowUp?: ((question: st
         {r && (
           <AiBadge
             kind={badgeKind(r)}
-            {...(ai ? { hint: r.insight_basis } : r.reason ? { hint: strings.chat.unavailable(r.reason) } : {})}
+            {...(ai
+              ? { hint: r.insight_basis }
+              : r.reason
+                ? { hint: strings.chat.unavailable(r.reason) }
+                : {})}
           />
         )}
       </p>
@@ -262,7 +297,11 @@ function Message({ turn, onFollowUp }: { turn: Turn; onFollowUp?: ((question: st
           <ul className="mt-1 space-y-1">
             {(r.follow_ups ?? []).map((q) => (
               <li key={q}>
-                <Button size="sm" onClick={() => onFollowUp(q)} className="w-full justify-start text-left text-xs">
+                <Button
+                  size="sm"
+                  onClick={() => onFollowUp(q)}
+                  className="w-full justify-start text-left text-xs"
+                >
                   {q}
                 </Button>
               </li>

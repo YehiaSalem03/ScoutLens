@@ -15,7 +15,8 @@ import { runChat, type ChatLlm, type ChatResult } from './chat-loop';
 import type { KnownName } from '../grounding/validator';
 import type { AgentDeps } from './tools';
 
-export const DEFAULT_QUESTION = "Where did this team's season change, and what do the matches around that point show?";
+export const DEFAULT_QUESTION =
+  "Where did this team's season change, and what do the matches around that point show?";
 
 /** Added to the chat brief; says how to investigate, not what to conclude. */
 export const INVESTIGATE_BRIEF = [
@@ -39,7 +40,9 @@ export interface InvestigateInput {
 
 /** The flagged steps listed, as the deterministic answer. */
 export function summariseFlags(state: AgentState): string {
-  const flagged = [...state.results.values()].filter((r) => r.tool === 'flag_series').map((r) => r.outcome.summary);
+  const flagged = [...state.results.values()]
+    .filter((r) => r.tool === 'flag_series')
+    .map((r) => r.outcome.summary);
   if (flagged.length > 0) return flagged.join(' ');
   const any = [...state.results.values()].slice(0, 3).map((r) => r.outcome.summary);
   return any.join(' ');

@@ -2,13 +2,7 @@
 
 import type { Card } from '@scoutlens/shared';
 import { strings } from '@/lib/strings';
-import {
-  DefensiveMapCard,
-  HeatmapCard,
-  PassMapCard,
-  RadarCard,
-  ShotMapCard,
-} from '../pitch/cards';
+import { DefensiveMapCard, HeatmapCard, PassMapCard, RadarCard, ShotMapCard } from '../pitch/cards';
 import { WaterfallCard } from '../team/Waterfall';
 import { EmptyState } from '../ui/EmptyState';
 import { BarVisual, KpiVisual, LineVisual, PercentileBarsVisual, TableVisual } from './visuals';

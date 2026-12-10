@@ -37,10 +37,17 @@ export function teamsOf(matches: readonly MatchSummary[]): { team_id: number; na
     seen.set(m.home.team_id, m.home.name);
     seen.set(m.away.team_id, m.away.name);
   }
-  return [...seen.entries()].map(([team_id, name]) => ({ team_id, name })).sort((a, b) => a.name.localeCompare(b.name));
+  return [...seen.entries()]
+    .map(([team_id, name]) => ({ team_id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** "15 Aug 2015" from an ISO date. */
 export function formatWeek(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 }

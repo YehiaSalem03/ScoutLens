@@ -11,7 +11,13 @@ import { NAV, isActive } from './nav-items';
  * item carries `aria-current="page"` and a filled style; in `rail` mode (narrow desktops) the
  * label is visually hidden but stays the link's accessible name.
  */
-export function NavLinks({ rail = false, onNavigate }: { rail?: boolean; onNavigate?: () => void }) {
+export function NavLinks({
+  rail = false,
+  onNavigate,
+}: {
+  rail?: boolean;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   return (
     <nav aria-label={strings.shell.primaryNav}>

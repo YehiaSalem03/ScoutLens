@@ -16,8 +16,18 @@ export const squadLabParsers = {
 export const squadLabParamsCache = createSearchParamsCache(squadLabParsers);
 
 const T = TUNABLES.squadLab;
-export const MINUTES_SHARE = { min: T.minutesShareMin.value, max: 1, step: 0.05, initial: T.minutesShareDefault.value };
-export const ADJUSTMENT = { min: T.adjustmentMin.value, max: T.adjustmentMax.value, step: 0.05, initial: T.adjustmentDefault.value };
+export const MINUTES_SHARE = {
+  min: T.minutesShareMin.value,
+  max: 1,
+  step: 0.05,
+  initial: T.minutesShareDefault.value,
+};
+export const ADJUSTMENT = {
+  min: T.adjustmentMin.value,
+  max: T.adjustmentMax.value,
+  step: 0.05,
+  initial: T.adjustmentDefault.value,
+};
 
 export interface Assumptions {
   minutesShare: number;

@@ -32,11 +32,25 @@ import { SearchService } from '../../apps/api/src/search/search.service';
 import { SimilarityService } from '../../apps/api/src/similarity/similarity.service';
 import { SquadLabService } from '../../apps/api/src/squad-lab/squad-lab.service';
 import { TeamsService } from '../../apps/api/src/teams/teams.service';
-import { loadCassette, recordingLlm, replayLlm, saveCassette, type EvalLlm, type ModelRequest } from './cassette';
+import {
+  loadCassette,
+  recordingLlm,
+  replayLlm,
+  saveCassette,
+  type EvalLlm,
+  type ModelRequest,
+} from './cassette';
 import { judgeAnswer } from './judge';
 import { policyLlm } from './policy';
 import { byCategory, markdown, type EvalReport } from './report';
-import { gate, passPowerK, scoreQuestion, summarise, type RunRecord, type RunToolCall } from './score';
+import {
+  gate,
+  passPowerK,
+  scoreQuestion,
+  summarise,
+  type RunRecord,
+  type RunToolCall,
+} from './score';
 import { questionSchema, type Cassette, type Question } from './types';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -47,7 +61,10 @@ const RESULTS = join(EVALS_DIR, 'results');
 const MODE = (process.env['EVAL_MODE'] ?? 'fixtures') as EvalReport['mode'];
 const REPAIR_MARK = 'Your answer broke these rules';
 /** Runs per question: a replay is deterministic, so only live and record runs repeat. */
-const K = MODE === 'fixtures' ? 1 : Math.max(1, Math.min(10, Number.parseInt(process.env['EVAL_K'] ?? '1', 10) || 1));
+const K =
+  MODE === 'fixtures'
+    ? 1
+    : Math.max(1, Math.min(10, Number.parseInt(process.env['EVAL_K'] ?? '1', 10) || 1));
 const JUDGE = process.env['EVAL_JUDGE'] === '1' && MODE === 'live';
 
 function questions(): Question[] {
@@ -69,7 +86,9 @@ async function boot() {
     AI_ENABLED: '1',
     ...(MODE === 'live' ? (process.env as Record<string, string>) : {}),
     // The judge is the only caller of the narrate role in an eval, so its model is set there.
-    ...(JUDGE && process.env['EVAL_JUDGE_MODEL'] ? { LLM_MODEL_NARRATE: process.env['EVAL_JUDGE_MODEL'] } : {}),
+    ...(JUDGE && process.env['EVAL_JUDGE_MODEL']
+      ? { LLM_MODEL_NARRATE: process.env['EVAL_JUDGE_MODEL'] }
+      : {}),
   });
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(env)] }).compile();
   const nest = moduleRef.createNestApplication({ bufferLogs: true });
@@ -115,8 +134,10 @@ it(
         cassette = { id: q.id, source: 'scripted', entries: {} };
         inner = recordingLlm(policyLlm(q), cassette);
       } else if (MODE === 'live') {
-        if (process.env['EVAL_RECORD'] === '1') cassette = { id: q.id, source: 'live', entries: {} };
-        inner = cassette && process.env['EVAL_RECORD'] === '1' ? recordingLlm(live, cassette) : live;
+        if (process.env['EVAL_RECORD'] === '1')
+          cassette = { id: q.id, source: 'live', entries: {} };
+        inner =
+          cassette && process.env['EVAL_RECORD'] === '1' ? recordingLlm(live, cassette) : live;
       } else {
         inner = replayLlm(cassette, q.id);
       }
@@ -125,9 +146,15 @@ it(
         complete: async (req: ModelRequest) => {
           modelCalls += 1;
           lastRequest = req;
-          if (req.messages.some((m) => typeof m.content === 'string' && m.content.startsWith(REPAIR_MARK))) repaired = true;
+          if (
+            req.messages.some(
+              (m) => typeof m.content === 'string' && m.content.startsWith(REPAIR_MARK),
+            )
+          )
+            repaired = true;
           const reply = await inner.complete(req);
-          for (const c of reply.toolCalls) toolCalls.push({ tool: c.name, args: parseArgs(c.arguments) });
+          for (const c of reply.toolCalls)
+            toolCalls.push({ tool: c.name, args: parseArgs(c.arguments) });
           return reply;
         },
       } as unknown as ChatLlm;
@@ -140,13 +167,18 @@ it(
           messages: [{ role: 'user', content: q.question }],
           ...(q.context ? { context: q.context as never } : {}),
         });
-        if ((MODE === 'record' || process.env['EVAL_RECORD'] === '1') && cassette) saveCassette(CASSETTES, cassette);
-        const evidence = ((lastRequest as ModelRequest | null)?.messages ?? []).flatMap((m) => (m.role === 'tool' && m.content ? [m.content] : []));
+        if ((MODE === 'record' || process.env['EVAL_RECORD'] === '1') && cassette)
+          saveCassette(CASSETTES, cassette);
+        const evidence = ((lastRequest as ModelRequest | null)?.messages ?? []).flatMap((m) =>
+          m.role === 'tool' && m.content ? [m.content] : [],
+        );
         return {
           question: q,
           repaired,
           modelCalls,
-          ...(JUDGE && r.source === 'ai' ? { judge: await judgeAnswer(live, q.question, r.text, evidence) } : {}),
+          ...(JUDGE && r.source === 'ai'
+            ? { judge: await judgeAnswer(live, q.question, r.text, evidence) }
+            : {}),
           result: {
             source: r.source,
             text: r.text,
@@ -158,7 +190,13 @@ it(
           },
         };
       } catch (e) {
-        return { question: q, repaired, modelCalls, result: null, error: e instanceof Error ? e.message : String(e) };
+        return {
+          question: q,
+          repaired,
+          modelCalls,
+          result: null,
+          error: e instanceof Error ? e.message : String(e),
+        };
       }
     }
 
@@ -177,15 +215,32 @@ it(
     const report: EvalReport = {
       mode: MODE,
       generated_at: new Date().toISOString(),
-      cassette_source: MODE === 'live' ? 'none' : sources.size === 0 ? (MODE === 'record' ? 'scripted' : 'none') : sources.size > 1 ? 'mixed' : (sources.values().next().value as 'scripted' | 'live'),
+      cassette_source:
+        MODE === 'live'
+          ? 'none'
+          : sources.size === 0
+            ? MODE === 'record'
+              ? 'scripted'
+              : 'none'
+            : sources.size > 1
+              ? 'mixed'
+              : (sources.values().next().value as 'scripted' | 'live'),
       summary,
       by_category: byCategory(scores),
       failures,
       questions: scores,
     };
     mkdirSync(RESULTS, { recursive: true });
-    writeFileSync(join(RESULTS, MODE === 'live' ? 'latest.json' : 'fixtures.json'), `${JSON.stringify(report, null, 2)}\n`, 'utf8');
-    writeFileSync(join(RESULTS, MODE === 'live' ? 'latest.md' : 'fixtures.md'), markdown(report), 'utf8');
+    writeFileSync(
+      join(RESULTS, MODE === 'live' ? 'latest.json' : 'fixtures.json'),
+      `${JSON.stringify(report, null, 2)}\n`,
+      'utf8',
+    );
+    writeFileSync(
+      join(RESULTS, MODE === 'live' ? 'latest.md' : 'fixtures.md'),
+      markdown(report),
+      'utf8',
+    );
     console.log(markdown(report));
     expect(failures).toEqual([]);
   },

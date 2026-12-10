@@ -6,7 +6,13 @@ import { DataVersionService } from '../../data/data-version.service';
 import { PlayersService } from '../../players/players.service';
 import { TeamsService } from '../../teams/teams.service';
 import { LlmClient } from '../llm/llm-client';
-import { NON_NARRATABLE_TYPES, buildCardFacts, cardEvidence, type CardFacts, type Subject } from './card-facts';
+import {
+  NON_NARRATABLE_TYPES,
+  buildCardFacts,
+  cardEvidence,
+  type CardFacts,
+  type Subject,
+} from './card-facts';
 import { KnownNamesService } from './known-names.service';
 import { Limiter } from './limiter';
 import { confidenceOf, consideredOf, narrate, sentencesOf, type NarrationOutcome } from './narrate';
@@ -41,7 +47,8 @@ export interface GenerateArgs {
   extend?: (card: Card, facts: CardFacts) => WhyExtension;
 }
 
-const AI_BASIS = "Written by AI from this card's figures. Every number and name is substituted from the card, not typed by the model.";
+const AI_BASIS =
+  "Written by AI from this card's figures. Every number and name is substituted from the card, not typed by the model.";
 const MAX_DASHBOARDS = 50;
 
 /**
@@ -79,7 +86,8 @@ export class CardAiService {
     const question = args.question ? sanitiseUserText(args.question) : undefined;
     const extension = args.extend?.(card, facts);
     const caveats = [...card.caveats, ...(extension?.caveats ?? [])];
-    const fallbackText = feature === 'ask_why' ? (extension?.template ?? card.insight) : card.insight;
+    const fallbackText =
+      feature === 'ask_why' ? (extension?.template ?? card.insight) : card.insight;
 
     if (NON_NARRATABLE_TYPES.has(card.type) || !card.has_data || facts.noFigures) {
       const outcome: NarrationOutcome = {
@@ -111,7 +119,13 @@ export class CardAiService {
         llm: this.llm,
         registry: facts.registry,
         promptData: {
-          card: { id: card.id, title: card.title, subtitle: card.subtitle, type: card.type, caveats: card.caveats },
+          card: {
+            id: card.id,
+            title: card.title,
+            subtitle: card.subtitle,
+            type: card.type,
+            caveats: card.caveats,
+          },
           facts: facts.lines,
           ...(question ? { question } : {}),
           ...(extension ? { evidenceNotes: extension.notes } : {}),
@@ -119,12 +133,16 @@ export class CardAiService {
         evidence: [...cardEvidence(card), ...(extension?.corpus ?? [])],
         names,
         fallbackText,
-        ...(feature === 'ask_why' ? { maxSentences: TUNABLES.narration.maxSentences.value + 1 } : {}),
+        ...(feature === 'ask_why'
+          ? { maxSentences: TUNABLES.narration.maxSentences.value + 1 }
+          : {}),
       }),
     );
     if (outcome.fallback_cause === 'validation' || outcome.fallback_cause === 'grounding') {
       // A rejection is the number to watch on the eval dashboard; log the cause, never the model text.
-      this.logger.warn(`${feature} for card "${card.id}" rejected (${outcome.fallback_cause}); served the computed text`);
+      this.logger.warn(
+        `${feature} for card "${card.id}" rejected (${outcome.fallback_cause}); served the computed text`,
+      );
     }
     if (isCacheable(outcome)) this.cache.set(key, outcome);
     return this.result(card, outcome, args, extension, caveats, false, facts);
@@ -164,10 +182,15 @@ export class CardAiService {
     };
   }
 
-  private async resolve(ref: CardRef, dataVersion: string): Promise<{ card: Card; subject: Subject; others: Subject[] }> {
+  private async resolve(
+    ref: CardRef,
+    dataVersion: string,
+  ): Promise<{ card: Card; subject: Subject; others: Subject[] }> {
     const window = ref.window ?? 'last_5';
     const ids = ref.view === 'compare' ? this.compareIds(ref) : null;
-    const key = [dataVersion, ref.view, ref.id, ids?.join(',') ?? '', ref.comp ?? '', window].join('|');
+    const key = [dataVersion, ref.view, ref.id, ids?.join(',') ?? '', ref.comp ?? '', window].join(
+      '|',
+    );
     let pending = this.dashboards.get(key);
     if (!pending) {
       pending = ids
@@ -185,16 +208,27 @@ export class CardAiService {
     }
     const dashboard = await pending;
     const card = dashboard.charts.find((c) => c.id === ref.card_id);
-    if (!card) throw new NotFoundException(`No card "${ref.card_id}" on this ${ref.view} dashboard.`);
+    if (!card)
+      throw new NotFoundException(`No card "${ref.card_id}" on this ${ref.view} dashboard.`);
     if (ids) {
       // Every compare card echoes the players it read, so the names come from the card, not a second lookup.
       const players = compared(card);
       const [first, ...others] = players;
-      if (!first) throw new NotFoundException(`The "${ref.card_id}" card does not name the compared players.`);
+      if (!first)
+        throw new NotFoundException(
+          `The "${ref.card_id}" card does not name the compared players.`,
+        );
       return { card, subject: first, others };
     }
-    const header = ref.view === 'player' ? await this.players.header(ref.id, ref.comp) : await this.teams.header(ref.id, ref.comp);
-    return { card, subject: { kind: ref.view as 'player' | 'team', id: ref.id, name: header.name }, others: [] };
+    const header =
+      ref.view === 'player'
+        ? await this.players.header(ref.id, ref.comp)
+        : await this.teams.header(ref.id, ref.comp);
+    return {
+      card,
+      subject: { kind: ref.view as 'player' | 'team', id: ref.id, name: header.name },
+      others: [],
+    };
   }
 
   /** The compared ids of a `compare` request; the schema checks their shape, this checks they start with `id`. */
@@ -202,7 +236,8 @@ export class CardAiService {
     if (!ref.ids) throw new BadRequestException('A compare narration needs `ids`.');
     const ids = parseIds(ref.ids);
     if (ids[0] !== ref.id) throw new BadRequestException('`ids` must start with `id`.');
-    if (new Set(ids).size !== ids.length) throw new BadRequestException('ids must all be different players.');
+    if (new Set(ids).size !== ids.length)
+      throw new BadRequestException('ids must all be different players.');
     return ids;
   }
 }
@@ -237,6 +272,11 @@ function registerCompared(facts: CardFacts, cardId: string, others: readonly Sub
       entityId: String(p.id),
       evidence: { cardRef: cardId, field: `players[${i + 1}]` },
     });
-    facts.lines.splice(i + 1, 0, { id: fact.id, kind: 'player', label: 'another player being compared', display: p.name });
+    facts.lines.splice(i + 1, 0, {
+      id: fact.id,
+      kind: 'player',
+      label: 'another player being compared',
+      display: p.name,
+    });
   });
 }

@@ -12,11 +12,18 @@ beforeAll(async () => {
 afterAll(async () => {
   await app.close();
 });
-const narrate = (body: Record<string, unknown>) => request(app.getHttpServer()).post('/ai/narrate').send(body);
+const narrate = (body: Record<string, unknown>) =>
+  request(app.getHttpServer()).post('/ai/narrate').send(body);
 
 describe('POST /ai/narrate on the compare view', () => {
   it('serves the computed leaders sentence and lists figures named after each player', async () => {
-    const res = await narrate({ view: 'compare', id: 1, ids: '1,2', comp: '9001_1', card_id: 'metric_table' }).expect(200);
+    const res = await narrate({
+      view: 'compare',
+      id: 1,
+      ids: '1,2',
+      comp: '9001_1',
+      card_id: 'metric_table',
+    }).expect(200);
     expect(res.body.insight_source).toBe('deterministic');
     expect(res.body.text).toBe('Twin leads 1; Target leads 0 of 1 metric with a clear leader.');
     const labels = (res.body.considered as { label: string }[]).map((c) => c.label);
@@ -25,7 +32,13 @@ describe('POST /ai/narrate on the compare view', () => {
   });
 
   it('narrates the radar from its series', async () => {
-    const res = await narrate({ view: 'compare', id: 1, ids: '1,2', comp: '9001_1', card_id: 'radar_overlay' }).expect(200);
+    const res = await narrate({
+      view: 'compare',
+      id: 1,
+      ids: '1,2',
+      comp: '9001_1',
+      card_id: 'radar_overlay',
+    }).expect(200);
     expect(res.body.text).toContain('Widest gap');
     expect(res.body.considered.length).toBeGreaterThan(0);
   });
@@ -38,6 +51,8 @@ describe('POST /ai/narrate on the compare view', () => {
   });
 
   it('404s on an unknown compare card', async () => {
-    await narrate({ view: 'compare', id: 1, ids: '1,2', comp: '9001_1', card_id: 'nope' }).expect(404);
+    await narrate({ view: 'compare', id: 1, ids: '1,2', comp: '9001_1', card_id: 'nope' }).expect(
+      404,
+    );
   });
 });

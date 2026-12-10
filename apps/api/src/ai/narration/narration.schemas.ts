@@ -8,12 +8,27 @@ const viewField = z.enum(['player', 'team', 'compare']);
 
 const cardRequest = {
   view: viewField.describe('`player`, `team` or `compare`: which dashboard the card is on.'),
-  id: z.number().int().positive().describe('Player or team id; for `compare`, the first id of `ids`.'),
+  id: z
+    .number()
+    .int()
+    .positive()
+    .describe('Player or team id; for `compare`, the first id of `ids`.'),
   ids: compareIdsSchema
     .optional()
-    .describe('`compare` only: the compared players\' ids, comma-separated, starting with `id`. Required for `compare`, ignored otherwise.'),
-  comp: z.string().min(1).max(40).optional().describe('Competition-season id; same default as the dashboard.'),
-  window: z.string().max(20).optional().describe('Match window preset the dashboard was fetched with.'),
+    .describe(
+      "`compare` only: the compared players' ids, comma-separated, starting with `id`. Required for `compare`, ignored otherwise.",
+    ),
+  comp: z
+    .string()
+    .min(1)
+    .max(40)
+    .optional()
+    .describe('Competition-season id; same default as the dashboard.'),
+  window: z
+    .string()
+    .max(20)
+    .optional()
+    .describe('Match window preset the dashboard was fetched with.'),
   card_id: z.string().min(1).max(60).describe('Card id from the dashboard, e.g. `form_trend`.'),
 };
 
@@ -26,7 +41,9 @@ export const whyRequestSchema = z.object({
     .string()
     .max(TUNABLES.ai.userInputMaxChars.value)
     .optional()
-    .describe('Optional follow-up question; capped at 500 characters and stripped of control characters.'),
+    .describe(
+      'Optional follow-up question; capped at 500 characters and stripped of control characters.',
+    ),
 });
 export class WhyRequestDto extends createZodDto(whyRequestSchema) {}
 
@@ -39,8 +56,14 @@ const factSchema = z.object({
 });
 
 const sentenceSchema = z.object({
-  text: z.string().describe('One sentence of `template`, placeholders intact (plain text when the answer is computed).'),
-  fact_ids: z.array(z.string()).describe('Ids of the facts this sentence cites, in order of first mention.'),
+  text: z
+    .string()
+    .describe(
+      'One sentence of `template`, placeholders intact (plain text when the answer is computed).',
+    ),
+  fact_ids: z
+    .array(z.string())
+    .describe('Ids of the facts this sentence cites, in order of first mention.'),
 });
 
 const consideredSchema = z.object({

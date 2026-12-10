@@ -62,7 +62,14 @@ export class AgentService {
     return limiter.run(() =>
       run({
         llm: this.llm,
-        deps: { search: this.search, players: this.players, compare: this.compare, similarity: this.similarity, teams: this.teams, squadLab: this.squadLab },
+        deps: {
+          search: this.search,
+          players: this.players,
+          compare: this.compare,
+          similarity: this.similarity,
+          teams: this.teams,
+          squadLab: this.squadLab,
+        },
         names,
       }),
     );

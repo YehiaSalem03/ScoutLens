@@ -44,10 +44,18 @@ export function PercentileBar({
       <span className="relative h-2 flex-1 rounded bg-surface-raised">
         <span
           className="block h-2 rounded"
-          style={{ width: `${known ? Math.max(0, Math.min(100, percentile)) : 0}%`, background: percentileColor(percentile) }}
+          style={{
+            width: `${known ? Math.max(0, Math.min(100, percentile)) : 0}%`,
+            background: percentileColor(percentile),
+          }}
         />
         {[25, 50, 75].map((t) => (
-          <span key={t} aria-hidden="true" className="absolute top-0 h-2 w-px bg-canvas/60" style={{ left: `${t}%` }} />
+          <span
+            key={t}
+            aria-hidden="true"
+            className="absolute top-0 h-2 w-px bg-canvas/60"
+            style={{ left: `${t}%` }}
+          />
         ))}
       </span>
       <span className="num w-8 shrink-0 text-right text-ink">{text}</span>

@@ -131,7 +131,11 @@ export function ResultsTable({
       <FilterBar ageUnknownExcluded={page?.age_unknown_excluded ?? null} />
 
       {query.isError && !page ? (
-        <ErrorState title={strings.home.errorTitle} onRetry={() => void query.refetch()} retryLabel={strings.home.retry}>
+        <ErrorState
+          title={strings.home.errorTitle}
+          onRetry={() => void query.refetch()}
+          retryLabel={strings.home.retry}
+        >
           {strings.home.errorBody}
         </ErrorState>
       ) : (
@@ -148,7 +152,9 @@ export function ResultsTable({
               aria-label={strings.home.selectedCount(chosen.length)}
               className="flex flex-wrap items-center gap-2 rounded-lg border border-brand-500/40 bg-brand-500/10 px-3 py-2"
             >
-              <p className="mr-auto text-sm font-medium text-ink">{strings.home.selectedCount(chosen.length)}</p>
+              <p className="mr-auto text-sm font-medium text-ink">
+                {strings.home.selectedCount(chosen.length)}
+              </p>
               {canCompare ? (
                 <Link href={compareHref(chosen)} className={buttonClass('primary', 'sm')}>
                   {strings.home.compareSelected}
@@ -158,7 +164,11 @@ export function ResultsTable({
                   size="sm"
                   variant="primary"
                   disabled
-                  title={distinctPlayers > MAX_COMPARE ? strings.home.compareMax : strings.home.compareNeed}
+                  title={
+                    distinctPlayers > MAX_COMPARE
+                      ? strings.home.compareMax
+                      : strings.home.compareNeed
+                  }
                 >
                   {strings.home.compareSelected}
                 </Button>

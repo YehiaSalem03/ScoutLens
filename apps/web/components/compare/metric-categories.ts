@@ -3,7 +3,13 @@
  * about position groups and polarity), so the grouping is presentation and lives here, keyed by
  * catalog id. An id nobody listed falls into "other" rather than disappearing.
  */
-export const CATEGORY_ORDER = ['shooting', 'creation', 'progression', 'defending', 'other'] as const;
+export const CATEGORY_ORDER = [
+  'shooting',
+  'creation',
+  'progression',
+  'defending',
+  'other',
+] as const;
 export type MetricCategory = (typeof CATEGORY_ORDER)[number];
 
 const BY_ID: Record<string, MetricCategory> = {

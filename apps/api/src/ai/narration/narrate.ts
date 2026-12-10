@@ -116,9 +116,16 @@ export interface ConsideredFact {
 }
 
 /** The "Sources considered" list: cited figures first, then the rest in card order, capped. */
-export function consideredOf(lines: readonly FactLine[], citedIds: ReadonlySet<string>, subjectId: string): ConsideredFact[] {
+export function consideredOf(
+  lines: readonly FactLine[],
+  citedIds: ReadonlySet<string>,
+  subjectId: string,
+): ConsideredFact[] {
   const pool = lines.filter((l) => l.id !== subjectId);
-  const ordered = [...pool.filter((l) => citedIds.has(l.id)), ...pool.filter((l) => !citedIds.has(l.id))];
+  const ordered = [
+    ...pool.filter((l) => citedIds.has(l.id)),
+    ...pool.filter((l) => !citedIds.has(l.id)),
+  ];
   return ordered
     .slice(0, TUNABLES.narration.maxConsidered.value)
     .map((l) => ({ id: l.id, label: l.label, display: l.display }));
@@ -133,7 +140,11 @@ export interface Confidence {
  * How far to trust the text's figures, from the registry's own flags, never from the model.
  * Judged on the cited figures when there are any, otherwise on everything the card offered.
  */
-export function confidenceOf(lines: readonly FactLine[], citedIds: ReadonlySet<string>, subjectId: string): Confidence {
+export function confidenceOf(
+  lines: readonly FactLine[],
+  citedIds: ReadonlySet<string>,
+  subjectId: string,
+): Confidence {
   const pool = lines.filter((l) => l.id !== subjectId);
   const cited = pool.filter((l) => citedIds.has(l.id));
   const scope = cited.length > 0 ? cited : pool;
@@ -149,7 +160,10 @@ export function confidenceOf(lines: readonly FactLine[], citedIds: ReadonlySet<s
       confidence_reason: 'These figures are not rated against other players in the same position.',
     };
   }
-  return { confidence: 'ok', confidence_reason: 'Rated against the position group on enough minutes.' };
+  return {
+    confidence: 'ok',
+    confidence_reason: 'Rated against the position group on enough minutes.',
+  };
 }
 
 function deterministic(
@@ -175,7 +189,13 @@ export async function narrate(input: NarrateInput): Promise<NarrationOutcome> {
   const { llm, registry } = input;
   const availability = llm.availability();
   if (!availability.available) {
-    return deterministic(input, 'unavailable', availability.reason ?? 'AI is not available.', 0, false);
+    return deterministic(
+      input,
+      'unavailable',
+      availability.reason ?? 'AI is not available.',
+      0,
+      false,
+    );
   }
 
   const messages: LlmMessage[] = [
@@ -208,12 +228,19 @@ export async function narrate(input: NarrateInput): Promise<NarrationOutcome> {
         messages.push({ role: 'assistant', content: e.raw.slice(0, 2_000) });
         messages.push({
           role: 'user',
-          content: 'Your reply was not valid JSON of the form {"text": "..."}. Reply with JSON only.',
+          content:
+            'Your reply was not valid JSON of the form {"text": "..."}. Reply with JSON only.',
         });
         continue;
       }
       if (e instanceof LlmOutputError) {
-        return deterministic(input, 'output', 'The AI answer could not be read, so the computed text is shown.', attempts, true);
+        return deterministic(
+          input,
+          'output',
+          'The AI answer could not be read, so the computed text is shown.',
+          attempts,
+          true,
+        );
       }
       if (e instanceof LlmUnavailableError) {
         return deterministic(input, 'unavailable', e.reason, attempts - 1, false);

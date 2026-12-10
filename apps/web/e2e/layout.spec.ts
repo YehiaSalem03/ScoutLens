@@ -11,10 +11,19 @@ async function expectNoEmptyScroll(page: Page) {
     body: document.body.getBoundingClientRect().height,
   }));
   const viewport = page.viewportSize()?.height ?? 0;
-  expect(doc, `document ${doc}px vs body ${body}px`).toBeLessThanOrEqual(Math.max(body, viewport) + 40);
+  expect(doc, `document ${doc}px vs body ${body}px`).toBeLessThanOrEqual(
+    Math.max(body, viewport) + 40,
+  );
 }
 
-for (const path of ['/?minMinutes=0', '/teams', '/compare', '/shortlist', '/squad-lab', '/matches']) {
+for (const path of [
+  '/?minMinutes=0',
+  '/teams',
+  '/compare',
+  '/shortlist',
+  '/squad-lab',
+  '/matches',
+]) {
   test(`${path} has no scrollable empty space below the content`, async ({ page }) => {
     await page.goto(path);
     await expectNoEmptyScroll(page);

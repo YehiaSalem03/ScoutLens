@@ -72,7 +72,9 @@ export function DataTable<T>({
   }, [rows, columns, sort]);
 
   const toggle = (key: string) =>
-    setSort((cur) => (cur?.key === key ? { key, dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' }));
+    setSort((cur) =>
+      cur?.key === key ? { key, dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' },
+    );
 
   return (
     <div className={cn('overflow-auto', maxHeightClass, className)}>
@@ -87,8 +89,20 @@ export function DataTable<T>({
                 <th
                   key={c.key}
                   scope="col"
-                  aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : c.sortValue ? 'none' : undefined}
-                  className={cn('border-b border-line px-2 py-2 font-medium', c.align === 'right' && 'text-right', c.className)}
+                  aria-sort={
+                    active
+                      ? sort.dir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : c.sortValue
+                        ? 'none'
+                        : undefined
+                  }
+                  className={cn(
+                    'border-b border-line px-2 py-2 font-medium',
+                    c.align === 'right' && 'text-right',
+                    c.className,
+                  )}
                 >
                   {c.sortValue ? (
                     <span className="inline-flex items-center gap-1">
@@ -100,7 +114,11 @@ export function DataTable<T>({
                         className="rounded p-0.5 hover:bg-surface-raised"
                       >
                         {active ? (
-                          sort.dir === 'asc' ? <ArrowUp aria-hidden="true" className="size-3" /> : <ArrowDown aria-hidden="true" className="size-3" />
+                          sort.dir === 'asc' ? (
+                            <ArrowUp aria-hidden="true" className="size-3" />
+                          ) : (
+                            <ArrowDown aria-hidden="true" className="size-3" />
+                          )
                         ) : (
                           <ArrowDown aria-hidden="true" className="size-3 opacity-30" />
                         )}
@@ -122,13 +140,29 @@ export function DataTable<T>({
                 key={rowKey(row)}
                 data-testid={rowTestId}
                 {...rowAttrs?.(row)}
-                className={cn('border-t border-line', href && 'cursor-pointer hover:bg-surface-raised')}
-                onClick={href ? (e) => { if (!(e.target as HTMLElement).closest('a,button')) window.location.assign(href); } : undefined}
+                className={cn(
+                  'border-t border-line',
+                  href && 'cursor-pointer hover:bg-surface-raised',
+                )}
+                onClick={
+                  href
+                    ? (e) => {
+                        if (!(e.target as HTMLElement).closest('a,button'))
+                          window.location.assign(href);
+                      }
+                    : undefined
+                }
               >
                 {columns.map((c, i) => (
-                  <td key={c.key} className={cn('px-2 py-1.5', c.align === 'right' && 'text-right', c.className)}>
+                  <td
+                    key={c.key}
+                    className={cn('px-2 py-1.5', c.align === 'right' && 'text-right', c.className)}
+                  >
                     {href && (c.primary ?? i === 0) ? (
-                      <a href={href} className="font-medium text-ink underline-offset-2 hover:underline">
+                      <a
+                        href={href}
+                        className="font-medium text-ink underline-offset-2 hover:underline"
+                      >
                         {c.cell(row)}
                       </a>
                     ) : (

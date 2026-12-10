@@ -2,8 +2,16 @@ import { z } from 'zod';
 import { defineTool, describePlayer } from './types';
 
 const schema = z.object({
-  ids: z.array(z.number().int().positive()).min(2).max(3).describe('Two or three different player ids from search_players.'),
-  comp: z.string().max(40).optional().describe('Competition-season id; defaults to each own fullest season.'),
+  ids: z
+    .array(z.number().int().positive())
+    .min(2)
+    .max(3)
+    .describe('Two or three different player ids from search_players.'),
+  comp: z
+    .string()
+    .max(40)
+    .optional()
+    .describe('Competition-season id; defaults to each own fullest season.'),
 });
 
 export const comparePlayersTool = defineTool({
@@ -20,7 +28,12 @@ export const comparePlayersTool = defineTool({
       summary: `Compared ${headers.map((h) => h.name).join(' with ')} on their shared metrics.`,
       entities: headers.map((h) => {
         const descriptor = describePlayer(h.position_group, h.role_label);
-        return { kind: 'player' as const, id: h.player_id, name: h.name, ...(descriptor ? { descriptor } : {}) };
+        return {
+          kind: 'player' as const,
+          id: h.player_id,
+          name: h.name,
+          ...(descriptor ? { descriptor } : {}),
+        };
       }),
       cards: dashboard.charts,
       figureCardIds: ['metric_table'],

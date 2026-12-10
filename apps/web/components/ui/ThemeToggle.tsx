@@ -18,7 +18,10 @@ export function ThemeToggle({ className }: { className?: string }) {
     <div
       role="radiogroup"
       aria-label={strings.ui.theme.label}
-      className={cn('inline-flex rounded-md border border-line-strong p-0.5 print:hidden', className)}
+      className={cn(
+        'inline-flex rounded-md border border-line-strong p-0.5 print:hidden',
+        className,
+      )}
     >
       {OPTIONS.map(({ value, label, Icon }) => (
         <button

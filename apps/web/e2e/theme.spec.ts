@@ -8,7 +8,9 @@ test.describe('Theme', () => {
     await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
   });
 
-  test('the choice persists across a reload and is applied before the page is interactive', async ({ page }) => {
+  test('the choice persists across a reload and is applied before the page is interactive', async ({
+    page,
+  }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/teams');
 

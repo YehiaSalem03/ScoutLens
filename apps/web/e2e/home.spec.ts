@@ -25,10 +25,15 @@ test.describe('Home', () => {
 
   test('shows the hero, position chips and bulk actions on selected rows', async ({ page }) => {
     await page.goto('/?minMinutes=0');
-    await expect(page.getByRole('heading', { level: 1, name: 'Find your next signing' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Find your next signing' }),
+    ).toBeVisible();
     await expect(page.getByTestId('home-stats')).toContainText('Players');
     const chips = page.getByRole('group', { name: 'Position' });
-    await expect(chips.getByRole('button', { name: 'All positions' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(chips.getByRole('button', { name: 'All positions' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
 
     const rows = page.getByTestId('player-row');
     await expect(rows.nth(1)).toBeVisible();
@@ -36,7 +41,10 @@ test.describe('Home', () => {
     const bar = page.getByRole('region', { name: '1 selected' });
     await expect(bar.getByRole('button', { name: 'Compare selected' })).toBeDisabled();
     await rows.nth(1).getByRole('checkbox').check();
-    await page.getByRole('region', { name: '2 selected' }).getByRole('link', { name: 'Compare selected' }).click();
+    await page
+      .getByRole('region', { name: '2 selected' })
+      .getByRole('link', { name: 'Compare selected' })
+      .click();
     await expect(page).toHaveURL(/\/compare\?ids=\d+(,|%2C)\d+/);
     await expect(page.getByTestId('compare-chip')).toHaveCount(2);
   });

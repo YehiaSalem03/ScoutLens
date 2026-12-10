@@ -25,7 +25,11 @@ export function PageHeader({
     <header className={cn('space-y-3 border-b border-line pb-5', className)}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          {kicker && <p className="text-xs font-semibold uppercase tracking-wider text-brand-500">{kicker}</p>}
+          {kicker && (
+            <p className="text-xs font-semibold uppercase tracking-wider text-brand-500">
+              {kicker}
+            </p>
+          )}
           <h1 className="text-3xl font-semibold text-ink">{title}</h1>
           {takeaway && <p className="max-w-prose text-base text-ink-muted">{takeaway}</p>}
         </div>

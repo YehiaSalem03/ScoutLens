@@ -59,7 +59,10 @@ export async function buildGdBridge(ctx: TeamCtx): Promise<CardBuilder> {
     subtitle: 'Season to date',
   };
   if (s.matches === 0) {
-    return new CardBuilder({ ...base, emptyReason: 'The team has played no matches in this competition-season.' });
+    return new CardBuilder({
+      ...base,
+      emptyReason: 'The team has played no matches in this competition-season.',
+    });
   }
   const b = gdBridge({
     gf: s.gf,
@@ -77,7 +80,11 @@ export async function buildGdBridge(ctx: TeamCtx): Promise<CardBuilder> {
   const bars: [string, string, number][] = [
     ['xg_difference', 'xG difference', b.xgDifference],
     ['finishing', 'Finishing', b.finishing],
-    ['goalkeeping_and_opposition_finishing', 'Goalkeeping and opposition finishing', b.goalkeepingAndOppositionFinishing],
+    [
+      'goalkeeping_and_opposition_finishing',
+      'Goalkeeping and opposition finishing',
+      b.goalkeepingAndOppositionFinishing,
+    ],
     ['own_goals', 'Own goals', b.ownGoals],
   ];
   let running = 0;
@@ -86,7 +93,14 @@ export async function buildGdBridge(ctx: TeamCtx): Promise<CardBuilder> {
     running += value;
     return { key, label, value, kind: 'delta', start, end: running };
   });
-  rows.push({ key: 'goal_difference', label: 'Goal difference', value: b.goalDifference, kind: 'total', start: 0, end: b.goalDifference });
+  rows.push({
+    key: 'goal_difference',
+    label: 'Goal difference',
+    value: b.goalDifference,
+    kind: 'total',
+    start: 0,
+    end: b.goalDifference,
+  });
 
   return new CardBuilder({
     ...base,
@@ -97,7 +111,8 @@ export async function buildGdBridge(ctx: TeamCtx): Promise<CardBuilder> {
       closes: true,
       residual,
       matches: s.matches,
-      definition: 'Finishing = goals from shots - xG for. Goalkeeping and opposition finishing = xG against - goals against from shots.',
+      definition:
+        'Finishing = goals from shots - xG for. Goalkeeping and opposition finishing = xG against - goals against from shots.',
     },
   });
 }

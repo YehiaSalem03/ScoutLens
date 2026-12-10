@@ -2,7 +2,13 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@ne
 import { ApiTags } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
 import { CachePerDataVersion } from '../cache/cache.decorators';
-import { LineupParamsDto, LineupQueryDto, SquadLineupDto, WhatIfBodyDto, WhatIfResultDto } from './squad-lab.schemas';
+import {
+  LineupParamsDto,
+  LineupQueryDto,
+  SquadLineupDto,
+  WhatIfBodyDto,
+  WhatIfResultDto,
+} from './squad-lab.schemas';
 import { SquadLabService } from './squad-lab.service';
 
 /**

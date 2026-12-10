@@ -85,7 +85,11 @@ function make(
   const all = [...parts.evidence, ...(parts.extra ?? [])];
   if (new Set(all.map((e) => e.label)).size < A.minEvidence.value) return null;
   return {
-    fingerprint: actionFingerprint(rule, { teamId: inputs.teamId, compSeason: inputs.compSeason }, parts.subject),
+    fingerprint: actionFingerprint(
+      rule,
+      { teamId: inputs.teamId, compSeason: inputs.compSeason },
+      parts.subject,
+    ),
     evidence_hash: evidenceHash(parts.evidence),
     rule,
     tone,
@@ -102,13 +106,22 @@ const present = (a: Action | null): a is Action => a !== null;
 
 /** Suggested targets a weak-position row carries, read defensively (the card owns the shape). */
 function targetEvidence(row: Record<string, unknown>): EvidenceItem[] {
-  const targets = Array.isArray(row['targets']) ? (row['targets'] as Record<string, unknown>[]) : [];
+  const targets = Array.isArray(row['targets'])
+    ? (row['targets'] as Record<string, unknown>[])
+    : [];
   return targets.flatMap((t) => {
     const name = typeof t['name'] === 'string' ? t['name'] : null;
     const pct = num(t['weighted_percentile']);
     if (!name || pct === null) return [];
     const team = typeof t['team'] === 'string' && t['team'] ? ` (${t['team']})` : '';
-    return [{ card_id: 'weak_positions', label: `Target: ${name}${team}`, value: round1(pct), unit: 'percentile' }];
+    return [
+      {
+        card_id: 'weak_positions',
+        label: `Target: ${name}${team}`,
+        value: round1(pct),
+        unit: 'percentile',
+      },
+    ];
   });
 }
 
@@ -123,12 +136,29 @@ export function positionActions(inputs: ActionInputs): Action[] {
     const label = typeof row['label'] === 'string' ? row['label'] : group;
     const pct = num(row['weighted_percentile']);
     const minutes = num(row['minutes']);
-    if (!group || !label || pct === null || minutes === null || minutes < A.minPositionMinutes.value) continue;
+    if (
+      !group ||
+      !label ||
+      pct === null ||
+      minutes === null ||
+      minutes < A.minPositionMinutes.value
+    )
+      continue;
     const share = totalMinutes > 0 ? minutes / totalMinutes : 0;
     const sharePct = Math.round(share * 100);
     const evidence: EvidenceItem[] = [
-      { card_id: 'weak_positions', label: `${label} weighted percentile`, value: round1(pct), unit: 'percentile' },
-      { card_id: 'weak_positions', label: `${label} minutes of ranked players`, value: Math.round(minutes), unit: 'minutes' },
+      {
+        card_id: 'weak_positions',
+        label: `${label} weighted percentile`,
+        value: round1(pct),
+        unit: 'percentile',
+      },
+      {
+        card_id: 'weak_positions',
+        label: `${label} minutes of ranked players`,
+        value: Math.round(minutes),
+        unit: 'minutes',
+      },
     ];
     if (row['status'] === 'weak') {
       const n = T.scoutCandidateCount.value;
@@ -272,7 +302,9 @@ export function detectActions(inputs: ActionInputs): Action[] {
     ...setPieceActions(inputs),
   ].sort(
     (a, b) =>
-      TONE_ORDER[a.tone] - TONE_ORDER[b.tone] || b.impact - a.impact || a.fingerprint.localeCompare(b.fingerprint),
+      TONE_ORDER[a.tone] - TONE_ORDER[b.tone] ||
+      b.impact - a.impact ||
+      a.fingerprint.localeCompare(b.fingerprint),
   );
   const max = T.maxActions.value;
   const positives = all.filter((a) => a.tone === 'positive');

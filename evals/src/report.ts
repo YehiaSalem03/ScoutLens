@@ -5,7 +5,10 @@ export interface EvalReport {
   generated_at: string;
   cassette_source: 'scripted' | 'live' | 'mixed' | 'none';
   summary: Summary;
-  by_category: Record<string, { questions: number; ai_answers: number; fallbacks: number; refusals: number; tool_f1: number }>;
+  by_category: Record<
+    string,
+    { questions: number; ai_answers: number; fallbacks: number; refusals: number; tool_f1: number }
+  >;
   failures: string[];
   questions: QuestionScore[];
 }
@@ -15,7 +18,13 @@ const pct = (v: number | null): string => (v === null ? 'n/a' : `${(v * 100).toF
 export function byCategory(scores: readonly QuestionScore[]): EvalReport['by_category'] {
   const out: EvalReport['by_category'] = {};
   for (const s of scores) {
-    const c = (out[s.category] ??= { questions: 0, ai_answers: 0, fallbacks: 0, refusals: 0, tool_f1: 0 });
+    const c = (out[s.category] ??= {
+      questions: 0,
+      ai_answers: 0,
+      fallbacks: 0,
+      refusals: 0,
+      tool_f1: 0,
+    });
     c.questions += 1;
     if (s.source === 'ai') c.ai_answers += 1;
     if (s.fallbackCause === 'refused') c.refusals += 1;
@@ -39,8 +48,18 @@ export function markdown(report: EvalReport): string {
     ['Answer coverage', pct(s.answer_coverage), 'reported'],
     ['Argument accuracy', pct(s.argument_accuracy), 'reported'],
     ['Fact recall', pct(s.fact_recall), 'reported'],
-    [s.pass_k ? `pass^${s.pass_k.k}` : 'pass^k', s.pass_k ? pct(s.pass_k.rate) : 'n/a', 'reported, live and record runs'],
-    ['Unsupported-claim rate (judge)', s.judge_unsupported_rate === null ? 'n/a' : `${pct(s.judge_unsupported_rate)} of ${s.judged_answers} answers`, 'reported, live with --judge'],
+    [
+      s.pass_k ? `pass^${s.pass_k.k}` : 'pass^k',
+      s.pass_k ? pct(s.pass_k.rate) : 'n/a',
+      'reported, live and record runs',
+    ],
+    [
+      'Unsupported-claim rate (judge)',
+      s.judge_unsupported_rate === null
+        ? 'n/a'
+        : `${pct(s.judge_unsupported_rate)} of ${s.judged_answers} answers`,
+      'reported, live with --judge',
+    ],
     ['Fallback rate', pct(s.fallback_rate), 'reported'],
   ];
   const lines = [
@@ -54,13 +73,22 @@ export function markdown(report: EvalReport): string {
     '',
     '| Category | Questions | AI answers | Fallbacks | Refusals | Tool F1 |',
     '|---|---|---|---|---|---|',
-    ...Object.entries(report.by_category).map(([k, c]) => `| ${k} | ${c.questions} | ${c.ai_answers} | ${c.fallbacks} | ${c.refusals} | ${c.tool_f1.toFixed(2)} |`),
+    ...Object.entries(report.by_category).map(
+      ([k, c]) =>
+        `| ${k} | ${c.questions} | ${c.ai_answers} | ${c.fallbacks} | ${c.refusals} | ${c.tool_f1.toFixed(2)} |`,
+    ),
   ];
-  if (report.failures.length > 0) lines.push('', '## Gate failures', ...report.failures.map((f) => `- ${f}`));
-  const bad = report.questions.filter((q) => q.invented.length > 0 || q.forbidden.length > 0 || q.error);
+  if (report.failures.length > 0)
+    lines.push('', '## Gate failures', ...report.failures.map((f) => `- ${f}`));
+  const bad = report.questions.filter(
+    (q) => q.invented.length > 0 || q.forbidden.length > 0 || q.error,
+  );
   if (bad.length > 0) {
     lines.push('', '## Failing questions');
-    for (const q of bad) lines.push(`- ${q.id}: ${[...q.invented.map((i) => `${i.kind} (${i.detail})`), ...q.forbidden.map((f) => `forbidden "${f}"`), ...(q.error ? [q.error] : [])].join('; ')}`);
+    for (const q of bad)
+      lines.push(
+        `- ${q.id}: ${[...q.invented.map((i) => `${i.kind} (${i.detail})`), ...q.forbidden.map((f) => `forbidden "${f}"`), ...(q.error ? [q.error] : [])].join('; ')}`,
+      );
   }
   return `${lines.join('\n')}\n`;
 }

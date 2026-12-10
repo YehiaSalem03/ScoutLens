@@ -11,12 +11,22 @@ function ordinal(n: number): string {
 }
 
 /** Shown to the owner running the app locally; the public demo keeps the neutral reason. */
-const DEV_AI_HINT = process.env.NODE_ENV === 'development' ? ' To switch it on, add GROQ_API_KEY to apps/api/.env and restart the API.' : '';
+const DEV_AI_HINT =
+  process.env.NODE_ENV === 'development'
+    ? ' To switch it on, add GROQ_API_KEY to apps/api/.env and restart the API.'
+    : '';
 
 export const strings = {
   appName: 'ScoutLens',
   tagline: 'Football recruitment analytics',
-  nav: { home: 'Players', teams: 'Teams', compare: 'Compare', shortlist: 'Shortlist', squadLab: 'Squad lab', matches: 'Replay' },
+  nav: {
+    home: 'Players',
+    teams: 'Teams',
+    compare: 'Compare',
+    shortlist: 'Shortlist',
+    squadLab: 'Squad lab',
+    matches: 'Replay',
+  },
   shell: {
     skipToContent: 'Skip to content',
     compSwitcherLabel: 'Competition and season',
@@ -32,7 +42,8 @@ export const strings = {
     shortlistLink: (n: number) => `Shortlist, ${n} ${n === 1 ? 'player' : 'players'}`,
     aiOn: 'AI on',
     aiOff: 'AI off',
-    aiOffHint: (reason: string | null) => `AI commentary is off${reason ? `: ${reason}` : ''}.${DEV_AI_HINT}`,
+    aiOffHint: (reason: string | null) =>
+      `AI commentary is off${reason ? `: ${reason}` : ''}.${DEV_AI_HINT}`,
     aiOnHint: 'AI commentary is on. Every figure it quotes is checked against the data.',
     breadcrumb: 'Breadcrumb',
     crumbSimilar: 'Similar players',
@@ -82,7 +93,8 @@ export const strings = {
     ageMin: 'Min age',
     ageMax: 'Max age',
     minMinutes: 'Minimum minutes played',
-    minMinutesReason: (n: number) => `Players under ${n} minutes are hidden: their per-90 figures swing too much to compare.`,
+    minMinutesReason: (n: number) =>
+      `Players under ${n} minutes are hidden: their per-90 figures swing too much to compare.`,
     sortLead: 'Lead metric for the position',
     sortBy: 'Sort by',
     competition: 'Competition',
@@ -121,7 +133,8 @@ export const strings = {
     badgeAi: 'AI',
     badgeEvidenced: 'AI · evidenced',
     badgeComputed: 'Computed',
-    badgeAiHint: 'Written by a model around figures computed by ScoutLens. Hover a highlighted figure to see where it came from.',
+    badgeAiHint:
+      'Written by a model around figures computed by ScoutLens. Hover a highlighted figure to see where it came from.',
     badgeComputedHint: 'Computed by ScoutLens from the card figures; no model wrote this.',
     askWhy: 'Ask why',
     askWhyBusy: 'Working out why',
@@ -176,7 +189,7 @@ export const strings = {
         'Which team creates the most chances?',
       ],
       match: [
-        'Which stretch of matches changed the leader\'s season?',
+        "Which stretch of matches changed the leader's season?",
         'How did the league leader do in its last matches?',
         'Which team had the biggest swing in results?',
       ],
@@ -214,17 +227,33 @@ export const strings = {
     xgTimelineLabel: (summary: string) => `Cumulative xG over the match: ${summary}`,
     shotTooltip: (p: { minute: number; xg: number | null; outcome: string; extra: string }) =>
       `${p.minute}' ${p.outcome}${p.extra}, ${p.xg === null ? 'xG n/a' : `${p.xg.toFixed(2)} xG`}`,
-    passTooltip: (p: { minute: number; outcome: string; progressive: boolean; xt: number | null }) =>
+    passTooltip: (p: {
+      minute: number;
+      outcome: string;
+      progressive: boolean;
+      xt: number | null;
+    }) =>
       `${p.minute}' pass, ${p.outcome.toLowerCase()}${p.progressive ? ', progressive' : ''}${p.xt === null ? '' : `, xT ${p.xt >= 0 ? '+' : ''}${p.xt.toFixed(3)}`}`,
     defensiveTooltip: (p: { minute: number; kind: string; outcome: string | null }) =>
       `${p.minute}' ${p.kind}${p.outcome ? `, ${p.outcome.toLowerCase()}` : ''}`,
     binTooltip: (touches: number) => `${touches} ${touches === 1 ? 'touch' : 'touches'}`,
     radarTooltip: (series: string, axis: string, value: number | null) =>
       `${series}: ${axis}, ${value === null ? 'not available' : `${Math.round(value)}th percentile`}`,
-    timelineTooltip: (p: { series: string; minute: number; xg: number; total: number; goal: boolean }) =>
+    timelineTooltip: (p: {
+      series: string;
+      minute: number;
+      xg: number;
+      total: number;
+      goal: boolean;
+    }) =>
       `${p.series}: ${p.minute}' ${p.goal ? 'goal' : 'shot'}, ${p.xg.toFixed(2)} xG, ${p.total.toFixed(2)} so far`,
     sizeNote: 'Size shows xG.',
-    legendShots: { goal: 'Goal', on_target: 'On target', blocked: 'Blocked', off_target: 'Off target' },
+    legendShots: {
+      goal: 'Goal',
+      on_target: 'On target',
+      blocked: 'Blocked',
+      off_target: 'Off target',
+    },
     legendPasses: {
       progressive: 'Progressive',
       complete: 'Complete',
@@ -310,11 +339,13 @@ export const strings = {
     tabs: { overview: 'Overview', pitch: 'Pitch maps', similar: 'Similar', report: 'Report' },
     heroFallback: { minutes: 'Minutes played', appearances: 'Appearances', age: 'Age' },
     heroStatsLabel: 'Headline figures',
-    kicker: (team: string | null, position: string) => [team, position].filter((p) => p && p !== '–').join(' · '),
+    kicker: (team: string | null, position: string) =>
+      [team, position].filter((p) => p && p !== '–').join(' · '),
     similarAll: 'See all similar players',
     similarIntro: 'The five closest players by playing style, within the same position group.',
     reportTitle: 'Print-ready scouting report',
-    reportBody: 'A one-page summary of this player: highlights, key metrics and the data attribution. Opens in a print view.',
+    reportBody:
+      'A one-page summary of this player: highlights, key metrics and the data attribution. Opens in a print view.',
     stickyLabel: 'Player summary',
     stickyFacts: (age: string, minutes: number) => `Age ${age} · ${minutes} min`,
   },
@@ -325,7 +356,8 @@ export const strings = {
     pickerEmpty: (q: string) => `No players match "${q}".`,
     pickerSearching: 'Searching…',
     pickerError: 'Search failed. Try again.',
-    pickerFull: (max: number) => `Comparing ${max} players, the most the radar can show. Remove one to add another.`,
+    pickerFull: (max: number) =>
+      `Comparing ${max} players, the most the radar can show. Remove one to add another.`,
     pickerResult: (name: string, team: string | null, position: string | null) =>
       [name, team, position].filter(Boolean).join(' · '),
     selectedLabel: 'Players in this comparison',
@@ -334,7 +366,8 @@ export const strings = {
     prompt: 'Pick at least two players to compare them side by side.',
     needMore: (have: number) => `${have} player selected. Add at least one more.`,
     errorTitle: 'The comparison could not be loaded',
-    errorBody: 'A player in the list may not exist or may have no minutes in the selected competition-season.',
+    errorBody:
+      'A player in the list may not exist or may have no minutes in the selected competition-season.',
     retry: 'Retry',
     cardTitles: {
       radar_overlay: 'Radar comparison',
@@ -359,7 +392,8 @@ export const strings = {
       other: 'Other',
     } as Record<string, string>,
     playerColour: (name: string) => `${name} (bar colour matches the radar)`,
-    tableNote: "Figures are per 90 (rates in %). Percentile is within the player's own position group.",
+    tableNote:
+      "Figures are per 90 (rates in %). Percentile is within the player's own position group.",
     shotsSummary: (name: string, shots: number, goals: number, xg: number | null) =>
       `${name}: ${shots} shots, ${goals} goals${xg === null ? '' : `, ${xg.toFixed(2)} xG`}`,
     viewProfile: (name: string) => `Open profile of ${name}`,
@@ -396,7 +430,9 @@ export const strings = {
       `${higher === 'target' ? target : other} is much higher on ${label}`,
     thisPlayer: 'this player',
     meta: (team: string | null, age: number | null, minutes: number) =>
-      [team, age === null ? 'age unknown' : `age ${Math.floor(age)}`, `${Math.round(minutes)} min`].filter(Boolean).join(' · '),
+      [team, age === null ? 'age unknown' : `age ${Math.floor(age)}`, `${Math.round(minutes)} min`]
+        .filter(Boolean)
+        .join(' · '),
     compareWith: (name: string) => `Compare with ${name}`,
     roleUnassigned: 'No role',
     roleUnassignedHint: 'Roles are only assigned to players with enough minutes for a profile.',
@@ -411,7 +447,8 @@ export const strings = {
   },
   teams: {
     leagueTitle: 'Teams',
-    leagueIntro: 'Table by points, with how far each team is above or below the points its chances were worth (xPts).',
+    leagueIntro:
+      'Table by points, with how far each team is above or below the points its chances were worth (xPts).',
     leagueErrorTitle: 'The league table could not be loaded',
     leagueErrorBody: 'Check that the API is running, then reload.',
     unknownComp: 'No such competition-season.',
@@ -425,16 +462,23 @@ export const strings = {
       gd: 'GD',
       xgd: 'xGD',
     },
-    leftHint: 'Points won minus expected points (xPts). Positive (▲) = the team won more points than its chances were worth; negative (▼) = fewer.',
+    leftHint:
+      'Points won minus expected points (xPts). Positive (▲) = the team won more points than its chances were worth; negative (▼) = fewer.',
     over: 'above expected',
     under: 'below expected',
     headerErrorTitle: 'This team could not be loaded',
     headerErrorBody: 'Check that the API is running, then reload.',
-    rankLine: (rank: number | null, of: number) => (rank === null ? `${of} teams` : `${ordinal(rank)} of ${of}`),
+    rankLine: (rank: number | null, of: number) =>
+      rank === null ? `${of} teams` : `${ordinal(rank)} of ${of}`,
     matchesLine: (n: number) => `${n} ${n === 1 ? 'match' : 'matches'}`,
     seasonLabel: 'Seasons',
     tabsLabel: 'Team sections',
-    tabs: { overview: 'Overview', insights: 'Insights', whatif: 'What-if', investigate: 'Investigate' },
+    tabs: {
+      overview: 'Overview',
+      insights: 'Insights',
+      whatif: 'What-if',
+      investigate: 'Investigate',
+    },
     windowLabel: 'Match-by-match window (xPts table)',
     windows: { last_5: 'Last 5', last_10: 'Last 10', season: 'Season' },
     cardTitles: {
@@ -455,20 +499,36 @@ export const strings = {
       leftOnTable: (v: number) => `${v.toFixed(1)} points below expectation`,
       ahead: (v: number) => `${v.toFixed(1)} points above expectation`,
       inLine: 'Points in line with expectation',
-      season: (matches: number) => `Season to date, all ${matches} ${matches === 1 ? 'match' : 'matches'}`,
+      season: (matches: number) =>
+        `Season to date, all ${matches} ${matches === 1 ? 'match' : 'matches'}`,
       detail: (pts: number, xpts: number, matches: number) =>
         `${pts} points from chances worth ${xpts.toFixed(1)} xPts over ${matches} ${matches === 1 ? 'match' : 'matches'}`,
-      rank: (rank: number | null, of: number) => (rank === null ? '' : `Table position by xPts: ${ordinal(rank)} of ${of}`),
+      rank: (rank: number | null, of: number) =>
+        rank === null ? '' : `Table position by xPts: ${ordinal(rank)} of ${of}`,
     },
     /** Rank 1 is the best end for every metric except directness (the API's season-cards rule); the words say what that end means. */
     polarity: {
-      ppda: { note: 'low PPDA = more pressing', top: 'presses most intensely', bottom: 'presses least' },
-      xg_against: { note: 'low xG against = fewer chances conceded', top: 'concedes the fewest chances', bottom: 'concedes the most chances' },
+      ppda: {
+        note: 'low PPDA = more pressing',
+        top: 'presses most intensely',
+        bottom: 'presses least',
+      },
+      xg_against: {
+        note: 'low xG against = fewer chances conceded',
+        top: 'concedes the fewest chances',
+        bottom: 'concedes the most chances',
+      },
       directness: { note: 'neither end is better: it describes style', top: null, bottom: null },
     } as Record<string, { note: string; top: string | null; bottom: string | null }>,
-    hero: { top: 'top of the league', bottom: 'bottom of the league', middle: 'mid-table', rank: (rank: number, of: number) => `${ordinal(rank)} of ${of}` },
+    hero: {
+      top: 'top of the league',
+      bottom: 'bottom of the league',
+      middle: 'mid-table',
+      rank: (rank: number, of: number) => `${ordinal(rank)} of ${of}`,
+    },
     waterfall: {
-      label: (title: string, total: number) => `${title}: ${total >= 0 ? '+' : '-'}${Math.abs(total).toFixed(1)} goals in total`,
+      label: (title: string, total: number) =>
+        `${title}: ${total >= 0 ? '+' : '-'}${Math.abs(total).toFixed(1)} goals in total`,
       tableNote: 'Each bar adds to the one before; the last bar is the actual goal difference.',
       colStep: 'Step',
       colChange: 'Change (goals)',
@@ -500,8 +560,10 @@ export const strings = {
       find: (label: string) => `Find ${label.toLowerCase()} players`,
       findAria: (label: string) => `Search for ${label} players, pre-filtered to this position`,
       targetsTitle: 'Suggested targets',
-      targetsNote: 'From other teams in this competition, ranked by the same key-metric percentiles as the group.',
-      targetMeta: (percentile: number, minutes: number) => `${Math.round(percentile)}th percentile · ${Math.round(minutes)} min`,
+      targetsNote:
+        'From other teams in this competition, ranked by the same key-metric percentiles as the group.',
+      targetMeta: (percentile: number, minutes: number) =>
+        `${Math.round(percentile)}th percentile · ${Math.round(minutes)} min`,
     },
     actions: {
       risk: 'Address',
@@ -510,7 +572,8 @@ export const strings = {
       evidence: 'Evidence',
       seeEvidence: 'See evidence',
       scout: 'Scout players',
-      dispositionNote: 'Done and dismissed marks are saved in this browser only (see the shortlist page to export them).',
+      dispositionNote:
+        'Done and dismissed marks are saved in this browser only (see the shortlist page to export them).',
       markDone: 'Mark done',
       dismiss: 'Dismiss',
       undo: 'Undo',
@@ -525,7 +588,8 @@ export const strings = {
       notUsefulAria: (title: string) => `Hide "${title}" as not useful`,
       hiddenTitle: (n: number) => `Hidden by you (${n})`,
       showAgain: 'Show again',
-      feedbackNote: 'Thumbs stay on this device. A thumbs-down hides the action for you; it does not change any figure.',
+      feedbackNote:
+        'Thumbs stay on this device. A thumbs-down hides the action for you; it does not change any figure.',
     },
     whatIf: {
       title: 'What-if',
@@ -551,7 +615,11 @@ export const strings = {
       noAnswer: 'The stream ended without an answer.',
       caveatLabel: 'Limits on this answer',
       unavailable: (reason: string) => `AI is off: ${reason}`,
-      suggestions: ['Where did the season change?', 'Did the results follow the chances?', 'Is the home and away form different?'],
+      suggestions: [
+        'Where did the season change?',
+        'Did the results follow the chances?',
+        'Is the home and away form different?',
+      ],
     },
     comingLabel: 'Not available yet',
   },
@@ -565,7 +633,8 @@ export const strings = {
   },
   squadLab: {
     title: 'Squad lab',
-    intro: 'Put a shortlisted player in a slot and see what the change is worth in expected goals for. An estimate, not a forecast.',
+    intro:
+      'Put a shortlisted player in a slot and see what the change is worth in expected goals for. An estimate, not a forecast.',
     teamLabel: 'Team',
     pickTeam: 'Choose a team',
     noTeamTitle: 'Choose a team to start',
@@ -597,7 +666,7 @@ export const strings = {
     },
     slidersTitle: 'Assumptions',
     minutesShare: 'Minutes share',
-    minutesShareHint: 'Share of the slot\'s minutes the incoming player plays.',
+    minutesShareHint: "Share of the slot's minutes the incoming player plays.",
     finishing: 'Finishing regresses',
     finishingHint: 'On: use expected goals instead of goals scored.',
     adjustment: 'League adjustment',
@@ -614,7 +683,8 @@ export const strings = {
     unavailableTitle: 'No estimate for this swap',
     perMatch: (value: string) => `${value} xG for per match`,
     seasonGoals: (value: string, matches: number) => `${value} goals over ${matches} matches`,
-    teamNow: (current: string, projected: string) => `Team xG for per match: ${current} now, ${projected} after`,
+    teamNow: (current: string, projected: string) =>
+      `Team xG for per match: ${current} now, ${projected} after`,
     range: (low: string, high: string) => `Range ${low} to ${high} goals over the season`,
     xgAgainst: 'xG against',
     assumptionsTitle: 'Assumptions',
@@ -633,7 +703,8 @@ export const strings = {
       rejected: 'Rejected',
     } as Record<string, string>,
     columnEmpty: 'No players here.',
-    dragHandle: (name: string) => `Move ${name}. Press space to pick up, arrow keys to change column, space to drop.`,
+    dragHandle: (name: string) =>
+      `Move ${name}. Press space to pick up, arrow keys to change column, space to drop.`,
     moveTo: 'Stage',
     remove: (name: string) => `Remove ${name} from the shortlist`,
     removeLabel: 'Remove',
@@ -651,8 +722,10 @@ export const strings = {
       cancelled: (name: string) => `Move of ${name} cancelled.`,
     },
     storage: {
-      memoryOnly: 'This browser is blocking storage, so your shortlist is kept in memory only and will be lost when you close the tab. Export it to keep a copy.',
-      unreadable: 'The saved shortlist could not be read, so the board started empty. Your next change replaces what was saved.',
+      memoryOnly:
+        'This browser is blocking storage, so your shortlist is kept in memory only and will be lost when you close the tab. Export it to keep a copy.',
+      unreadable:
+        'The saved shortlist could not be read, so the board started empty. Your next change replaces what was saved.',
     },
     transfer: {
       title: 'Export and import',
@@ -680,11 +753,13 @@ export const strings = {
     generated: (d: string) => `Generated ${d}`,
     print: 'Print or save as PDF',
     loadError: 'The report could not be built.',
-    modelNote: 'Percentiles compare players in the same position group in this competition-season. Expected goals are from ScoutLens’ own model.',
+    modelNote:
+      'Percentiles compare players in the same position group in this competition-season. Expected goals are from ScoutLens’ own model.',
   },
   matches: {
     title: 'Match replay',
-    intro: 'Pick a match and replay it event by event, with the score, expected goals and momentum building as it goes.',
+    intro:
+      'Pick a match and replay it event by event, with the score, expected goals and momentum building as it goes.',
     caption: 'Matches, newest first',
     columns: { date: 'Date', match: 'Match', score: 'Score', replay: 'Replay' },
     replayLink: (label: string) => `Replay ${label}`,
@@ -692,7 +767,8 @@ export const strings = {
     loadError: 'The match list could not be loaded.',
     notFound: 'This match does not exist.',
     disabledTitle: 'Replay is switched off',
-    disabledBody: 'This deployment has the replay stream turned off, so the match cannot be played back.',
+    disabledBody:
+      'This deployment has the replay stream turned off, so the match cannot be played back.',
     teamFilter: 'Team',
     allTeams: 'All teams',
     weekOf: (date: string) => `Week of ${date}`,
@@ -713,7 +789,8 @@ export const strings = {
     scrubLabel: 'Scrub through the events received so far',
     scrubValue: (clock: string) => `at ${clock}`,
     backToLive: 'Back to the live edge',
-    viewingEarlier: (clock: string) => `Showing the match as it stood at ${clock}. The replay keeps running in the background.`,
+    viewingEarlier: (clock: string) =>
+      `Showing the match as it stood at ${clock}. The replay keeps running in the background.`,
     focusLabel: 'Focus player',
     focusNone: 'No focus player',
     focusHome: 'Home',
@@ -726,7 +803,8 @@ export const strings = {
       reconnecting: 'Connection lost, reconnecting',
       error: 'The stream stopped and could not be resumed',
     },
-    scoreboardLabel: (home: string, hs: number, as: number, away: string, clock: string) => `${home} ${hs}, ${away} ${as}, ${clock}`,
+    scoreboardLabel: (home: string, hs: number, as: number, away: string, clock: string) =>
+      `${home} ${hs}, ${away} ${as}, ${clock}`,
     xgLine: (home: number, away: number) => `xG ${home.toFixed(2)} to ${away.toFixed(2)}`,
     xgUnavailable: 'xG is not available for this match.',
     waiting: 'Waiting for the first event.',
@@ -735,18 +813,35 @@ export const strings = {
     xgTitle: 'Cumulative xG',
     momentumTitle: 'Momentum',
     momentumWaiting: 'Momentum appears once the first minutes are played.',
-    momentumNote: 'Expected threat (xT) added over the previous 5 minutes. Higher means more of the ball is going forward.',
+    momentumNote:
+      'Expected threat (xT) added over the previous 5 minutes. Higher means more of the ball is going forward.',
     momentumUnavailable: 'Momentum is not available: the xT grid was not applied to this match.',
-    momentumLabel: (home: string, away: string, hv: number, av: number) => `Momentum, rolling 5-minute xT: ${home} ${hv.toFixed(2)}, ${away} ${av.toFixed(2)} at the latest point`,
+    momentumLabel: (home: string, away: string, hv: number, av: number) =>
+      `Momentum, rolling 5-minute xT: ${home} ${hv.toFixed(2)}, ${away} ${av.toFixed(2)} at the latest point`,
     feedTitle: 'Event feed',
     feedLabel: 'Recent events',
-    feedItem: (p: { minute: number; second: number; type: string; outcome: string | null; player: string | null; team: string }) =>
+    feedItem: (p: {
+      minute: number;
+      second: number;
+      type: string;
+      outcome: string | null;
+      player: string | null;
+      team: string;
+    }) =>
       `${p.minute}:${String(p.second).padStart(2, '0')} ${p.team}: ${p.type}${p.player ? `, ${p.player}` : ''}${p.outcome ? ` (${p.outcome})` : ''}`,
     involved: 'involved',
     subTitle: 'Substitution impact',
     subIntro: 'Per 90 minutes, for the same length of play before and after each change.',
     subNone: 'No substitutions yet.',
-    subColumns: { minute: 'Min', team: 'Team', change: 'Change', window: 'Window', xgFor: 'xG for', xgAgainst: 'xG against', xt: 'xT for' },
+    subColumns: {
+      minute: 'Min',
+      team: 'Team',
+      change: 'Change',
+      window: 'Window',
+      xgFor: 'xG for',
+      xgAgainst: 'xG against',
+      xt: 'xT for',
+    },
     subChange: (off: string, on: string) => `${off} off, ${on} on`,
     subWindow: (m: number) => `${Math.round(m)} min each side`,
     subFigure: (before: number | null, after: number | null) =>
@@ -758,10 +853,13 @@ export const strings = {
     focusNa: 'n/a',
     networkTitle: 'Pass network',
     networkTeam: 'Team',
-    networkNote: (min: number) => `Players sit at their average position; a line joins two players once they have exchanged ${min} completed passes. The receiver is the next player on the ball.`,
+    networkNote: (min: number) =>
+      `Players sit at their average position; a line joins two players once they have exchanged ${min} completed passes. The receiver is the next player on the ball.`,
     networkEmpty: 'No completed passes yet.',
-    networkLabel: (players: number, links: number) => `Pass network: ${players} ${players === 1 ? 'player' : 'players'}, ${links} ${links === 1 ? 'link' : 'links'}`,
-    networkNodeTooltip: (name: string, passes: number) => `${name}: ${passes} ${passes === 1 ? 'pass' : 'passes'} played or received, shown at the average position`,
+    networkLabel: (players: number, links: number) =>
+      `Pass network: ${players} ${players === 1 ? 'player' : 'players'}, ${links} ${links === 1 ? 'link' : 'links'}`,
+    networkNodeTooltip: (name: string, passes: number) =>
+      `${name}: ${passes} ${passes === 1 ? 'pass' : 'passes'} played or received, shown at the average position`,
     networkEdgeRow: (a: string, b: string, n: number) => `${a} and ${b}: ${n} completed passes`,
     networkLegend: 'Line thickness shows how many passes two players exchanged.',
     streamError: 'The live stream is unavailable. Try again, or pick another match.',
@@ -795,7 +893,8 @@ export const strings = {
       errorTitle: 'This page could not be loaded',
       errorBody: 'The data service may be restarting. Try again in a moment.',
       notFoundTitle: 'Page not found',
-      notFoundBody: 'There is nothing at this address. The link may be old, or the id may be wrong.',
+      notFoundBody:
+        'There is nothing at this address. The link may be old, or the id may be wrong.',
       playerNotFoundTitle: 'Player not found',
       teamNotFoundTitle: 'Team not found',
       backHome: 'Back to player search',

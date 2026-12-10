@@ -27,18 +27,48 @@ const team: Record<string, Template> = {
 
 /** Players first for a scout; teams first for everyone else. */
 const ORDER: Record<Persona, Array<['player' | 'team', string]>> = {
-  scouting: [['player', 'compare'], ['player', 'similar'], ['player', 'profile'], ['team', 'summary']],
-  opposition: [['team', 'weak'], ['team', 'summary'], ['player', 'profile'], ['player', 'compare']],
-  match: [['team', 'matches'], ['team', 'summary'], ['player', 'profile']],
-  season: [['team', 'summary'], ['team', 'matches'], ['player', 'profile'], ['player', 'compare']],
+  scouting: [
+    ['player', 'compare'],
+    ['player', 'similar'],
+    ['player', 'profile'],
+    ['team', 'summary'],
+  ],
+  opposition: [
+    ['team', 'weak'],
+    ['team', 'summary'],
+    ['player', 'profile'],
+    ['player', 'compare'],
+  ],
+  match: [
+    ['team', 'matches'],
+    ['team', 'summary'],
+    ['player', 'profile'],
+  ],
+  season: [
+    ['team', 'summary'],
+    ['team', 'matches'],
+    ['player', 'profile'],
+    ['player', 'compare'],
+  ],
 };
 
 function distinctNames(facts: readonly PublicFact[], kind: string): string[] {
-  return [...new Set(facts.filter((f) => f.kind === kind).map((f) => f.display.trim()).filter(Boolean))];
+  return [
+    ...new Set(
+      facts
+        .filter((f) => f.kind === kind)
+        .map((f) => f.display.trim())
+        .filter(Boolean),
+    ),
+  ];
 }
 
 /** Up to `agent.maxFollowUps` questions about entities the answer cited, never repeating the last question asked. */
-export function buildFollowUps(facts: readonly PublicFact[], persona: Persona = 'scouting', asked = ''): string[] {
+export function buildFollowUps(
+  facts: readonly PublicFact[],
+  persona: Persona = 'scouting',
+  asked = '',
+): string[] {
   const names = { player: distinctNames(facts, 'player'), team: distinctNames(facts, 'team') };
   const seen = new Set<string>([asked.trim().toLowerCase()]);
   const out: string[] = [];

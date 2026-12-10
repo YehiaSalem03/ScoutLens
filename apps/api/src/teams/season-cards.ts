@@ -22,18 +22,90 @@ interface StatDef {
 }
 
 const STAT_DEFS: Record<string, StatDef> = {
-  pts: { id: 'pts', label: 'Points', unit: 'points', value: (s) => s.pts, rank: (s) => s.league_rank_pts, polarity: 'higher' },
-  xpts: { id: 'xpts', label: 'Expected points', unit: 'points', value: (s) => s.xpts, rank: (s) => s.league_rank_xpts, polarity: 'higher' },
-  xg_for: { id: 'xg_for', label: 'Expected goals for', unit: 'xG', value: (s) => s.xg_for, rank: (s) => s.league_rank_xg_for, polarity: 'higher' },
-  xg_against: { id: 'xg_against', label: 'Expected goals against', unit: 'xG', value: (s) => s.xg_against, rank: (s) => s.league_rank_xg_against, polarity: 'lower' },
-  ppda: { id: 'ppda', label: 'Pressing (PPDA)', unit: 'passes per action', value: (s) => s.ppda, rank: (s) => s.league_rank_ppda, polarity: 'lower' },
-  field_tilt: { id: 'field_tilt', label: 'Field tilt', unit: 'share', value: (s) => s.field_tilt, rank: (s) => s.league_rank_field_tilt, polarity: 'higher' },
-  directness: { id: 'directness', label: 'Directness', unit: 'ratio', value: (s) => s.directness, rank: (s) => s.league_rank_directness, polarity: 'neutral' },
-  npxg_per_shot: { id: 'npxg_per_shot', label: 'Chance quality (npxG per shot)', unit: 'xG', value: (s) => s.npxg_per_shot, rank: (s) => s.league_rank_npxg_per_shot, polarity: 'higher' },
-  xt_for: { id: 'xt_for', label: 'Threat created (xT)', unit: 'xT', value: (s) => s.xt_for, rank: (s) => s.league_rank_xt_for, polarity: 'higher' },
+  pts: {
+    id: 'pts',
+    label: 'Points',
+    unit: 'points',
+    value: (s) => s.pts,
+    rank: (s) => s.league_rank_pts,
+    polarity: 'higher',
+  },
+  xpts: {
+    id: 'xpts',
+    label: 'Expected points',
+    unit: 'points',
+    value: (s) => s.xpts,
+    rank: (s) => s.league_rank_xpts,
+    polarity: 'higher',
+  },
+  xg_for: {
+    id: 'xg_for',
+    label: 'Expected goals for',
+    unit: 'xG',
+    value: (s) => s.xg_for,
+    rank: (s) => s.league_rank_xg_for,
+    polarity: 'higher',
+  },
+  xg_against: {
+    id: 'xg_against',
+    label: 'Expected goals against',
+    unit: 'xG',
+    value: (s) => s.xg_against,
+    rank: (s) => s.league_rank_xg_against,
+    polarity: 'lower',
+  },
+  ppda: {
+    id: 'ppda',
+    label: 'Pressing (PPDA)',
+    unit: 'passes per action',
+    value: (s) => s.ppda,
+    rank: (s) => s.league_rank_ppda,
+    polarity: 'lower',
+  },
+  field_tilt: {
+    id: 'field_tilt',
+    label: 'Field tilt',
+    unit: 'share',
+    value: (s) => s.field_tilt,
+    rank: (s) => s.league_rank_field_tilt,
+    polarity: 'higher',
+  },
+  directness: {
+    id: 'directness',
+    label: 'Directness',
+    unit: 'ratio',
+    value: (s) => s.directness,
+    rank: (s) => s.league_rank_directness,
+    polarity: 'neutral',
+  },
+  npxg_per_shot: {
+    id: 'npxg_per_shot',
+    label: 'Chance quality (npxG per shot)',
+    unit: 'xG',
+    value: (s) => s.npxg_per_shot,
+    rank: (s) => s.league_rank_npxg_per_shot,
+    polarity: 'higher',
+  },
+  xt_for: {
+    id: 'xt_for',
+    label: 'Threat created (xT)',
+    unit: 'xT',
+    value: (s) => s.xt_for,
+    rank: (s) => s.league_rank_xt_for,
+    polarity: 'higher',
+  },
 };
 
-const HERO_CANDIDATES = ['pts', 'xpts', 'xg_for', 'xg_against', 'ppda', 'field_tilt', 'npxg_per_shot', 'xt_for'];
+const HERO_CANDIDATES = [
+  'pts',
+  'xpts',
+  'xg_for',
+  'xg_against',
+  'ppda',
+  'field_tilt',
+  'npxg_per_shot',
+  'xt_for',
+];
 const STYLE_METRICS = ['field_tilt', 'directness', 'ppda', 'npxg_per_shot', 'xt_for'];
 
 /** Rank 1 = best for every non-neutral stat (see the 2d schema note), so the top half is good. */
@@ -47,14 +119,23 @@ function toneOf(def: StatDef, rank: number, n: number): 'positive' | 'negative' 
 export async function buildPointsLeft(ctx: TeamCtx): Promise<CardBuilder> {
   const s = await ctx.season();
   const n = await ctx.leagueSize();
-  const base = { id: 'points_left', title: 'Points left on the table', type: 'kpi' as const, subtitle: 'Expected points minus points won, season to date' };
+  const base = {
+    id: 'points_left',
+    title: 'Points left on the table',
+    type: 'kpi' as const,
+    subtitle: 'Expected points minus points won, season to date',
+  };
   if (s.matches === 0) {
-    return new CardBuilder({ ...base, emptyReason: 'The team has played no matches in this competition-season.' });
+    return new CardBuilder({
+      ...base,
+      emptyReason: 'The team has played no matches in this competition-season.',
+    });
   }
   // Positive = the chances were worth more than the points collected.
   const value = s.xpts - s.pts;
   const eps = 0.05;
-  const direction = value > eps ? 'left_on_table' : value < -eps ? 'ahead_of_expectation' : 'in_line';
+  const direction =
+    value > eps ? 'left_on_table' : value < -eps ? 'ahead_of_expectation' : 'in_line';
   const label =
     direction === 'left_on_table'
       ? 'Points left on the table'
@@ -85,26 +166,42 @@ export async function buildPointsLeft(ctx: TeamCtx): Promise<CardBuilder> {
       },
     ],
     insight,
-    meta: { definition: 'xPts - Pts, with xPts from the exact Poisson-binomial over each match\'s shot xG.' },
+    meta: {
+      definition:
+        "xPts - Pts, with xPts from the exact Poisson-binomial over each match's shot xG.",
+    },
   });
 }
 
 export async function buildHeroKpis(ctx: TeamCtx): Promise<CardBuilder> {
   const s = await ctx.season();
   const n = await ctx.leagueSize();
-  const base = { id: 'hero_kpis', title: 'Where the team stands out', type: 'kpi' as const, subtitle: 'Metrics with the most extreme league rank' };
+  const base = {
+    id: 'hero_kpis',
+    title: 'Where the team stands out',
+    type: 'kpi' as const,
+    subtitle: 'Metrics with the most extreme league rank',
+  };
   const middle = (n + 1) / 2;
   const ranked = HERO_CANDIDATES.flatMap((id) => {
     const def = STAT_DEFS[id]!;
     const rank = def.rank(s);
     const value = def.value(s);
-    return rank === null || value === null ? [] : [{ def, rank, value, extremity: Math.abs(rank - middle) }];
+    return rank === null || value === null
+      ? []
+      : [{ def, rank, value, extremity: Math.abs(rank - middle) }];
   });
   if (ranked.length === 0 || n < 2) {
-    return new CardBuilder({ ...base, emptyReason: 'No league rank is available for this team (a competition needs at least two ranked teams).' });
+    return new CardBuilder({
+      ...base,
+      emptyReason:
+        'No league rank is available for this team (a competition needs at least two ranked teams).',
+    });
   }
   // Stable sort: ties keep candidate order, so the same data always picks the same three.
-  const picked = [...ranked].sort((a, b) => b.extremity - a.extremity).slice(0, TUNABLES.teamView.heroKpiCount.value);
+  const picked = [...ranked]
+    .sort((a, b) => b.extremity - a.extremity)
+    .slice(0, TUNABLES.teamView.heroKpiCount.value);
   const kpis = picked.map(({ def, rank, value }) => ({
     id: def.id,
     label: def.label,
@@ -127,7 +224,12 @@ export async function buildTeamStyle(ctx: TeamCtx): Promise<CardBuilder> {
   const s = await ctx.season();
   const n = await ctx.leagueSize();
   const sp = await ctx.setPiece();
-  const base = { id: 'team_style', title: 'Style of play', type: 'percentile_bars' as const, subtitle: 'League rank on each style metric (full bar = first of the league)' };
+  const base = {
+    id: 'team_style',
+    title: 'Style of play',
+    type: 'percentile_bars' as const,
+    subtitle: 'League rank on each style metric (full bar = first of the league)',
+  };
   const rows = STYLE_METRICS.map((id) => {
     const def = STAT_DEFS[id]!;
     const rank = def.rank(s);
@@ -149,7 +251,10 @@ export async function buildTeamStyle(ctx: TeamCtx): Promise<CardBuilder> {
   if (rows.every((r) => r.percentile === null)) {
     return new CardBuilder({
       ...base,
-      emptyReason: n < 2 ? 'A style rank needs at least two teams in the competition-season.' : 'No style metric has a league rank for this team.',
+      emptyReason:
+        n < 2
+          ? 'A style rank needs at least two teams in the competition-season.'
+          : 'No style metric has a league rank for this team.',
     });
   }
   const card = new CardBuilder({
@@ -172,16 +277,23 @@ export async function buildTeamStyle(ctx: TeamCtx): Promise<CardBuilder> {
         : [],
     insight: styleInsight(rows),
   });
-  if (rows.some((r) => r.neutral)) card.note('Directness has no better direction: its bar ranks from highest, it is not a quality score.');
+  if (rows.some((r) => r.neutral))
+    card.note(
+      'Directness has no better direction: its bar ranks from highest, it is not a quality score.',
+    );
   const missing = rows.filter((r) => r.percentile === null).map((r) => r.label);
   if (missing.length) card.note(`No league rank for: ${missing.join(', ')}.`);
   return card;
 }
 
-function styleInsight(rows: { label: string; rank: number | null; of: number; neutral: boolean }[]): string {
+function styleInsight(
+  rows: { label: string; rank: number | null; of: number; neutral: boolean }[],
+): string {
   const ranked = rows.filter((r) => r.rank !== null && !r.neutral && r.of > 1);
   if (ranked.length === 0) return '';
   const middle = (ranked[0]!.of + 1) / 2;
-  const top = [...ranked].sort((a, b) => Math.abs(b.rank! - middle) - Math.abs(a.rank! - middle))[0]!;
+  const top = [...ranked].sort(
+    (a, b) => Math.abs(b.rank! - middle) - Math.abs(a.rank! - middle),
+  )[0]!;
   return `Clearest trait: ${top.label}, ${ordinal(top.rank!)} of ${top.of}.`;
 }

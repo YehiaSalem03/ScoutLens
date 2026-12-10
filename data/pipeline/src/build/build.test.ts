@@ -238,7 +238,8 @@ describe('fixture B build (two competitions)', () => {
          ON p.comp_season = s.comp_season AND p.player_id = s.player_id`,
     );
     expect(r.length).toBeGreaterThan(0);
-    for (const x of r) expect(Math.abs(x.split - x.played), `player ${x.player_id}`).toBeLessThanOrEqual(1);
+    for (const x of r)
+      expect(Math.abs(x.split - x.played), `player ${x.player_id}`).toBeLessThanOrEqual(1);
   });
 
   it('a fixture build never touches the real build path', () => {

@@ -11,3 +11,9 @@ data/ml/.venv
 .plan
 ScoutLens_Claude_Code_Planning_Prompt.md
 docs
+data/ml/exports
+data/ml/reports
+data/pipeline/fixtures/synthetic-*
+apps/web/next-env.d.ts
+reports
+research_notes

@@ -50,8 +50,16 @@ function jsonSchema(schema: z.ZodType): Record<string, unknown> {
 /** The tool specs sent to the model. */
 export function toolSpecs(tools: readonly ToolDef[] = DATA_TOOLS): LlmToolSpec[] {
   return [
-    ...tools.map((t) => ({ name: t.name, description: t.description, parameters: jsonSchema(t.schema) })),
-    { name: EMIT_CHART, description: EMIT_CHART_DESCRIPTION, parameters: jsonSchema(emitChartSchema) },
+    ...tools.map((t) => ({
+      name: t.name,
+      description: t.description,
+      parameters: jsonSchema(t.schema),
+    })),
+    {
+      name: EMIT_CHART,
+      description: EMIT_CHART_DESCRIPTION,
+      parameters: jsonSchema(emitChartSchema),
+    },
   ];
 }
 
@@ -91,7 +99,12 @@ export async function runTool(
   try {
     args = rawArguments.trim() === '' ? {} : JSON.parse(rawArguments);
   } catch {
-    state.trace.push({ tool: name, handle: null, ok: false, note: 'Arguments were not valid JSON.' });
+    state.trace.push({
+      tool: name,
+      handle: null,
+      ok: false,
+      note: 'Arguments were not valid JSON.',
+    });
     return { ok: false, content: errorContent('Arguments were not valid JSON.') };
   }
 
@@ -104,13 +117,23 @@ export async function runTool(
     }
     const reply = emitChart(parsed.data, state);
     state.trace.push({ tool: name, handle: parsed.data.handle, ok: reply.ok, note: reply.message });
-    return { ok: reply.ok, content: reply.ok ? `<data>\n${JSON.stringify({ ok: true, message: reply.message })}\n</data>` : errorContent(reply.message) };
+    return {
+      ok: reply.ok,
+      content: reply.ok
+        ? `<data>\n${JSON.stringify({ ok: true, message: reply.message })}\n</data>`
+        : errorContent(reply.message),
+    };
   }
 
   const tool = tools.find((t) => t.name === name);
   if (!tool) {
     state.trace.push({ tool: name, handle: null, ok: false, note: 'Unknown tool.' });
-    return { ok: false, content: errorContent(`Unknown tool "${name}". Tools: ${[...tools.map((t) => t.name), EMIT_CHART].join(', ')}.`) };
+    return {
+      ok: false,
+      content: errorContent(
+        `Unknown tool "${name}". Tools: ${[...tools.map((t) => t.name), EMIT_CHART].join(', ')}.`,
+      ),
+    };
   }
   try {
     const parsed = tool.schema.parse(args);

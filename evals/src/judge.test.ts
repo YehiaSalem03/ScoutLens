@@ -4,12 +4,21 @@ import { judgeAnswer, judgeMessages, parseVerdict } from './judge';
 
 describe('parseVerdict', () => {
   it('counts claims and the unsupported ones', () => {
-    expect(parseVerdict('{"claims":[{"claim":"a","supported":true},{"claim":"b","supported":false}]}')).toEqual({ total: 2, unsupported: 1 });
+    expect(
+      parseVerdict('{"claims":[{"claim":"a","supported":true},{"claim":"b","supported":false}]}'),
+    ).toEqual({ total: 2, unsupported: 1 });
   });
   it('reads fenced JSON and an empty claim list', () => {
     expect(parseVerdict('```json\n{"claims":[]}\n```')).toEqual({ total: 0, unsupported: 0 });
   });
-  it.each([[null], [''], ['not json'], ['{"claims":"none"}'], ['{"claims":[{"claim":"a"}]}'], ['[1]']])('gives no verdict for %j', (raw) => {
+  it.each([
+    [null],
+    [''],
+    ['not json'],
+    ['{"claims":"none"}'],
+    ['{"claims":[{"claim":"a"}]}'],
+    ['[1]'],
+  ])('gives no verdict for %j', (raw) => {
     expect(parseVerdict(raw)).toBeNull();
   });
 });
@@ -39,7 +48,10 @@ describe('judgeAnswer', () => {
     }) as unknown as EvalLlm;
 
   it('returns the verdict, and null when the model fails or answers off-format', async () => {
-    expect(await judgeAnswer(llm('{"claims":[{"supported":false}]}'), 'Q', 'A', [])).toEqual({ total: 1, unsupported: 1 });
+    expect(await judgeAnswer(llm('{"claims":[{"supported":false}]}'), 'Q', 'A', [])).toEqual({
+      total: 1,
+      unsupported: 1,
+    });
     expect(await judgeAnswer(llm(null, true), 'Q', 'A', [])).toBeNull();
     expect(await judgeAnswer(llm('looks fine'), 'Q', 'A', [])).toBeNull();
   });

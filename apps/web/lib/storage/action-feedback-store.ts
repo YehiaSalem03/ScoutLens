@@ -33,10 +33,17 @@ export type FeedbackData = z.infer<typeof feedbackSchema>;
 export const EMPTY_FEEDBACK: FeedbackData = { version: 1, votes: {} };
 
 /** Sets a vote, or clears it with `null`. Voting the same way twice is a no-op. */
-export function setVote(data: FeedbackData, fingerprint: string, vote: Vote | null, now: Date = new Date()): FeedbackData {
+export function setVote(
+  data: FeedbackData,
+  fingerprint: string,
+  vote: Vote | null,
+  now: Date = new Date(),
+): FeedbackData {
   const current = data.votes[fingerprint]?.vote ?? null;
   if (current === vote) return data;
-  const rest = Object.fromEntries(Object.entries(data.votes).filter(([key]) => key !== fingerprint));
+  const rest = Object.fromEntries(
+    Object.entries(data.votes).filter(([key]) => key !== fingerprint),
+  );
   if (vote === null) return { ...data, votes: rest };
   const entries = Object.entries({ ...rest, [fingerprint]: { vote, at: now.toISOString() } });
   // Oldest first, so the cap drops the stalest votes.
@@ -44,7 +51,8 @@ export function setVote(data: FeedbackData, fingerprint: string, vote: Vote | nu
   return { ...data, votes: Object.fromEntries(entries.slice(-MAX_VOTES)) };
 }
 
-export const voteOf = (data: FeedbackData, fingerprint: string): Vote | null => data.votes[fingerprint]?.vote ?? null;
+export const voteOf = (data: FeedbackData, fingerprint: string): Vote | null =>
+  data.votes[fingerprint]?.vote ?? null;
 
 export interface FeedbackSnapshot {
   data: FeedbackData;
@@ -112,5 +120,9 @@ export const actionFeedbackStore = new ActionFeedbackStore();
 
 /** Subscribes a component to the votes. The server snapshot is empty, so hydration never mismatches. */
 export function useActionFeedback(): FeedbackSnapshot {
-  return useSyncExternalStore(actionFeedbackStore.subscribe, actionFeedbackStore.getSnapshot, actionFeedbackStore.getServerSnapshot);
+  return useSyncExternalStore(
+    actionFeedbackStore.subscribe,
+    actionFeedbackStore.getSnapshot,
+    actionFeedbackStore.getServerSnapshot,
+  );
 }

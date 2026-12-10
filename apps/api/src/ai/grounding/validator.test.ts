@@ -18,7 +18,9 @@ const names: KnownName[] = [
 
 const ph = (id: string): string => `{${id}}`;
 const rulesOf = (text: string): RuleNumber[] => [
-  ...new Set(validate(text, { registry: reg, names, wordRules: true }).violations.map((v) => v.rule)),
+  ...new Set(
+    validate(text, { registry: reg, names, wordRules: true }).violations.map((v) => v.rule),
+  ),
 ];
 
 beforeEach(() => {
@@ -223,8 +225,20 @@ describe('rule 9: evaluative words need a fact whose band allows them', () => {
   let good: string;
   let poor: string;
   beforeEach(() => {
-    good = reg.register({ kind: 'number', value: 82, display: '82', evidence: evid, band: 'good' }).id;
-    poor = reg.register({ kind: 'number', value: 4, display: '4', evidence: { ...evid, field: 'rows[1].percentile' }, band: 'poor' }).id;
+    good = reg.register({
+      kind: 'number',
+      value: 82,
+      display: '82',
+      evidence: evid,
+      band: 'good',
+    }).id;
+    poor = reg.register({
+      kind: 'number',
+      value: 4,
+      display: '4',
+      evidence: { ...evid, field: 'rows[1].percentile' },
+      band: 'poor',
+    }).id;
   });
 
   it('accepts a word that fits the cited band', () => {
@@ -233,7 +247,11 @@ describe('rule 9: evaluative words need a fact whose band allows them', () => {
   });
 
   it('rejects a word the band does not allow, naming the band', () => {
-    const res = validate(`${ph(player)} is elite on ${ph(good)}.`, { registry: reg, names, wordRules: true });
+    const res = validate(`${ph(player)} is elite on ${ph(good)}.`, {
+      registry: reg,
+      names,
+      wordRules: true,
+    });
     expect(res.violations.map((v) => v.rule)).toEqual([9]);
     expect(res.violations[0]?.message).toContain('good');
     expect(rulesOf(`${ph(player)} is strong on ${ph(poor)}.`)).toEqual([9]);
@@ -244,7 +262,14 @@ describe('rule 9: evaluative words need a fact whose band allows them', () => {
   });
 
   it('reads "below average" as one phrase, not as "average"', () => {
-    const below = reg.register({ kind: 'number', value: 20, display: '20', evidence: evid, band: 'below_average', metricId: 'x' }).id;
+    const below = reg.register({
+      kind: 'number',
+      value: 20,
+      display: '20',
+      evidence: evid,
+      band: 'below_average',
+      metricId: 'x',
+    }).id;
     expect(rulesOf(`${ph(player)} is below average on ${ph(below)}.`)).toEqual([]);
     expect(rulesOf(`${ph(player)} is below average on ${ph(good)}.`)).toEqual([9]);
   });
@@ -257,10 +282,35 @@ describe('rule 10: trend words and comparatives must match the facts', () => {
   let hi: string;
   let lo: string;
   beforeEach(() => {
-    down = reg.register({ kind: 'number', value: 0.6, display: '0.6', evidence: evid, trend: 'declining', polarity: 'lower_better' }).id;
-    up = reg.register({ kind: 'number', value: 0.3, display: '0.3', evidence: { ...evid, field: 'kpis[2].value' }, trend: 'improving' }).id;
-    hi = reg.register({ kind: 'number', value: 3, display: '3', evidence: { ...evid, field: 'rows[0].per90' }, polarity: 'lower_better' }).id;
-    lo = reg.register({ kind: 'number', value: 1, display: '1', evidence: { ...evid, field: 'rows[1].per90' }, polarity: 'lower_better' }).id;
+    down = reg.register({
+      kind: 'number',
+      value: 0.6,
+      display: '0.6',
+      evidence: evid,
+      trend: 'declining',
+      polarity: 'lower_better',
+    }).id;
+    up = reg.register({
+      kind: 'number',
+      value: 0.3,
+      display: '0.3',
+      evidence: { ...evid, field: 'kpis[2].value' },
+      trend: 'improving',
+    }).id;
+    hi = reg.register({
+      kind: 'number',
+      value: 3,
+      display: '3',
+      evidence: { ...evid, field: 'rows[0].per90' },
+      polarity: 'lower_better',
+    }).id;
+    lo = reg.register({
+      kind: 'number',
+      value: 1,
+      display: '1',
+      evidence: { ...evid, field: 'rows[1].per90' },
+      polarity: 'lower_better',
+    }).id;
   });
 
   it('accepts a trend word that matches the cited trend', () => {
@@ -269,7 +319,11 @@ describe('rule 10: trend words and comparatives must match the facts', () => {
   });
 
   it('rejects a trend word that contradicts, or has no trend fact behind it', () => {
-    const res = validate(`Discipline is improving at ${ph(down)}.`, { registry: reg, names, wordRules: true });
+    const res = validate(`Discipline is improving at ${ph(down)}.`, {
+      registry: reg,
+      names,
+      wordRules: true,
+    });
     expect(res.violations.map((v) => v.rule)).toEqual([10]);
     expect(res.violations[0]?.message).toContain('declining');
     expect(rulesOf(`Output is steady at ${ph(num)}.`)).toEqual([10]);
@@ -295,6 +349,8 @@ describe('word rules are opt-in', () => {
   it('leaves rules 9 and 10 off unless asked, so chat replies are not judged by them', () => {
     const text = `${ph(player)} is strong and improving at ${ph(num)}.`;
     expect(validate(text, { registry: reg, names }).ok).toBe(true);
-    expect(validate(text, { registry: reg, names, wordRules: true }).violations.map((v) => v.rule)).toEqual([9, 10]);
+    expect(
+      validate(text, { registry: reg, names, wordRules: true }).violations.map((v) => v.rule),
+    ).toEqual([9, 10]);
   });
 });

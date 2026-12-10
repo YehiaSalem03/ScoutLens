@@ -34,7 +34,10 @@ export function PlayerCards({
   onRemove: (playerId: number) => void;
 }) {
   return (
-    <ul aria-label={strings.compare.selectedLabel} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul
+      aria-label={strings.compare.selectedLabel}
+      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+    >
       {players.map((p, i) => (
         <li
           key={p.playerId}
@@ -59,7 +62,9 @@ export function PlayerCards({
               </p>
             )}
             {p.leads !== null && totalMetrics > 0 && (
-              <p className="text-sm font-medium text-ink">{strings.compare.leads(p.leads, totalMetrics)}</p>
+              <p className="text-sm font-medium text-ink">
+                {strings.compare.leads(p.leads, totalMetrics)}
+              </p>
             )}
           </div>
           <IconButton label={strings.compare.remove(p.name)} onClick={() => onRemove(p.playerId)}>

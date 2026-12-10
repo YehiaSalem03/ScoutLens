@@ -25,7 +25,11 @@ export default async function ComparePage({
   for (const h of headers) if (h) names[h.player_id] = displayName(h);
   return (
     <div className="mx-auto max-w-7xl">
-      <CompareView dataVersion={meta?.data_version ?? 'unknown'} initialNames={names} initialDashboard={dashboard} />
+      <CompareView
+        dataVersion={meta?.data_version ?? 'unknown'}
+        initialNames={names}
+        initialDashboard={dashboard}
+      />
     </div>
   );
 }

@@ -213,9 +213,9 @@ describe('kept subtype fields', () => {
     expect(duels.filter((d) => d.duel_type === 'Tackle').every((d) => d.outcome === 'Won')).toBe(
       true,
     );
-    expect(duels.filter((d) => d.duel_type === 'Aerial Lost').every((d) => d.outcome === null)).toBe(
-      true,
-    );
+    expect(
+      duels.filter((d) => d.duel_type === 'Aerial Lost').every((d) => d.outcome === null),
+    ).toBe(true);
     expect(duels.filter((d) => d.duel_type === 'Tackle')).toHaveLength(4);
     expect(duels.filter((d) => d.duel_type === 'Aerial Lost')).toHaveLength(4);
     const gk = A1.events.filter((e) => e.type === 'Goal Keeper');

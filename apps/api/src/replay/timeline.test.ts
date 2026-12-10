@@ -6,7 +6,9 @@ const AWAY = 2;
 const MIN = 60_000;
 
 let counter = 0;
-function ev(over: Partial<TimelineEvent> & Pick<TimelineEvent, 't_ms' | 'team_id' | 'type'>): TimelineEvent {
+function ev(
+  over: Partial<TimelineEvent> & Pick<TimelineEvent, 't_ms' | 'team_id' | 'type'>,
+): TimelineEvent {
   return {
     idx: counter++,
     period: 1,
@@ -115,12 +117,29 @@ describe('buildFrames: running state', () => {
       ev({ t_ms: 2 * MIN, team_id: HOME, type: 'Shot', outcome: 'Goal', player_id: 8, xg: 0.4 }),
       ev({ t_ms: 3 * MIN, team_id: AWAY, type: 'Pass', player_id: 9 }),
     ];
-    const frames = buildFrames({ homeTeamId: HOME, awayTeamId: AWAY, events, subs: [], focusPlayerId: 8 });
+    const frames = buildFrames({
+      homeTeamId: HOME,
+      awayTeamId: AWAY,
+      events,
+      subs: [],
+      focusPlayerId: 8,
+    });
     expect(frames.map((f) => f.focus?.involved)).toEqual([true, true, true, false]);
-    expect(frames[3]?.focus?.totals).toEqual({ events: 2, shots: 1, goals: 1, xg: 0.4, xt_added: 0 });
+    expect(frames[3]?.focus?.totals).toEqual({
+      events: 2,
+      shots: 1,
+      goals: 1,
+      xg: 0.4,
+      xt_added: 0,
+    });
 
     reset();
-    const none = buildFrames({ homeTeamId: HOME, awayTeamId: AWAY, events: [events[0]!], subs: [] });
+    const none = buildFrames({
+      homeTeamId: HOME,
+      awayTeamId: AWAY,
+      events: [events[0]!],
+      subs: [],
+    });
     expect(none[0]?.focus).toBeNull();
   });
 });
@@ -139,7 +158,9 @@ describe('buildFrames: substitution impact (equal windows, no future)', () => {
       ev({ t_ms: 50 * MIN, team_id: HOME, type: 'Shot', outcome: 'Saved', xg: 0.3 }),
       ev({ t_ms: 60 * MIN, team_id: HOME, type: 'Pass' }),
     ];
-    const subs: TimelineSub[] = [{ team_id: HOME, t_ms: 30 * MIN, minute: 30, player_off: 10, player_on: 11 }];
+    const subs: TimelineSub[] = [
+      { team_id: HOME, t_ms: 30 * MIN, minute: 30, player_off: 10, player_on: 11 },
+    ];
     return { events, subs };
   }
 

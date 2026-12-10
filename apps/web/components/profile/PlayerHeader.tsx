@@ -43,8 +43,13 @@ export function PlayerHeader({
 }) {
   const others = header.seasons.filter((s) => s.comp_season !== header.comp_season);
   const name = displayName(header);
-  const position = header.position_group ? positionLabel(header.position_group) : strings.profile.noPosition;
-  const age = header.age_at_start === null ? strings.profile.ageUnknown : strings.profile.ageKnown(header.age_at_start);
+  const position = header.position_group
+    ? positionLabel(header.position_group)
+    : strings.profile.noPosition;
+  const age =
+    header.age_at_start === null
+      ? strings.profile.ageUnknown
+      : strings.profile.ageKnown(header.age_at_start);
   const metrics = headlineStats(keyMetrics);
   const compareHref = `/compare?ids=${header.player_id}&comp=${encodeURIComponent(header.comp_season)}`;
   return (
@@ -59,7 +64,10 @@ export function PlayerHeader({
         player={shortlistEntry(header)}
       />
       <PageHeader
-        kicker={strings.profile.kicker(header.team_name, position) || compLabel(header.comp_season, [header])}
+        kicker={
+          strings.profile.kicker(header.team_name, position) ||
+          compLabel(header.comp_season, [header])
+        }
         title={name}
         takeaway={takeaway || undefined}
         actions={
@@ -82,28 +90,47 @@ export function PlayerHeader({
               <span>{compLabel(header.comp_season, [header])}</span>
             </p>
             <div role="group" aria-label={strings.profile.heroStatsLabel}>
-            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {metrics.length > 0 ? (
-                metrics.map((m) => (
-                  <Stat
-                    key={m.id}
-                    size="lg"
-                    label={m.label}
-                    value={m.value}
-                    hint={m.percentile === null ? strings.profile.notAvailable : strings.profile.percentile(m.percentile)}
-                  />
-                ))
-              ) : (
-                <>
-                  <Stat size="lg" label={strings.profile.heroFallback.minutes} value={Math.round(header.minutes)} />
-                  <Stat size="lg" label={strings.profile.heroFallback.appearances} value={header.matches} />
-                  <Stat size="lg" label={strings.profile.heroFallback.age} value={formatAge(header.age_at_start)} />
-                </>
-              )}
-            </dl>
+              <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {metrics.length > 0 ? (
+                  metrics.map((m) => (
+                    <Stat
+                      key={m.id}
+                      size="lg"
+                      label={m.label}
+                      value={m.value}
+                      hint={
+                        m.percentile === null
+                          ? strings.profile.notAvailable
+                          : strings.profile.percentile(m.percentile)
+                      }
+                    />
+                  ))
+                ) : (
+                  <>
+                    <Stat
+                      size="lg"
+                      label={strings.profile.heroFallback.minutes}
+                      value={Math.round(header.minutes)}
+                    />
+                    <Stat
+                      size="lg"
+                      label={strings.profile.heroFallback.appearances}
+                      value={header.matches}
+                    />
+                    <Stat
+                      size="lg"
+                      label={strings.profile.heroFallback.age}
+                      value={formatAge(header.age_at_start)}
+                    />
+                  </>
+                )}
+              </dl>
             </div>
             {others.length > 0 && (
-              <nav aria-label={strings.profile.seasonLabel} className="flex flex-wrap gap-2 text-xs">
+              <nav
+                aria-label={strings.profile.seasonLabel}
+                className="flex flex-wrap gap-2 text-xs"
+              >
                 {others.map((s) => (
                   <Link
                     key={s.comp_season}

@@ -87,7 +87,9 @@ export function FilterBar({
             step={90}
             className="w-28"
             value={params.minMinutes}
-            onChange={(e) => void setParams({ minMinutes: toNumber(e.target.value) ?? 0, page: null })}
+            onChange={(e) =>
+              void setParams({ minMinutes: toNumber(e.target.value) ?? 0, page: null })
+            }
           />
         </label>
         <label className={LABEL}>
@@ -112,7 +114,9 @@ export function FilterBar({
         <p className="text-xs text-ink-muted">{strings.home.minMinutesReason(params.minMinutes)}</p>
       )}
       {ageUnknownExcluded !== null && ageUnknownExcluded > 0 && (
-        <p className="text-xs text-ink-muted">{strings.home.ageUnknownExcluded(ageUnknownExcluded)}</p>
+        <p className="text-xs text-ink-muted">
+          {strings.home.ageUnknownExcluded(ageUnknownExcluded)}
+        </p>
       )}
     </form>
   );

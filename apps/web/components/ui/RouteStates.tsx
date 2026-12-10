@@ -8,7 +8,13 @@ import { ErrorState } from './ErrorState';
 import { strings } from '@/lib/strings';
 
 /** Body of a route's `error.tsx`: says what failed, keeps the shell, offers a retry. */
-export function RouteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export function RouteError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
   useEffect(() => {
     console.error('route failed', error);
   }, [error]);

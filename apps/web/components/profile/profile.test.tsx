@@ -19,12 +19,54 @@ vi.mock('@/lib/api', async (orig) => ({
 
 function dashboard(over: Partial<Dashboard> = {}): Dashboard {
   const charts = [
-    makeCard({ id: 'radar', title: 'Season radar', type: 'radar', labels: ['A', 'B', 'C'], series: [{ name: 'P', values: [1, 2, 3] }] }),
-    makeCard({ id: 'form_trend', title: 'Form trend', type: 'line', has_data: false, empty_reason: 'Fewer than 10 matches.' }),
-    makeCard({ id: 'key_metrics_table', title: 'Key metrics', type: 'table', rows: [{ metric_id: 'm', label: 'npxG / 90', percentile: 80, per90: 0.4, total: 8, unit: '', kind: 'per90' }] }),
-    makeCard({ id: 'similar_preview', title: 'Similar players', type: 'table', has_data: false, empty_reason: 'Not available yet.' }),
+    makeCard({
+      id: 'radar',
+      title: 'Season radar',
+      type: 'radar',
+      labels: ['A', 'B', 'C'],
+      series: [{ name: 'P', values: [1, 2, 3] }],
+    }),
+    makeCard({
+      id: 'form_trend',
+      title: 'Form trend',
+      type: 'line',
+      has_data: false,
+      empty_reason: 'Fewer than 10 matches.',
+    }),
+    makeCard({
+      id: 'key_metrics_table',
+      title: 'Key metrics',
+      type: 'table',
+      rows: [
+        {
+          metric_id: 'm',
+          label: 'npxG / 90',
+          percentile: 80,
+          per90: 0.4,
+          total: 8,
+          unit: '',
+          kind: 'per90',
+        },
+      ],
+    }),
+    makeCard({
+      id: 'similar_preview',
+      title: 'Similar players',
+      type: 'table',
+      has_data: false,
+      empty_reason: 'Not available yet.',
+    }),
   ];
-  return { view: 'player', charts, failed_charts: [], has_data: true, period: null, period_applied_to: 0, period_scopes: ['snapshot'], ...over };
+  return {
+    view: 'player',
+    charts,
+    failed_charts: [],
+    has_data: true,
+    period: null,
+    period_applied_to: 0,
+    period_scopes: ['snapshot'],
+    ...over,
+  };
 }
 
 function renderCards(initial: Dashboard | null) {
@@ -56,8 +98,22 @@ describe('HighlightCards', () => {
     const card = makeCard({
       id: 'highlights',
       kpis: [
-        { metric_id: 'a', label: 'Goals', percentile: 95, per90: 0.5, unit: 'goals', direction: 'strength' },
-        { metric_id: 'b', label: 'Tackles', percentile: 8, per90: null, unit: '', direction: 'weakness' },
+        {
+          metric_id: 'a',
+          label: 'Goals',
+          percentile: 95,
+          per90: 0.5,
+          unit: 'goals',
+          direction: 'strength',
+        },
+        {
+          metric_id: 'b',
+          label: 'Tackles',
+          percentile: 8,
+          per90: null,
+          unit: '',
+          direction: 'weakness',
+        },
         { label: 'broken' },
       ],
     });
@@ -65,10 +121,18 @@ describe('HighlightCards', () => {
     render(<HighlightCards card={card} failed={false} />);
     expect(screen.getByRole('heading', { name: 'Strengths' })).toBeInTheDocument();
     expect(screen.getByRole('meter', { name: 'Tackles' })).toHaveAttribute('aria-valuenow', '8');
-    expect(screen.getByRole('link', { name: 'See evidence' })).toHaveAttribute('href', '#card-key_metrics_table');
+    expect(screen.getByRole('link', { name: 'See evidence' })).toHaveAttribute(
+      'href',
+      '#card-key_metrics_table',
+    );
   });
   it('explains an empty card with the API reason', () => {
-    render(<HighlightCards card={makeCard({ id: 'highlights', has_data: false, empty_reason: 'Pool has 3 players.' })} failed={false} />);
+    render(
+      <HighlightCards
+        card={makeCard({ id: 'highlights', has_data: false, empty_reason: 'Pool has 3 players.' })}
+        failed={false}
+      />,
+    );
     expect(screen.getByRole('status')).toHaveTextContent('Pool has 3 players.');
   });
   it('shows an alert when the card failed', () => {
@@ -80,18 +144,44 @@ describe('HighlightCards', () => {
 describe('ProfileCards', () => {
   it('renders each card in its own state: ready, empty with reason', async () => {
     const user = userEvent.setup();
-    fetchPitchCard.mockResolvedValue(makeCard({ id: 'shot_map', title: 'Shot map', type: 'shot_map', has_data: false, empty_reason: 'No shots.' }));
+    fetchPitchCard.mockResolvedValue(
+      makeCard({
+        id: 'shot_map',
+        title: 'Shot map',
+        type: 'shot_map',
+        has_data: false,
+        empty_reason: 'No shots.',
+      }),
+    );
     renderCards(dashboard());
     expect(screen.getByTestId('card-radar')).toHaveAttribute('data-state', 'ready');
-    expect(within(screen.getByTestId('card-form_trend')).getByRole('status')).toHaveTextContent('Fewer than 10 matches.');
-    expect(within(screen.getByTestId('card-key_metrics_table')).getByRole('meter', { name: 'npxG / 90' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('card-form_trend')).getByRole('status')).toHaveTextContent(
+      'Fewer than 10 matches.',
+    );
+    expect(
+      within(screen.getByTestId('card-key_metrics_table')).getByRole('meter', {
+        name: 'npxG / 90',
+      }),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Pitch maps' }));
-    await waitFor(() => expect(within(screen.getByTestId('card-shot_map')).getByRole('status')).toHaveTextContent('No shots.'));
+    await waitFor(() =>
+      expect(within(screen.getByTestId('card-shot_map')).getByRole('status')).toHaveTextContent(
+        'No shots.',
+      ),
+    );
   });
 
   it('isolates a card the server reported as failed and retries the dashboard', async () => {
     const user = userEvent.setup();
-    fetchPitchCard.mockResolvedValue(makeCard({ id: 'shot_map', title: 'Shot map', type: 'shot_map', has_data: false, empty_reason: 'No shots.' }));
+    fetchPitchCard.mockResolvedValue(
+      makeCard({
+        id: 'shot_map',
+        title: 'Shot map',
+        type: 'shot_map',
+        has_data: false,
+        empty_reason: 'No shots.',
+      }),
+    );
     const broken = dashboard();
     broken.charts = broken.charts.filter((c) => c.id !== 'radar');
     broken.failed_charts = ['radar'];
@@ -102,21 +192,33 @@ describe('ProfileCards', () => {
     // Neighbours are untouched.
     expect(screen.getByTestId('card-key_metrics_table')).toHaveAttribute('data-state', 'ready');
     await user.click(within(radar).getByRole('button', { name: 'Retry' }));
-    await waitFor(() => expect(screen.getByTestId('card-radar')).toHaveAttribute('data-state', 'ready'));
+    await waitFor(() =>
+      expect(screen.getByTestId('card-radar')).toHaveAttribute('data-state', 'ready'),
+    );
   });
 
   it('shows a per-card error when the dashboard request fails entirely', async () => {
     fetchPlayerDashboard.mockRejectedValue(new Error('down'));
-    fetchPitchCard.mockResolvedValue(makeCard({ id: 'shot_map', type: 'shot_map', has_data: false, empty_reason: 'No shots.' }));
+    fetchPitchCard.mockResolvedValue(
+      makeCard({ id: 'shot_map', type: 'shot_map', has_data: false, empty_reason: 'No shots.' }),
+    );
     renderCards(null);
-    await waitFor(() => expect(screen.getByTestId('card-radar')).toHaveAttribute('data-state', 'failed'));
+    await waitFor(() =>
+      expect(screen.getByTestId('card-radar')).toHaveAttribute('data-state', 'failed'),
+    );
     expect(screen.getByTestId('card-form_trend')).toHaveAttribute('data-state', 'failed');
   });
 
   it('fetches a pitch tab only when it is opened', async () => {
     const user = userEvent.setup();
     fetchPitchCard.mockImplementation(async (_id: number, kind: string) =>
-      makeCard({ id: `${kind}_card`, title: kind, type: 'shot_map', has_data: false, empty_reason: `empty ${kind}` }),
+      makeCard({
+        id: `${kind}_card`,
+        title: kind,
+        type: 'shot_map',
+        has_data: false,
+        empty_reason: `empty ${kind}`,
+      }),
     );
     renderCards(dashboard());
     expect(fetchPitchCard).not.toHaveBeenCalled();
@@ -132,14 +234,26 @@ describe('ProfileCards', () => {
   it('shows an isolated error and retry when a pitch card request fails', async () => {
     const user = userEvent.setup();
     fetchPitchCard.mockRejectedValueOnce(new Error('boom'));
-    fetchPitchCard.mockResolvedValue(makeCard({ id: 'shot_map', title: 'Shot map', type: 'shot_map', has_data: false, empty_reason: 'No shots.' }));
+    fetchPitchCard.mockResolvedValue(
+      makeCard({
+        id: 'shot_map',
+        title: 'Shot map',
+        type: 'shot_map',
+        has_data: false,
+        empty_reason: 'No shots.',
+      }),
+    );
     renderCards(dashboard());
     await user.click(screen.getByRole('tab', { name: 'Pitch maps' }));
     const panel = await screen.findByRole('tabpanel', { name: 'Shots' });
     await waitFor(() => expect(within(panel).getByRole('alert')).toBeInTheDocument());
     expect(screen.getByRole('tab', { name: 'Overview' })).toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: 'Retry' }));
-    await waitFor(() => expect(within(screen.getByRole('tabpanel', { name: 'Shots' })).getByRole('status')).toHaveTextContent('No shots.'));
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('tabpanel', { name: 'Shots' })).getByRole('status'),
+      ).toHaveTextContent('No shots.'),
+    );
   });
 
   it('keeps similar players and the report link on their own tabs', async () => {
@@ -148,16 +262,34 @@ describe('ProfileCards', () => {
     expect(screen.queryByTestId('card-similar_preview')).not.toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Similar' }));
     expect(screen.getByTestId('card-similar_preview')).toHaveAttribute('data-state', 'ready');
-    expect(screen.getByRole('link', { name: 'See all similar players' })).toHaveAttribute('href', '/players/7/similar?comp=2%2F27');
+    expect(screen.getByRole('link', { name: 'See all similar players' })).toHaveAttribute(
+      'href',
+      '/players/7/similar?comp=2%2F27',
+    );
     await user.click(screen.getByRole('tab', { name: 'Report' }));
-    expect(screen.getByRole('link', { name: 'Print report' })).toHaveAttribute('href', '/players/7/report?comp=2%2F27');
+    expect(screen.getByRole('link', { name: 'Print report' })).toHaveAttribute(
+      'href',
+      '/players/7/report?comp=2%2F27',
+    );
   });
 });
 
 describe('headlineStats', () => {
   it('prefers metrics with a percentile and takes at most four', () => {
-    const row = (id: string, percentile: number | null) => ({ metric_id: id, label: id, percentile, per90: 0.5, total: 5, unit: '', kind: 'per90' });
-    const card = makeCard({ id: 'key_metrics_table', type: 'table', rows: [row('a', null), row('b', 70), row('c', 60), row('d', 50), row('e', 40), row('f', 30)] });
+    const row = (id: string, percentile: number | null) => ({
+      metric_id: id,
+      label: id,
+      percentile,
+      per90: 0.5,
+      total: 5,
+      unit: '',
+      kind: 'per90',
+    });
+    const card = makeCard({
+      id: 'key_metrics_table',
+      type: 'table',
+      rows: [row('a', null), row('b', 70), row('c', 60), row('d', 50), row('e', 40), row('f', 30)],
+    });
     expect(headlineStats(card).map((s) => s.id)).toEqual(['b', 'c', 'd', 'e']);
     expect(headlineStats(null)).toEqual([]);
   });

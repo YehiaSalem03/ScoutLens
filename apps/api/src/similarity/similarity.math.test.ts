@@ -46,13 +46,26 @@ describe('explainPair', () => {
     const e = explainPair(dims, a, b);
     // min(z): np_goals 1.5, xa 1.2, fouls_won 0.4 (below the bar), pressures -1.0
     expect(e.shared_strengths.map((s) => s.metric_id)).toEqual(['np_goals', 'xa']);
-    expect(e.shared_strengths[0]).toMatchObject({ label: 'Non-penalty goals', z_target: 2.0, z_other: 1.5 });
+    expect(e.shared_strengths[0]).toMatchObject({
+      label: 'Non-penalty goals',
+      z_target: 2.0,
+      z_other: 1.5,
+    });
     // |a-b|: 0.5, 1.3, 0.2, 4.0
-    expect(e.biggest_difference).toMatchObject({ metric_id: 'pressures', higher: 'target', z_target: 3.0, z_other: -1.0 });
+    expect(e.biggest_difference).toMatchObject({
+      metric_id: 'pressures',
+      higher: 'target',
+      z_target: 3.0,
+      z_other: -1.0,
+    });
   });
 
   it('caps shared strengths at three', () => {
-    const e = explainPair(['np_goals', 'xa', 'fouls_won', 'pressures'], [2, 2, 2, 2], [1, 3, 2.5, 0.9]);
+    const e = explainPair(
+      ['np_goals', 'xa', 'fouls_won', 'pressures'],
+      [2, 2, 2, 2],
+      [1, 3, 2.5, 0.9],
+    );
     expect(e.shared_strengths.map((s) => s.metric_id)).toEqual(['xa', 'fouls_won', 'np_goals']);
   });
 

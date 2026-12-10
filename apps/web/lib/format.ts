@@ -10,7 +10,9 @@ const DASH = '–';
 
 /** Whole years: ages are stored as fractional years at season start, and nobody says "30.47". */
 export function formatAge(age: number | null | undefined): string {
-  return age === null || age === undefined || !Number.isFinite(age) ? DASH : String(Math.floor(age));
+  return age === null || age === undefined || !Number.isFinite(age)
+    ? DASH
+    : String(Math.floor(age));
 }
 
 function isPositionGroup(code: string): code is PositionGroupId {
@@ -60,7 +62,11 @@ interface CompInfo {
  */
 export function compLabel(compSeason: string, known: readonly CompInfo[] = []): string {
   const hit = known.find((c) => c.comp_season === compSeason);
-  const named = hit ? [hit.competition ?? hit.competition_name, hit.season ?? hit.season_name].filter(Boolean).join(' ') : '';
+  const named = hit
+    ? [hit.competition ?? hit.competition_name, hit.season ?? hit.season_name]
+        .filter(Boolean)
+        .join(' ')
+    : '';
   if (named) return named;
   const m = /^(\d+)[_/](\d+)$/.exec(compSeason);
   return m ? `Competition ${m[1]}, season ${m[2]}` : compSeason;
@@ -70,32 +76,32 @@ export function compLabel(compSeason: string, known: readonly CompInfo[] = []): 
 const EVENT_LABELS: Record<string, string> = {
   'Ball Receipt*': 'Ball receipt',
   'Ball Recovery': 'Ball recovery',
-  'Carry': 'Carry',
-  'Pass': 'Pass',
-  'Shot': 'Shot',
-  'Pressure': 'Pressure',
-  'Duel': 'Duel',
-  'Clearance': 'Clearance',
-  'Interception': 'Interception',
-  'Block': 'Block',
+  Carry: 'Carry',
+  Pass: 'Pass',
+  Shot: 'Shot',
+  Pressure: 'Pressure',
+  Duel: 'Duel',
+  Clearance: 'Clearance',
+  Interception: 'Interception',
+  Block: 'Block',
   'Foul Committed': 'Foul',
   'Foul Won': 'Foul won',
-  'Dribble': 'Dribble',
+  Dribble: 'Dribble',
   'Dribbled Past': 'Dribbled past',
-  'Miscontrol': 'Miscontrol',
-  'Dispossessed': 'Dispossessed',
+  Miscontrol: 'Miscontrol',
+  Dispossessed: 'Dispossessed',
   'Goal Keeper': 'Goalkeeper action',
-  'Substitution': 'Substitution',
+  Substitution: 'Substitution',
   'Tactical Shift': 'Tactical change',
   'Starting XI': 'Starting XI',
   'Half Start': 'Half start',
   'Half End': 'Half end',
   'Injury Stoppage': 'Injury stoppage',
-  'Offside': 'Offside',
+  Offside: 'Offside',
   'Own Goal Against': 'Own goal',
   'Own Goal For': 'Own goal',
   'Referee Ball-Drop': 'Referee ball-drop',
-  'Shield': 'Shield',
+  Shield: 'Shield',
   '50/50': '50/50 duel',
   'Bad Behaviour': 'Bad behaviour',
   'Player On': 'Player back on',

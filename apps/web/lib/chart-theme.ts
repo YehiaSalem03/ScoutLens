@@ -48,7 +48,13 @@ export function seriesColor(index: number): string {
 }
 
 /** Sequential percentile ramp (low = muted, high = brand), the same five steps as the legend. */
-export const PERCENTILE_RAMP = ['var(--pct-1)', 'var(--pct-2)', 'var(--pct-3)', 'var(--pct-4)', 'var(--pct-5)'] as const;
+export const PERCENTILE_RAMP = [
+  'var(--pct-1)',
+  'var(--pct-2)',
+  'var(--pct-3)',
+  'var(--pct-4)',
+  'var(--pct-5)',
+] as const;
 
 /**
  * Percentile (0-100, high = good after direction adjustment) to a step on the sequential ramp.

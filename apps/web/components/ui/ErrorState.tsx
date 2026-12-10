@@ -24,7 +24,10 @@ export function ErrorState({
   className?: string;
 }) {
   return (
-    <div role="alert" className={cn('rounded-lg border border-negative/50 bg-surface p-4', className)}>
+    <div
+      role="alert"
+      className={cn('rounded-lg border border-negative/50 bg-surface p-4', className)}
+    >
       <p className="flex items-center gap-2 font-medium text-negative">
         <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
         {title}

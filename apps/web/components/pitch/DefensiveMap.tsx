@@ -33,7 +33,9 @@ function Marks({
       {points.map((d, i) => {
         const p = project(d.x, d.y);
         const style = KIND_STYLE[d.kind] ?? FALLBACK_STYLE;
-        const kindLabel = strings.pitch.defensiveKinds[d.kind as keyof typeof strings.pitch.defensiveKinds] ?? d.kind;
+        const kindLabel =
+          strings.pitch.defensiveKinds[d.kind as keyof typeof strings.pitch.defensiveKinds] ??
+          d.kind;
         return (
           <ShapeMark
             key={d.id}
@@ -46,7 +48,15 @@ function Marks({
             stroke="var(--ink)"
             strokeWidth={0.25}
             className="outline-none focus-visible:stroke-[1]"
-            {...markProps(i, p, strings.pitch.defensiveTooltip({ minute: d.minute, kind: kindLabel, outcome: d.outcome }))}
+            {...markProps(
+              i,
+              p,
+              strings.pitch.defensiveTooltip({
+                minute: d.minute,
+                kind: kindLabel,
+                outcome: d.outcome,
+              }),
+            )}
           />
         );
       })}
@@ -81,26 +91,26 @@ export function DefensiveMap({
         ))}
       </figcaption>
       <div className="sr-only">
-<table>
-        <caption>{label}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{d.minute}</th>
-            <th scope="col">{d.type}</th>
-            <th scope="col">{d.outcome}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {points.map((p) => (
-            <tr key={p.id}>
-              <td>{p.minute}</td>
-              <td>{p.kind}</td>
-              <td>{p.outcome ?? strings.profile.notAvailable}</td>
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{d.minute}</th>
+              <th scope="col">{d.type}</th>
+              <th scope="col">{d.outcome}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-</div>
+          </thead>
+          <tbody>
+            {points.map((p) => (
+              <tr key={p.id}>
+                <td>{p.minute}</td>
+                <td>{p.kind}</td>
+                <td>{p.outcome ?? strings.profile.notAvailable}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

@@ -11,7 +11,13 @@ const card = makeCard({
   type: 'table',
   rows: [
     { metric_id: 'minutes', label: 'Minutes in state', winning: 500, drawing: 900, losing: 60 },
-    { metric_id: 'np_shots', label: 'Non-penalty shots (per 90)', winning: 1.2, drawing: 2, losing: null },
+    {
+      metric_id: 'np_shots',
+      label: 'Non-penalty shots (per 90)',
+      winning: 1.2,
+      drawing: 2,
+      losing: null,
+    },
   ],
   meta: {
     columns: [
@@ -21,7 +27,9 @@ const card = makeCard({
       { key: 'losing', label: 'Losing' },
     ],
   },
-  caveats: ['Small sample: losing (60 min) is under 180 minutes, so its per-90 figures can swing on a single action.'],
+  caveats: [
+    'Small sample: losing (60 min) is under 180 minutes, so its per-90 figures can swing on a single action.',
+  ],
 });
 
 const dashboard: Dashboard = {
@@ -37,13 +45,16 @@ const dashboard: Dashboard = {
 describe('game state card on the profile', () => {
   it('shows the three states as columns, with the small-sample caveat beside the table', () => {
     render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
         <ProfileCards playerId={7} comp="2/27" dataVersion="dv1" initialDashboard={dashboard} />
       </QueryClientProvider>,
     );
     const slot = screen.getByTestId('card-game_state');
     expect(slot).toHaveAttribute('data-state', 'ready');
-    for (const name of ['Winning', 'Drawing', 'Losing']) expect(within(slot).getByText(name)).toBeInTheDocument();
+    for (const name of ['Winning', 'Drawing', 'Losing'])
+      expect(within(slot).getByText(name)).toBeInTheDocument();
     expect(within(slot).getByText('Non-penalty shots (per 90)')).toBeInTheDocument();
     expect(within(slot).getByText(/Small sample: losing \(60 min\)/)).toBeInTheDocument();
   });

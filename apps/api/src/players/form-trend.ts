@@ -61,9 +61,15 @@ function per90Of(
     for (const [k, v] of Object.entries(s.parts)) sums[k] = (sums[k] ?? 0) + v;
   }
   if (minutes < minMinutes || minutes <= 0) {
-    return { minutes, value: null, parts: Object.fromEntries(Object.keys(sums).map((k) => [k, null])) };
+    return {
+      minutes,
+      value: null,
+      parts: Object.fromEntries(Object.keys(sums).map((k) => [k, null])),
+    };
   }
-  const parts = Object.fromEntries(Object.entries(sums).map(([k, v]) => [k, (v * NINETY) / minutes]));
+  const parts = Object.fromEntries(
+    Object.entries(sums).map(([k, v]) => [k, (v * NINETY) / minutes]),
+  );
   return { minutes, value: Object.values(parts).reduce((a, b) => a + b, 0), parts };
 }
 
@@ -106,7 +112,10 @@ async function loadStats(ctx: PlayerCtx, mode: FormMode): Promise<Map<string, Ma
   const base = `SELECT pm.match_id::VARCHAR AS match_id, pm.minutes
                 FROM player_match pm JOIN matches m ON m.match_id = pm.match_id
                 WHERE pm.player_id = ? AND m.comp_season = ? AND pm.minutes > 0`;
-  const played = await ctx.db.all<{ match_id: string; minutes: number }>(base, [ctx.playerId, ctx.compSeason]);
+  const played = await ctx.db.all<{ match_id: string; minutes: number }>(base, [
+    ctx.playerId,
+    ctx.compSeason,
+  ]);
   const stats = new Map<string, MatchStat>(
     played.map((p) => [p.match_id, { minutes: p.minutes, parts: {} }]),
   );
@@ -179,7 +188,9 @@ export async function buildFormTrend(ctx: PlayerCtx, window?: MatchWindow): Prom
     );
   }
   if (mode === 'attack' && !(await xgModelApplied(ctx.db))) {
-    return empty('The xG model has not been applied to this data build, so xG + xA form cannot be computed.');
+    return empty(
+      'The xG model has not been applied to this data build, so xG + xA form cannot be computed.',
+    );
   }
 
   const matches = await ctx.teamMatches();
@@ -192,10 +203,14 @@ export async function buildFormTrend(ctx: PlayerCtx, window?: MatchWindow): Prom
   }
 
   const labels = points.map((p) => `M${p.match_number}`);
-  const flagged = flagSeries(labels, points.map((p) => p.value), {
-    seriesName,
-    minAbs: TUNABLES.player.formStepMinAbs.value,
-  });
+  const flagged = flagSeries(
+    labels,
+    points.map((p) => p.value),
+    {
+      seriesName,
+      minAbs: TUNABLES.player.formStepMinAbs.value,
+    },
+  );
   const card = new CardBuilder({
     ...base,
     labels,
@@ -205,17 +220,40 @@ export async function buildFormTrend(ctx: PlayerCtx, window?: MatchWindow): Prom
   const kpis: Record<string, unknown>[] = [];
 
   const season = windowPer90(matches, stats);
-  kpis.push({ id: 'season_mean', label: 'Season', value: season.value, minutes: season.minutes, unit: 'per 90' });
+  kpis.push({
+    id: 'season_mean',
+    label: 'Season',
+    value: season.value,
+    minutes: season.minutes,
+    unit: 'per 90',
+  });
   if (window) {
     const recent = windowPer90(window.select(matches), stats);
-    kpis.push({ id: 'window', label: window.label, value: recent.value, minutes: recent.minutes, unit: 'per 90' });
+    kpis.push({
+      id: 'window',
+      label: window.label,
+      value: recent.value,
+      minutes: recent.minutes,
+      unit: 'per 90',
+    });
     const prev = window.previous();
     let comparison: Record<string, unknown>;
     if (prev.window) {
       const before = windowPer90(prev.window.select(matches), stats);
-      kpis.push({ id: 'previous_window', label: prev.window.label, value: before.value, minutes: before.minutes, unit: 'per 90' });
-      const delta = recent.value !== null && before.value !== null ? recent.value - before.value : null;
-      comparison = { available: delta !== null, reason: delta === null ? 'One of the two windows is under the minutes bar.' : null, delta };
+      kpis.push({
+        id: 'previous_window',
+        label: prev.window.label,
+        value: before.value,
+        minutes: before.minutes,
+        unit: 'per 90',
+      });
+      const delta =
+        recent.value !== null && before.value !== null ? recent.value - before.value : null;
+      comparison = {
+        available: delta !== null,
+        reason: delta === null ? 'One of the two windows is under the minutes bar.' : null,
+        delta,
+      };
       if (delta === null) notes.push(String(comparison['reason']));
     } else {
       comparison = { available: false, reason: prev.reason, delta: null };

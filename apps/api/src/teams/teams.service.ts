@@ -12,7 +12,14 @@ import { MatchWindow, TUNABLES, keyMetricIds, type Dashboard } from '@scoutlens/
 import { buildDashboard } from '../cards/build-dashboard';
 import { DuckDbService, type Db } from '../data/duckdb.service';
 import { TEAM_BUILDERS } from './builders';
-import type { PositionRow, SetPieceRow, TargetRow, TeamCtx, TeamMatchRow, TeamSeasonRow } from './context';
+import type {
+  PositionRow,
+  SetPieceRow,
+  TargetRow,
+  TeamCtx,
+  TeamMatchRow,
+  TeamSeasonRow,
+} from './context';
 import type { LeagueTable, TeamHeader } from './teams.schemas';
 
 const SEASON_COLUMNS = `
@@ -38,7 +45,9 @@ interface CompInfo {
 export function coverageCaveats(info: CompInfo): string[] {
   const { matches_claimed: claimed, matches_ingested: got } = info;
   if (claimed === null || got === null || got >= claimed) return [];
-  return [`${claimed - got} of ${claimed} matches in this competition-season are missing from the source data, so season figures are partial.`];
+  return [
+    `${claimed - got} of ${claimed} matches in this competition-season are missing from the source data, so season figures are partial.`,
+  ];
 }
 
 @Injectable()
@@ -114,7 +123,12 @@ export class TeamsService {
         rank: place?.rank ?? null,
         teams: place?.teams ?? 0,
         caveats: coverageCaveats(info),
-        seasons: seasons.map((s) => ({ comp_season: s.comp_season, competition_name: s.competition_name, season_name: s.season_name, matches: s.matches })),
+        seasons: seasons.map((s) => ({
+          comp_season: s.comp_season,
+          competition_name: s.competition_name,
+          season_name: s.season_name,
+          matches: s.matches,
+        })),
       };
     });
   }
@@ -147,13 +161,24 @@ export class TeamsService {
        FROM competitions WHERE comp_season = ?`,
       [compSeason],
     );
-    return info ?? { competition_name: null, season_name: null, matches_claimed: null, matches_ingested: null };
+    return (
+      info ?? {
+        competition_name: null,
+        season_name: null,
+        matches_claimed: null,
+        matches_ingested: null,
+      }
+    );
   }
 
   private async resolveLeague(db: Db, comp?: string): Promise<string> {
     if (comp) {
-      const [row] = await db.all<{ n: number }>('SELECT count(*)::INTEGER AS n FROM team_season WHERE comp_season = ?', [comp]);
-      if (!row || row.n === 0) throw new NotFoundException(`No teams in competition-season "${comp}".`);
+      const [row] = await db.all<{ n: number }>(
+        'SELECT count(*)::INTEGER AS n FROM team_season WHERE comp_season = ?',
+        [comp],
+      );
+      if (!row || row.n === 0)
+        throw new NotFoundException(`No teams in competition-season "${comp}".`);
       return comp;
     }
     const [row] = await db.all<{ comp_season: string }>(
@@ -181,7 +206,8 @@ export class TeamsService {
     );
     if (seasons.length === 0) throw new NotFoundException(`No team with id ${teamId}.`);
     const season = comp ? seasons.find((s) => s.comp_season === comp) : seasons[0];
-    if (!season) throw new NotFoundException(`Team ${teamId} has no matches in competition-season "${comp}".`);
+    if (!season)
+      throw new NotFoundException(`Team ${teamId} has no matches in competition-season "${comp}".`);
     return { seasons, season };
   }
 
@@ -201,11 +227,15 @@ export class TeamsService {
           `SELECT ${SEASON_COLUMNS} FROM team_season ts WHERE ts.team_id = ? AND ts.comp_season = ?`,
           [teamId, compSeason],
         );
-        if (!row) throw new NotFoundException(`No season row for team ${teamId} in "${compSeason}".`);
+        if (!row)
+          throw new NotFoundException(`No season row for team ${teamId} in "${compSeason}".`);
         return row;
       }),
       leagueSize: lazy(async () => {
-        const [row] = await db.all<{ n: number }>('SELECT count(*)::INTEGER AS n FROM team_season WHERE comp_season = ?', [compSeason]);
+        const [row] = await db.all<{ n: number }>(
+          'SELECT count(*)::INTEGER AS n FROM team_season WHERE comp_season = ?',
+          [compSeason],
+        );
         return row?.n ?? 0;
       }),
       matches: lazy(async () => {
@@ -267,7 +297,16 @@ export class TeamsService {
            HAVING avg(psm.percentile) IS NOT NULL
            ORDER BY weighted_percentile DESC, ps.minutes DESC, ps.player_id
            LIMIT ${Math.trunc(limit)}`,
-          [compSeason, compSeason, compSeason, ...metricIds, group, TUNABLES.metrics.minMinutesLeague.value, compSeason, teamId],
+          [
+            compSeason,
+            compSeason,
+            compSeason,
+            ...metricIds,
+            group,
+            TUNABLES.metrics.minMinutesLeague.value,
+            compSeason,
+            teamId,
+          ],
         );
       },
       memo: <T>(key: string, make: () => Promise<T>): Promise<T> => {

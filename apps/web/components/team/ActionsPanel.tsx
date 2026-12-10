@@ -3,7 +3,12 @@
 import Link from 'next/link';
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import type { Card } from '@scoutlens/shared';
-import { actionFeedbackStore, setVote, useActionFeedback, voteOf } from '@/lib/storage/action-feedback-store';
+import {
+  actionFeedbackStore,
+  setVote,
+  useActionFeedback,
+  voteOf,
+} from '@/lib/storage/action-feedback-store';
 import { setDisposition, shortlistStore } from '@/lib/storage/shortlist-store';
 import { useShortlist } from '@/lib/storage/use-shortlist';
 import { strings } from '@/lib/strings';
@@ -41,15 +46,37 @@ export function parseActions(card: Card): ActionRow[] {
     const fingerprint = str(r.fingerprint);
     const title = str(r.title);
     if (!fingerprint || !title) return [];
-    const evidence = (Array.isArray(r.evidence) ? (r.evidence as Record<string, unknown>[]) : []).flatMap((e) => {
+    const evidence = (
+      Array.isArray(r.evidence) ? (r.evidence as Record<string, unknown>[]) : []
+    ).flatMap((e) => {
       const value = typeof e.value === 'number' || typeof e.value === 'string' ? e.value : null;
-      return str(e.card_id) ? [{ card_id: str(e.card_id), label: str(e.label), value, unit: str(e.unit) }] : [];
+      return str(e.card_id)
+        ? [{ card_id: str(e.card_id), label: str(e.label), value, unit: str(e.unit) }]
+        : [];
     });
     const cta =
       r.cta && typeof r.cta === 'object' && (r.cta as Record<string, unknown>).kind === 'search'
-        ? { kind: 'search' as const, params: (((r.cta as Record<string, unknown>).params as Record<string, string> | undefined) ?? {}) }
+        ? {
+            kind: 'search' as const,
+            params:
+              ((r.cta as Record<string, unknown>).params as Record<string, string> | undefined) ??
+              {},
+          }
         : null;
-    return [{ fingerprint, evidenceHash: str(r.evidence_hash), rule: str(r.rule), tone, title, detail: str(r.detail), impact: num(r.impact) ?? 0, why: str(r.why), evidence, cta }];
+    return [
+      {
+        fingerprint,
+        evidenceHash: str(r.evidence_hash),
+        rule: str(r.rule),
+        tone,
+        title,
+        detail: str(r.detail),
+        impact: num(r.impact) ?? 0,
+        why: str(r.why),
+        evidence,
+        cta,
+      },
+    ];
   });
 }
 
@@ -89,7 +116,8 @@ export function ActionsPanel({
   const open = actions.filter((a) => !isHandled(a) && !isHidden(a));
   const hidden = actions.filter(isHidden);
   const closed = actions.filter(isHandled);
-  const vote = (a: ActionRow, v: 'up' | 'down' | null) => actionFeedbackStore.update((d) => setVote(d, a.fingerprint, v));
+  const vote = (a: ActionRow, v: 'up' | 'down' | null) =>
+    actionFeedbackStore.update((d) => setVote(d, a.fingerprint, v));
   const mark = (a: ActionRow, state: 'done' | 'dismissed' | null) =>
     shortlistStore.update((d) => setDisposition(d, a.fingerprint, a.evidenceHash, state));
 
@@ -97,9 +125,15 @@ export function ActionsPanel({
     <div className="space-y-3">
       <ul data-testid="actions-list" className="space-y-3">
         {open.map((a) => (
-          <li key={a.fingerprint} data-rule={a.rule} className="space-y-2 rounded-md border border-line bg-surface-raised p-3">
+          <li
+            key={a.fingerprint}
+            data-rule={a.rule}
+            className="space-y-2 rounded-md border border-line bg-surface-raised p-3"
+          >
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`rounded border px-1.5 py-0.5 text-xs ${TONE_STYLE[a.tone]}`}>{T[a.tone]}</span>
+              <span className={`rounded border px-1.5 py-0.5 text-xs ${TONE_STYLE[a.tone]}`}>
+                {T[a.tone]}
+              </span>
               <h3 className="font-medium">{a.title}</h3>
             </div>
             <p className="text-sm text-ink-muted">{a.detail}</p>
@@ -109,7 +143,9 @@ export function ActionsPanel({
                 {a.why}
               </p>
             )}
-            {handled.has(a.fingerprint) && <p className="text-xs text-warning">{T.evidenceChanged}</p>}
+            {handled.has(a.fingerprint) && (
+              <p className="text-xs text-warning">{T.evidenceChanged}</p>
+            )}
             <details className="text-xs">
               <summary className="cursor-pointer text-ink-muted">{T.evidence}</summary>
               <ul className="mt-1 space-y-0.5">
@@ -132,10 +168,18 @@ export function ActionsPanel({
                   {T.scout}
                 </Link>
               )}
-              <button type="button" onClick={() => mark(a, 'done')} className="rounded-md border border-line px-3 py-1 text-sm hover:bg-surface">
+              <button
+                type="button"
+                onClick={() => mark(a, 'done')}
+                className="rounded-md border border-line px-3 py-1 text-sm hover:bg-surface"
+              >
                 {T.markDone}
               </button>
-              <button type="button" onClick={() => mark(a, 'dismissed')} className="rounded-md border border-line px-3 py-1 text-sm hover:bg-surface">
+              <button
+                type="button"
+                onClick={() => mark(a, 'dismissed')}
+                className="rounded-md border border-line px-3 py-1 text-sm hover:bg-surface"
+              >
                 {T.dismiss}
               </button>
               <span className="ml-auto flex gap-1">
@@ -166,12 +210,21 @@ export function ActionsPanel({
       </ul>
       {hidden.length > 0 && (
         <details>
-          <summary className="cursor-pointer text-sm text-ink-muted">{T.hiddenTitle(hidden.length)}</summary>
+          <summary className="cursor-pointer text-sm text-ink-muted">
+            {T.hiddenTitle(hidden.length)}
+          </summary>
           <ul data-testid="hidden-actions" className="mt-2 space-y-2">
             {hidden.map((a) => (
-              <li key={a.fingerprint} className="flex flex-wrap items-center gap-2 rounded-md border border-line p-2 text-sm text-ink-muted">
+              <li
+                key={a.fingerprint}
+                className="flex flex-wrap items-center gap-2 rounded-md border border-line p-2 text-sm text-ink-muted"
+              >
                 <span>{a.title}</span>
-                <button type="button" onClick={() => vote(a, null)} className="ml-auto text-brand-500 hover:underline">
+                <button
+                  type="button"
+                  onClick={() => vote(a, null)}
+                  className="ml-auto text-brand-500 hover:underline"
+                >
                   {T.showAgain}
                 </button>
               </li>
@@ -181,15 +234,24 @@ export function ActionsPanel({
       )}
       {closed.length > 0 && (
         <details>
-          <summary className="cursor-pointer text-sm text-ink-muted">{T.handledTitle(closed.length)}</summary>
+          <summary className="cursor-pointer text-sm text-ink-muted">
+            {T.handledTitle(closed.length)}
+          </summary>
           <ul data-testid="handled-actions" className="mt-2 space-y-2">
             {closed.map((a) => (
-              <li key={a.fingerprint} className="flex flex-wrap items-center gap-2 rounded-md border border-line p-2 text-sm text-ink-muted">
+              <li
+                key={a.fingerprint}
+                className="flex flex-wrap items-center gap-2 rounded-md border border-line p-2 text-sm text-ink-muted"
+              >
                 <span className="rounded border border-line px-1.5 py-0.5 text-xs">
                   {handled.get(a.fingerprint)?.state === 'done' ? T.stateDone : T.stateDismissed}
                 </span>
                 <span>{a.title}</span>
-                <button type="button" onClick={() => mark(a, null)} className="ml-auto text-brand-500 hover:underline">
+                <button
+                  type="button"
+                  onClick={() => mark(a, null)}
+                  className="ml-auto text-brand-500 hover:underline"
+                >
                   {T.undo}
                 </button>
               </li>

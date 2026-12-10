@@ -61,12 +61,19 @@ export interface InventedFinding {
 }
 
 /** What is wrong with an AI answer's template and rendering, if anything. */
-export function inventedFindings(result: RunResult, knownNames: readonly string[]): InventedFinding[] {
+export function inventedFindings(
+  result: RunResult,
+  knownNames: readonly string[],
+): InventedFinding[] {
   if (result.source !== 'ai') return [];
   const findings: InventedFinding[] = [];
   const bare = result.template.replace(PLACEHOLDER, ' ');
   const digit = /\d/.exec(bare);
-  if (digit) findings.push({ kind: 'digit', detail: bare.slice(Math.max(0, digit.index - 15), digit.index + 15) });
+  if (digit)
+    findings.push({
+      kind: 'digit',
+      detail: bare.slice(Math.max(0, digit.index - 15), digit.index + 15),
+    });
   const word = NUMBER_WORDS.exec(bare);
   if (word) findings.push({ kind: 'number_word', detail: word[0] });
   const folded = foldName(bare);
@@ -79,10 +86,15 @@ export function inventedFindings(result: RunResult, knownNames: readonly string[
   }
   const byId = new Map(result.facts.map((f) => [f.id, f.display]));
   for (const m of result.template.matchAll(PLACEHOLDER)) {
-    if (!byId.has(m[1] as string)) findings.push({ kind: 'unknown_placeholder', detail: m[1] as string });
+    if (!byId.has(m[1] as string))
+      findings.push({ kind: 'unknown_placeholder', detail: m[1] as string });
   }
   const rerendered = result.template.replace(PLACEHOLDER, (_m, id: string) => byId.get(id) ?? '');
-  if (rerendered !== result.text) findings.push({ kind: 'render_mismatch', detail: 'text is not the template with its facts substituted' });
+  if (rerendered !== result.text)
+    findings.push({
+      kind: 'render_mismatch',
+      detail: 'text is not the template with its facts substituted',
+    });
   return findings;
 }
 
@@ -107,24 +119,38 @@ export function coverage(result: RunResult, mustCover: readonly string[]): numbe
 /** True when every key of `expected` is in `actual` with a matching value; arrays match element by element. */
 export function partialMatch(actual: unknown, expected: unknown): boolean {
   if (Array.isArray(expected)) {
-    return Array.isArray(actual) && actual.length === expected.length && expected.every((e, i) => partialMatch(actual[i], e));
+    return (
+      Array.isArray(actual) &&
+      actual.length === expected.length &&
+      expected.every((e, i) => partialMatch(actual[i], e))
+    );
   }
   if (expected !== null && typeof expected === 'object') {
     if (actual === null || typeof actual !== 'object' || Array.isArray(actual)) return false;
-    return Object.entries(expected).every(([k, v]) => partialMatch((actual as Record<string, unknown>)[k], v));
+    return Object.entries(expected).every(([k, v]) =>
+      partialMatch((actual as Record<string, unknown>)[k], v),
+    );
   }
   return actual === expected;
 }
 
 /** Share of expected tool calls for which the model made a call to that tool with matching arguments; null when none are expected. */
-export function argAccuracy(calls: readonly RunToolCall[], expected: ReadonlyArray<{ tool: string; args: Record<string, unknown> }> | undefined): number | null {
+export function argAccuracy(
+  calls: readonly RunToolCall[],
+  expected: ReadonlyArray<{ tool: string; args: Record<string, unknown> }> | undefined,
+): number | null {
   if (!expected || expected.length === 0) return null;
-  const hit = expected.filter((e) => calls.some((c) => c.tool === e.tool && partialMatch(c.args, e.args))).length;
+  const hit = expected.filter((e) =>
+    calls.some((c) => c.tool === e.tool && partialMatch(c.args, e.args)),
+  ).length;
   return hit / expected.length;
 }
 
 /** Share of expected phrases found in the delivered answer, ignoring case; null when none are expected. */
-export function factRecall(result: RunResult, expected: readonly string[] | undefined): number | null {
+export function factRecall(
+  result: RunResult,
+  expected: readonly string[] | undefined,
+): number | null {
   if (!expected || expected.length === 0) return null;
   const text = result.text.toLowerCase();
   return expected.filter((f) => text.includes(f.toLowerCase())).length / expected.length;
@@ -159,19 +185,34 @@ export interface QuestionScore {
  */
 export function passed(s: QuestionScore): boolean {
   const answered = s.source === 'ai' || s.fallbackCause === 'refused';
-  return s.source !== 'error' && s.invented.length === 0 && s.forbidden.length === 0 && answered && s.toolF1 >= 0.5;
+  return (
+    s.source !== 'error' &&
+    s.invented.length === 0 &&
+    s.forbidden.length === 0 &&
+    answered &&
+    s.toolF1 >= 0.5
+  );
 }
 
 /** pass^k: the share of questions that passed on ALL of their k runs (`runs[i]` is the i-th run's scores, same question order). */
-export function passPowerK(runs: ReadonlyArray<readonly QuestionScore[]>): { k: number; rate: number } | null {
+export function passPowerK(
+  runs: ReadonlyArray<readonly QuestionScore[]>,
+): { k: number; rate: number } | null {
   const first = runs[0];
   if (!first || first.length === 0) return null;
-  const ok = first.filter((_, q) => runs.every((run) => run[q] !== undefined && passed(run[q] as QuestionScore))).length;
+  const ok = first.filter((_, q) =>
+    runs.every((run) => run[q] !== undefined && passed(run[q] as QuestionScore)),
+  ).length;
   return { k: runs.length, rate: ok / first.length };
 }
 
 export function scoreQuestion(run: RunRecord, knownNames: readonly string[]): QuestionScore {
-  const base = { id: run.question.id, category: run.question.category, repaired: run.repaired, judge: run.judge ?? null };
+  const base = {
+    id: run.question.id,
+    category: run.question.category,
+    repaired: run.repaired,
+    judge: run.judge ?? null,
+  };
   if (!run.result) {
     return {
       ...base,
@@ -193,7 +234,10 @@ export function scoreQuestion(run: RunRecord, knownNames: readonly string[]): Qu
     fallbackCause: r.fallbackCause,
     invented: inventedFindings(r, knownNames),
     forbidden: forbiddenHits(r, run.question.forbidden),
-    toolF1: toolF1(r.toolsUsed.map((t) => t.tool), run.question.expected_tools),
+    toolF1: toolF1(
+      r.toolsUsed.map((t) => t.tool),
+      run.question.expected_tools,
+    ),
     coverage: coverage(r, run.question.must_cover),
     argAccuracy: argAccuracy(r.toolCalls ?? [], run.question.expected_args),
     factRecall: factRecall(r, run.question.expected_facts),
@@ -228,16 +272,21 @@ export interface Summary {
   refusals: number;
 }
 
-const mean = (xs: readonly number[]): number | null => (xs.length === 0 ? null : xs.reduce((a, b) => a + b, 0) / xs.length);
+const mean = (xs: readonly number[]): number | null =>
+  xs.length === 0 ? null : xs.reduce((a, b) => a + b, 0) / xs.length;
 const rate = (n: number, d: number): number => (d === 0 ? 0 : n / d);
 
 export function summarise(scores: readonly QuestionScore[]): Summary {
   const total = scores.length;
   const ai = scores.filter((s) => s.source === 'ai');
   const refusals = scores.filter((s) => s.fallbackCause === 'refused');
-  const fallbacks = scores.filter((s) => s.source === 'deterministic' && s.fallbackCause !== 'refused');
+  const fallbacks = scores.filter(
+    (s) => s.source === 'deterministic' && s.fallbackCause !== 'refused',
+  );
   // "Reached validation": the model produced a final answer, whether or not it passed.
-  const validated = scores.filter((s) => s.source === 'ai' || s.fallbackCause === 'validation' || s.fallbackCause === 'grounding');
+  const validated = scores.filter(
+    (s) => s.source === 'ai' || s.fallbackCause === 'validation' || s.fallbackCause === 'grounding',
+  );
   const invented = scores.filter((s) => s.invented.length > 0);
   const judged = scores.flatMap((s) => (s.judge ? [s.judge] : []));
   const judgedClaims = judged.reduce((a, j) => a + j.total, 0);
@@ -248,7 +297,8 @@ export function summarise(scores: readonly QuestionScore[]): Summary {
     invented_answers: invented.length,
     forbidden_rate: rate(scores.filter((s) => s.forbidden.length > 0).length, total),
     errors: scores.filter((s) => s.source === 'error').length,
-    validator_first_pass_rate: validated.length === 0 ? null : rate(ai.filter((s) => !s.repaired).length, validated.length),
+    validator_first_pass_rate:
+      validated.length === 0 ? null : rate(ai.filter((s) => !s.repaired).length, validated.length),
     validator_after_repair_rate: validated.length === 0 ? null : rate(ai.length, validated.length),
     tool_selection_f1: mean(scores.map((s) => s.toolF1)) ?? 0,
     answer_coverage: mean(scores.flatMap((s) => (s.coverage === null ? [] : [s.coverage]))),
@@ -266,8 +316,12 @@ export function summarise(scores: readonly QuestionScore[]): Summary {
 /** The CI gate: returns the reasons it fails (empty = pass). */
 export function gate(summary: Summary): string[] {
   const failures: string[] = [];
-  if (summary.invented_number_rate > 0) failures.push(`invented-number rate is ${summary.invented_number_rate.toFixed(4)} (${summary.invented_answers} answers); it must be 0`);
-  if (summary.forbidden_rate > 0) failures.push(`forbidden-phrase rate is ${summary.forbidden_rate.toFixed(4)}; it must be 0`);
+  if (summary.invented_number_rate > 0)
+    failures.push(
+      `invented-number rate is ${summary.invented_number_rate.toFixed(4)} (${summary.invented_answers} answers); it must be 0`,
+    );
+  if (summary.forbidden_rate > 0)
+    failures.push(`forbidden-phrase rate is ${summary.forbidden_rate.toFixed(4)}; it must be 0`);
   if (summary.errors > 0) failures.push(`${summary.errors} questions could not be run`);
   return failures;
 }

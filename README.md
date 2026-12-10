@@ -9,6 +9,7 @@ live, and ask questions of a grounded AI assistant that is not allowed to invent
 Built by Yehia Salem · [yehiasalem03.github.io](https://yehiasalem03.github.io/)
 
 <!-- DEMO: add a 60 to 90 second screen recording or GIF here (search -> profile -> compare -> shortlist -> report). -->
+
 > Demo video / GIF: _placeholder, to be recorded._
 > Live demo: _placeholder, deploy is left to the owner (see [`docs/DEPLOY.md`](docs/DEPLOY.md))._
 
@@ -18,18 +19,18 @@ user sees it (see [The AI layer](#the-ai-layer-and-how-it-is-checked)).
 
 ## What you can do
 
-| Screen | Route | What it shows |
-|---|---|---|
-| Players | `/` | Search and filter by position, age, minutes; sortable percentile table |
-| Profile | `/players/[id]` | Highlights, radar, form trend, key metrics, shot / heat / pass / defensive maps |
-| Similar | `/players/[id]/similar` | Cosine neighbours with three shared strengths and the biggest difference, role clusters |
-| Compare | `/compare?ids=` | Up to three players on one radar, metric table, shot maps |
-| Teams | `/teams`, `/teams/[id]` | League table with points left on the table (xPts minus points), goal-difference waterfall, weak positions, style ranks, rule-based actions, AI investigation |
-| Shortlist | `/shortlist` | Kanban board with keyboard drag and drop, stored in the browser, versioned export and import |
-| Report | `/players/[id]/report` | A4 print report in a light theme, with attribution and data window |
-| Squad lab | `/squad-lab` | Assign a shortlisted player to a slot and get a deterministic estimate with its range and assumptions |
-| Replay | `/matches`, `/matches/[id]/replay` | Server-driven match replay over SSE: running score, cumulative xG, momentum, substitution impact, pass network |
-| Chat | drawer on every page | Tool-using assistant with a visible tool trace |
+| Screen    | Route                              | What it shows                                                                                                                                                |
+| --------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Players   | `/`                                | Search and filter by position, age, minutes; sortable percentile table                                                                                       |
+| Profile   | `/players/[id]`                    | Highlights, radar, form trend, key metrics, shot / heat / pass / defensive maps                                                                              |
+| Similar   | `/players/[id]/similar`            | Cosine neighbours with three shared strengths and the biggest difference, role clusters                                                                      |
+| Compare   | `/compare?ids=`                    | Up to three players on one radar, metric table, shot maps                                                                                                    |
+| Teams     | `/teams`, `/teams/[id]`            | League table with points left on the table (xPts minus points), goal-difference waterfall, weak positions, style ranks, rule-based actions, AI investigation |
+| Shortlist | `/shortlist`                       | Kanban board with keyboard drag and drop, stored in the browser, versioned export and import                                                                 |
+| Report    | `/players/[id]/report`             | A4 print report in a light theme, with attribution and data window                                                                                           |
+| Squad lab | `/squad-lab`                       | Assign a shortlisted player to a slot and get a deterministic estimate with its range and assumptions                                                        |
+| Replay    | `/matches`, `/matches/[id]/replay` | Server-driven match replay over SSE: running score, cumulative xG, momentum, substitution impact, pass network                                               |
+| Chat      | drawer on every page               | Tool-using assistant with a visible tool trace                                                                                                               |
 
 ## Run it
 
@@ -115,11 +116,11 @@ Trained on Premier League 2015/16 shots (penalties excluded and given an empiric
 rate. Features come from the shot freeze frames. Full report with calibration:
 [`data/ml/reports/xg/xg_eval.md`](data/ml/reports/xg/xg_eval.md).
 
-| Model | Log loss | Brier | AUC |
-|---|---|---|---|
-| Logistic regression (shipped) | 0.2587 | 0.0732 | 0.785 |
-| XGBoost | 0.2646 | 0.0743 | 0.774 |
-| StatsBomb's own xG (reference) | 0.2522 | 0.0699 | 0.791 |
+| Model                          | Log loss | Brier  | AUC   |
+| ------------------------------ | -------- | ------ | ----- |
+| Logistic regression (shipped)  | 0.2587   | 0.0732 | 0.785 |
+| XGBoost                        | 0.2646   | 0.0743 | 0.774 |
+| StatsBomb's own xG (reference) | 0.2522   | 0.0699 | 0.791 |
 
 The simpler model won on held-out log loss, so it ships. It does not beat StatsBomb's xG, which is
 trained on far more data and richer inputs. The shipped model is exported as coefficients evaluated in
@@ -132,14 +133,14 @@ any model call). **These cassettes are scripted, not recordings of a live model*
 tool-selection figures below test the grounding pipeline and the tool policy, not model quality. A live
 run (`--live`, needs `GROQ_API_KEY`) is a separate workflow ([`.github/workflows/evals-live.yml`](.github/workflows/evals-live.yml)).
 
-| Metric | Result | Gate |
-|---|---|---|
-| Invented-number rate | 0.0% | must be 0 (CI fails) |
-| Forbidden-phrase rate | 0.0% | must be 0 (CI fails) |
-| Questions that could not run | 0 | must be 0 (CI fails) |
-| Validator pass, first try | 100% (scripted) | reported |
-| Tool-selection F1 | 1.00 (scripted) | target 0.8 |
-| Answer coverage | 41.3% | reported; low by design on fixture data, which has no percentiles |
+| Metric                       | Result          | Gate                                                              |
+| ---------------------------- | --------------- | ----------------------------------------------------------------- |
+| Invented-number rate         | 0.0%            | must be 0 (CI fails)                                              |
+| Forbidden-phrase rate        | 0.0%            | must be 0 (CI fails)                                              |
+| Questions that could not run | 0               | must be 0 (CI fails)                                              |
+| Validator pass, first try    | 100% (scripted) | reported                                                          |
+| Tool-selection F1            | 1.00 (scripted) | target 0.8                                                        |
+| Answer coverage              | 41.3%           | reported; low by design on fixture data, which has no percentiles |
 
 ### Performance and accessibility
 

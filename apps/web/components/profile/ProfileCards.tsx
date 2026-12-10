@@ -88,7 +88,10 @@ export function ProfileCards({
         <TabsContent value="similar" className="space-y-3">
           <p className="text-sm text-ink-muted">{strings.profile.similarIntro}</p>
           {slot('similar_preview')}
-          <Link href={`/players/${playerId}/similar${q}`} className={buttonClass('secondary', 'md')}>
+          <Link
+            href={`/players/${playerId}/similar${q}`}
+            className={buttonClass('secondary', 'md')}
+          >
             {strings.profile.similarAll}
           </Link>
         </TabsContent>

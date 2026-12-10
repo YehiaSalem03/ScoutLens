@@ -1,4 +1,14 @@
-import { Body, Controller, HttpCode, HttpException, HttpStatus, Inject, Post, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { TUNABLES } from '@scoutlens/shared';
@@ -38,11 +48,19 @@ export class InvestigateController {
       'NDJSON stream. Events: {type:"start"}, {type:"step", n, tool, handle, ok, note} per tool call, then one {type:"answer", response} (same shape as POST /ai/chat) or {type:"error", message}.',
     content: { 'application/x-ndjson': { schema: { type: 'string' } } },
   })
-  async run(@Body() body: InvestigateRequestDto, @Req() req: Request, @Res() res: Response): Promise<void> {
+  async run(
+    @Body() body: InvestigateRequestDto,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
     await this.teams.header(body.team_id, body.comp);
 
     const lease = this.streams.acquire('investigate', req.ip ?? 'unknown', MAX_STREAMS_PER_IP);
-    if (!lease) throw new HttpException('An investigation is already running from this address.', HttpStatus.TOO_MANY_REQUESTS);
+    if (!lease)
+      throw new HttpException(
+        'An investigation is already running from this address.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
 
     // The response, not the request: a request's `close` fires once its body is read (Node 16+).
     let gone = false;

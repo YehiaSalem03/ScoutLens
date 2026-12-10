@@ -27,13 +27,29 @@ export function Stat({
   return (
     <div data-testid={testId} className={cn('rounded-md bg-surface-raised p-3', className)}>
       <dt className="text-xs font-medium uppercase tracking-wide text-ink-muted">{label}</dt>
-      <dd className={cn('num font-semibold', size === 'hero' ? 'text-5xl' : size === 'lg' ? 'text-3xl' : 'text-2xl', TONE_TEXT[tone])}>{value}</dd>
+      <dd
+        className={cn(
+          'num font-semibold',
+          size === 'hero' ? 'text-5xl' : size === 'lg' ? 'text-3xl' : 'text-2xl',
+          TONE_TEXT[tone],
+        )}
+      >
+        {value}
+      </dd>
       {hint && <dd className="text-xs text-ink-muted">{hint}</dd>}
     </div>
   );
 }
 
-export function StatGrid({ children, className, testId }: { children: ReactNode; className?: string; testId?: string }) {
+export function StatGrid({
+  children,
+  className,
+  testId,
+}: {
+  children: ReactNode;
+  className?: string;
+  testId?: string;
+}) {
   return (
     <dl data-testid={testId} className={cn('grid grid-cols-2 gap-3 sm:grid-cols-3', className)}>
       {children}

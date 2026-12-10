@@ -333,7 +333,8 @@ function checkTrends(sentence: string, registry: FactRegistry): Violation[] {
     const word = (m[2] as string).toLowerCase();
     const left = registry.get(m[1] as string);
     const right = registry.get(m[3] as string);
-    if (!left || !right || typeof left.value !== 'number' || typeof right.value !== 'number') continue;
+    if (!left || !right || typeof left.value !== 'number' || typeof right.value !== 'number')
+      continue;
     const higher = left.value > right.value;
     const lower = left.value < right.value;
     let ok: boolean;

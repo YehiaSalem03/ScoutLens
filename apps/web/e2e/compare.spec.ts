@@ -13,13 +13,18 @@ async function twoPlayerNames(page: Page): Promise<[string, string]> {
 async function addPlayer(page: Page, name: string) {
   const box = page.getByRole('combobox', { name: /add a player/i });
   await box.fill(name);
-  await page.getByRole('option', { name: new RegExp(name) }).first().click();
+  await page
+    .getByRole('option', { name: new RegExp(name) })
+    .first()
+    .click();
   // The pick is done once the URL (the only state) has caught up.
   await expect(box).toHaveValue('');
 }
 
 test.describe('Compare', () => {
-  test('asks for two players, then adding two puts both ids in the URL and shows every card', async ({ page }) => {
+  test('asks for two players, then adding two puts both ids in the URL and shows every card', async ({
+    page,
+  }) => {
     const [a, b] = await twoPlayerNames(page);
     await page.goto('/compare');
     await expect(page.getByRole('heading', { name: 'Compare players' })).toBeVisible();
@@ -44,7 +49,9 @@ test.describe('Compare', () => {
     await expect(page.getByRole('img', { name: 'StatsBomb' })).toBeVisible();
   });
 
-  test('a shared link renders the comparison and removing a chip returns to the prompt', async ({ page }) => {
+  test('a shared link renders the comparison and removing a chip returns to the prompt', async ({
+    page,
+  }) => {
     const [a, b] = await twoPlayerNames(page);
     await page.goto('/compare');
     await addPlayer(page, a);
@@ -56,7 +63,10 @@ test.describe('Compare', () => {
     await expect(page.getByTestId('compare-chip')).toHaveCount(2);
     await expect(page.getByTestId('card-shot_maps')).toHaveAttribute('data-state', 'ready');
 
-    await page.getByRole('button', { name: /^Remove / }).first().click();
+    await page
+      .getByRole('button', { name: /^Remove / })
+      .first()
+      .click();
     await expect(page.getByTestId('compare-chip')).toHaveCount(1);
     await expect(page.getByRole('status')).toContainText('Add at least one more');
   });
@@ -67,7 +77,12 @@ test.describe('Compare', () => {
     await addPlayer(page, a);
     let fail = true;
     await page.route(/\/api\/compare/, async (route) => {
-      if (fail) await route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"forced"}' });
+      if (fail)
+        await route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: '{"error":"forced"}',
+        });
       else await route.continue();
     });
     await addPlayer(page, b);

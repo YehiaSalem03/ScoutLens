@@ -8,7 +8,14 @@ const names = new Map([
   [2, 'Bea'],
   [3, 'Cy'],
 ]);
-const pass = (passerId: number, recipientId: number | null, x: number, y: number, endX: number | null = null, endY: number | null = null): NetworkPass => ({
+const pass = (
+  passerId: number,
+  recipientId: number | null,
+  x: number,
+  y: number,
+  endX: number | null = null,
+  endY: number | null = null,
+): NetworkPass => ({
   passerId,
   recipientId,
   x,
@@ -57,24 +64,34 @@ describe('buildPassNetwork', () => {
 });
 
 describe('PassNetwork', () => {
-  const data = buildPassNetwork([pass(1, 2, 20, 30, 40, 30), pass(2, 1, 40, 30, 20, 30), pass(1, 2, 20, 30, 40, 30)], names, 2);
+  const data = buildPassNetwork(
+    [pass(1, 2, 20, 30, 40, 30), pass(2, 1, 40, 30, 20, 30), pass(1, 2, 20, 30, 40, 30)],
+    names,
+    2,
+  );
 
   it('is an image with a summary, a focusable node tooltip and a table of links', async () => {
     render(<PassNetwork data={data} />);
-    expect(screen.getByRole('img', { name: 'Pass network: 2 players, 1 link' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Pass network: 2 players, 1 link' }),
+    ).toBeInTheDocument();
     const nodes = screen.getAllByRole('graphics-symbol');
     expect(nodes).toHaveLength(2);
     // One roving tab stop, not one per node.
     expect(nodes.filter((n) => n.getAttribute('tabindex') === '0')).toHaveLength(1);
     await userEvent.tab();
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('Ann: 3 passes played or received');
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Ann: 3 passes played or received',
+    );
     const table = screen.getByRole('table', { hidden: true });
     expect(within(table).getByText('Ann and Bea: 3 completed passes')).toBeInTheDocument();
   });
 
   it('draws nothing but the pitch for an empty network', () => {
     render(<PassNetwork data={{ nodes: [], edges: [] }} />);
-    expect(screen.getByRole('img', { name: 'Pass network: 0 players, 0 links' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Pass network: 0 players, 0 links' }),
+    ).toBeInTheDocument();
     expect(screen.queryAllByRole('graphics-symbol')).toHaveLength(0);
   });
 });

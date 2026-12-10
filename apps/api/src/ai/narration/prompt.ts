@@ -35,9 +35,16 @@ export const FEW_SHOT: ReadonlyArray<{ facts: FactLine[]; reply: string }> = [
     facts: [
       { id: 'f1', kind: 'player', label: 'the player this page is about', display: 'Pat Example' },
       { id: 'f2', kind: 'number', label: 'Shots per 90', display: '2.4', band: 'good' },
-      { id: 'f3', kind: 'number', label: 'Fouls committed per 90, change', display: '0.6', trend: 'declining' },
+      {
+        id: 'f3',
+        kind: 'number',
+        label: 'Fouls committed per 90, change',
+        display: '0.6',
+        trend: 'declining',
+      },
     ],
-    reply: '{f1} is a strong shooter on {f2}, though discipline is declining as fouls move to {f3}.',
+    reply:
+      '{f1} is a strong shooter on {f2}, though discipline is declining as fouls move to {f3}.',
   },
   {
     facts: [
@@ -52,10 +59,11 @@ export function systemPrompt(feature: Feature): string {
   const { maxChars, maxSentences } = TUNABLES.narration;
   const task =
     feature === 'ask_why'
-      ? 'You answer a scout\'s question about why a figure looks the way it does, using only the evidence in <data>.'
+      ? "You answer a scout's question about why a figure looks the way it does, using only the evidence in <data>."
       : 'You write a short commentary on one football analytics card, using only the evidence in <data>.';
   const examples = FEW_SHOT.map(
-    (ex, i) => `Example ${i + 1}\nfacts: ${JSON.stringify(ex.facts)}\nreply: ${JSON.stringify({ text: ex.reply })}`,
+    (ex, i) =>
+      `Example ${i + 1}\nfacts: ${JSON.stringify(ex.facts)}\nreply: ${JSON.stringify({ text: ex.reply })}`,
   );
   return [
     '## Role',
@@ -100,13 +108,25 @@ const REPAIR_HINTS: Partial<Record<Violation['rule'], string>> = {
 
 /** The one repair: quote the validator's messages back, never the model's own bad text as an instruction. */
 export function repairMessage(violations: readonly Violation[]): string {
-  const lines = violations.map((v) => `- rule ${v.rule}: ${v.message}${v.excerpt ? ` (near "${v.excerpt}")` : ''}`);
-  const hints = [...new Set(violations.map((v) => REPAIR_HINTS[v.rule]).filter((h): h is string => h !== undefined))];
+  const lines = violations.map(
+    (v) => `- rule ${v.rule}: ${v.message}${v.excerpt ? ` (near "${v.excerpt}")` : ''}`,
+  );
+  const hints = [
+    ...new Set(
+      violations.map((v) => REPAIR_HINTS[v.rule]).filter((h): h is string => h !== undefined),
+    ),
+  ];
   return `Your answer broke these rules:\n${lines.join('\n')}${hints.length > 0 ? `\n${hints.join('\n')}` : ''}\nRewrite it, following every rule. Reply with JSON only: {"text": "..."}.`;
 }
 
 /** Strips control characters and caps length: user text reaches the model only through <data>. */
 export function sanitiseUserText(text: string): string {
-  // eslint-disable-next-line no-control-regex
-  return text.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, TUNABLES.ai.userInputMaxChars.value);
+  return (
+    text
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u001f\u007f]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, TUNABLES.ai.userInputMaxChars.value)
+  );
 }

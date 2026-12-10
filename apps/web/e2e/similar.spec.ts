@@ -23,7 +23,12 @@ const SYNTHETIC = (playerId: number) => ({
   reason: null,
   dimensions: 12,
   pool_size: 3,
-  filters: { max_age: 21, max_minutes: null, limit: 10, other_comps_only: { requested: false, available: true, applied: false, reason: null } },
+  filters: {
+    max_age: 21,
+    max_minutes: null,
+    limit: 10,
+    other_comps_only: { requested: false, available: true, applied: false, reason: null },
+  },
   results: [
     {
       player_id: 900001,
@@ -42,14 +47,22 @@ const SYNTHETIC = (playerId: number) => ({
         { metric_id: 'a', label: 'Aerial wins / 90', z_target: 2, z_other: 1.9 },
         { metric_id: 'b', label: 'npxG / 90', z_target: 1.2, z_other: 1.1 },
       ],
-      biggest_difference: { metric_id: 'c', label: 'Dribbles / 90', z_target: -0.3, z_other: 1.7, higher: 'other' },
+      biggest_difference: {
+        metric_id: 'c',
+        label: 'Dribbles / 90',
+        z_target: -0.3,
+        z_other: 1.7,
+        higher: 'other',
+      },
     },
   ],
   caveats: [],
 });
 
 test.describe('Similar players', () => {
-  test('is reachable from the profile and states why the fixture has no matches', async ({ page }) => {
+  test('is reachable from the profile and states why the fixture has no matches', async ({
+    page,
+  }) => {
     await page.goto('/?minMinutes=0');
     await page.getByTestId('player-row').first().getByRole('link').first().click();
     await page.getByRole('tab', { name: 'Similar' }).click();
@@ -61,7 +74,9 @@ test.describe('Similar players', () => {
     await expect(page.getByTestId('role-explorer')).toBeVisible();
   });
 
-  test('the other-competitions filter is disabled with a reason when only one competition is loaded', async ({ page }) => {
+  test('the other-competitions filter is disabled with a reason when only one competition is loaded', async ({
+    page,
+  }) => {
     const id = await firstPlayerId(page);
     await page.goto(`/players/${id}/similar`);
     const box = page.getByRole('checkbox', { name: 'Other competitions only' });
@@ -69,10 +84,16 @@ test.describe('Similar players', () => {
     await expect(page.getByText(/Only one competition-season is loaded/)).toBeVisible();
   });
 
-  test('a filter goes to the URL, refetches and renders the explained neighbours', async ({ page }) => {
+  test('a filter goes to the URL, refetches and renders the explained neighbours', async ({
+    page,
+  }) => {
     const id = await firstPlayerId(page);
     await page.route(/\/api\/players\/\d+\/similar/, (route) =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(SYNTHETIC(id)) }),
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(SYNTHETIC(id)),
+      }),
     );
     await page.goto(`/players/${id}/similar`);
     await page.getByLabel('Max age').fill('21');
@@ -82,7 +103,10 @@ test.describe('Similar players', () => {
     await expect(row).toContainText('Synthetic Neighbour');
     await expect(row).toContainText('93% similar');
     await expect(row).toContainText('Synthetic Neighbour is much higher on Dribbles / 90');
-    await expect(row.getByRole('link', { name: /Compare with/ })).toHaveAttribute('href', new RegExp(`/compare\\?ids=${id},900001`));
+    await expect(row.getByRole('link', { name: /Compare with/ })).toHaveAttribute(
+      'href',
+      new RegExp(`/compare\\?ids=${id},900001`),
+    );
     // The mocked answer says the filter is available, so the box is enabled.
     await expect(page.getByRole('checkbox', { name: 'Other competitions only' })).toBeEnabled();
   });

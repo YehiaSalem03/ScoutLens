@@ -13,7 +13,10 @@ afterAll(() => open.forEach((d) => d.close()));
 type Row = Record<string, number | null>;
 const q = (duck: Duck, sql: string): Promise<Row[]> => rows<Row>(duck.conn, sql);
 const tm = async (duck: Duck, match: number, team: number): Promise<Row> => {
-  const [r] = await q(duck, `SELECT * FROM team_match WHERE match_id = ${match} AND team_id = ${team}`);
+  const [r] = await q(
+    duck,
+    `SELECT * FROM team_match WHERE match_id = ${match} AND team_id = ${team}`,
+  );
   if (!r) throw new Error('no team_match row');
   return r;
 };
@@ -59,7 +62,16 @@ async function seed(withModels: boolean): Promise<Duck> {
     { team: 10, type: 'Carry', x: 30, y: 40, endX: 30, endY: 70, xt: xt(0.02) },
     { team: 10, type: 'Pass', outcome: 'Complete', x: 50, y: 40, endX: 40, endY: 40 },
     { team: 10, type: 'Pass', outcome: 'Incomplete', x: 50, y: 40, endX: 90, endY: 40 },
-    { team: 10, type: 'Pass', outcome: 'Complete', x: 100, y: 0, endX: 110, endY: 0, pattern: 'From Corner' },
+    {
+      team: 10,
+      type: 'Pass',
+      outcome: 'Complete',
+      x: 100,
+      y: 0,
+      endX: 110,
+      endY: 0,
+      pattern: 'From Corner',
+    },
     { team: 10, type: 'Own Goal For', x: 5, y: 5 },
   ]);
   const x = (v: number): number | null => (withModels ? v : null);
@@ -86,9 +98,23 @@ describe('team_match (with models)', () => {
 
   it('takes goals and points from the recorded score and counts own goals both ways', async () => {
     const a = await tm(duck, 1, 10);
-    expect(a).toMatchObject({ opp_id: 20, gf: 2, ga: 1, pts: 3, own_goals_for: 1, own_goals_against: 0 });
+    expect(a).toMatchObject({
+      opp_id: 20,
+      gf: 2,
+      ga: 1,
+      pts: 3,
+      own_goals_for: 1,
+      own_goals_against: 0,
+    });
     const b = await tm(duck, 1, 20);
-    expect(b).toMatchObject({ opp_id: 10, gf: 1, ga: 2, pts: 0, own_goals_for: 0, own_goals_against: 1 });
+    expect(b).toMatchObject({
+      opp_id: 10,
+      gf: 1,
+      ga: 2,
+      pts: 0,
+      own_goals_for: 0,
+      own_goals_against: 1,
+    });
     expect(await tm(duck, 2, 10)).toMatchObject({ pts: 1 });
   });
 

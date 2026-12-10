@@ -30,7 +30,9 @@ describe('parse', () => {
     expect(readShots([shot(), { x: 'a', y: 1 }, { x: 200, y: 10 }])).toHaveLength(1);
   });
   it('treats a pass with no outcome as complete', () => {
-    const [p] = readPasses([{ x: 10, y: 10, end_x: 40, end_y: 20, outcome: null, is_progressive: true }]);
+    const [p] = readPasses([
+      { x: 10, y: 10, end_x: 40, end_y: 20, outcome: null, is_progressive: true },
+    ]);
     expect(p?.complete).toBe(true);
     expect(p?.progressive).toBe(true);
   });
@@ -42,24 +44,39 @@ describe('parse', () => {
     expect(classifyShot('Off T', false)).toBe('off_target');
   });
   it('ignores bins outside the grid and empty bins', () => {
-    const bins = readBins([{ bx: 0, by: 0, touches: 3 }, { bx: 99, by: 0, touches: 3 }, { bx: 1, by: 1, touches: 0 }], {
-      cols: 24,
-      rows: 16,
-    });
+    const bins = readBins(
+      [
+        { bx: 0, by: 0, touches: 3 },
+        { bx: 99, by: 0, touches: 3 },
+        { bx: 1, by: 1, touches: 0 },
+      ],
+      {
+        cols: 24,
+        rows: 16,
+      },
+    );
     expect(bins).toEqual([{ bx: 0, by: 0, touches: 3 }]);
   });
 });
 
 describe('ShotMap', () => {
   it('has an aria-label summary and a data table', () => {
-    render(<ShotMap rows={[shot(), shot({ event_id: 's2', outcome: 'Goal', is_goal: true, xg: 0.5 })]} />);
+    render(
+      <ShotMap
+        rows={[shot(), shot({ event_id: 's2', outcome: 'Goal', is_goal: true, xg: 0.5 })]}
+      />,
+    );
     expect(screen.getByRole('img', { name: /2 shots, 1 goal, 0\.75 xG/ })).toBeInTheDocument();
     expect(screen.getAllByRole('row')).toHaveLength(3);
   });
 
   it('shows a tooltip when a mark takes keyboard focus and moves with the arrow keys', async () => {
     const user = userEvent.setup();
-    render(<ShotMap rows={[shot(), shot({ event_id: 's2', minute: 44, xg: 0.1, outcome: 'Blocked' })]} />);
+    render(
+      <ShotMap
+        rows={[shot(), shot({ event_id: 's2', minute: 44, xg: 0.1, outcome: 'Blocked' })]}
+      />,
+    );
     await user.tab();
     // Biggest chance is drawn (and focused) first.
     expect(screen.getByRole('tooltip')).toHaveTextContent("12' Saved");
@@ -81,8 +98,28 @@ describe('ShotMap', () => {
 
 describe('PassMap', () => {
   const rows = [
-    { event_id: 'p1', minute: 3, x: 40, y: 40, end_x: 80, end_y: 30, outcome: null, is_progressive: true, xt_added: 0.02 },
-    { event_id: 'p2', minute: 5, x: 20, y: 40, end_x: 25, end_y: 30, outcome: 'Incomplete', is_progressive: false, xt_added: 0 },
+    {
+      event_id: 'p1',
+      minute: 3,
+      x: 40,
+      y: 40,
+      end_x: 80,
+      end_y: 30,
+      outcome: null,
+      is_progressive: true,
+      xt_added: 0.02,
+    },
+    {
+      event_id: 'p2',
+      minute: 5,
+      x: 20,
+      y: 40,
+      end_x: 25,
+      end_y: 30,
+      outcome: 'Incomplete',
+      is_progressive: false,
+      xt_added: 0,
+    },
   ];
   it('labels the counts and focuses a pass with a tooltip', async () => {
     const user = userEvent.setup();
@@ -103,7 +140,14 @@ describe('PassMap', () => {
 describe('Heatmap', () => {
   it('summarises touches and shows the count on focus', async () => {
     const user = userEvent.setup();
-    render(<Heatmap rows={[{ bx: 20, by: 8, touches: 7 }, { bx: 2, by: 3, touches: 1 }]} />);
+    render(
+      <Heatmap
+        rows={[
+          { bx: 20, by: 8, touches: 7 },
+          { bx: 2, by: 3, touches: 1 },
+        ]}
+      />,
+    );
     expect(screen.getByRole('img', { name: 'Touch heatmap: 8 touches' })).toBeInTheDocument();
     await user.tab();
     expect(screen.getByRole('tooltip')).toHaveTextContent('7 touches');
@@ -113,7 +157,20 @@ describe('Heatmap', () => {
 describe('DefensiveMap', () => {
   it('labels and describes an action on focus', async () => {
     const user = userEvent.setup();
-    render(<DefensiveMap rows={[{ event_id: 'd1', minute: 70, x: 30, y: 20, type: 'Interception', outcome: 'Success In Play' }]} />);
+    render(
+      <DefensiveMap
+        rows={[
+          {
+            event_id: 'd1',
+            minute: 70,
+            x: 30,
+            y: 20,
+            type: 'Interception',
+            outcome: 'Success In Play',
+          },
+        ]}
+      />,
+    );
     expect(screen.getByRole('img', { name: /1 marked on the pitch/ })).toBeInTheDocument();
     await user.tab();
     expect(screen.getByRole('tooltip')).toHaveTextContent("70' Interception, success in play");
@@ -124,8 +181,16 @@ describe('Radar', () => {
   const axes = ['Goals', 'Shots', 'Passes', 'Tackles'];
   it('labels the polygon and describes a vertex on focus', async () => {
     const user = userEvent.setup();
-    render(<Radar title="Season radar" axes={axes} series={[{ name: 'A Player', values: [90, 40, null, 10] }]} />);
-    expect(screen.getByRole('img', { name: /Season radar: A Player across 4 metrics/ })).toBeInTheDocument();
+    render(
+      <Radar
+        title="Season radar"
+        axes={axes}
+        series={[{ name: 'A Player', values: [90, 40, null, 10] }]}
+      />,
+    );
+    expect(
+      screen.getByRole('img', { name: /Season radar: A Player across 4 metrics/ }),
+    ).toBeInTheDocument();
     await user.tab();
     expect(screen.getByRole('tooltip')).toHaveTextContent('A Player: Goals, 90th percentile');
     await user.keyboard('{End}');
@@ -184,7 +249,11 @@ describe('pitch card types through CardVisual', () => {
   it.each(['shot_map', 'heatmap', 'pass_map', 'defensive_map', 'radar'] as const)(
     'shows the empty reason for an empty %s card',
     (type) => {
-      render(<CardVisual card={makeCard({ type, has_data: false, empty_reason: 'Nothing recorded here.' })} />);
+      render(
+        <CardVisual
+          card={makeCard({ type, has_data: false, empty_reason: 'Nothing recorded here.' })}
+        />,
+      );
       expect(screen.getByRole('status')).toHaveTextContent('Nothing recorded here.');
     },
   );
@@ -200,13 +269,19 @@ describe('pitch card types through CardVisual', () => {
         })}
       />,
     );
-    expect(screen.getByRole('img', { name: /Season radar: P across 3 metrics/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: /Season radar: P across 3 metrics/ }),
+    ).toBeInTheDocument();
   });
 
   it('reads the heatmap grid from meta', () => {
     render(
       <CardVisual
-        card={makeCard({ type: 'heatmap', rows: [{ bx: 5, by: 2, touches: 4 }], meta: { grid: { cols: 6, rows: 4 } } })}
+        card={makeCard({
+          type: 'heatmap',
+          rows: [{ bx: 5, by: 2, touches: 4 }],
+          meta: { grid: { cols: 6, rows: 4 } },
+        })}
       />,
     );
     expect(screen.getByRole('img', { name: 'Touch heatmap: 4 touches' })).toBeInTheDocument();

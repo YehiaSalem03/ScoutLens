@@ -25,7 +25,9 @@ export default async function ReportPage({
     report = await fetchPlayerReport(playerId, comp);
   } catch {
     return (
-      <ErrorState title={strings.report.loadError} className="mx-auto max-w-3xl">{null}</ErrorState>
+      <ErrorState title={strings.report.loadError} className="mx-auto max-w-3xl">
+        {null}
+      </ErrorState>
     );
   }
   if (!report) notFound();

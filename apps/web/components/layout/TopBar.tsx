@@ -25,7 +25,9 @@ export function TopBar({ meta }: { meta: Meta | null }) {
       <MobileNav />
       <p className="text-base font-semibold text-brand-500 md:hidden">{strings.appName}</p>
       <div className="hidden min-w-0 sm:block">
-        <Suspense fallback={null}>{meta ? <CompSwitcher competitions={meta.competitions} /> : null}</Suspense>
+        <Suspense fallback={null}>
+          {meta ? <CompSwitcher competitions={meta.competitions} /> : null}
+        </Suspense>
       </div>
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
         <div className="hidden md:block">
@@ -41,7 +43,12 @@ export function TopBar({ meta }: { meta: Meta | null }) {
             <kbd className="ml-2 rounded border border-line px-1 text-xs">⌘K</kbd>
           </Button>
         </div>
-        <IconButton label={strings.shell.searchButton} className="md:hidden" onClick={() => setSearchOpen(true)} aria-haspopup="dialog">
+        <IconButton
+          label={strings.shell.searchButton}
+          className="md:hidden"
+          onClick={() => setSearchOpen(true)}
+          aria-haspopup="dialog"
+        >
           <Search aria-hidden="true" className="size-5" />
         </IconButton>
         <span className="hidden sm:inline-flex">

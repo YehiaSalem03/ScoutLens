@@ -23,9 +23,17 @@ export function TagInput({
       {tags.length > 0 && (
         <ul className="flex flex-wrap gap-1">
           {tags.map((t) => (
-            <li key={t} className="flex items-center gap-1 rounded border border-line px-1.5 py-0.5 text-xs">
+            <li
+              key={t}
+              className="flex items-center gap-1 rounded border border-line px-1.5 py-0.5 text-xs"
+            >
               {t}
-              <button type="button" aria-label={strings.shortlist.removeTag(t)} onClick={() => onRemove(t)} className="text-ink-muted hover:text-ink">
+              <button
+                type="button"
+                aria-label={strings.shortlist.removeTag(t)}
+                onClick={() => onRemove(t)}
+                className="text-ink-muted hover:text-ink"
+              >
                 ×
               </button>
             </li>

@@ -1,4 +1,12 @@
-import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { MatchDetail, ReplayFrame } from '@/lib/api';
@@ -18,7 +26,10 @@ import { SubImpactPanel } from './SubImpact';
 import { parseReplaySpeed, replayUrl, useReplay, type ReplaySource } from './useReplay';
 
 type Event = ReplayFrame['event'];
-function frame(idx: number, over: Omit<Partial<ReplayFrame>, 'event'> & { event?: Partial<Event> } = {}): ReplayFrame {
+function frame(
+  idx: number,
+  over: Omit<Partial<ReplayFrame>, 'event'> & { event?: Partial<Event> } = {},
+): ReplayFrame {
   const { event, ...rest } = over;
   return {
     idx,
@@ -94,7 +105,11 @@ describe('replay-model', () => {
   });
 
   it('turns shots into map rows and leaves the shoot-out out', () => {
-    const shot = (idx: number, o: Partial<Event> = {}, period = 1) => frame(idx, { period, event: { type: 'Shot', outcome: 'Goal', xg: 0.3, x: 108, y: 40, ...o } });
+    const shot = (idx: number, o: Partial<Event> = {}, period = 1) =>
+      frame(idx, {
+        period,
+        event: { type: 'Shot', outcome: 'Goal', xg: 0.3, x: 108, y: 40, ...o },
+      });
     const rows = shotRows([shot(1), shot(2, { outcome: 'Saved' }), shot(3, {}, 5), frame(4)]);
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({ is_goal: true, xg: 0.3, minute: 1 });
@@ -102,15 +117,21 @@ describe('replay-model', () => {
   });
 
   it('builds one xG series per side and skips shots the model did not score', () => {
-    const shot = (idx: number, side: 'home' | 'away', xg: number | null) => frame(idx, { event: { type: 'Shot', side, xg, outcome: 'Saved' } });
-    const [home, away] = xgSeries([shot(1, 'home', 0.1), shot(2, 'away', 0.4), shot(3, 'home', null)], { home: 'A', away: 'B' });
+    const shot = (idx: number, side: 'home' | 'away', xg: number | null) =>
+      frame(idx, { event: { type: 'Shot', side, xg, outcome: 'Saved' } });
+    const [home, away] = xgSeries(
+      [shot(1, 'home', 0.1), shot(2, 'away', 0.4), shot(3, 'home', null)],
+      { home: 'A', away: 'B' },
+    );
     expect(home).toMatchObject({ name: 'A', shots: [{ minute: 1, xg: 0.1, isGoal: false }] });
     expect(away?.shots).toHaveLength(1);
   });
 
   it('knows when xG was never applied', () => {
     expect(xgAvailable([frame(1, { xg: null })])).toBe(false);
-    expect(xgAvailable([frame(1, { xg: null }), frame(2, { xg: { home: 0.1, away: 0 } })])).toBe(true);
+    expect(xgAvailable([frame(1, { xg: null }), frame(2, { xg: { home: 0.1, away: 0 } })])).toBe(
+      true,
+    );
   });
 
   it('keeps the last momentum value of each minute and drops null momentum', () => {
@@ -133,8 +154,25 @@ describe('replay-model', () => {
   });
 
   it('carries the substitution list and focus forward from the newest frame that had one', () => {
-    const sub = { team_id: 1, side: 'home' as const, player_off: 1, player_on: 2, minute: 60, t_ms: 1, available: false, reason: 'x', window_minutes: null, before: null, after: null, delta: null };
-    const focus = { player_id: 10, involved: true, totals: { events: 4, shots: 1, goals: 0, xg: 0.1, xt_added: null } };
+    const sub = {
+      team_id: 1,
+      side: 'home' as const,
+      player_off: 1,
+      player_on: 2,
+      minute: 60,
+      t_ms: 1,
+      available: false,
+      reason: 'x',
+      window_minutes: null,
+      before: null,
+      after: null,
+      delta: null,
+    };
+    const focus = {
+      player_id: 10,
+      involved: true,
+      totals: { events: 4, shots: 1, goals: 0, xg: 0.1, xt_added: null },
+    };
     const frames = [frame(1, { sub_impact: [sub], focus }), frame(2), frame(3)];
     expect(latestSubImpact(frames)).toEqual([sub]);
     expect(latestFocus(frames)).toBe(focus);
@@ -143,14 +181,20 @@ describe('replay-model', () => {
   });
 
   it('takes the receiver from the very next event of the same team', () => {
-    const pass = (idx: number, player: number, o: Partial<Event> = {}) => frame(idx, { event: { type: 'Pass', player_id: player, ...o } });
-    const receipt = (idx: number, player: number, team = 1) => frame(idx, { event: { type: 'Ball Receipt*', player_id: player, team_id: team } });
+    const pass = (idx: number, player: number, o: Partial<Event> = {}) =>
+      frame(idx, { event: { type: 'Pass', player_id: player, ...o } });
+    const receipt = (idx: number, player: number, team = 1) =>
+      frame(idx, { event: { type: 'Ball Receipt*', player_id: player, team_id: team } });
     const passes = passesOf(
       [
-        pass(1, 10), receipt(2, 11), // 10 to 11
-        pass(3, 11), receipt(4, 10, 2), // next event is the other team: unknown
-        pass(5, 10, { outcome: 'Incomplete' }), receipt(6, 11), // not completed: skipped
-        pass(7, 10), pass(9, 11), // idx gap: unknown
+        pass(1, 10),
+        receipt(2, 11), // 10 to 11
+        pass(3, 11),
+        receipt(4, 10, 2), // next event is the other team: unknown
+        pass(5, 10, { outcome: 'Incomplete' }),
+        receipt(6, 11), // not completed: skipped
+        pass(7, 10),
+        pass(9, 11), // idx gap: unknown
         pass(10, 10, { side: 'away', team_id: 2 }), // other side: skipped
       ],
       'home',
@@ -167,7 +211,9 @@ describe('replay-model', () => {
 describe('useReplay', () => {
   it('collects frames, resumes after the last received idx, and closes on pause and unmount', () => {
     reset();
-    const { result, unmount } = renderHook(() => useReplay({ matchId: 7, speed: 5, focusPlayer: 3, factory }));
+    const { result, unmount } = renderHook(() =>
+      useReplay({ matchId: 7, speed: 5, focusPlayer: 3, factory }),
+    );
     expect(FakeSource.all[0]?.url).toBe('/api/matches/7/replay?from=0&speed=5&focusPlayer=3');
     act(() => FakeSource.all[0]?.emit(frame(1)));
     act(() => FakeSource.all[0]?.emit(frame(2)));
@@ -186,7 +232,10 @@ describe('useReplay', () => {
 
   it('reconnects from the next event when the speed changes', () => {
     reset();
-    const { result, rerender } = renderHook(({ speed }) => useReplay({ matchId: 1, speed, focusPlayer: null, factory }), { initialProps: { speed: 1 as 1 | 20 } });
+    const { result, rerender } = renderHook(
+      ({ speed }) => useReplay({ matchId: 1, speed, focusPlayer: null, factory }),
+      { initialProps: { speed: 1 as 1 | 20 } },
+    );
     act(() => FakeSource.all[0]?.emit(frame(1)));
     rerender({ speed: 20 });
     expect(FakeSource.all[0]?.closed).toBe(true);
@@ -196,7 +245,9 @@ describe('useReplay', () => {
 
   it('says reconnecting while the browser retries and error once the source is dead', () => {
     reset();
-    const { result } = renderHook(() => useReplay({ matchId: 1, speed: 1, focusPlayer: null, factory }));
+    const { result } = renderHook(() =>
+      useReplay({ matchId: 1, speed: 1, focusPlayer: null, factory }),
+    );
     act(() => FakeSource.all[0]?.drop(false));
     expect(result.current.status).toBe('reconnecting');
     act(() => FakeSource.all[0]?.emit(frame(1)));
@@ -207,7 +258,9 @@ describe('useReplay', () => {
 
   it('closes the source on the end event and does not reconnect', () => {
     reset();
-    const { result } = renderHook(() => useReplay({ matchId: 1, speed: 1, focusPlayer: null, factory }));
+    const { result } = renderHook(() =>
+      useReplay({ matchId: 1, speed: 1, focusPlayer: null, factory }),
+    );
     act(() => FakeSource.all[0]?.emit(frame(1, { final: true })));
     act(() => FakeSource.all[0]?.end());
     expect(FakeSource.all[0]?.closed).toBe(true);
@@ -220,7 +273,9 @@ describe('useReplay', () => {
 
   it('treats an unreadable frame as a stream error', () => {
     reset();
-    const { result } = renderHook(() => useReplay({ matchId: 1, speed: 1, focusPlayer: null, factory }));
+    const { result } = renderHook(() =>
+      useReplay({ matchId: 1, speed: 1, focusPlayer: null, factory }),
+    );
     act(() => FakeSource.all[0]?.onmessage?.({ data: 'not json' } as MessageEvent<string>));
     expect(result.current.status).toBe('error');
     expect(FakeSource.all[0]?.closed).toBe(true);
@@ -232,16 +287,43 @@ describe('useReplay', () => {
 });
 
 describe('SubImpactPanel', () => {
-  const names = new Map([[1, 'Ann'], [2, 'Bea']]);
-  const base = { team_id: 1, side: 'home' as const, player_off: 1, player_on: 2, minute: 60, t_ms: 1, delta: null };
+  const names = new Map([
+    [1, 'Ann'],
+    [2, 'Bea'],
+  ]);
+  const base = {
+    team_id: 1,
+    side: 'home' as const,
+    player_off: 1,
+    player_on: 2,
+    minute: 60,
+    t_ms: 1,
+    delta: null,
+  };
   it('shows equal windows and before-to-after figures, or the reason when n/a', () => {
     render(
       <SubImpactPanel
         names={names}
         teamNames={{ home: 'Alpha', away: 'Beta' }}
         subs={[
-          { ...base, available: true, reason: null, window_minutes: 25, before: { xg_for: 1, xg_against: 0.5, xt_for: null }, after: { xg_for: 1.5, xg_against: 0.25, xt_for: null } },
-          { ...base, t_ms: 2, player_on: 3, available: false, reason: 'less than 10 minutes after the change', window_minutes: null, before: null, after: null },
+          {
+            ...base,
+            available: true,
+            reason: null,
+            window_minutes: 25,
+            before: { xg_for: 1, xg_against: 0.5, xt_for: null },
+            after: { xg_for: 1.5, xg_against: 0.25, xt_for: null },
+          },
+          {
+            ...base,
+            t_ms: 2,
+            player_on: 3,
+            available: false,
+            reason: 'less than 10 minutes after the change',
+            window_minutes: null,
+            before: null,
+            after: null,
+          },
         ]}
       />,
     );
@@ -271,8 +353,26 @@ const match: MatchDetail = {
   season_name: null,
   duration_ms: 5_400_000,
   lineups: {
-    home: [{ player_id: 10, name: 'Ann', nickname: null, started: true, minutes: 90, position_group: 'CB' }],
-    away: [{ player_id: 20, name: 'Bob', nickname: null, started: true, minutes: 90, position_group: 'ST' }],
+    home: [
+      {
+        player_id: 10,
+        name: 'Ann',
+        nickname: null,
+        started: true,
+        minutes: 90,
+        position_group: 'CB',
+      },
+    ],
+    away: [
+      {
+        player_id: 20,
+        name: 'Bob',
+        nickname: null,
+        started: true,
+        minutes: 90,
+        position_group: 'ST',
+      },
+    ],
   },
   substitutions: [],
   replay_enabled: true,
@@ -284,11 +384,22 @@ describe('ReplayView', () => {
     render(<ReplayView match={match} factory={factory} />);
     expect(screen.getByTestId('replay-status')).toHaveAttribute('data-status', 'connecting');
     expect(screen.getByTestId('scoreline')).toHaveTextContent('0 - 0');
-    act(() => FakeSource.all[0]?.emit(frame(1, { minute: 12, second: 3, score: { home: 1, away: 0 }, event: { type: 'Shot', outcome: 'Goal', xg: 0.4, x: 110, y: 40 } })));
+    act(() =>
+      FakeSource.all[0]?.emit(
+        frame(1, {
+          minute: 12,
+          second: 3,
+          score: { home: 1, away: 0 },
+          event: { type: 'Shot', outcome: 'Goal', xg: 0.4, x: 110, y: 40 },
+        }),
+      ),
+    );
     expect(screen.getByTestId('replay-status')).toHaveAttribute('data-status', 'live');
     expect(screen.getByTestId('scoreline')).toHaveTextContent('1 - 0');
     expect(screen.getByTestId('clock')).toHaveTextContent('12:03');
-    expect(within(screen.getByTestId('event-feed')).getByText(/12:03 Alpha: Shot, Ann \(Goal\)/)).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('event-feed')).getByText(/12:03 Alpha: Shot, Ann \(Goal\)/),
+    ).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Shot map: 1 shot, 1 goal/ })).toBeInTheDocument();
   });
 
@@ -345,7 +456,13 @@ describe('ReplayView', () => {
     expect(FakeSource.all.at(-1)?.url).toContain('focusPlayer=10');
     act(() =>
       FakeSource.all.at(-1)?.emit(
-        frame(1, { focus: { player_id: 10, involved: true, totals: { events: 3, shots: 1, goals: 0, xg: 0.25, xt_added: null } } }),
+        frame(1, {
+          focus: {
+            player_id: 10,
+            involved: true,
+            totals: { events: 3, shots: 1, goals: 0, xg: 0.25, xt_added: null },
+          },
+        }),
       ),
     );
     const totals = screen.getByTestId('focus-totals');
@@ -397,7 +514,9 @@ describe('ReplayView defaults and the URL speed', () => {
   it('shows readable event labels without the StatsBomb asterisk', () => {
     reset();
     render(<ReplayView match={match} factory={factory} />);
-    act(() => FakeSource.all[0]?.emit(frame(1, { event: { type: 'Ball Receipt*', outcome: null } })));
+    act(() =>
+      FakeSource.all[0]?.emit(frame(1, { event: { type: 'Ball Receipt*', outcome: null } })),
+    );
     const feed = within(screen.getByTestId('event-feed'));
     expect(feed.getByText(/Ball receipt/)).toBeInTheDocument();
     expect(feed.queryByText(/\*/)).not.toBeInTheDocument();

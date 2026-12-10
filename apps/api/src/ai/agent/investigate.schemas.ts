@@ -4,13 +4,20 @@ import { z } from 'zod';
 
 export const investigateRequestSchema = z.object({
   team_id: z.number().int().positive().describe('The team to investigate.'),
-  comp: z.string().min(1).max(40).optional().describe("Competition-season id; defaults to the league's fullest season."),
+  comp: z
+    .string()
+    .min(1)
+    .max(40)
+    .optional()
+    .describe("Competition-season id; defaults to the league's fullest season."),
   question: z
     .string()
     .min(1)
     .max(TUNABLES.ai.userInputMaxChars.value)
     .optional()
-    .describe('What to look into. Defaults to "where did the season change". At most 500 characters.'),
+    .describe(
+      'What to look into. Defaults to "where did the season change". At most 500 characters.',
+    ),
 });
 export class InvestigateRequestDto extends createZodDto(investigateRequestSchema) {}
 
@@ -21,7 +28,14 @@ export class InvestigateRequestDto extends createZodDto(investigateRequestSchema
  */
 export const investigateEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('start'), team_id: z.number().int(), question: z.string() }),
-  z.object({ type: z.literal('step'), n: z.number().int(), tool: z.string(), handle: z.string().nullable(), ok: z.boolean(), note: z.string() }),
+  z.object({
+    type: z.literal('step'),
+    n: z.number().int(),
+    tool: z.string(),
+    handle: z.string().nullable(),
+    ok: z.boolean(),
+    note: z.string(),
+  }),
   z.object({ type: z.literal('answer'), response: z.unknown() }),
   z.object({ type: z.literal('error'), message: z.string() }),
 ]);

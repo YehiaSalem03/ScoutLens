@@ -2,7 +2,12 @@
 
 import type { Card as CardData } from '@scoutlens/shared';
 import { Suspense, type ReactNode } from 'react';
-import { NOT_NARRATED, staticCommentary, useCommentary, type Commentary } from '@/components/ai/CardCommentary';
+import {
+  NOT_NARRATED,
+  staticCommentary,
+  useCommentary,
+  type Commentary,
+} from '@/components/ai/CardCommentary';
 import { useNarrationScope, type NarrationScope } from '@/components/ai/narration-scope';
 import { Card } from '@/components/ui/Card';
 import { CARD_TERMS } from '@/lib/glossary';
@@ -18,7 +23,15 @@ import { CardVisual } from './CardVisual';
  * understands (profile form trend). Caveats (limits on the figures) sit in the footer, apart
  * from the insight.
  */
-function Frame({ card, visual, commentary }: { card: CardData; visual?: ReactNode; commentary: Commentary }) {
+function Frame({
+  card,
+  visual,
+  commentary,
+}: {
+  card: CardData;
+  visual?: ReactNode;
+  commentary: Commentary;
+}) {
   return (
     <Card
       id={`card-${card.id}`}
@@ -45,7 +58,15 @@ function Frame({ card, visual, commentary }: { card: CardData; visual?: ReactNod
   );
 }
 
-function Narrated({ card, visual, scope }: { card: CardData; visual?: ReactNode; scope: NarrationScope }) {
+function Narrated({
+  card,
+  visual,
+  scope,
+}: {
+  card: CardData;
+  visual?: ReactNode;
+  scope: NarrationScope;
+}) {
   return <Frame card={card} visual={visual} commentary={useCommentary(card, scope)} />;
 }
 

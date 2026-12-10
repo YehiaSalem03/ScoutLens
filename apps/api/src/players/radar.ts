@@ -21,7 +21,9 @@ export interface RadarAxis {
 
 export function radarAxes(group: PositionGroupId, rows: readonly PlayerMetricRow[]): RadarAxis[] {
   const byId = new Map(rows.map((r) => [r.metric_id, r]));
-  const eligible = METRICS_CATALOG.filter((m) => m.polarity !== 'neutral' && m.groups.includes(group));
+  const eligible = METRICS_CATALOG.filter(
+    (m) => m.polarity !== 'neutral' && m.groups.includes(group),
+  );
   const ordered = [
     ...eligible.filter((m) => m.keyFor.includes(group)),
     ...eligible.filter((m) => !m.keyFor.includes(group)),
@@ -30,7 +32,14 @@ export function radarAxes(group: PositionGroupId, rows: readonly PlayerMetricRow
   for (const m of ordered) {
     const r = byId.get(m.id);
     if (!r || r.percentile === null) continue;
-    axes.push({ metric_id: m.id, label: m.label, percentile: r.percentile, per90: r.per90, total: r.total, unit: m.unit });
+    axes.push({
+      metric_id: m.id,
+      label: m.label,
+      percentile: r.percentile,
+      per90: r.per90,
+      total: r.total,
+      unit: m.unit,
+    });
     if (axes.length === TUNABLES.player.radarMaxAxes.value) break;
   }
   return axes;
@@ -44,7 +53,10 @@ export async function buildRadar(ctx: PlayerCtx): Promise<CardBuilder> {
     subtitle: 'Percentile within the position group, whole competition-season',
   };
   if (!ctx.positionGroup) {
-    return new CardBuilder({ ...base, emptyReason: 'The player has no position group in this competition-season.' });
+    return new CardBuilder({
+      ...base,
+      emptyReason: 'The player has no position group in this competition-season.',
+    });
   }
   const axes = radarAxes(ctx.positionGroup, await ctx.metrics());
   if (axes.length < TUNABLES.player.radarMinAxes.value) {
@@ -58,6 +70,10 @@ export async function buildRadar(ctx: PlayerCtx): Promise<CardBuilder> {
     labels: axes.map((a) => a.label),
     series: [{ name: ctx.name, values: axes.map((a) => a.percentile) }],
     rows: axes as unknown as Record<string, unknown>[],
-    meta: { position_group: ctx.positionGroup, comp_season: ctx.compSeason, scale: { min: 0, max: 100 } },
+    meta: {
+      position_group: ctx.positionGroup,
+      comp_season: ctx.compSeason,
+      scale: { min: 0, max: 100 },
+    },
   });
 }

@@ -16,7 +16,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReplayFrame } from '@/lib/api';
 
 export type ReplayStatus = 'connecting' | 'live' | 'paused' | 'ended' | 'reconnecting' | 'error';
-export { DEFAULT_REPLAY_SPEED, parseReplaySpeed, REPLAY_SPEEDS, type ReplaySpeed } from './replay-speed';
+export {
+  DEFAULT_REPLAY_SPEED,
+  parseReplaySpeed,
+  REPLAY_SPEEDS,
+  type ReplaySpeed,
+} from './replay-speed';
 import type { ReplaySpeed } from './replay-speed';
 
 /** The slice of EventSource the hook uses, so a test can supply a scripted one. */
@@ -32,7 +37,12 @@ export type ReplaySourceFactory = (url: string) => ReplaySource;
 
 const CLOSED = 2;
 
-export function replayUrl(matchId: number, from: number, speed: number, focusPlayer: number | null): string {
+export function replayUrl(
+  matchId: number,
+  from: number,
+  speed: number,
+  focusPlayer: number | null,
+): string {
   const q = new URLSearchParams({ from: String(from), speed: String(speed) });
   if (focusPlayer !== null) q.set('focusPlayer', String(focusPlayer));
   return `/api/matches/${matchId}/replay?${q.toString()}`;
@@ -68,7 +78,9 @@ export function useReplay(opts: {
   useEffect(() => {
     if (paused || ended) return;
     setStatus('connecting');
-    const source = factory(replayUrl(matchId, lastIdx.current === 0 ? 0 : lastIdx.current + 1, speed, focusPlayer));
+    const source = factory(
+      replayUrl(matchId, lastIdx.current === 0 ? 0 : lastIdx.current + 1, speed, focusPlayer),
+    );
     source.onopen = () => setStatus('live');
     source.onmessage = (e) => {
       try {
@@ -111,5 +123,16 @@ export function useReplay(opts: {
     setRun((n) => n + 1);
   }, []);
 
-  return useMemo(() => ({ frames, status: paused && !ended ? 'paused' : status, paused, play, pause, retry, restart }), [frames, status, paused, ended, play, pause, retry, restart]);
+  return useMemo(
+    () => ({
+      frames,
+      status: paused && !ended ? 'paused' : status,
+      paused,
+      play,
+      pause,
+      retry,
+      restart,
+    }),
+    [frames, status, paused, ended, play, pause, retry, restart],
+  );
 }

@@ -52,7 +52,15 @@ export function PlayerPicker({
   const search = useQuery({
     queryKey: ['picker-search', dataVersion, comp ?? null, query],
     queryFn: () =>
-      fetchPlayerSearch({ q: query, comp, minMinutes: 0, sort: 'minutes', dir: 'desc', page: 1, pageSize: RESULT_LIMIT + max }),
+      fetchPlayerSearch({
+        q: query,
+        comp,
+        minMinutes: 0,
+        sort: 'minutes',
+        dir: 'desc',
+        page: 1,
+        pageSize: RESULT_LIMIT + max,
+      }),
     enabled,
     staleTime: Infinity,
   });
@@ -124,13 +132,19 @@ export function PlayerPicker({
         className="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-md border border-line bg-surface shadow-lg"
       >
         {showList && search.isFetching && options.length === 0 && (
-          <li role="presentation" className="px-3 py-2 text-sm text-ink-muted">{strings.compare.pickerSearching}</li>
+          <li role="presentation" className="px-3 py-2 text-sm text-ink-muted">
+            {strings.compare.pickerSearching}
+          </li>
         )}
         {showList && search.isError && (
-          <li role="presentation" className="px-3 py-2 text-sm text-negative">{strings.compare.pickerError}</li>
+          <li role="presentation" className="px-3 py-2 text-sm text-negative">
+            {strings.compare.pickerError}
+          </li>
         )}
         {showList && search.isSuccess && options.length === 0 && (
-          <li role="presentation" className="px-3 py-2 text-sm text-ink-muted">{strings.compare.pickerEmpty(query)}</li>
+          <li role="presentation" className="px-3 py-2 text-sm text-ink-muted">
+            {strings.compare.pickerEmpty(query)}
+          </li>
         )}
         {showList &&
           options.map((row, i) => (
@@ -146,7 +160,11 @@ export function PlayerPicker({
               }}
               className={`cursor-pointer px-3 py-2 text-sm ${i === active ? 'bg-surface-raised' : ''}`}
             >
-              {strings.compare.pickerResult(displayName(row), row.team_name, row.position_group ? positionLabel(row.position_group) : null)}
+              {strings.compare.pickerResult(
+                displayName(row),
+                row.team_name,
+                row.position_group ? positionLabel(row.position_group) : null,
+              )}
             </li>
           ))}
       </ul>

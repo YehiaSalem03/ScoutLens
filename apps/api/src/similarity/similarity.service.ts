@@ -27,9 +27,16 @@ export class SimilarityService {
   }
 
   private async run(db: Db, playerId: number, q: SimilarQuery): Promise<SimilarResult> {
-    const [player] = await db.all<{ name: string; nickname: string | null }>('SELECT name, nickname FROM players WHERE player_id = ?', [playerId]);
+    const [player] = await db.all<{ name: string; nickname: string | null }>(
+      'SELECT name, nickname FROM players WHERE player_id = ?',
+      [playerId],
+    );
     const seasons = player
-      ? await db.all<{ comp_season: string; position_group: PositionGroupId | null; has_vector: boolean }>(
+      ? await db.all<{
+          comp_season: string;
+          position_group: PositionGroupId | null;
+          has_vector: boolean;
+        }>(
           `SELECT ps.comp_season, arg_max(ps.position_group, ps.minutes) AS position_group,
                   EXISTS (SELECT 1 FROM player_vector v WHERE v.player_id = ps.player_id AND v.comp_season = ps.comp_season) AS has_vector
            FROM player_season ps WHERE ps.player_id = ? GROUP BY ps.comp_season, ps.player_id
@@ -37,9 +44,13 @@ export class SimilarityService {
           [playerId],
         )
       : [];
-    if (!player || seasons.length === 0) throw new NotFoundException(`No player with id ${playerId}.`);
+    if (!player || seasons.length === 0)
+      throw new NotFoundException(`No player with id ${playerId}.`);
     const season = q.comp ? seasons.find((s) => s.comp_season === q.comp) : seasons[0];
-    if (!season) throw new NotFoundException(`Player ${playerId} has no minutes in competition-season "${q.comp}".`);
+    if (!season)
+      throw new NotFoundException(
+        `Player ${playerId} has no minutes in competition-season "${q.comp}".`,
+      );
 
     const [loaded] = await db.all<{ n: number }>('SELECT count(*)::INTEGER AS n FROM competitions');
     const loadedComps = loaded?.n ?? 0;
@@ -63,12 +74,20 @@ export class SimilarityService {
       role_label: null,
       dimensions: 0,
       pool_size: 0,
-      filters: { max_age: q.maxAge ?? null, max_minutes: q.maxMinutes ?? null, limit: q.limit, other_comps_only: otherComps },
+      filters: {
+        max_age: q.maxAge ?? null,
+        max_minutes: q.maxMinutes ?? null,
+        limit: q.limit,
+        other_comps_only: otherComps,
+      },
       results: [],
       caveats: [],
     };
 
-    const [target] = await db.all<VectorRow>(`${VECTOR_SELECT} WHERE v.player_id = ? AND v.comp_season = ?`, [playerId, season.comp_season]);
+    const [target] = await db.all<VectorRow>(
+      `${VECTOR_SELECT} WHERE v.player_id = ? AND v.comp_season = ?`,
+      [playerId, season.comp_season],
+    );
     if (!target) {
       return {
         ...base,
@@ -87,7 +106,10 @@ export class SimilarityService {
     }
 
     const weights = dimensionWeights(target.position_group, dims);
-    const group = await db.all<VectorRow>(`${VECTOR_SELECT} WHERE v.position_group = ? AND v.player_id <> ?`, [target.position_group, playerId]);
+    const group = await db.all<VectorRow>(
+      `${VECTOR_SELECT} WHERE v.position_group = ? AND v.player_id <> ?`,
+      [target.position_group, playerId],
+    );
     const caveats: string[] = [];
 
     let pool = group.filter((c) => c.z.length === dims.length);
@@ -96,10 +118,15 @@ export class SimilarityService {
     if (q.maxAge !== undefined) {
       const unknown = pool.filter((c) => c.age_at_start === null).length;
       pool = pool.filter((c) => c.age_at_start !== null && c.age_at_start <= q.maxAge!);
-      if (unknown > 0) caveats.push(`${unknown} candidate(s) with an unknown age were left out because a maximum age was set; ages come from Wikidata and are never guessed.`);
+      if (unknown > 0)
+        caveats.push(
+          `${unknown} candidate(s) with an unknown age were left out because a maximum age was set; ages come from Wikidata and are never guessed.`,
+        );
     }
     if (loadedComps >= 2) {
-      caveats.push('z-scores are pooled across every loaded competition-season, so a cross-league comparison also reflects differences in league style and level.');
+      caveats.push(
+        'z-scores are pooled across every loaded competition-season, so a cross-league comparison also reflects differences in league style and level.',
+      );
     }
 
     // One row per player: the best-scoring season, so a player who appears twice is not listed twice.
@@ -110,7 +137,10 @@ export class SimilarityService {
       if (!seen || score > seen.score) best.set(c.player_id, { row: c, score });
     }
     const ranked = [...best.values()].sort(
-      (a, b) => b.score - a.score || a.row.name.localeCompare(b.row.name) || a.row.player_id - b.row.player_id,
+      (a, b) =>
+        b.score - a.score ||
+        a.row.name.localeCompare(b.row.name) ||
+        a.row.player_id - b.row.player_id,
     );
     const results = ranked.slice(0, q.limit).map(({ row, score }) => {
       const e = explainPair(dims, target.z, row.z);

@@ -309,8 +309,7 @@ describe('runEnrichAge (end to end on a synthetic database)', () => {
         },
       },
     });
-    const run = () =>
-      runEnrichAge({ duckdbPath, statePath, csvPath, scopeName: 'pl1516', client });
+    const run = () => runEnrichAge({ duckdbPath, statePath, csvPath, scopeName: 'pl1516', client });
     await run();
     const queriesAfterFirst = client.queries.length;
     expect(queriesAfterFirst).toBe(1);

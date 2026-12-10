@@ -67,18 +67,33 @@ export function Radar({
   const shown = series.slice(0, MAX_RADAR_SERIES);
   const { tip, markProps, svgProps } = useMarks();
   const n = axes.length;
-  const label = strings.pitch.radarLabel(title, shown.map((s) => s.name), n);
+  const label = strings.pitch.radarLabel(
+    title,
+    shown.map((s) => s.name),
+    n,
+  );
   const box = { minX: 0, minY: 0, width: W, height: H };
   let markIndex = 0;
   return (
     <figure className="space-y-2">
       <div className="relative mx-auto w-full max-w-lg">
-        <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" {...svgProps}>
+        <svg
+          role="img"
+          aria-label={label}
+          viewBox={`0 0 ${W} ${H}`}
+          className="h-auto w-full"
+          {...svgProps}
+        >
           <g aria-hidden="true">
             {RINGS.map((ring) => (
               <polygon
                 key={ring}
-                points={axes.map((_, i) => { const p = polar(i, n, ring); return `${p.x},${p.y}`; }).join(' ')}
+                points={axes
+                  .map((_, i) => {
+                    const p = polar(i, n, ring);
+                    return `${p.x},${p.y}`;
+                  })
+                  .join(' ')}
                 fill="none"
                 stroke="var(--line)"
                 strokeWidth={ring === 100 ? 1 : 0.6}
@@ -91,10 +106,28 @@ export function Radar({
               const lines = wrapAxisLabel(a);
               return (
                 <g key={a}>
-                  <line x1={CX} y1={CY} x2={edge.x} y2={edge.y} stroke="var(--line)" strokeWidth={0.6} />
-                  <text x={text.x} y={text.y} textAnchor={anchor} dominantBaseline="middle" fontSize={11} fill="var(--ink-muted)">
+                  <line
+                    x1={CX}
+                    y1={CY}
+                    x2={edge.x}
+                    y2={edge.y}
+                    stroke="var(--line)"
+                    strokeWidth={0.6}
+                  />
+                  <text
+                    x={text.x}
+                    y={text.y}
+                    textAnchor={anchor}
+                    dominantBaseline="middle"
+                    fontSize={11}
+                    fill="var(--ink-muted)"
+                  >
                     {lines.map((l, li) => (
-                      <tspan key={li} x={text.x} dy={li === 0 ? `${-(lines.length - 1) * 0.55}em` : '1.1em'}>
+                      <tspan
+                        key={li}
+                        x={text.x}
+                        dy={li === 0 ? `${-(lines.length - 1) * 0.55}em` : '1.1em'}
+                      >
                         {l}
                       </tspan>
                     ))}
@@ -127,7 +160,11 @@ export function Radar({
                     stroke="var(--canvas)"
                     strokeWidth={1}
                     className="outline-none focus-visible:stroke-[var(--ink)] focus-visible:stroke-2"
-                    {...markProps(markIndex++, p, strings.pitch.radarTooltip(s.name, axes[i] ?? '', s.values[i] ?? null))}
+                    {...markProps(
+                      markIndex++,
+                      p,
+                      strings.pitch.radarTooltip(s.name, axes[i] ?? '', s.values[i] ?? null),
+                    )}
                   />
                 ))}
               </g>
@@ -149,30 +186,34 @@ export function Radar({
         </figcaption>
       )}
       <div className="sr-only">
-<table>
-        <caption>{label}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{strings.pitch.dataTable.metric}</th>
-            {shown.map((s) => (
-              <th key={s.name} scope="col">
-                {s.name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {axes.map((a, i) => (
-            <tr key={a}>
-              <th scope="row">{a}</th>
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{strings.pitch.dataTable.metric}</th>
               {shown.map((s) => (
-                <td key={s.name}>{s.values[i] === null || s.values[i] === undefined ? strings.profile.notAvailable : Math.round(s.values[i] as number)}</td>
+                <th key={s.name} scope="col">
+                  {s.name}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-</div>
+          </thead>
+          <tbody>
+            {axes.map((a, i) => (
+              <tr key={a}>
+                <th scope="row">{a}</th>
+                {shown.map((s) => (
+                  <td key={s.name}>
+                    {s.values[i] === null || s.values[i] === undefined
+                      ? strings.profile.notAvailable
+                      : Math.round(s.values[i] as number)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

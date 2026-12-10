@@ -23,7 +23,9 @@ export function statusOf(percentile: number): PositionStatus {
 
 /** Scored groups weakest first, with the outlier flag; groups without a percentile are returned apart. */
 export function scorePositions(rows: readonly PositionRow[]) {
-  const scored = rows.filter((r): r is PositionRow & { weighted_percentile: number } => r.weighted_percentile !== null);
+  const scored = rows.filter(
+    (r): r is PositionRow & { weighted_percentile: number } => r.weighted_percentile !== null,
+  );
   const unscored = rows.filter((r) => r.weighted_percentile === null);
   // "How far from perfect" so that a dominant value means a dominant weakness.
   const flagged = new Set(
@@ -50,7 +52,12 @@ export function scorePositions(rows: readonly PositionRow[]) {
 
 export async function buildWeakPositions(ctx: TeamCtx): Promise<CardBuilder> {
   const { scored, unscored } = scorePositions(await ctx.positions());
-  const base = { id: 'weak_positions', title: 'Position strength', type: 'bar' as const, subtitle: 'Minutes-weighted percentile of each group\'s key metrics against the competition' };
+  const base = {
+    id: 'weak_positions',
+    title: 'Position strength',
+    type: 'bar' as const,
+    subtitle: "Minutes-weighted percentile of each group's key metrics against the competition",
+  };
   if (scored.length === 0) {
     return new CardBuilder({
       ...base,
@@ -60,19 +67,33 @@ export async function buildWeakPositions(ctx: TeamCtx): Promise<CardBuilder> {
   const weak = scored.filter((r) => r.status === 'weak');
   // Targets only for weak groups: the point of finding one is to look for who would fix it.
   const targets = new Map(
-    await Promise.all(weak.map(async (r) => [r.position_group, await ctx.targets(r.position_group, TUNABLES.actions.maxTargets.value)] as const)),
+    await Promise.all(
+      weak.map(
+        async (r) =>
+          [
+            r.position_group,
+            await ctx.targets(r.position_group, TUNABLES.actions.maxTargets.value),
+          ] as const,
+      ),
+    ),
   );
   const card = new CardBuilder({
     ...base,
     labels: scored.map((r) => r.label),
-    rows: scored.map((r) => (targets.has(r.position_group) ? { ...r, targets: targets.get(r.position_group) } : r)),
+    rows: scored.map((r) =>
+      targets.has(r.position_group) ? { ...r, targets: targets.get(r.position_group) } : r,
+    ),
     insight: weak.length
       ? `Weakest: ${weak.map((r) => `${r.label} (${Math.round(r.weighted_percentile)}th percentile)`).join(', ')}.`
       : `No group is in the bottom third; the lowest is ${scored[0]!.label} (${Math.round(scored[0]!.weighted_percentile)}th percentile).`,
-    meta: { unscored: unscored.map((r) => ({ position_group: r.position_group, minutes: r.minutes })) },
+    meta: {
+      unscored: unscored.map((r) => ({ position_group: r.position_group, minutes: r.minutes })),
+    },
   });
   if (unscored.length) {
-    card.note(`Not scored (under ${TUNABLES.team.minGroupMinutes.value} minutes of ranked players): ${unscored.map((r) => POSITION_LABELS[r.position_group]).join(', ')}.`);
+    card.note(
+      `Not scored (under ${TUNABLES.team.minGroupMinutes.value} minutes of ranked players): ${unscored.map((r) => POSITION_LABELS[r.position_group]).join(', ')}.`,
+    );
   }
   return card;
 }

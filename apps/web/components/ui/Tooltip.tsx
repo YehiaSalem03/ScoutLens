@@ -23,7 +23,11 @@ export function Tooltip({
       <RadixTooltip.Root>
         <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
         <RadixTooltip.Portal>
-          <RadixTooltip.Content side={side} sideOffset={6} className={`z-50 max-w-64 ${CHART_TOOLTIP_CLASS}`}>
+          <RadixTooltip.Content
+            side={side}
+            sideOffset={6}
+            className={`z-50 max-w-64 ${CHART_TOOLTIP_CLASS}`}
+          >
             {content}
           </RadixTooltip.Content>
         </RadixTooltip.Portal>

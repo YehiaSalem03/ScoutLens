@@ -361,7 +361,10 @@ function buildEvents(spec: MatchSpec): Json[] {
         1700,
         `gk-${period}-${side}`,
         base('Goal Keeper', 23, side, 0, [8, 40], {
-          goalkeeper: { type: { id: 33, name: 'Collected' }, technique: { id: 45, name: 'Standing' } },
+          goalkeeper: {
+            type: { id: 33, name: 'Collected' },
+            technique: { id: 45, name: 'Standing' },
+          },
         }),
       );
       add(

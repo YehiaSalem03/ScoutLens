@@ -82,7 +82,11 @@ async function applyOutcomeProbabilities(
       shiftGoals(poissonBinomial(theirs), theirOg),
     );
     const lambda = (xs: number[], og: number): number => xs.reduce((a, b) => a + b, 0) + og;
-    const pois = poissonTotalOutcome(lambda(mine, myOg), lambda(theirs, theirOg), cfg.poissonMaxGoals);
+    const pois = poissonTotalOutcome(
+      lambda(mine, myOg),
+      lambda(theirs, theirOg),
+      cfg.poissonMaxGoals,
+    );
     return {
       matchId: k.match_id,
       teamId: k.team_id,
@@ -103,7 +107,8 @@ export async function applyTeamMetrics(
   config: TeamMetricConfig = defaultTeamMetricConfig(),
 ): Promise<TeamMetricCounts> {
   for (const t of TEMP_TABLES) await conn.run(`DROP TABLE IF EXISTS ${t}`);
-  for (const t of ['position_strength', 'team_season', 'team_match']) await conn.run(`DELETE FROM ${t}`);
+  for (const t of ['position_strength', 'team_season', 'team_match'])
+    await conn.run(`DELETE FROM ${t}`);
 
   const [avail] = await rows<{ xg: string; xt: string }>(
     conn,

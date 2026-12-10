@@ -31,7 +31,14 @@ function memoryStorage(): Storage {
   };
 }
 
-const player = { player_id: 7, comp_season: '9001_1', name: 'A. Player', team_name: 'Alpha FC', position_group: 'ST' as const, minutes: 900 };
+const player = {
+  player_id: 7,
+  comp_season: '9001_1',
+  name: 'A. Player',
+  team_name: 'Alpha FC',
+  position_group: 'ST' as const,
+  minutes: 900,
+};
 const key = '7:9001_1';
 
 describe('safeStorage', () => {
@@ -75,12 +82,19 @@ describe('shortlist transitions', () => {
     let d = addEntry(EMPTY_SHORTLIST, player, new Date('2026-01-01T00:00:00Z'));
     d = addEntry(d, player);
     expect(d.entries).toHaveLength(1);
-    expect(d.entries[0]).toMatchObject({ column: 'watching', added_at: '2026-01-01T00:00:00.000Z' });
+    expect(d.entries[0]).toMatchObject({
+      column: 'watching',
+      added_at: '2026-01-01T00:00:00.000Z',
+    });
     d = moveEntry(d, key, 'analysing');
     d = setNotes(d, key, 'Good runs in behind');
     d = addTag(d, key, '  loan target ');
     d = addTag(d, key, 'LOAN TARGET');
-    expect(d.entries[0]).toMatchObject({ column: 'analysing', notes: 'Good runs in behind', tags: ['loan target'] });
+    expect(d.entries[0]).toMatchObject({
+      column: 'analysing',
+      notes: 'Good runs in behind',
+      tags: ['loan target'],
+    });
     d = removeTag(d, key, 'loan target');
     expect(d.entries[0]?.tags).toEqual([]);
     expect(removeEntry(d, key).entries).toEqual([]);
@@ -137,7 +151,20 @@ describe('import', () => {
     const bad = JSON.stringify({
       version: 1,
       dispositions: [],
-      entries: [{ player_id: -1, comp_season: '', name: 'X', team_name: null, position_group: 'XX', minutes: 1, column: 'nope', notes: '', tags: [], added_at: 'now' }],
+      entries: [
+        {
+          player_id: -1,
+          comp_season: '',
+          name: 'X',
+          team_name: null,
+          position_group: 'XX',
+          minutes: 1,
+          column: 'nope',
+          notes: '',
+          tags: [],
+          added_at: 'now',
+        },
+      ],
     });
     const result = parseShortlistImport(bad);
     expect(result.ok).toBe(false);
@@ -148,11 +175,16 @@ describe('import', () => {
   });
 
   it('rejects invalid JSON, an unknown version and duplicate players', () => {
-    expect(parseShortlistImport('{oops')).toEqual({ ok: false, errors: ['The file is not valid JSON.'] });
+    expect(parseShortlistImport('{oops')).toEqual({
+      ok: false,
+      errors: ['The file is not valid JSON.'],
+    });
     const v = parseShortlistImport(JSON.stringify({ version: 2, entries: [], dispositions: [] }));
     expect(v.ok === false && v.errors[0]).toMatch(/Unsupported version 2/);
     const e = { ...addEntry(EMPTY_SHORTLIST, player).entries[0] };
-    const dup = parseShortlistImport(JSON.stringify({ version: 1, dispositions: [], entries: [e, e] }));
+    const dup = parseShortlistImport(
+      JSON.stringify({ version: 1, dispositions: [], entries: [e, e] }),
+    );
     expect(dup.ok === false && dup.errors[0]).toMatch(/more than once/);
   });
 });

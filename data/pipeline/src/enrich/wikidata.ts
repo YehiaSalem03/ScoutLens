@@ -370,7 +370,8 @@ function onlyValue<T>(values: T[]): T | null {
  * four home nations, so a UK result takes StatsBomb's own (corroborated) home nation.
  */
 export function profileOf(candidate: Candidate, statsbombCountry: string | null): PlayerProfile {
-  const pool = (candidate.sportCountries ?? []).length > 0 ? candidate.sportCountries : candidate.countries;
+  const pool =
+    (candidate.sportCountries ?? []).length > 0 ? candidate.sportCountries : candidate.countries;
   const countries = pool ?? [];
   const nationality =
     statsbombCountry && countryMatches(statsbombCountry, countries)

@@ -29,7 +29,9 @@ async function bootstrap(): Promise<void> {
     bufferLogs: true,
   });
   configureApp(app, env);
-  new Logger('Bootstrap').debug(dotEnvLoaded ? 'Loaded .env' : '.env not found; continuing with the process environment');
+  new Logger('Bootstrap').debug(
+    dotEnvLoaded ? 'Loaded .env' : '.env not found; continuing with the process environment',
+  );
   // Fail at boot, not on the first request, when the database is missing.
   await app.get(DuckDbService).ready();
   await app.listen(env.PORT, env.HOST);

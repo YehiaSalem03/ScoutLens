@@ -17,7 +17,12 @@ import { cassetteSchema, type Cassette, type CassetteReply } from './types';
 export interface ModelRequest {
   kind: string;
   role?: string;
-  messages: ReadonlyArray<{ role: string; content: string | null; toolCallId?: string; toolCalls?: ReadonlyArray<{ id: string; name: string; arguments: string }> }>;
+  messages: ReadonlyArray<{
+    role: string;
+    content: string | null;
+    toolCallId?: string;
+    toolCalls?: ReadonlyArray<{ id: string; name: string; arguments: string }>;
+  }>;
   tools?: ReadonlyArray<{ name: string }>;
   maxOutputTokens?: number;
 }
@@ -28,8 +33,13 @@ export type EvalLlm = {
 };
 
 export class CassetteMiss extends Error {
-  constructor(public readonly questionId: string, public readonly hash: string) {
-    super(`No recorded reply for ${questionId} (request ${hash.slice(0, 12)}). The brief, a tool or its data changed: re-record the cassettes.`);
+  constructor(
+    public readonly questionId: string,
+    public readonly hash: string,
+  ) {
+    super(
+      `No recorded reply for ${questionId} (request ${hash.slice(0, 12)}). The brief, a tool or its data changed: re-record the cassettes.`,
+    );
     this.name = 'CassetteMiss';
   }
 }
@@ -39,7 +49,12 @@ export function requestHash(req: ModelRequest): string {
   const canonical = JSON.stringify({
     kind: req.kind,
     role: req.role ?? null,
-    messages: req.messages.map((m) => [m.role, m.content, m.toolCallId ?? null, (m.toolCalls ?? []).map((c) => [c.id, c.name, c.arguments])]),
+    messages: req.messages.map((m) => [
+      m.role,
+      m.content,
+      m.toolCallId ?? null,
+      (m.toolCalls ?? []).map((c) => [c.id, c.name, c.arguments]),
+    ]),
     tools: (req.tools ?? []).map((t) => t.name),
     maxOutputTokens: req.maxOutputTokens ?? null,
   });
@@ -95,7 +110,11 @@ export function recordingLlm(inner: EvalLlm, cassette: Cassette): EvalLlm {
       const result = await inner.complete(req);
       cassette.entries[requestHash(req)] = {
         content: result.content,
-        toolCalls: result.toolCalls.map((c) => ({ id: c.id, name: c.name, arguments: c.arguments })),
+        toolCalls: result.toolCalls.map((c) => ({
+          id: c.id,
+          name: c.name,
+          arguments: c.arguments,
+        })),
       };
       return result;
     },

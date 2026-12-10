@@ -14,7 +14,8 @@ export function ConfidenceBadge({
   reason?: string;
 }) {
   if (confidence === 'ok') return null;
-  const label = confidence === 'low_sample' ? strings.ai.confidence.lowSample : strings.ai.confidence.notRated;
+  const label =
+    confidence === 'low_sample' ? strings.ai.confidence.lowSample : strings.ai.confidence.notRated;
   return (
     <span
       title={reason}

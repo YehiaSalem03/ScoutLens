@@ -13,7 +13,9 @@ export const replayQuerySchema = z.object({
     .int()
     .min(0)
     .default(0)
-    .describe('Event index (`idx`) to start from, inclusive. A `Last-Event-ID` header overrides it and resumes after that event.'),
+    .describe(
+      'Event index (`idx`) to start from, inclusive. A `Last-Event-ID` header overrides it and resumes after that event.',
+    ),
   speed: z.coerce
     .number()
     .refine((v) => SPEEDS.includes(v), { message: `speed must be one of ${SPEEDS.join(', ')}` })
@@ -24,7 +26,7 @@ export const replayQuerySchema = z.object({
     .int()
     .positive()
     .optional()
-    .describe('A player of this match: frames then carry that player\'s running totals.'),
+    .describe("A player of this match: frames then carry that player's running totals."),
 });
 export class ReplayQueryDto extends createZodDto(replayQuerySchema) {}
 
@@ -46,7 +48,10 @@ export const subImpactSchema = z.object({
   t_ms: z.number(),
   available: z.boolean(),
   reason: z.string().nullable().describe('Why the figures are n/a; null when available.'),
-  window_minutes: z.number().nullable().describe('Length of EACH of the two windows; both sides are always equal.'),
+  window_minutes: z
+    .number()
+    .nullable()
+    .describe('Length of EACH of the two windows; both sides are always equal.'),
   before: per90Schema.nullable(),
   after: per90Schema.nullable(),
   delta: per90Schema.nullable().describe('after minus before.'),
@@ -57,7 +62,9 @@ export const replayFrameSchema = z.object({
   period: z.number().int(),
   minute: z.number().int(),
   second: z.number().int(),
-  t_ms: z.number().describe('Elapsed play time in ms (periods stacked), the clock the stream runs on.'),
+  t_ms: z
+    .number()
+    .describe('Elapsed play time in ms (periods stacked), the clock the stream runs on.'),
   event: z.object({
     type: z.string(),
     outcome: z.string().nullable(),
@@ -65,20 +72,33 @@ export const replayFrameSchema = z.object({
     side: z.enum(['home', 'away']),
     player_id: z.number().int().nullable(),
     player_name: z.string().nullable(),
-    x: z.number().nullable().describe('Pitch coordinates are in the HOME team frame (120 x 80, home attacks left to right), so both teams share one pitch.'),
+    x: z
+      .number()
+      .nullable()
+      .describe(
+        'Pitch coordinates are in the HOME team frame (120 x 80, home attacks left to right), so both teams share one pitch.',
+      ),
     y: z.number().nullable(),
     end_x: z.number().nullable(),
     end_y: z.number().nullable(),
     xg: z.number().nullable().describe('Shots only; null when the xG model was not applied.'),
     xt_added: z.number().nullable(),
   }),
-  score: z.object({ home: z.number().int(), away: z.number().int() }).describe('Running score; penalty shoot-out kicks are not counted.'),
-  xg: sides.nullable().describe('Cumulative xG per side; null when the xG model was not applied to this match.'),
-  momentum: sides.nullable().describe('xT added over the last 5 minutes per side; null when the xT grid was not applied.'),
+  score: z
+    .object({ home: z.number().int(), away: z.number().int() })
+    .describe('Running score; penalty shoot-out kicks are not counted.'),
+  xg: sides
+    .nullable()
+    .describe('Cumulative xG per side; null when the xG model was not applied to this match.'),
+  momentum: sides
+    .nullable()
+    .describe('xT added over the last 5 minutes per side; null when the xT grid was not applied.'),
   sub_impact: z
     .array(subImpactSchema)
     .nullable()
-    .describe('Substitutions made so far. Null means unchanged since the last frame that carried it; the first frame of a connection always carries it.'),
+    .describe(
+      'Substitutions made so far. Null means unchanged since the last frame that carried it; the first frame of a connection always carries it.',
+    ),
   focus: z
     .object({
       player_id: z.number().int(),

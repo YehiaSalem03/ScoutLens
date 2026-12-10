@@ -23,7 +23,9 @@ export function formatClock(minute: number, second: number): string {
 /** Shot rows in the shape ShotMap reads (the same columns the profile pitch endpoint returns). */
 export function shotRows(frames: readonly ReplayFrame[]): Record<string, unknown>[] {
   return frames
-    .filter((f) => f.event.type === 'Shot' && f.period <= 4 && f.event.x !== null && f.event.y !== null)
+    .filter(
+      (f) => f.event.type === 'Shot' && f.period <= 4 && f.event.x !== null && f.event.y !== null,
+    )
     .map((f) => ({
       event_id: `replay-${f.idx}`,
       minute: f.minute,
@@ -41,11 +43,21 @@ export function shotRows(frames: readonly ReplayFrame[]): Record<string, unknown
  * One cumulative-xG series per side. A shot the model did not score is left out of the line
  * (counting it as 0 xG would claim a measurement), which is why the caller checks `xgAvailable`.
  */
-export function xgSeries(frames: readonly ReplayFrame[], names: Record<Side, string>): TimelineSeries[] {
-  const out: Record<Side, { minute: number; xg: number; isGoal: boolean }[]> = { home: [], away: [] };
+export function xgSeries(
+  frames: readonly ReplayFrame[],
+  names: Record<Side, string>,
+): TimelineSeries[] {
+  const out: Record<Side, { minute: number; xg: number; isGoal: boolean }[]> = {
+    home: [],
+    away: [],
+  };
   for (const f of frames) {
     if (f.event.type !== 'Shot' || f.period > 4 || f.event.xg === null) continue;
-    out[f.event.side].push({ minute: f.minute, xg: f.event.xg, isGoal: f.event.outcome === 'Goal' });
+    out[f.event.side].push({
+      minute: f.minute,
+      xg: f.event.xg,
+      isGoal: f.event.outcome === 'Goal',
+    });
   }
   return [
     { name: names.home, shots: out.home },
@@ -77,7 +89,10 @@ export function momentumSeries(frames: readonly ReplayFrame[]): MomentumPoint[] 
 }
 
 /** Newest-first slice of events for the feed. */
-export function recentFrames(frames: readonly ReplayFrame[], size: number = TUNABLES.replay.eventFeedSize.value): ReplayFrame[] {
+export function recentFrames(
+  frames: readonly ReplayFrame[],
+  size: number = TUNABLES.replay.eventFeedSize.value,
+): ReplayFrame[] {
   return frames.slice(-size).reverse();
 }
 
@@ -91,7 +106,9 @@ export function latestSubImpact(frames: readonly ReplayFrame[]): SubImpact[] {
 }
 
 /** The newest focus block (running totals of the followed player), or null when none was asked for. */
-export function latestFocus(frames: readonly ReplayFrame[]): NonNullable<ReplayFrame['focus']> | null {
+export function latestFocus(
+  frames: readonly ReplayFrame[],
+): NonNullable<ReplayFrame['focus']> | null {
   for (let i = frames.length - 1; i >= 0; i--) {
     const focus = frames[i]?.focus;
     if (focus) return focus;
@@ -113,14 +130,26 @@ export function passesOf(frames: readonly ReplayFrame[], side: Side): NetworkPas
   const out: NetworkPass[] = [];
   for (let i = 0; i < frames.length; i++) {
     const f = frames[i];
-    if (!f || f.event.type !== 'Pass' || f.event.side !== side || f.event.player_id === null) continue;
+    if (!f || f.event.type !== 'Pass' || f.event.side !== side || f.event.player_id === null)
+      continue;
     if (!COMPLETE.has(f.event.outcome) || f.event.x === null || f.event.y === null) continue;
     const next = frames[i + 1];
     const recipient =
-      next && next.idx === f.idx + 1 && next.event.team_id === f.event.team_id && next.event.player_id !== null && next.event.player_id !== f.event.player_id
+      next &&
+      next.idx === f.idx + 1 &&
+      next.event.team_id === f.event.team_id &&
+      next.event.player_id !== null &&
+      next.event.player_id !== f.event.player_id
         ? next.event.player_id
         : null;
-    out.push({ passerId: f.event.player_id, recipientId: recipient, x: f.event.x, y: f.event.y, endX: f.event.end_x, endY: f.event.end_y });
+    out.push({
+      passerId: f.event.player_id,
+      recipientId: recipient,
+      x: f.event.x,
+      y: f.event.y,
+      endX: f.event.end_x,
+      endY: f.event.end_y,
+    });
   }
   return out;
 }
@@ -128,10 +157,19 @@ export function passesOf(frames: readonly ReplayFrame[], side: Side): NetworkPas
 /** Player id to name, from both lineups plus anyone who only appears as a substitution. */
 export function nameIndex(match: MatchDetail): Map<number, string> {
   const names = new Map<number, string>();
-  for (const p of [...match.lineups.home, ...match.lineups.away]) names.set(p.player_id, displayName(p));
+  for (const p of [...match.lineups.home, ...match.lineups.away])
+    names.set(p.player_id, displayName(p));
   for (const s of match.substitutions) {
-    if (s.player_off.name) names.set(s.player_off.player_id, displayName({ name: s.player_off.name, nickname: s.player_off.nickname }));
-    if (s.player_on.name) names.set(s.player_on.player_id, displayName({ name: s.player_on.name, nickname: s.player_on.nickname }));
+    if (s.player_off.name)
+      names.set(
+        s.player_off.player_id,
+        displayName({ name: s.player_off.name, nickname: s.player_off.nickname }),
+      );
+    if (s.player_on.name)
+      names.set(
+        s.player_on.player_id,
+        displayName({ name: s.player_on.name, nickname: s.player_on.nickname }),
+      );
   }
   return names;
 }

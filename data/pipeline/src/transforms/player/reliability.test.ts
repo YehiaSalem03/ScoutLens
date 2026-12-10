@@ -33,7 +33,12 @@ beforeAll(async () => {
   await addCompetition(duck, {
     matches: [1, 2, 3, 4].map((id) => ({ id, date: `2020-01-0${id}` })),
     appearances: [1, 2, 3, 4, 5, 6].flatMap((player) =>
-      [1, 2, 3, 4].map((match) => ({ player, match, minutes: 90, spells: [['ST', 90]] as [string, number][] })),
+      [1, 2, 3, 4].map((match) => ({
+        player,
+        match,
+        minutes: 90,
+        spells: [['ST', 90]] as [string, number][],
+      })),
     ),
   });
   let id = 1;
@@ -44,8 +49,10 @@ beforeAll(async () => {
     for (let n = 0; n < odd; n++) shots.push({ id: id++, player, match: 1, xg: 0.1 });
     for (let n = 0; n < even; n++) shots.push({ id: id++, player, match: 2, xg: 0.1 });
     // Pressures run the other way round: the player who presses most in one half least in the other.
-    for (let n = 0; n < player; n++) pressures.push({ id: id++, player, type: 'Pressure', match: 1 });
-    for (let n = 0; n < 7 - player; n++) pressures.push({ id: id++, player, type: 'Pressure', match: 2 });
+    for (let n = 0; n < player; n++)
+      pressures.push({ id: id++, player, type: 'Pressure', match: 1 });
+    for (let n = 0; n < 7 - player; n++)
+      pressures.push({ id: id++, player, type: 'Pressure', match: 2 });
   }
   await addShots(duck, shots);
   await addEvents(duck, pressures);
@@ -58,7 +65,10 @@ async function row(metric: string) {
     r_half: number | null;
     n_players: number;
     minutes_to_reliable: number | null;
-  }>(duck, `SELECT r_half, n_players, minutes_to_reliable FROM metric_reliability WHERE metric_id = '${metric}'`);
+  }>(
+    duck,
+    `SELECT r_half, n_players, minutes_to_reliable FROM metric_reliability WHERE metric_id = '${metric}'`,
+  );
   return r;
 }
 
@@ -77,7 +87,10 @@ describe('player_match_metric', () => {
 
 describe('metric_reliability', () => {
   it('has one row per catalog metric in the competition-season', async () => {
-    const r = await q<{ metric_id: string }>(duck, 'SELECT metric_id FROM metric_reliability ORDER BY metric_id');
+    const r = await q<{ metric_id: string }>(
+      duck,
+      'SELECT metric_id FROM metric_reliability ORDER BY metric_id',
+    );
     expect(r.map((x) => x.metric_id)).toEqual(METRICS_CATALOG.map((m) => m.id).sort());
   });
 
@@ -107,13 +120,19 @@ describe('metric_reliability', () => {
   });
 
   it('reports no correlation when fewer than minPlayers qualify', async () => {
-    await applyPlayerMetrics(duck.conn, { ...cfg, reliability: { ...cfg.reliability, minPlayers: 7 } });
+    await applyPlayerMetrics(duck.conn, {
+      ...cfg,
+      reliability: { ...cfg.reliability, minPlayers: 7 },
+    });
     expect((await row('np_shots'))?.r_half).toBeNull();
     await applyPlayerMetrics(duck.conn, cfg);
   });
 
   it('drops players below minHalfMinutes from the pool', async () => {
-    await applyPlayerMetrics(duck.conn, { ...cfg, reliability: { ...cfg.reliability, minHalfMinutes: 200 } });
+    await applyPlayerMetrics(duck.conn, {
+      ...cfg,
+      reliability: { ...cfg.reliability, minHalfMinutes: 200 },
+    });
     expect((await row('np_shots'))?.n_players).toBe(0);
     await applyPlayerMetrics(duck.conn, cfg);
   });

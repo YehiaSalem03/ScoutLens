@@ -6,7 +6,12 @@
  * eligibility: a `neutral` metric (clearances, goalkeeper actions) is never praised or blamed,
  * because its volume does not say which way is better. Cut-offs come from `TUNABLES.player`.
  */
-import { METRICS_CATALOG, TUNABLES, type MetricPolarity, type PositionGroupId } from '@scoutlens/shared';
+import {
+  METRICS_CATALOG,
+  TUNABLES,
+  type MetricPolarity,
+  type PositionGroupId,
+} from '@scoutlens/shared';
 import { CardBuilder } from '../cards/card';
 import type { PlayerCtx, PlayerMetricRow } from './context';
 
@@ -78,7 +83,11 @@ export async function buildHighlights(ctx: PlayerCtx): Promise<CardBuilder> {
     subtitle: 'Where the player stands out against their position group',
   };
   if (!ctx.positionGroup) {
-    return new CardBuilder({ ...base, emptyReason: 'The player has no position group in this competition-season, so there is no group to rank against.' });
+    return new CardBuilder({
+      ...base,
+      emptyReason:
+        'The player has no position group in this competition-season, so there is no group to rank against.',
+    });
   }
   const rows = await ctx.metrics();
   const picked = selectHighlights(ctx.positionGroup, rows);
@@ -100,13 +109,19 @@ export async function buildHighlights(ctx: PlayerCtx): Promise<CardBuilder> {
     ...base,
     kpis: kpis as unknown as Record<string, unknown>[],
     insight: describe(picked),
-    meta: { position_group: ctx.positionGroup, comp_season: ctx.compSeason, considered: picked.considered },
+    meta: {
+      position_group: ctx.positionGroup,
+      comp_season: ctx.compSeason,
+      considered: picked.considered,
+    },
   });
   return card;
 }
 
 function describe(p: HighlightSelection): string {
   const part = (label: string, rows: HighlightRow[]) =>
-    rows.length ? `${label}: ${rows.map((r) => `${r.label} (${Math.round(r.percentile)}th percentile)`).join(', ')}.` : '';
+    rows.length
+      ? `${label}: ${rows.map((r) => `${r.label} (${Math.round(r.percentile)}th percentile)`).join(', ')}.`
+      : '';
   return [part('Strongest', p.strengths), part('Weakest', p.weaknesses)].filter(Boolean).join(' ');
 }

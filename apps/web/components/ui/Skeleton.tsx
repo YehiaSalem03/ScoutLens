@@ -3,7 +3,9 @@ import { cn } from './cn';
 
 /** A pulsing placeholder block; size it with classes. Decorative: wrap in a status for a11y. */
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cn('animate-pulse rounded bg-surface-raised', className)} />;
+  return (
+    <div aria-hidden="true" className={cn('animate-pulse rounded bg-surface-raised', className)} />
+  );
 }
 
 /** A page-sized loading placeholder with one status for screen readers (route `loading.tsx`). */

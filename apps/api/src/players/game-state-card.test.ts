@@ -8,7 +8,14 @@ type Row = { state: string; metric_id: string; minutes: number; per90: number | 
 
 function ctxWith(rows: Row[], positionGroup: PlayerCtx['positionGroup'] = 'ST'): PlayerCtx {
   const db = { all: async () => rows } as unknown as Db;
-  return { db, playerId: 7, name: 'X', compSeason: '2/27', positionGroup, minutes: 1800 } as PlayerCtx;
+  return {
+    db,
+    playerId: 7,
+    name: 'X',
+    compSeason: '2/27',
+    positionGroup,
+    minutes: 1800,
+  } as PlayerCtx;
 }
 
 const mins = { winning: 500, drawing: 900, losing: 400 };
@@ -24,10 +31,22 @@ describe('buildGameState', () => {
   it('lays out minutes first, then each applicable metric across the three states', async () => {
     const card = (
       await buildGameState(ctxWith(full('np_shots', { winning: 1.234, drawing: 2, losing: 3.5 })))
-    ).asSnapshot().toCard();
+    )
+      .asSnapshot()
+      .toCard();
     expect(card.id).toBe('game_state');
-    expect(card.rows[0]).toMatchObject({ metric_id: 'minutes', winning: 500, drawing: 900, losing: 400 });
-    expect(card.rows[1]).toMatchObject({ metric_id: 'np_shots', winning: 1.23, drawing: 2, losing: 3.5 });
+    expect(card.rows[0]).toMatchObject({
+      metric_id: 'minutes',
+      winning: 500,
+      drawing: 900,
+      losing: 400,
+    });
+    expect(card.rows[1]).toMatchObject({
+      metric_id: 'np_shots',
+      winning: 1.23,
+      drawing: 2,
+      losing: 3.5,
+    });
     expect(card.caveats.join(' ')).toMatch(/context, not as quality/);
     // Every state clears the bar here, so there is no small-sample caveat.
     expect(card.caveats.join(' ')).not.toMatch(/Small sample/);

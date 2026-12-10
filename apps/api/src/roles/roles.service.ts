@@ -24,11 +24,24 @@ export class RolesService {
     return this.duck.withConnection((db) => this.run(db, comp, pos));
   }
 
-  private async run(db: Db, comp: string | undefined, pos: PositionGroupId | undefined): Promise<RolesResult> {
+  private async run(
+    db: Db,
+    comp: string | undefined,
+    pos: PositionGroupId | undefined,
+  ): Promise<RolesResult> {
     const compSeason = comp ?? (await this.defaultComp(db));
-    if (!compSeason) return { comp_season: null, roles: [], empty_reason: 'No player profiles exist in this database.' };
+    if (!compSeason)
+      return {
+        comp_season: null,
+        roles: [],
+        empty_reason: 'No player profiles exist in this database.',
+      };
 
-    const where = ['ps.role_id IS NOT NULL', 'v.comp_season = ?', ...(pos ? ['v.position_group = ?'] : [])];
+    const where = [
+      'ps.role_id IS NOT NULL',
+      'v.comp_season = ?',
+      ...(pos ? ['v.position_group = ?'] : []),
+    ];
     const rows = await db.all<VectorRow>(
       `${VECTOR_SELECT} WHERE ${where.join(' AND ')}`,
       pos ? [compSeason, pos] : [compSeason],
@@ -53,19 +66,34 @@ export class RolesService {
         byRole.set(r.role_id, [...(byRole.get(r.role_id) ?? []), r]);
       }
       for (const [roleId, members] of [...byRole.entries()].sort((a, b) => a[0] - b[0])) {
-        const mean = dims.map((_, i) => members.reduce((s, m) => s + (m.z[i] as number), 0) / members.length);
-        const distance = (m: VectorRow) => Math.hypot(...m.z.map((v, i) => v - (mean[i] as number)));
+        const mean = dims.map(
+          (_, i) => members.reduce((s, m) => s + (m.z[i] as number), 0) / members.length,
+        );
+        const distance = (m: VectorRow) =>
+          Math.hypot(...m.z.map((v, i) => v - (mean[i] as number)));
         roles.push({
           comp_season: compSeason,
           position_group: group,
           role_id: roleId,
           role_label: members[0]?.role_label ?? `${group} role ${roleId}`,
           size: members.length,
-          centroid: dims.map((id, i) => ({ metric_id: id, label: metricById(id)?.label ?? id, z: mean[i] as number })),
+          centroid: dims.map((id, i) => ({
+            metric_id: id,
+            label: metricById(id)?.label ?? id,
+            z: mean[i] as number,
+          })),
           exemplars: [...members]
-            .sort((a, b) => distance(a) - distance(b) || b.minutes - a.minutes || a.player_id - b.player_id)
+            .sort(
+              (a, b) =>
+                distance(a) - distance(b) || b.minutes - a.minutes || a.player_id - b.player_id,
+            )
             .slice(0, EXEMPLAR_COUNT)
-            .map((m) => ({ player_id: m.player_id, name: m.name, team_name: m.team_name, minutes: m.minutes })),
+            .map((m) => ({
+              player_id: m.player_id,
+              name: m.name,
+              team_name: m.team_name,
+              minutes: m.minutes,
+            })),
         });
       }
     }

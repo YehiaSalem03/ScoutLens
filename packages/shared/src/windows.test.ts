@@ -5,7 +5,12 @@ describe('MatchWindow.resolve', () => {
   it('takes the last 5 of 20 matches', () => {
     const w = MatchWindow.resolve('last_5', 20);
     expect(w.size).toBe(5);
-    expect(w.toJSON()).toMatchObject({ start_match: 16, end_match: 20, matches: 5, partial: false });
+    expect(w.toJSON()).toMatchObject({
+      start_match: 16,
+      end_match: 20,
+      matches: 5,
+      partial: false,
+    });
   });
 
   it('flags a window as partial when fewer matches exist than requested', () => {
@@ -36,7 +41,9 @@ describe('MatchWindow.resolve', () => {
   });
 
   it('produces a descriptor that satisfies its zod schema', () => {
-    expect(() => WindowDescriptorSchema.parse(MatchWindow.resolve('last_5', 9).toJSON())).not.toThrow();
+    expect(() =>
+      WindowDescriptorSchema.parse(MatchWindow.resolve('last_5', 9).toJSON()),
+    ).not.toThrow();
   });
 });
 
@@ -79,7 +86,13 @@ describe('MatchWindow.previous (equal-length rule)', () => {
 
 describe('alignToTeamMatches', () => {
   it('keeps matches a player missed as null with a marker, never dropping them', () => {
-    const aligned = alignToTeamMatches(['m1', 'm2', 'm3'], new Map([['m1', 0.4], ['m3', 0]]));
+    const aligned = alignToTeamMatches(
+      ['m1', 'm2', 'm3'],
+      new Map([
+        ['m1', 0.4],
+        ['m3', 0],
+      ]),
+    );
     expect(aligned.map((a) => a.value)).toEqual([0.4, null, 0]);
     expect(aligned.map((a) => a.missed)).toEqual([false, true, false]);
     expect(aligned.map((a) => a.matchNumber)).toEqual([1, 2, 3]);

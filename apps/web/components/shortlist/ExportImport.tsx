@@ -2,18 +2,30 @@
 
 import { useId, useState } from 'react';
 import { Button } from '@/components/ui/Button';
-import { parseShortlistImport, serializeShortlist, type ShortlistData } from '@/lib/storage/shortlist-schema';
+import {
+  parseShortlistImport,
+  serializeShortlist,
+  type ShortlistData,
+} from '@/lib/storage/shortlist-schema';
 import { strings } from '@/lib/strings';
 
 /** Export downloads a versioned JSON file; import validates the whole file first and lists every problem. */
-export function ExportImport({ data, onImport }: { data: ShortlistData; onImport: (data: ShortlistData) => void }) {
+export function ExportImport({
+  data,
+  onImport,
+}: {
+  data: ShortlistData;
+  onImport: (data: ShortlistData) => void;
+}) {
   const inputId = useId();
   const [errors, setErrors] = useState<string[]>([]);
   const [done, setDone] = useState<string | null>(null);
   const T = strings.shortlist.transfer;
 
   function download() {
-    const url = URL.createObjectURL(new Blob([serializeShortlist(data)], { type: 'application/json' }));
+    const url = URL.createObjectURL(
+      new Blob([serializeShortlist(data)], { type: 'application/json' }),
+    );
     const a = document.createElement('a');
     a.href = url;
     a.download = T.filename;
@@ -35,13 +47,19 @@ export function ExportImport({ data, onImport }: { data: ShortlistData; onImport
   }
 
   return (
-    <section aria-labelledby="transfer-title" className="space-y-2 rounded-lg border border-line bg-surface p-4">
+    <section
+      aria-labelledby="transfer-title"
+      className="space-y-2 rounded-lg border border-line bg-surface p-4"
+    >
       <h2 id="transfer-title" className="font-medium">
         {T.title}
       </h2>
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={download}>{T.export}</Button>
-        <label htmlFor={inputId} className="cursor-pointer rounded-md border border-line px-3 py-1.5 text-sm hover:bg-surface-raised">
+        <label
+          htmlFor={inputId}
+          className="cursor-pointer rounded-md border border-line px-3 py-1.5 text-sm hover:bg-surface-raised"
+        >
           {T.import}
         </label>
         <input
@@ -67,7 +85,11 @@ export function ExportImport({ data, onImport }: { data: ShortlistData; onImport
           </ul>
         </div>
       )}
-      {done && <p role="status" className="text-sm text-positive">{done}</p>}
+      {done && (
+        <p role="status" className="text-sm text-positive">
+          {done}
+        </p>
+      )}
     </section>
   );
 }

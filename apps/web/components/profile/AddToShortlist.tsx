@@ -14,7 +14,13 @@ import { strings } from '@/lib/strings';
  * it becomes a link to the board, so the button never offers an action that would do nothing.
  * `compact` renders icon-only controls for the sticky header; the accessible names are the same.
  */
-export function AddToShortlist({ player, compact = false }: { player: NewEntry; compact?: boolean }) {
+export function AddToShortlist({
+  player,
+  compact = false,
+}: {
+  player: NewEntry;
+  compact?: boolean;
+}) {
   const { data } = useShortlist();
   const present = data.entries.some((e) => entryKey(e) === entryKey(player));
   if (present) {
@@ -23,7 +29,11 @@ export function AddToShortlist({ player, compact = false }: { player: NewEntry; 
         href="/shortlist"
         aria-label={compact ? strings.profile.onShortlist : undefined}
         title={compact ? strings.profile.onShortlist : undefined}
-        className={compact ? buttonClass('ghost', 'sm', 'size-8 !p-0 text-brand-500') : buttonClass('secondary', 'md', 'text-brand-500')}
+        className={
+          compact
+            ? buttonClass('ghost', 'sm', 'size-8 !p-0 text-brand-500')
+            : buttonClass('secondary', 'md', 'text-brand-500')
+        }
       >
         <BookmarkCheck aria-hidden="true" className="size-4" />
         {!compact && strings.profile.onShortlist}
@@ -43,7 +53,11 @@ export function AddToShortlist({ player, compact = false }: { player: NewEntry; 
     );
   }
   return (
-    <Button onClick={add} aria-label={label} icon={<BookmarkPlus aria-hidden="true" className="size-4" />}>
+    <Button
+      onClick={add}
+      aria-label={label}
+      icon={<BookmarkPlus aria-hidden="true" className="size-4" />}
+    >
       {strings.profile.addToShortlist}
     </Button>
   );

@@ -29,7 +29,15 @@ describe('position group and minutes', () => {
     ],
     appearances: [
       // Listed FB first in match 1, but AM_W has more minutes overall (80 vs 60): mode, not first (trap 5).
-      { player: 3, match: 1, minutes: 90, spells: [['FB', 60], ['AM_W', 30]] },
+      {
+        player: 3,
+        match: 1,
+        minutes: 90,
+        spells: [
+          ['FB', 60],
+          ['AM_W', 30],
+        ],
+      },
       { player: 3, match: 2, minutes: 50, spells: [['AM_W', 50]] },
       // Exact tie: the group first seen in match order wins, deterministically.
       { player: 4, match: 1, minutes: 45, spells: [['CB', 45]] },
@@ -48,7 +56,13 @@ describe('position group and minutes', () => {
   it('uses the mode by minutes, breaks ties by first appearance, and skips players without minutes', async () => {
     const duck = await build(f);
     await applyPlayerMetrics(duck.conn, defaultPlayerMetricConfig());
-    const r = await q<{ player_id: number; team_id: number; minutes: number; matches: number; position_group: string | null }>(
+    const r = await q<{
+      player_id: number;
+      team_id: number;
+      minutes: number;
+      matches: number;
+      position_group: string | null;
+    }>(
       duck,
       'SELECT player_id, team_id, minutes, matches, position_group FROM player_season ORDER BY player_id, team_id',
     );
@@ -73,7 +87,11 @@ describe('position group and minutes', () => {
 
   it('a player with no position group is ranked nowhere', async () => {
     const duck = await build(f);
-    await applyPlayerMetrics(duck.conn, { ...defaultPlayerMetricConfig(), minMinutesLeague: 10, minPoolSize: 1 });
+    await applyPlayerMetrics(duck.conn, {
+      ...defaultPlayerMetricConfig(),
+      minMinutesLeague: 10,
+      minPoolSize: 1,
+    });
     const r = await q<{ percentile: number | null; pool_size: number }>(
       duck,
       `SELECT percentile, pool_size FROM player_season_metric WHERE player_id = 8 AND metric_id = 'np_goals'`,
@@ -120,14 +138,20 @@ describe('per-90 eligibility', () => {
   it('below the league threshold the total is kept but per-90 and percentile are NULL', async () => {
     const duck = await build(two, true);
     await applyPlayerMetrics(duck.conn, defaultPlayerMetricConfig());
-    const r = await q(duck, `SELECT total, per90, percentile FROM player_season_metric WHERE metric_id = 'ball_recoveries'`);
+    const r = await q(
+      duck,
+      `SELECT total, per90, percentile FROM player_season_metric WHERE metric_id = 'ball_recoveries'`,
+    );
     expect(r).toEqual([{ total: 2, per90: null, percentile: null }]);
   });
 
   it('at the threshold per-90 is total x 90 / minutes', async () => {
     const duck = await build(two, true);
     await applyPlayerMetrics(duck.conn, { ...defaultPlayerMetricConfig(), minMinutesLeague: 180 });
-    const r = await q(duck, `SELECT total, per90 FROM player_season_metric WHERE metric_id = 'ball_recoveries'`);
+    const r = await q(
+      duck,
+      `SELECT total, per90 FROM player_season_metric WHERE metric_id = 'ball_recoveries'`,
+    );
     expect(r).toEqual([{ total: 2, per90: 1 }]);
   });
 
@@ -135,11 +159,19 @@ describe('per-90 eligibility', () => {
     const f: Fixture = {
       kind: 'tournament',
       matches: [1, 2, 3].map((i) => ({ id: i, date: `2020-01-0${i}` })),
-      appearances: [1, 2, 3].map((m) => ({ player: 1, match: m, minutes: 90, spells: [['DM_CM', 90]] as [string, number][] })),
+      appearances: [1, 2, 3].map((m) => ({
+        player: 1,
+        match: m,
+        minutes: 90,
+        spells: [['DM_CM', 90]] as [string, number][],
+      })),
     };
     const duck = await build(f, true);
     await applyPlayerMetrics(duck.conn, defaultPlayerMetricConfig());
-    const r = await q(duck, `SELECT total, per90 FROM player_season_metric WHERE metric_id = 'ball_recoveries'`);
+    const r = await q(
+      duck,
+      `SELECT total, per90 FROM player_season_metric WHERE metric_id = 'ball_recoveries'`,
+    );
     expect(r).toEqual([{ total: 2, per90: 2 / 3 }]);
   });
 });

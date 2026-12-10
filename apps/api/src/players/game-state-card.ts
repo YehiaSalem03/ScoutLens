@@ -13,7 +13,11 @@ import type { PlayerCtx } from './context';
 const STATES = ['winning', 'drawing', 'losing'] as const;
 type State = (typeof STATES)[number];
 
-const STATE_LABEL: Record<State, string> = { winning: 'Winning', drawing: 'Drawing', losing: 'Losing' };
+const STATE_LABEL: Record<State, string> = {
+  winning: 'Winning',
+  drawing: 'Drawing',
+  losing: 'Losing',
+};
 
 interface StateRow {
   state: State;
@@ -32,12 +36,18 @@ export async function buildGameState(ctx: PlayerCtx): Promise<CardBuilder> {
     subtitle: 'Per 90 while the team is winning, drawing and losing; whole competition-season',
   };
   if (!ctx.positionGroup) {
-    return new CardBuilder({ ...base, emptyReason: 'The player has no position group in this competition-season.' });
+    return new CardBuilder({
+      ...base,
+      emptyReason: 'The player has no position group in this competition-season.',
+    });
   }
   const group = ctx.positionGroup;
   const defs = METRICS_CATALOG.filter((m) => m.gameState && m.groups.includes(group));
   if (defs.length === 0) {
-    return new CardBuilder({ ...base, emptyReason: 'No game-state metric applies to this position group.' });
+    return new CardBuilder({
+      ...base,
+      emptyReason: 'No game-state metric applies to this position group.',
+    });
   }
   const data = await ctx.db.all<StateRow>(
     `SELECT state, metric_id, minutes, per90 FROM player_season_state_metric WHERE player_id = ? AND comp_season = ?`,
@@ -65,7 +75,8 @@ export async function buildGameState(ctx: PlayerCtx): Promise<CardBuilder> {
   if (rows.length === 0 || STATES.every((s) => minutes[s] === 0)) {
     return new CardBuilder({
       ...base,
-      emptyReason: 'No game-state split is available for this player in this competition-season (no minutes in a recorded score state).',
+      emptyReason:
+        'No game-state split is available for this player in this competition-season (no minutes in a recorded score state).',
     });
   }
   const minutesRow = {
@@ -93,6 +104,8 @@ export async function buildGameState(ctx: PlayerCtx): Promise<CardBuilder> {
       `Small sample: ${thin.map((s) => `${s} (${round(minutes[s], 0)} min)`).join(', ')} ${thin.length === 1 ? 'is' : 'are'} under ${bar} minutes, so ${thin.length === 1 ? 'its' : 'their'} per-90 figures can swing on a single action.`,
     );
   }
-  card.note('Game state is the score when each action happened. A side that is ahead or behind plays differently, so read the columns as context, not as quality.');
+  card.note(
+    'Game state is the score when each action happened. A side that is ahead or behind plays differently, so read the columns as context, not as quality.',
+  );
   return card;
 }

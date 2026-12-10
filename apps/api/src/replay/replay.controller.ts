@@ -57,13 +57,23 @@ export class ReplayController {
     @Req() req: Request,
     @Headers('last-event-id') lastEventId?: string,
   ): Promise<Observable<MessageEvent>> {
-    if (!this.env.REPLAY_ENABLED) throw new NotFoundException('Replay is switched off on this deployment.');
+    if (!this.env.REPLAY_ENABLED)
+      throw new NotFoundException('Replay is switched off on this deployment.');
 
     // A reconnecting EventSource resends the original URL, so the header must win over `from`.
-    const from = lastEventId && LAST_EVENT_ID.test(lastEventId) ? Number(lastEventId) + 1 : query.from;
-    const frames = await this.replay.frames({ matchId: params.id, from, focusPlayer: query.focusPlayer });
+    const from =
+      lastEventId && LAST_EVENT_ID.test(lastEventId) ? Number(lastEventId) + 1 : query.from;
+    const frames = await this.replay.frames({
+      matchId: params.id,
+      from,
+      focusPlayer: query.focusPlayer,
+    });
 
-    const lease = this.streams.acquire('replay', req.ip ?? 'unknown', this.env.REPLAY_MAX_STREAMS_PER_IP);
+    const lease = this.streams.acquire(
+      'replay',
+      req.ip ?? 'unknown',
+      this.env.REPLAY_MAX_STREAMS_PER_IP,
+    );
     if (!lease) {
       throw new HttpException(
         `At most ${this.env.REPLAY_MAX_STREAMS_PER_IP} replays can run at once from one address.`,
@@ -74,7 +84,11 @@ export class ReplayController {
     const disconnected$ = req.res ? fromEvent(req.res, 'close') : of();
     const played$ = replayClock(
       frames.map((f) => ({ t_ms: f.t_ms, value: f })),
-      { speed: query.speed, maxGapMs: TUNABLES.replay.maxGapMs.value, scheduler: this.replay.scheduler },
+      {
+        speed: query.speed,
+        maxGapMs: TUNABLES.replay.maxGapMs.value,
+        scheduler: this.replay.scheduler,
+      },
     ).pipe(map((f): MessageEvent => ({ id: String(f.idx), data: f })));
     const end: MessageEvent = { type: 'end', data: { last_idx: frames.at(-1)?.idx ?? null } };
 

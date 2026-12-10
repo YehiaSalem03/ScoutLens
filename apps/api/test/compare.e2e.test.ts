@@ -45,15 +45,23 @@ describe('GET /compare', () => {
     expect(body.charts.every((c) => c.period_scope === 'snapshot')).toBe(true);
   });
 
-  it('echoes each player\'s role label in meta.players', async () => {
+  it("echoes each player's role label in meta.players", async () => {
     const table = card((await get('/compare?ids=1,2&comp=9001_1')).body, 'metric_table');
-    expect((table as unknown as { meta: { players: Rec[] } }).meta.players.map((p) => p['role_label'])).toEqual(['Poacher', 'Poacher']);
+    expect(
+      (table as unknown as { meta: { players: Rec[] } }).meta.players.map((p) => p['role_label']),
+    ).toEqual(['Poacher', 'Poacher']);
   });
 
   it('overlays one polygon per player on the axes every player has a percentile for', async () => {
     const radar = card((await get('/compare?ids=1,2&comp=9001_1')).body, 'radar_overlay');
     expect(radar.type).toBe('radar');
-    expect(radar.labels).toEqual(['Non-penalty goals', 'Non-penalty shots', 'Non-penalty xG', 'Expected assists (xA)', 'Key passes']);
+    expect(radar.labels).toEqual([
+      'Non-penalty goals',
+      'Non-penalty shots',
+      'Non-penalty xG',
+      'Expected assists (xA)',
+      'Key passes',
+    ]);
     expect(radar.series.map((s) => [s['name'], s['values']])).toEqual([
       ['Target', [90, 90, 90, 90, 90]],
       ['Twin', [70, 70, 70, 70, 70]],
@@ -73,11 +81,22 @@ describe('GET /compare', () => {
     ]);
   });
 
-  it('puts every player\'s shots on one card, highest xG first, with per-player totals', async () => {
+  it("puts every player's shots on one card, highest xG first, with per-player totals", async () => {
     const maps = card((await get('/compare?ids=1,2&comp=9001_1')).body, 'shot_maps');
     expect(maps.type).toBe('shot_map');
-    expect(maps.rows.map((r) => [r['player_id'], r['xg']])).toEqual([[1, 0.5], [1, 0.3], [1, 0.1], [2, 0.2]]);
-    expect(maps.series[0]).toMatchObject({ name: 'Target', player_id: 1, shots: 3, shown: 3, goals: 1 });
+    expect(maps.rows.map((r) => [r['player_id'], r['xg']])).toEqual([
+      [1, 0.5],
+      [1, 0.3],
+      [1, 0.1],
+      [2, 0.2],
+    ]);
+    expect(maps.series[0]).toMatchObject({
+      name: 'Target',
+      player_id: 1,
+      shots: 3,
+      shown: 3,
+      goals: 1,
+    });
     expect(maps.series[0]?.['xg'] as number).toBeCloseTo(0.9, 9);
     expect(maps.series[1]).toMatchObject({ name: 'Twin', shots: 1, goals: 0 });
   });

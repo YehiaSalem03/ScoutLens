@@ -7,7 +7,9 @@ const compField = z
   .min(1)
   .max(40)
   .optional()
-  .describe('Competition-season id; defaults to the one with most teams (leagues) or the team\'s fullest season.');
+  .describe(
+    "Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season.",
+  );
 
 export const teamParamsSchema = z.object({ id: z.coerce.number().int().positive() });
 export class TeamParamsDto extends createZodDto(teamParamsSchema) {}
@@ -24,7 +26,9 @@ export const teamDashboardQuerySchema = z.object({
     .string()
     .max(20)
     .optional()
-    .describe('`last_5`, `last_10` or `season`. An unknown value falls back to `season`. Default `last_5`.'),
+    .describe(
+      '`last_5`, `last_10` or `season`. An unknown value falls back to `season`. Default `last_5`.',
+    ),
 });
 export class TeamDashboardQueryDto extends createZodDto(teamDashboardQuerySchema) {}
 
@@ -41,13 +45,18 @@ const styleRanksSchema = z.object({
 });
 
 export const leagueRowSchema = z.object({
-  rank: z.number().int().describe('Table position by points, then goal difference, then goals for.'),
+  rank: z
+    .number()
+    .int()
+    .describe('Table position by points, then goal difference, then goals for.'),
   team_id: z.number().int(),
   name: z.string(),
   matches: z.number().int(),
   pts: z.number().int(),
   xpts: z.number(),
-  points_left: z.number().describe('xPts - Pts: positive = points the chances were worth but the team did not win.'),
+  points_left: z
+    .number()
+    .describe('xPts - Pts: positive = points the chances were worth but the team did not win.'),
   gf: z.number().int(),
   ga: z.number().int(),
   gd: z.number().int(),
@@ -63,7 +72,9 @@ export const leagueTableSchema = z.object({
   season_name: z.string().nullable(),
   teams: z.number().int().describe('Teams in the table; the denominator of every style rank.'),
   rows: z.array(leagueRowSchema),
-  caveats: z.array(z.string()).describe('Limits on the figures, e.g. matches missing from the source data.'),
+  caveats: z
+    .array(z.string())
+    .describe('Limits on the figures, e.g. matches missing from the source data.'),
 });
 export type LeagueTable = z.infer<typeof leagueTableSchema>;
 export class LeagueTableDto extends createZodDto(leagueTableSchema) {}
@@ -75,10 +86,21 @@ export const teamHeaderSchema = z.object({
   competition_name: z.string().nullable(),
   season_name: z.string().nullable(),
   matches: z.number().int(),
-  rank: z.number().int().nullable().describe('Table position (points, then goal difference, then goals for).'),
+  rank: z
+    .number()
+    .int()
+    .nullable()
+    .describe('Table position (points, then goal difference, then goals for).'),
   teams: z.number().int(),
   caveats: z.array(z.string()),
-  seasons: z.array(z.object({ comp_season: z.string(), competition_name: z.string().nullable(), season_name: z.string().nullable(), matches: z.number().int() })),
+  seasons: z.array(
+    z.object({
+      comp_season: z.string(),
+      competition_name: z.string().nullable(),
+      season_name: z.string().nullable(),
+      matches: z.number().int(),
+    }),
+  ),
 });
 export type TeamHeader = z.infer<typeof teamHeaderSchema>;
 export class TeamHeaderDto extends createZodDto(teamHeaderSchema) {}

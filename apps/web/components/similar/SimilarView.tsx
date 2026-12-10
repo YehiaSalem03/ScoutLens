@@ -59,7 +59,11 @@ export function SimilarView({
 
   return (
     <div className="space-y-4">
-      <form className="flex flex-wrap items-end gap-3" aria-label={strings.similar.filtersLabel} onSubmit={(e) => e.preventDefault()}>
+      <form
+        className="flex flex-wrap items-end gap-3"
+        aria-label={strings.similar.filtersLabel}
+        onSubmit={(e) => e.preventDefault()}
+      >
         <label className="flex flex-col gap-1 text-xs text-ink-muted">
           {strings.similar.maxAge}
           <Input
@@ -107,19 +111,31 @@ export function SimilarView({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-3" aria-busy={query.isFetching}>
           {query.isError && !result ? (
-            <ErrorState title={strings.similar.errorTitle} onRetry={() => void query.refetch()} retryLabel={strings.similar.retry}>
+            <ErrorState
+              title={strings.similar.errorTitle}
+              onRetry={() => void query.refetch()}
+              retryLabel={strings.similar.retry}
+            >
               {strings.similar.errorBody}
             </ErrorState>
           ) : !result ? (
             <p className="text-sm text-ink-muted">{strings.home.loading}</p>
           ) : !result.available ? (
-            <EmptyState title={strings.similar.unavailableTitle}>{result.reason ?? strings.similar.unavailableTitle}</EmptyState>
+            <EmptyState title={strings.similar.unavailableTitle}>
+              {result.reason ?? strings.similar.unavailableTitle}
+            </EmptyState>
           ) : result.results.length === 0 ? (
-            <EmptyState title={strings.similar.noMatchTitle}>{strings.similar.noMatch(describeActiveFilters(result.filters))}</EmptyState>
+            <EmptyState title={strings.similar.noMatchTitle}>
+              {strings.similar.noMatch(describeActiveFilters(result.filters))}
+            </EmptyState>
           ) : (
             <>
               <p className="text-sm text-ink-muted" aria-live="polite">
-                {strings.similar.poolLine(result.pool_size, result.results.length, result.dimensions)}
+                {strings.similar.poolLine(
+                  result.pool_size,
+                  result.results.length,
+                  result.dimensions,
+                )}
               </p>
               <SimilarList result={result} />
             </>
@@ -132,7 +148,12 @@ export function SimilarView({
             </ul>
           )}
         </div>
-        <RoleExplorer comp={comp} position={position} ownRoleId={result?.role_id ?? null} dataVersion={dataVersion} />
+        <RoleExplorer
+          comp={comp}
+          position={position}
+          ownRoleId={result?.role_id ?? null}
+          dataVersion={dataVersion}
+        />
       </div>
     </div>
   );

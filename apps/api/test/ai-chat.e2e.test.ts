@@ -17,7 +17,10 @@ describe('POST /ai/chat with no provider configured', () => {
   it('answers 200 with available:false, a reason and a notice, and no model call', async () => {
     const res = await http()
       .post('/ai/chat')
-      .send({ messages: [{ role: 'user', content: 'Who are the best strikers?' }], context: { view: 'home' } })
+      .send({
+        messages: [{ role: 'user', content: 'Who are the best strikers?' }],
+        context: { view: 'home' },
+      })
       .expect(200);
     expect(res.body).toMatchObject({
       insight_source: 'deterministic',
@@ -45,7 +48,10 @@ describe('POST /ai/chat with no provider configured', () => {
   it('accepts a persona and returns an empty follow-up list when nothing was cited', async () => {
     const res = await http()
       .post('/ai/chat')
-      .send({ messages: [{ role: 'user', content: 'How is the team doing?' }], persona: 'opposition' })
+      .send({
+        messages: [{ role: 'user', content: 'How is the team doing?' }],
+        persona: 'opposition',
+      })
       .expect(200);
     expect(res.body.follow_ups).toEqual([]);
   });
@@ -65,10 +71,20 @@ describe('POST /ai/chat validation', () => {
   it('400s on a bad body: empty, more than six messages, last message not from the user, too long', async () => {
     const msg = (role: string, content = 'hi') => ({ role, content });
     await post().send({ messages: [] }).expect(400);
-    await post().send({ messages: Array.from({ length: 7 }, () => msg('user')) }).expect(400);
-    await post().send({ messages: [msg('user'), msg('assistant')] }).expect(400);
-    await post().send({ messages: [msg('user', 'x'.repeat(501))] }).expect(400);
-    await post().send({ messages: [msg('user')], context: { view: 'nowhere' } }).expect(400);
-    await post().send({ messages: [msg('user')], persona: 'pirate' }).expect(400);
+    await post()
+      .send({ messages: Array.from({ length: 7 }, () => msg('user')) })
+      .expect(400);
+    await post()
+      .send({ messages: [msg('user'), msg('assistant')] })
+      .expect(400);
+    await post()
+      .send({ messages: [msg('user', 'x'.repeat(501))] })
+      .expect(400);
+    await post()
+      .send({ messages: [msg('user')], context: { view: 'nowhere' } })
+      .expect(400);
+    await post()
+      .send({ messages: [msg('user')], persona: 'pirate' })
+      .expect(400);
   });
 });

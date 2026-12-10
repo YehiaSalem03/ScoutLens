@@ -72,9 +72,17 @@ export function buildPassNetwork(
     pairs.set(key, edge);
   }
   const nodes = [...sums.entries()]
-    .map(([id, s]) => ({ id, name: names.get(id) ?? `Player ${id}`, x: s.x / s.n, y: s.y / s.n, touches: s.n }))
+    .map(([id, s]) => ({
+      id,
+      name: names.get(id) ?? `Player ${id}`,
+      x: s.x / s.n,
+      y: s.y / s.n,
+      touches: s.n,
+    }))
     .sort((l, r) => l.id - r.id);
-  const edges = [...pairs.values()].filter((e) => e.count >= minPasses).sort((l, r) => r.count - l.count || l.a - r.a || l.b - r.b);
+  const edges = [...pairs.values()]
+    .filter((e) => e.count >= minPasses)
+    .sort((l, r) => r.count - l.count || l.a - r.a || l.b - r.b);
   return { nodes, edges };
 }
 
@@ -88,7 +96,15 @@ export function edgeWidth(count: number): number {
   return Math.min(MAX_WIDTH, MIN_WIDTH + count * WIDTH_PER_PASS);
 }
 
-function Network({ data, markProps, byId }: { data: PassNetworkData; markProps: ReturnType<typeof useMarks>['markProps']; byId: Map<number, NetworkNode> }) {
+function Network({
+  data,
+  markProps,
+  byId,
+}: {
+  data: PassNetworkData;
+  markProps: ReturnType<typeof useMarks>['markProps'];
+  byId: Map<number, NetworkNode>;
+}) {
   const { project } = usePitch();
   return (
     <g>
@@ -100,7 +116,17 @@ function Network({ data, markProps, byId }: { data: PassNetworkData; markProps: 
           const pa = project(a.x, a.y);
           const pb = project(b.x, b.y);
           return (
-            <line key={`${e.a}-${e.b}`} x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y} stroke={seriesColor(1)} strokeOpacity={0.65} strokeWidth={edgeWidth(e.count)} strokeLinecap="round" />
+            <line
+              key={`${e.a}-${e.b}`}
+              x1={pa.x}
+              y1={pa.y}
+              x2={pb.x}
+              y2={pb.y}
+              stroke={seriesColor(1)}
+              strokeOpacity={0.65}
+              strokeWidth={edgeWidth(e.count)}
+              strokeLinecap="round"
+            />
           );
         })}
       </g>
@@ -148,24 +174,30 @@ export function PassNetwork({
       </Pitch>
       <figcaption className="text-xs text-ink-muted">{strings.replay.networkLegend}</figcaption>
       <div className="sr-only">
-<table>
-        <caption>{label}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{strings.pitch.dataTable.type}</th>
-            <th scope="col">{strings.pitch.dataTable.total}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.edges.map((e) => (
-            <tr key={`${e.a}-${e.b}`}>
-              <td>{strings.replay.networkEdgeRow(byId.get(e.a)?.name ?? String(e.a), byId.get(e.b)?.name ?? String(e.b), e.count)}</td>
-              <td>{e.count}</td>
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{strings.pitch.dataTable.type}</th>
+              <th scope="col">{strings.pitch.dataTable.total}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-</div>
+          </thead>
+          <tbody>
+            {data.edges.map((e) => (
+              <tr key={`${e.a}-${e.b}`}>
+                <td>
+                  {strings.replay.networkEdgeRow(
+                    byId.get(e.a)?.name ?? String(e.a),
+                    byId.get(e.b)?.name ?? String(e.b),
+                    e.count,
+                  )}
+                </td>
+                <td>{e.count}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

@@ -13,12 +13,25 @@ import { formatWeek, groupByWeek, teamsOf } from './match-groups';
 const T = strings.matches;
 
 const COLUMNS: readonly Column<MatchSummary>[] = [
-  { key: 'date', header: T.columns.date, cell: (m) => m.match_date, sortValue: (m) => m.match_date, primary: false, className: 'w-32 text-ink-muted' },
-  { key: 'match', header: T.columns.match, cell: (m) => `${m.home.name} v ${m.away.name}`, primary: true },
+  {
+    key: 'date',
+    header: T.columns.date,
+    cell: (m) => m.match_date,
+    sortValue: (m) => m.match_date,
+    primary: false,
+    className: 'w-32 text-ink-muted',
+  },
+  {
+    key: 'match',
+    header: T.columns.match,
+    cell: (m) => `${m.home.name} v ${m.away.name}`,
+    primary: true,
+  },
   {
     key: 'score',
     header: T.columns.score,
-    cell: (m) => (m.home_score === null || m.away_score === null ? '' : `${m.home_score} - ${m.away_score}`),
+    cell: (m) =>
+      m.home_score === null || m.away_score === null ? '' : `${m.home_score} - ${m.away_score}`,
     align: 'right',
     className: 'w-24 tabular-nums',
   },
@@ -39,7 +52,10 @@ export function MatchList({ matches }: { matches: readonly MatchSummary[] }) {
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm text-ink-muted">
           {T.teamFilter}
-          <Select value={team ?? ''} onChange={(e) => void setTeam(e.target.value === '' ? null : Number(e.target.value))}>
+          <Select
+            value={team ?? ''}
+            onChange={(e) => void setTeam(e.target.value === '' ? null : Number(e.target.value))}
+          >
             <option value="">{T.allTeams}</option>
             {teams.map((t) => (
               <option key={t.team_id} value={t.team_id}>
@@ -65,7 +81,9 @@ export function MatchList({ matches }: { matches: readonly MatchSummary[] }) {
                 rows={g.matches}
                 rowKey={(m) => m.match_id}
                 caption={T.groupCaption(label)}
-                rowHref={(m) => `/matches/${m.match_id}/replay?comp=${encodeURIComponent(m.comp_season)}`}
+                rowHref={(m) =>
+                  `/matches/${m.match_id}/replay?comp=${encodeURIComponent(m.comp_season)}`
+                }
                 defaultSort={{ key: 'date', dir: 'asc' }}
                 rowTestId="match-row"
               />

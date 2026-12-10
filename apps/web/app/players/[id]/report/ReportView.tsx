@@ -11,7 +11,8 @@ import { strings } from '@/lib/strings';
 import { ForceLightTheme } from './ForceLightTheme';
 import { PrintButton } from './PrintButton';
 
-const A4_PAGE_CSS = '@page { size: A4; margin: 12mm; } @media print { html, body { background: #fff !important; } }';
+const A4_PAGE_CSS =
+  '@page { size: A4; margin: 12mm; } @media print { html, body { background: #fff !important; } }';
 
 /**
  * The printable player report (server component). Design position: it reads one payload and
@@ -28,11 +29,14 @@ export function ReportView({ report }: { report: ReportPayload }) {
   const radar = card('radar');
   const shots = card('shot_map');
   const generated = new Date(report.generated_at).toISOString().slice(0, 10);
-  const windowName = [win.competition_name, win.season_name].filter(Boolean).join(' ') || win.comp_season;
+  const windowName =
+    [win.competition_name, win.season_name].filter(Boolean).join(' ') || win.comp_season;
 
   const body = (id: string, c: Card | null, render: (c: Card) => ReactNode) =>
     report.failed_cards.includes(id) || !c ? (
-      <p role="alert" className="text-sm text-negative">{T.cardFailed(id)}</p>
+      <p role="alert" className="text-sm text-negative">
+        {T.cardFailed(id)}
+      </p>
     ) : !c.has_data ? (
       <EmptyState>{c.empty_reason ?? strings.card.noData}</EmptyState>
     ) : (
@@ -47,7 +51,10 @@ export function ReportView({ report }: { report: ReportPayload }) {
         <Breadcrumbs
           items={[
             { label: strings.nav.home, href: '/' },
-            { label: displayName(header), href: `/players/${header.player_id}?comp=${encodeURIComponent(header.comp_season)}` },
+            {
+              label: displayName(header),
+              href: `/players/${header.player_id}?comp=${encodeURIComponent(header.comp_season)}`,
+            },
             { label: strings.shell.crumbReport },
           ]}
         />
@@ -58,42 +65,66 @@ export function ReportView({ report }: { report: ReportPayload }) {
         <p className="text-xs uppercase tracking-wide text-ink-muted">{T.title}</p>
         <h1 className="text-3xl font-semibold">{displayName(header)}</h1>
         <p className="text-sm text-ink-muted">
-          {[header.team_name, header.position_group ? strings.positions[header.position_group] : null, windowName]
+          {[
+            header.team_name,
+            header.position_group ? strings.positions[header.position_group] : null,
+            windowName,
+          ]
             .filter(Boolean)
             .join(' · ')}
         </p>
       </header>
 
       <section aria-labelledby="r-summary" className="break-inside-avoid space-y-1">
-        <h2 id="r-summary" className="font-medium">{T.summary}</h2>
+        <h2 id="r-summary" className="font-medium">
+          {T.summary}
+        </h2>
         {report.summary.sentences.map((s) => (
-          <p key={s} className="text-sm">{s}</p>
+          <p key={s} className="text-sm">
+            {s}
+          </p>
         ))}
       </section>
 
       <HighlightCards card={highlights} failed={report.failed_cards.includes('highlights')} />
 
       <section aria-labelledby="r-radar" className="break-inside-avoid space-y-2">
-        <h2 id="r-radar" className="font-medium">{T.radar}</h2>
-        {body('radar', radar, (c) => <RadarCard card={c} />)}
+        <h2 id="r-radar" className="font-medium">
+          {T.radar}
+        </h2>
+        {body('radar', radar, (c) => (
+          <RadarCard card={c} />
+        ))}
       </section>
 
       <section aria-labelledby="r-shots" className="break-inside-avoid space-y-2">
-        <h2 id="r-shots" className="font-medium">{T.shots}</h2>
-        {body('shot_map', shots, (c) => <ShotMapCard card={c} />)}
+        <h2 id="r-shots" className="font-medium">
+          {T.shots}
+        </h2>
+        {body('shot_map', shots, (c) => (
+          <ShotMapCard card={c} />
+        ))}
       </section>
 
       <section aria-labelledby="r-similar" className="break-inside-avoid space-y-2">
-        <h2 id="r-similar" className="font-medium">{T.similar}</h2>
+        <h2 id="r-similar" className="font-medium">
+          {T.similar}
+        </h2>
         {report.similar.rows.length === 0 ? (
           <EmptyState>{report.similar.reason ?? T.similarNone}</EmptyState>
         ) : (
           <ol className="space-y-1 text-sm">
             {report.similar.rows.map((r) => (
-              <li key={`${r.player_id}-${r.comp_season}`} className="flex justify-between gap-2 border-b border-line py-1">
+              <li
+                key={`${r.player_id}-${r.comp_season}`}
+                className="flex justify-between gap-2 border-b border-line py-1"
+              >
                 <span>
                   {r.name}
-                  <span className="text-ink-muted"> · {[r.team_name, r.role_label].filter(Boolean).join(' · ')}</span>
+                  <span className="text-ink-muted">
+                    {' '}
+                    · {[r.team_name, r.role_label].filter(Boolean).join(' · ')}
+                  </span>
                 </span>
                 <span className="tabular-nums text-ink-muted">{T.similarRow(r.score)}</span>
               </li>
@@ -102,17 +133,27 @@ export function ReportView({ report }: { report: ReportPayload }) {
         )}
       </section>
 
-      <footer data-testid="report-attribution" className="break-inside-avoid space-y-2 border-t border-line pt-3 text-xs text-ink-muted">
+      <footer
+        data-testid="report-attribution"
+        className="break-inside-avoid space-y-2 border-t border-line pt-3 text-xs text-ink-muted"
+      >
         <div className="flex items-center gap-3">
           <StatsBombLogo />
           <p>
-            <a href={report.attribution.url} className="underline">{report.attribution.text}</a>. {strings.footer.modelNote}
+            <a href={report.attribution.url} className="underline">
+              {report.attribution.text}
+            </a>
+            . {strings.footer.modelNote}
           </p>
         </div>
         <p>
-          <strong>{T.dataWindow}:</strong> {T.window(windowName, win.matches_ingested, win.matches_claimed)}. {T.builtAt(win.data_version, win.built_at.slice(0, 10))}.
+          <strong>{T.dataWindow}:</strong>{' '}
+          {T.window(windowName, win.matches_ingested, win.matches_claimed)}.{' '}
+          {T.builtAt(win.data_version, win.built_at.slice(0, 10))}.
         </p>
-        <p>{T.generated(generated)}. {T.modelNote}</p>
+        <p>
+          {T.generated(generated)}. {T.modelNote}
+        </p>
       </footer>
     </article>
   );

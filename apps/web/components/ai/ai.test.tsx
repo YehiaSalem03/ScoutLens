@@ -21,7 +21,13 @@ vi.mock('@/lib/api', async (orig) => ({
 
 const facts = [
   { id: 'f1', kind: 'team', display: 'Alpha FC', card_ref: 'gd_bridge', field: 'subject' },
-  { id: 'f2', kind: 'cause', display: 'Finishing (+3.2)', card_ref: 'gd_bridge', field: 'rows[1].value' },
+  {
+    id: 'f2',
+    kind: 'cause',
+    display: 'Finishing (+3.2)',
+    card_ref: 'gd_bridge',
+    field: 'rows[1].value',
+  },
 ];
 
 function result(over: Partial<NarrationResult> = {}): NarrationResult {
@@ -48,7 +54,14 @@ function result(over: Partial<NarrationResult> = {}): NarrationResult {
   };
 }
 
-const card = makeCard({ id: 'gd_bridge', title: 'Bridge', type: 'waterfall', rows: [{ label: 'x', value: 1 }], insight: 'Computed bridge insight.', caveats: ['Two matches missing.'] });
+const card = makeCard({
+  id: 'gd_bridge',
+  title: 'Bridge',
+  type: 'waterfall',
+  rows: [{ label: 'x', value: 1 }],
+  insight: 'Computed bridge insight.',
+  caveats: ['Two matches missing.'],
+});
 
 async function openMenu() {
   await userEvent.click(screen.getByRole('button', { name: 'Options for Bridge' }));
@@ -60,7 +73,11 @@ function renderCard(withScope = true) {
   return render(
     <QueryClientProvider client={client}>
       {withScope ? (
-        <NarrationScopeProvider scope={{ view: 'team', id: 901, comp: '9001_1', dataVersion: 'dv1' }}>{body}</NarrationScopeProvider>
+        <NarrationScopeProvider
+          scope={{ view: 'team', id: 901, comp: '9001_1', dataVersion: 'dv1' }}
+        >
+          {body}
+        </NarrationScopeProvider>
       ) : (
         body
       )}
@@ -171,10 +188,17 @@ describe('DataCard commentary', () => {
     fetchNarration.mockResolvedValue(result());
     renderCard();
     expect(screen.getByText('Computed bridge insight.')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByTestId('ai-text')).toHaveTextContent('Alpha FC leads on Finishing (+3.2).'));
+    await waitFor(() =>
+      expect(screen.getByTestId('ai-text')).toHaveTextContent(
+        'Alpha FC leads on Finishing (+3.2).',
+      ),
+    );
     expect(screen.queryByText('Computed bridge insight.')).toBeNull();
     expect(screen.getByTestId('ai-badge')).toHaveAttribute('data-kind', 'ai');
-    expect(fetchNarration).toHaveBeenCalledWith({ view: 'team', id: 901, comp: '9001_1' }, 'gd_bridge');
+    expect(fetchNarration).toHaveBeenCalledWith(
+      { view: 'team', id: 901, comp: '9001_1' },
+      'gd_bridge',
+    );
   });
 
   it('labels AI text as a draft, lists the sources considered and numbers the citations', async () => {
@@ -188,7 +212,9 @@ describe('DataCard commentary', () => {
   });
 
   it('shows a Low sample badge when the API rates the text low sample', async () => {
-    fetchNarration.mockResolvedValue(result({ confidence: 'low_sample', confidence_reason: 'Too few minutes.' }));
+    fetchNarration.mockResolvedValue(
+      result({ confidence: 'low_sample', confidence_reason: 'Too few minutes.' }),
+    );
     renderCard();
     const badge = await screen.findByTestId('confidence-badge');
     expect(badge).toHaveTextContent('Low sample');
@@ -197,7 +223,15 @@ describe('DataCard commentary', () => {
 
   it('shows no AI draft label on computed text', async () => {
     fetchNarration.mockResolvedValue(
-      result({ insight_source: 'deterministic', text: 'Computed bridge insight.', template: 'Computed bridge insight.', facts: [], sentences: [], available: false, reason: 'off' }),
+      result({
+        insight_source: 'deterministic',
+        text: 'Computed bridge insight.',
+        template: 'Computed bridge insight.',
+        facts: [],
+        sentences: [],
+        available: false,
+        reason: 'off',
+      }),
     );
     renderCard();
     await waitFor(() => expect(fetchNarration).toHaveBeenCalled());
@@ -206,7 +240,14 @@ describe('DataCard commentary', () => {
 
   it('keeps the computed insight and explains why when AI is off', async () => {
     fetchNarration.mockResolvedValue(
-      result({ insight_source: 'deterministic', text: 'Computed bridge insight.', template: 'Computed bridge insight.', facts: [], available: false, reason: 'AI is switched off.' }),
+      result({
+        insight_source: 'deterministic',
+        text: 'Computed bridge insight.',
+        template: 'Computed bridge insight.',
+        facts: [],
+        available: false,
+        reason: 'AI is switched off.',
+      }),
     );
     renderCard();
     await waitFor(() => expect(fetchNarration).toHaveBeenCalled());
@@ -214,7 +255,9 @@ describe('DataCard commentary', () => {
     // The AI badge only shows when a model wrote the text; the reason lives in the card menu.
     expect(screen.queryByTestId('ai-badge')).toBeNull();
     await openMenu();
-    await waitFor(() => expect(screen.getByText('AI commentary is off: AI is switched off.')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('AI commentary is off: AI is switched off.')).toBeInTheDocument(),
+    );
   });
 
   it('keeps the computed insight when the narration request itself fails', async () => {
@@ -225,8 +268,22 @@ describe('DataCard commentary', () => {
   });
 
   it('answers Ask why with an evidenced badge and only the caveats the card does not already show', async () => {
-    fetchNarration.mockResolvedValue(result({ insight_source: 'deterministic', facts: [], text: 'Computed bridge insight.', template: 'Computed bridge insight.', available: false, reason: 'off' }));
-    fetchWhy.mockResolvedValue(result({ evidenced: true, caveats: ['Two matches missing.', 'The contributors explain 40% of the change.'] }));
+    fetchNarration.mockResolvedValue(
+      result({
+        insight_source: 'deterministic',
+        facts: [],
+        text: 'Computed bridge insight.',
+        template: 'Computed bridge insight.',
+        available: false,
+        reason: 'off',
+      }),
+    );
+    fetchWhy.mockResolvedValue(
+      result({
+        evidenced: true,
+        caveats: ['Two matches missing.', 'The contributors explain 40% of the change.'],
+      }),
+    );
     renderCard();
     await openMenu();
     await userEvent.click(screen.getByRole('menuitem', { name: 'Ask why' }));
@@ -235,7 +292,11 @@ describe('DataCard commentary', () => {
     expect(region).toHaveTextContent('The contributors explain 40% of the change.');
     expect(region).not.toHaveTextContent('Two matches missing.');
     expect(region.querySelector('[data-kind="evidenced"]')).not.toBeNull();
-    expect(fetchWhy).toHaveBeenCalledWith({ view: 'team', id: 901, comp: '9001_1' }, 'gd_bridge', undefined);
+    expect(fetchWhy).toHaveBeenCalledWith(
+      { view: 'team', id: 901, comp: '9001_1' },
+      'gd_bridge',
+      undefined,
+    );
   });
 
   it('says so, locally, when Ask why fails', async () => {

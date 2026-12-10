@@ -19,12 +19,18 @@ import {
   type DragEndEvent,
   type KeyboardCoordinateGetter,
 } from '@dnd-kit/core';
-import { SHORTLIST_COLUMNS, entryKey, type ShortlistColumn, type ShortlistEntry } from '@/lib/storage/shortlist-schema';
+import {
+  SHORTLIST_COLUMNS,
+  entryKey,
+  type ShortlistColumn,
+  type ShortlistEntry,
+} from '@/lib/storage/shortlist-schema';
 import { strings } from '@/lib/strings';
 import { PlayerCardMini, type MiniActions } from './PlayerCardMini';
 
 const COLUMN_SET = new Set<string>(SHORTLIST_COLUMNS);
-const isColumn = (id: unknown): id is ShortlistColumn => typeof id === 'string' && COLUMN_SET.has(id);
+const isColumn = (id: unknown): id is ShortlistColumn =>
+  typeof id === 'string' && COLUMN_SET.has(id);
 
 /** Arrow left/right jump a column; up/down are ignored (cards within a column are not ordered). */
 export const columnKeyboardCoordinates: KeyboardCoordinateGetter = (event, { context }) => {
@@ -40,7 +46,9 @@ export const columnKeyboardCoordinates: KeyboardCoordinateGetter = (event, { con
     })
     .sort((a, b) => a.rect.left - b.rect.left);
   const centre = collisionRect.left + collisionRect.width / 2;
-  const current = columns.findIndex((c) => centre >= c.rect.left && centre <= c.rect.left + c.rect.width);
+  const current = columns.findIndex(
+    (c) => centre >= c.rect.left && centre <= c.rect.left + c.rect.width,
+  );
   const next = columns[(current < 0 ? 0 : current) + (event.code === 'ArrowRight' ? 1 : -1)];
   if (!next) return undefined;
   return { x: next.rect.left + 8, y: next.rect.top + 8 };
@@ -81,7 +89,13 @@ function Column({
   );
 }
 
-export function Board({ entries, actions }: { entries: readonly ShortlistEntry[]; actions: MiniActions }) {
+export function Board({
+  entries,
+  actions,
+}: {
+  entries: readonly ShortlistEntry[];
+  actions: MiniActions;
+}) {
   const sensors = useSensors(
     // A small distance so a click on the link or the select is never taken for a drag.
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -93,10 +107,14 @@ export function Board({ entries, actions }: { entries: readonly ShortlistEntry[]
   const columnOf = (id: unknown): string => (isColumn(id) ? (T.columns[id] ?? id) : '');
 
   const announcements: Announcements = {
-    onDragStart: ({ active }) => T.announce.pickedUp(nameOf(active.id), columnOf(byKey.get(String(active.id))?.column)),
-    onDragOver: ({ active, over }) => (over ? T.announce.over(nameOf(active.id), columnOf(over.id)) : undefined),
+    onDragStart: ({ active }) =>
+      T.announce.pickedUp(nameOf(active.id), columnOf(byKey.get(String(active.id))?.column)),
+    onDragOver: ({ active, over }) =>
+      over ? T.announce.over(nameOf(active.id), columnOf(over.id)) : undefined,
     onDragEnd: ({ active, over }) =>
-      over ? T.announce.dropped(nameOf(active.id), columnOf(over.id)) : T.announce.cancelled(nameOf(active.id)),
+      over
+        ? T.announce.dropped(nameOf(active.id), columnOf(over.id))
+        : T.announce.cancelled(nameOf(active.id)),
     onDragCancel: ({ active }) => T.announce.cancelled(nameOf(active.id)),
   };
 
@@ -108,7 +126,12 @@ export function Board({ entries, actions }: { entries: readonly ShortlistEntry[]
     <DndContext sensors={sensors} onDragEnd={onDragEnd} accessibility={{ announcements }}>
       <div aria-label={T.boardLabel} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {SHORTLIST_COLUMNS.map((c) => (
-          <Column key={c} id={c} entries={entries.filter((e) => e.column === c)} actions={actions} />
+          <Column
+            key={c}
+            id={c}
+            entries={entries.filter((e) => e.column === c)}
+            actions={actions}
+          />
         ))}
       </div>
     </DndContext>
