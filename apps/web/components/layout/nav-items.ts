@@ -1,4 +1,12 @@
-import { ArrowLeftRight, Bookmark, FlaskConical, Play, Shield, Users, type LucideIcon } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  Bookmark,
+  FlaskConical,
+  Play,
+  Shield,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import { strings } from '@/lib/strings';
 
 export interface NavItem {
@@ -21,6 +29,7 @@ export const NAV: readonly NavItem[] = [
 /** Whether `pathname` belongs to a nav item: exact for Home, prefix for the rest. */
 export function isActive(item: NavItem, pathname: string | null): boolean {
   if (!pathname) return false;
-  if (item.href === '/') return pathname === '/' || (item.also ?? []).some((p) => pathname.startsWith(p));
+  if (item.href === '/')
+    return pathname === '/' || (item.also ?? []).some((p) => pathname.startsWith(p));
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }

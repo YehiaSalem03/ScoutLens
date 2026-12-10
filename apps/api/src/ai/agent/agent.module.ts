@@ -13,7 +13,16 @@ import { InvestigateController } from './investigate.controller';
 import { InvestigateService } from './investigate.service';
 
 @Module({
-  imports: [LlmModule, NarrationModule, SearchModule, PlayersModule, CompareModule, SimilarityModule, TeamsModule, SquadLabModule],
+  imports: [
+    LlmModule,
+    NarrationModule,
+    SearchModule,
+    PlayersModule,
+    CompareModule,
+    SimilarityModule,
+    TeamsModule,
+    SquadLabModule,
+  ],
   controllers: [ChatController, InvestigateController],
   providers: [AgentService, InvestigateService],
   exports: [AgentService],

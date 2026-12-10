@@ -3,7 +3,13 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { notFound } from 'next/navigation';
 import { RoleBadge } from '@/components/similar/RoleBadge';
 import { SimilarView } from '@/components/similar/SimilarView';
-import { fetchMeta, fetchPlayerHeader, fetchSimilar, type PlayerHeader, type SimilarResult } from '@/lib/api';
+import {
+  fetchMeta,
+  fetchPlayerHeader,
+  fetchSimilar,
+  type PlayerHeader,
+  type SimilarResult,
+} from '@/lib/api';
 import { similarKey, similarParamsCache, toSimilarFilters } from '@/lib/similar-params';
 import { compLabel, displayName, positionLabel } from '@/lib/format';
 import { strings } from '@/lib/strings';
@@ -48,13 +54,20 @@ export default async function SimilarPage({
         <Breadcrumbs
           items={[
             { label: strings.nav.home, href: '/' },
-            { label: displayName(header), href: `/players/${playerId}?comp=${encodeURIComponent(header.comp_season)}` },
+            {
+              label: displayName(header),
+              href: `/players/${playerId}?comp=${encodeURIComponent(header.comp_season)}`,
+            },
             { label: strings.shell.crumbSimilar },
           ]}
         />
         <h1 className="text-2xl font-semibold">{strings.similar.title(displayName(header))}</h1>
         <p className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-          <span>{header.position_group ? positionLabel(header.position_group) : strings.profile.noPosition}</span>
+          <span>
+            {header.position_group
+              ? positionLabel(header.position_group)
+              : strings.profile.noPosition}
+          </span>
           <RoleBadge label={initial?.role_label ?? null} />
           <span>{compLabel(header.comp_season, meta?.competitions ?? [header])}</span>
         </p>

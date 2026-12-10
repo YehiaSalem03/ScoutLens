@@ -41,7 +41,11 @@ export function TeamHero({
             <span>{strings.teams.matchesLine(header.matches)}</span>
           </p>
           {pointsCard || kpiCard ? (
-            <div aria-label={strings.teams.heroStatsLabel} role="group" className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <div
+              aria-label={strings.teams.heroStatsLabel}
+              role="group"
+              className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+            >
               {pointsCard && <HeadlineFigure card={pointsCard} />}
               {kpiCard && <HeroKpis card={kpiCard} />}
             </div>

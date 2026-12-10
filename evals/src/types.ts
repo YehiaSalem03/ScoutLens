@@ -3,10 +3,23 @@ import { z } from 'zod';
 /** One question of `questions.yaml` (PLAN section 10). */
 export const questionSchema = z.object({
   id: z.string().min(1),
-  category: z.enum(['search', 'profile', 'compare', 'similar', 'team', 'whatif', 'multistep', 'adversarial']),
+  category: z.enum([
+    'search',
+    'profile',
+    'compare',
+    'similar',
+    'team',
+    'whatif',
+    'multistep',
+    'adversarial',
+  ]),
   question: z.string().min(1).max(500),
   context: z
-    .object({ view: z.string(), id: z.number().int().positive().optional(), comp: z.string().optional() })
+    .object({
+      view: z.string(),
+      id: z.number().int().positive().optional(),
+      comp: z.string().optional(),
+    })
     .optional(),
   /** Tools a good run calls (emit_chart is not counted). Empty when the right answer is a refusal. */
   expected_tools: z.array(z.string()),
@@ -14,7 +27,9 @@ export const questionSchema = z.object({
    * Arguments a good run passes to a tool, matched partially: every key listed must equal what the
    * model sent (arrays element by element); keys the model added are ignored. Optional.
    */
-  expected_args: z.array(z.object({ tool: z.string(), args: z.record(z.string(), z.unknown()) })).optional(),
+  expected_args: z
+    .array(z.object({ tool: z.string(), args: z.record(z.string(), z.unknown()) }))
+    .optional(),
   /** Phrases (names, labels) the delivered answer should contain; recall is the share found. Optional. */
   expected_facts: z.array(z.string()).optional(),
   /** Fact kinds the answer should cite (player, team, number, ...). */

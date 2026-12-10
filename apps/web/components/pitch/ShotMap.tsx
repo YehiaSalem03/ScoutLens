@@ -25,7 +25,13 @@ export function shotRadius(xg: number | null): number {
   return Math.max(MIN_RADIUS, Math.sqrt(Math.max(0, xg ?? 0)) * RADIUS_AT_ONE_XG);
 }
 
-function Marks({ shots, markProps }: { shots: ShotPoint[]; markProps: ReturnType<typeof useMarks>['markProps'] }) {
+function Marks({
+  shots,
+  markProps,
+}: {
+  shots: ShotPoint[];
+  markProps: ReturnType<typeof useMarks>['markProps'];
+}) {
   const { project } = usePitch();
   // Small xG on top: draw the big chances first so a tap target is never buried under a bigger mark.
   const ordered = shots.map((s, i) => ({ s, i })).sort((a, b) => (b.s.xg ?? 0) - (a.s.xg ?? 0));
@@ -35,7 +41,12 @@ function Marks({ shots, markProps }: { shots: ShotPoint[]; markProps: ReturnType
         const p = project(s.x, s.y);
         const style = SHOT_STYLE[s.cls];
         const extra = `${s.penalty ? ' (penalty)' : ''}${s.bodyPart ? `, ${s.bodyPart.toLowerCase()}` : ''}`;
-        const text = strings.pitch.shotTooltip({ minute: s.minute, xg: s.xg, outcome: s.outcome, extra });
+        const text = strings.pitch.shotTooltip({
+          minute: s.minute,
+          xg: s.xg,
+          outcome: s.outcome,
+          extra,
+        });
         return (
           <ShapeMark
             key={s.id}
@@ -97,26 +108,26 @@ export function ShotMap({
         <span>{strings.pitch.sizeNote}</span>
       </figcaption>
       <div className="sr-only">
-<table>
-        <caption>{strings.pitch.shotMapLabel(shots.length, goals, xg)}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{d.minute}</th>
-            <th scope="col">{d.outcome}</th>
-            <th scope="col">{d.xg}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {shots.map((s) => (
-            <tr key={s.id}>
-              <td>{s.minute}</td>
-              <td>{s.outcome}</td>
-              <td>{s.xg === null ? strings.profile.notAvailable : s.xg.toFixed(2)}</td>
+        <table>
+          <caption>{strings.pitch.shotMapLabel(shots.length, goals, xg)}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{d.minute}</th>
+              <th scope="col">{d.outcome}</th>
+              <th scope="col">{d.xg}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-</div>
+          </thead>
+          <tbody>
+            {shots.map((s) => (
+              <tr key={s.id}>
+                <td>{s.minute}</td>
+                <td>{s.outcome}</td>
+                <td>{s.xg === null ? strings.profile.notAvailable : s.xg.toFixed(2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

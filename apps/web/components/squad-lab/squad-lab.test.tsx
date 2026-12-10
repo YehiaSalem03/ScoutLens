@@ -21,7 +21,11 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-const slot = (slot_id: string, group: SquadLineup['slots'][number]['position_group'], player: SquadLineup['slots'][number]['player']) => ({
+const slot = (
+  slot_id: string,
+  group: SquadLineup['slots'][number]['position_group'],
+  player: SquadLineup['slots'][number]['player'],
+) => ({
   slot_id,
   position_group: group,
   label: group,
@@ -37,7 +41,13 @@ const LINEUP: SquadLineup = {
   matches: 38,
   formation: '4-2-3-1',
   slots: [
-    slot('ST1', 'ST', { player_id: 5, name: 'Old Striker', nickname: null, minutes: 2000, minutes_share: 0.58 }),
+    slot('ST1', 'ST', {
+      player_id: 5,
+      name: 'Old Striker',
+      nickname: null,
+      minutes: 2000,
+      minutes_share: 0.58,
+    }),
     slot('CB1', 'CB', null),
   ],
   caveats: ['4-2-3-1 is a display layout, not the real shape.'],
@@ -51,9 +61,19 @@ const RESULT: WhatIfResult = {
   delta: {
     xg_for_per_match: 0.2,
     season_goals: 7,
-    xg_against: { available: false, reason: 'Not estimated: event data cannot attribute chances conceded to an individual defender.' },
+    xg_against: {
+      available: false,
+      reason:
+        'Not estimated: event data cannot attribute chances conceded to an individual defender.',
+    },
   },
-  range: { xg_for_per_match_low: 0, xg_for_per_match_high: 0.3, season_goals_low: 1.5, season_goals_high: 12, method: 'One standard error either side.' },
+  range: {
+    xg_for_per_match_low: 0,
+    xg_for_per_match_high: 0.3,
+    season_goals_low: 1.5,
+    season_goals_high: 12,
+    method: 'One standard error either side.',
+  },
   range_reason: null,
   outgoing: { player_id: 5, name: 'Old Striker', comp_season: '9001_1', contribution_per90: 0.4 },
   incoming: { player_id: 2, name: 'New Striker', comp_season: '9002_1', contribution_per90: 0.7 },
@@ -79,7 +99,14 @@ function renderView(competitionCount = 2) {
   );
 }
 
-const newStriker = { player_id: 2, comp_season: '9002_1', name: 'New Striker', team_name: 'Beta FC', position_group: 'ST' as const, minutes: 1800 };
+const newStriker = {
+  player_id: 2,
+  comp_season: '9002_1',
+  name: 'New Striker',
+  team_name: 'Beta FC',
+  position_group: 'ST' as const,
+  minutes: 1800,
+};
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -92,19 +119,42 @@ describe('EstimatePanel', () => {
     render(<EstimatePanel state={{ kind: 'ready', result: RESULT }} />);
     const panel = screen.getByTestId('estimate-panel');
     expect(within(panel).getByText('Estimate', { selector: 'span' })).toBeInTheDocument();
-    expect(screen.getByTestId('estimate-season-goals')).toHaveTextContent('+7.0 goals over 38 matches');
+    expect(screen.getByTestId('estimate-season-goals')).toHaveTextContent(
+      '+7.0 goals over 38 matches',
+    );
     expect(screen.getByTestId('estimate-per-match')).toHaveTextContent('+0.2 xG for per match');
-    expect(screen.getByTestId('estimate-range')).toHaveTextContent('Range +1.5 to +12.0 goals over the season');
-    expect(screen.getByTestId('estimate-xga')).toHaveTextContent('Not estimated: event data cannot attribute chances conceded');
+    expect(screen.getByTestId('estimate-range')).toHaveTextContent(
+      'Range +1.5 to +12.0 goals over the season',
+    );
+    expect(screen.getByTestId('estimate-xga')).toHaveTextContent(
+      'Not estimated: event data cannot attribute chances conceded',
+    );
     expect(screen.getByText('Team xG for per match: 1.6 now, 1.8 after')).toBeInTheDocument();
   });
 
   it('says why when the API cannot estimate, and why when there is no range', () => {
     const { rerender } = render(
-      <EstimatePanel state={{ kind: 'ready', result: { ...RESULT, available: false, delta: null, reason: 'No per-90 figures for Fringe.' } }} />,
+      <EstimatePanel
+        state={{
+          kind: 'ready',
+          result: {
+            ...RESULT,
+            available: false,
+            delta: null,
+            reason: 'No per-90 figures for Fringe.',
+          },
+        }}
+      />,
     );
     expect(screen.getByText('No per-90 figures for Fringe.')).toBeInTheDocument();
-    rerender(<EstimatePanel state={{ kind: 'ready', result: { ...RESULT, range: null, range_reason: 'No range: too few minutes.' } }} />);
+    rerender(
+      <EstimatePanel
+        state={{
+          kind: 'ready',
+          result: { ...RESULT, range: null, range_reason: 'No range: too few minutes.' },
+        }}
+      />,
+    );
     expect(screen.getByTestId('estimate-range')).toHaveTextContent('No range: too few minutes.');
   });
 
@@ -118,7 +168,9 @@ describe('EstimatePanel', () => {
 
 describe('WhatIfSliders', () => {
   it('hides the adjustment slider when there is only one competition', () => {
-    const { rerender } = render(<WhatIfSliders value={DEFAULT_ASSUMPTIONS} onChange={() => {}} showAdjustment={false} />);
+    const { rerender } = render(
+      <WhatIfSliders value={DEFAULT_ASSUMPTIONS} onChange={() => {}} showAdjustment={false} />,
+    );
     expect(screen.queryByTestId('adjustment-control')).toBeNull();
     expect(screen.getByRole('slider', { name: /Minutes share/ })).toBeInTheDocument();
     rerender(<WhatIfSliders value={DEFAULT_ASSUMPTIONS} onChange={() => {}} showAdjustment />);
@@ -134,9 +186,16 @@ describe('WhatIfSliders', () => {
 });
 
 describe('params helpers', () => {
-  it('builds the request with the incoming player\'s own season', () => {
+  it("builds the request with the incoming player's own season", () => {
     expect(
-      buildWhatIfBody({ teamId: 10, comp: '9001_1', slot: 'ST1', outgoingId: 5, incoming: newStriker, assumptions: DEFAULT_ASSUMPTIONS }),
+      buildWhatIfBody({
+        teamId: 10,
+        comp: '9001_1',
+        slot: 'ST1',
+        outgoingId: 5,
+        incoming: newStriker,
+        assumptions: DEFAULT_ASSUMPTIONS,
+      }),
     ).toEqual({
       teamId: 10,
       comp: '9001_1',
@@ -161,9 +220,16 @@ describe('SquadLabView', () => {
     expect(screen.getByText('Your shortlist is empty')).toBeInTheDocument();
     const search = screen.getByRole('search');
     expect(search).toHaveAttribute('action', '/');
-    expect(within(search).getByRole('searchbox', { name: 'Search a player to shortlist' })).toHaveAttribute('name', 'q');
-    expect(within(search).getByRole('button', { name: 'Search' })).toHaveAttribute('type', 'submit');
-    expect(screen.getByText('Assign a shortlisted player to a slot to see the estimate.')).toBeInTheDocument();
+    expect(
+      within(search).getByRole('searchbox', { name: 'Search a player to shortlist' }),
+    ).toHaveAttribute('name', 'q');
+    expect(within(search).getByRole('button', { name: 'Search' })).toHaveAttribute(
+      'type',
+      'submit',
+    );
+    expect(
+      screen.getByText('Assign a shortlisted player to a slot to see the estimate.'),
+    ).toBeInTheDocument();
   });
 
   it('assigns a shortlisted player with the select and requests the estimate, then re-requests on a slider change', async () => {
@@ -181,7 +247,9 @@ describe('SquadLabView', () => {
       incomingComp: '9002_1',
       finishingRegresses: false,
     });
-    expect(await screen.findByTestId('estimate-season-goals')).toHaveTextContent('+7.0 goals over 38 matches');
+    expect(await screen.findByTestId('estimate-season-goals')).toHaveTextContent(
+      '+7.0 goals over 38 matches',
+    );
 
     await userEvent.click(screen.getByLabelText('Finishing regresses'));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(2));

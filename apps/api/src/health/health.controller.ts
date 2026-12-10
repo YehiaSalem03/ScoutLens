@@ -53,7 +53,13 @@ export class HealthController {
   private llmSummary(): z.infer<typeof healthSchema>['llm'] {
     const s = this.ai.status();
     return {
-      status: !s.enabled ? 'disabled' : !s.configured ? 'not_configured' : s.available ? 'ok' : 'unavailable',
+      status: !s.enabled
+        ? 'disabled'
+        : !s.configured
+          ? 'not_configured'
+          : s.available
+            ? 'ok'
+            : 'unavailable',
       calls_today: s.usage.calls,
       spend_usd: s.usage.spend_usd,
       budget_usd: s.usage.budget_usd,

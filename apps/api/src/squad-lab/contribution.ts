@@ -30,13 +30,17 @@ export interface Contribution {
  * all). One missing component counts as 0 and is noted: a centre-back has no published goal
  * rate, and refusing the swap would make a defender-for-winger what-if impossible.
  */
-export function contributionPer90(rates: PlayerRates, finishingRegresses: boolean): Contribution | null {
+export function contributionPer90(
+  rates: PlayerRates,
+  finishingRegresses: boolean,
+): Contribution | null {
   const finishKey = finishingRegresses ? 'npxg' : 'np_goals';
   const finishLabel = finishingRegresses ? 'non-penalty xG' : 'non-penalty goals';
   const finish = rates[finishKey];
   if (finish === null && rates.xa === null) return null;
   const notes: string[] = [];
-  if (finish === null) notes.push(`No ${finishLabel} per 90 is published for this player; counted as 0.`);
+  if (finish === null)
+    notes.push(`No ${finishLabel} per 90 is published for this player; counted as 0.`);
   if (rates.xa === null) notes.push('No xA per 90 is published for this player; counted as 0.');
   return { per90: (finish ?? 0) + (rates.xa ?? 0), notes };
 }
@@ -107,7 +111,12 @@ export interface Estimate {
   deltaPerMatch: number;
   deltaSeasonGoals: number;
   /** null when either player's split-half error is unavailable. */
-  range: { perMatchLow: number; perMatchHigh: number; seasonLow: number; seasonHigh: number } | null;
+  range: {
+    perMatchLow: number;
+    perMatchHigh: number;
+    seasonLow: number;
+    seasonHigh: number;
+  } | null;
 }
 
 /** Team change in xG for, per match and over the season, rounded for display. */
@@ -121,10 +130,13 @@ export function estimate(input: EstimateInput): Estimate {
   const seRaw =
     input.outgoingStdError === null || input.incomingStdError === null
       ? null
-      : Math.sqrt(input.outgoingStdError ** 2 + input.incomingStdError ** 2) * scale * T.rangeStdErrors.value;
+      : Math.sqrt(input.outgoingStdError ** 2 + input.incomingStdError ** 2) *
+        scale *
+        T.rangeStdErrors.value;
 
   return {
-    currentPerMatch: input.teamXgForPerMatch === null ? null : roundTo(input.teamXgForPerMatch, xgStep),
+    currentPerMatch:
+      input.teamXgForPerMatch === null ? null : roundTo(input.teamXgForPerMatch, xgStep),
     projectedPerMatch:
       input.teamXgForPerMatch === null ? null : roundTo(input.teamXgForPerMatch + deltaRaw, xgStep),
     deltaPerMatch: roundTo(deltaRaw, xgStep),

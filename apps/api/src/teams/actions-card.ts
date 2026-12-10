@@ -27,7 +27,10 @@ const INPUT_BUILDERS: Record<InputId, (ctx: TeamCtx) => Promise<CardBuilder>> = 
 export async function buildActions(ctx: TeamCtx): Promise<CardBuilder> {
   const cards: ActionInputs['cards'] = {};
   const unavailable: { card_id: string; reason: string }[] = [];
-  for (const [id, build] of Object.entries(INPUT_BUILDERS) as [InputId, (c: TeamCtx) => Promise<CardBuilder>][]) {
+  for (const [id, build] of Object.entries(INPUT_BUILDERS) as [
+    InputId,
+    (c: TeamCtx) => Promise<CardBuilder>,
+  ][]) {
     try {
       const card: Card = (await ctx.memo(id, () => build(ctx))).toCard();
       if (card.has_data) cards[id] = card;
@@ -38,7 +41,12 @@ export async function buildActions(ctx: TeamCtx): Promise<CardBuilder> {
   }
 
   const actions = detectActions({ teamId: ctx.teamId, compSeason: ctx.compSeason, cards });
-  const base = { id: 'actions', title: 'Recommended actions', type: 'table' as const, subtitle: 'Rules over the cards on this page' };
+  const base = {
+    id: 'actions',
+    title: 'Recommended actions',
+    type: 'table' as const,
+    subtitle: 'Rules over the cards on this page',
+  };
   const meta = {
     rules: ACTION_RULES,
     inputs_unavailable: unavailable,
@@ -54,9 +62,10 @@ export async function buildActions(ctx: TeamCtx): Promise<CardBuilder> {
   if (actions.length === 0) {
     return new CardBuilder({
       ...base,
-      emptyReason: unavailable.length === INPUT_BUILDERS_COUNT
-        ? 'No rule could run: none of the cards the rules read has data.'
-        : `No rule fired: no position group is in the bottom or top third, finishing and points are within ${TUNABLES.teamView.finishingActionGoals.value} goals and ${TUNABLES.teamView.pointsGapActionPoints.value} points of expectation, and set pieces are under ${Math.round(TUNABLES.teamView.setPieceXgShare.value * 100)}% of xG.`,
+      emptyReason:
+        unavailable.length === INPUT_BUILDERS_COUNT
+          ? 'No rule could run: none of the cards the rules read has data.'
+          : `No rule fired: no position group is in the bottom or top third, finishing and points are within ${TUNABLES.teamView.finishingActionGoals.value} goals and ${TUNABLES.teamView.pointsGapActionPoints.value} points of expectation, and set pieces are under ${Math.round(TUNABLES.teamView.setPieceXgShare.value * 100)}% of xG.`,
       meta,
       caveats: note ? [note] : [],
     });

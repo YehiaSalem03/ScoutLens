@@ -10,11 +10,15 @@ async function openFirstProfile(page: Page) {
 }
 
 test.describe('Player profile', () => {
-  test('opens with a hero and renders every tab with each card in its own state', async ({ page }) => {
+  test('opens with a hero and renders every tab with each card in its own state', async ({
+    page,
+  }) => {
     await openFirstProfile(page);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByRole('group', { name: 'Headline figures' })).toBeVisible();
-    await expect(page.getByRole('tablist', { name: 'Player sections' }).getByRole('tab')).toHaveText(['Overview', 'Pitch maps', 'Similar', 'Report']);
+    await expect(
+      page.getByRole('tablist', { name: 'Player sections' }).getByRole('tab'),
+    ).toHaveText(['Overview', 'Pitch maps', 'Similar', 'Report']);
 
     // Overview: highlights and the cards. Fixture pools are below the percentile minimum, so some
     // cards are empty with a reason: the contract is that none is blank or stuck loading.
@@ -32,7 +36,9 @@ test.describe('Player profile', () => {
     await expect(page.getByRole('img', { name: 'StatsBomb' })).toBeVisible();
   });
 
-  test('a compact header with the actions appears once the hero has scrolled away', async ({ page }) => {
+  test('a compact header with the actions appears once the hero has scrolled away', async ({
+    page,
+  }) => {
     await openFirstProfile(page);
     await expect(page.getByRole('region', { name: 'Player summary' })).toHaveCount(0);
     await page.evaluate(() => {
@@ -69,7 +75,12 @@ test.describe('Player profile', () => {
   test('one failing card does not take the page down, and retry recovers it', async ({ page }) => {
     let fail = true;
     await page.route(/\/players\/\d+\/pitch\/shots/, async (route) => {
-      if (fail) await route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"forced"}' });
+      if (fail)
+        await route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: '{"error":"forced"}',
+        });
       else await route.continue();
     });
     await openFirstProfile(page);

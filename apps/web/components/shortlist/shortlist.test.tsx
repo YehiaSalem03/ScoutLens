@@ -10,8 +10,22 @@ import { ShortlistView } from './ShortlistView';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), info: vi.fn() } }));
 
-const alpha = { player_id: 1, comp_season: '9001_1', name: 'Alpha Striker', team_name: 'Alpha FC', position_group: 'ST' as const, minutes: 900 };
-const beta = { player_id: 2, comp_season: '9001_1', name: 'Beta Keeper', team_name: 'Beta FC', position_group: 'GK' as const, minutes: 1200 };
+const alpha = {
+  player_id: 1,
+  comp_season: '9001_1',
+  name: 'Alpha Striker',
+  team_name: 'Alpha FC',
+  position_group: 'ST' as const,
+  minutes: 900,
+};
+const beta = {
+  player_id: 2,
+  comp_season: '9001_1',
+  name: 'Beta Keeper',
+  team_name: 'Beta FC',
+  position_group: 'GK' as const,
+  minutes: 1200,
+};
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -35,8 +49,12 @@ describe('ShortlistView', () => {
     expect(within(watching).getAllByTestId('shortlist-card')).toHaveLength(2);
     const card = within(watching).getByText('Alpha Striker').closest('li') as HTMLElement;
     await userEvent.selectOptions(within(card).getByRole('combobox'), 'recommended');
-    expect(within(screen.getByTestId('column-recommended')).getByText('Alpha Striker')).toBeInTheDocument();
-    expect(JSON.parse(window.localStorage.getItem('scoutlens.shortlist.v1') ?? '{}').entries[0].column).toBe('recommended');
+    expect(
+      within(screen.getByTestId('column-recommended')).getByText('Alpha Striker'),
+    ).toBeInTheDocument();
+    expect(
+      JSON.parse(window.localStorage.getItem('scoutlens.shortlist.v1') ?? '{}').entries[0].column,
+    ).toBe('recommended');
   });
 
   it('saves notes on blur and adds a tag with Enter', async () => {
@@ -46,14 +64,17 @@ describe('ShortlistView', () => {
     await userEvent.type(within(card).getByLabelText('Notes'), 'Fast');
     await userEvent.tab();
     await userEvent.type(within(card).getByLabelText('Tags'), 'loan{Enter}');
-    const stored = JSON.parse(window.localStorage.getItem('scoutlens.shortlist.v1') ?? '{}').entries[0];
+    const stored = JSON.parse(window.localStorage.getItem('scoutlens.shortlist.v1') ?? '{}')
+      .entries[0];
     expect(stored).toMatchObject({ notes: 'Fast', tags: ['loan'] });
   });
 
   it('picks a card up with the keyboard and announces it', async () => {
     seed();
     render(<ShortlistView />);
-    const handle = within(screen.getByText('Alpha Striker').closest('li') as HTMLElement).getByTestId('drag-handle');
+    const handle = within(
+      screen.getByText('Alpha Striker').closest('li') as HTMLElement,
+    ).getByTestId('drag-handle');
     handle.focus();
     await userEvent.keyboard(' ');
     expect(await screen.findByText(/Picked up Alpha Striker from Watching/)).toBeInTheDocument();
@@ -64,16 +85,32 @@ describe('ShortlistView', () => {
   it('removes a player', async () => {
     seed();
     render(<ShortlistView />);
-    await userEvent.click(screen.getByRole('button', { name: 'Remove Beta Keeper from the shortlist' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remove Beta Keeper from the shortlist' }),
+    );
     expect(screen.queryByText('Beta Keeper')).not.toBeInTheDocument();
   });
 });
 
 describe('columnKeyboardCoordinates', () => {
-  const rect = (left: number) => ({ left, top: 10, width: 100, height: 300, right: left + 100, bottom: 310 });
+  const rect = (left: number) => ({
+    left,
+    top: 10,
+    width: 100,
+    height: 300,
+    right: left + 100,
+    bottom: 310,
+  });
   const context = (centre: number) =>
     ({
-      collisionRect: { left: centre - 20, top: 20, width: 40, height: 40, right: centre + 20, bottom: 60 },
+      collisionRect: {
+        left: centre - 20,
+        top: 20,
+        width: 40,
+        height: 40,
+        right: centre + 20,
+        bottom: 60,
+      },
       droppableRects: new Map([
         ['watching', rect(0)],
         ['analysing', rect(120)],
@@ -81,7 +118,10 @@ describe('columnKeyboardCoordinates', () => {
       droppableContainers: { getEnabled: () => [{ id: 'analysing' }, { id: 'watching' }] },
     }) as never;
   const press = (code: string, centre: number) =>
-    columnKeyboardCoordinates({ code, preventDefault: () => undefined } as never, { context: context(centre), currentCoordinates: { x: 0, y: 0 }, active: 'x' } as never);
+    columnKeyboardCoordinates(
+      { code, preventDefault: () => undefined } as never,
+      { context: context(centre), currentCoordinates: { x: 0, y: 0 }, active: 'x' } as never,
+    );
 
   it('jumps one column right or left and stops at the ends', () => {
     expect(press('ArrowRight', 50)).toEqual({ x: 128, y: 18 });
@@ -95,7 +135,11 @@ describe('ExportImport', () => {
   it('lists every problem when the file is invalid and does not import', async () => {
     const onImport = vi.fn();
     render(<ExportImport data={EMPTY_SHORTLIST} onImport={onImport} />);
-    const file = new File([JSON.stringify({ version: 1, entries: [{ player_id: 'x' }], dispositions: [] })], 'bad.json', { type: 'application/json' });
+    const file = new File(
+      [JSON.stringify({ version: 1, entries: [{ player_id: 'x' }], dispositions: [] })],
+      'bad.json',
+      { type: 'application/json' },
+    );
     await userEvent.upload(screen.getByTestId('import-input'), file);
     expect(await screen.findByRole('alert')).toHaveTextContent('entries.0.player_id');
     expect(onImport).not.toHaveBeenCalled();
@@ -106,7 +150,10 @@ describe('ExportImport', () => {
     render(<ExportImport data={EMPTY_SHORTLIST} onImport={onImport} />);
     const data = addEntry(EMPTY_SHORTLIST, alpha);
     expect(parseShortlistImport(JSON.stringify(data)).ok).toBe(true);
-    await userEvent.upload(screen.getByTestId('import-input'), new File([JSON.stringify(data)], 'ok.json', { type: 'application/json' }));
+    await userEvent.upload(
+      screen.getByTestId('import-input'),
+      new File([JSON.stringify(data)], 'ok.json', { type: 'application/json' }),
+    );
     expect(await screen.findByText('Imported 1 players.')).toBeInTheDocument();
     expect(onImport).toHaveBeenCalledWith(data);
   });
@@ -116,7 +163,10 @@ describe('AddToShortlist', () => {
   it('adds the player once, then becomes a link to the board', async () => {
     render(<AddToShortlist player={alpha} />);
     await userEvent.click(screen.getByRole('button', { name: /Add to shortlist/ }));
-    expect(screen.getByRole('link', { name: 'On your shortlist' })).toHaveAttribute('href', '/shortlist');
+    expect(screen.getByRole('link', { name: 'On your shortlist' })).toHaveAttribute(
+      'href',
+      '/shortlist',
+    );
     expect(shortlistStore.getSnapshot().data.entries).toHaveLength(1);
   });
 });

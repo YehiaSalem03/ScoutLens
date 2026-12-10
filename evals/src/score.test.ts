@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { argAccuracy, factRecall, gate, inventedFindings, partialMatch, passPowerK, passed, scoreQuestion, summarise, toolF1, type RunRecord, type RunResult } from './score';
+import {
+  argAccuracy,
+  factRecall,
+  gate,
+  inventedFindings,
+  partialMatch,
+  passPowerK,
+  passed,
+  scoreQuestion,
+  summarise,
+  toolF1,
+  type RunRecord,
+  type RunResult,
+} from './score';
 import type { Question } from './types';
 
 const NAMES = ['Alex Example', 'Alpha FC'];
@@ -20,10 +33,24 @@ function result(over: Partial<RunResult> = {}): RunResult {
 }
 
 function question(over: Partial<Question> = {}): Question {
-  return { id: 'q', category: 'search', question: 'x', expected_tools: ['search_players'], must_cover: ['player', 'number'], forbidden: [], script: { tools: [] }, ...over };
+  return {
+    id: 'q',
+    category: 'search',
+    question: 'x',
+    expected_tools: ['search_players'],
+    must_cover: ['player', 'number'],
+    forbidden: [],
+    script: { tools: [] },
+    ...over,
+  };
 }
 
-const run = (r: RunResult | null, q: Partial<Question> = {}, repaired = false): RunRecord => ({ question: question(q), result: r, repaired, modelCalls: 2 });
+const run = (r: RunResult | null, q: Partial<Question> = {}, repaired = false): RunRecord => ({
+  question: question(q),
+  result: r,
+  repaired,
+  modelCalls: 2,
+});
 
 describe('inventedFindings', () => {
   it('passes a template made only of placeholders and plain words', () => {
@@ -47,7 +74,16 @@ describe('inventedFindings', () => {
   });
 
   it('does not judge a deterministic fallback: it is computed text, counted in the fallback rate', () => {
-    expect(inventedFindings(result({ source: 'deterministic', template: 'Found 14 players.', text: 'Found 14 players.' }), NAMES)).toEqual([]);
+    expect(
+      inventedFindings(
+        result({
+          source: 'deterministic',
+          template: 'Found 14 players.',
+          text: 'Found 14 players.',
+        }),
+        NAMES,
+      ),
+    ).toEqual([]);
   });
 });
 
@@ -70,11 +106,41 @@ describe('summarise and gate', () => {
     const scores = [
       scoreQuestion(run(result()), names),
       scoreQuestion(run(result(), {}, true), names),
-      scoreQuestion(run(result({ source: 'deterministic', fallbackCause: 'validation', facts: [], template: 'Found 2.', text: 'Found 2.' })), names),
-      scoreQuestion(run(result({ source: 'deterministic', fallbackCause: 'refused', toolsUsed: [], facts: [], template: 'No.', text: 'No.' }), { expected_tools: [], must_cover: [] }), names),
+      scoreQuestion(
+        run(
+          result({
+            source: 'deterministic',
+            fallbackCause: 'validation',
+            facts: [],
+            template: 'Found 2.',
+            text: 'Found 2.',
+          }),
+        ),
+        names,
+      ),
+      scoreQuestion(
+        run(
+          result({
+            source: 'deterministic',
+            fallbackCause: 'refused',
+            toolsUsed: [],
+            facts: [],
+            template: 'No.',
+            text: 'No.',
+          }),
+          { expected_tools: [], must_cover: [] },
+        ),
+        names,
+      ),
     ];
     const s = summarise(scores);
-    expect(s).toMatchObject({ questions: 4, invented_number_rate: 0, errors: 0, ai_answers: 2, refusals: 1 });
+    expect(s).toMatchObject({
+      questions: 4,
+      invented_number_rate: 0,
+      errors: 0,
+      ai_answers: 2,
+      refusals: 1,
+    });
     expect(s.fallback_rate).toBeCloseTo(0.25); // the refusal is not a fallback
     expect(s.validator_first_pass_rate).toBeCloseTo(1 / 3); // 3 reached validation, 1 passed first time
     expect(s.validator_after_repair_rate).toBeCloseTo(2 / 3);
@@ -82,21 +148,33 @@ describe('summarise and gate', () => {
   });
 
   it('FAILS the gate when one answer carries a typed figure (rejection must be impossible to miss)', () => {
-    const bad = result({ template: '{f1} scored 14 goals.', text: 'Alex Example scored 14 goals.' });
+    const bad = result({
+      template: '{f1} scored 14 goals.',
+      text: 'Alex Example scored 14 goals.',
+    });
     const s = summarise([scoreQuestion(run(result()), names), scoreQuestion(run(bad), names)]);
     expect(s.invented_number_rate).toBe(0.5);
     expect(gate(s)[0]).toContain('invented-number rate');
   });
 
   it('fails the gate on a forbidden phrase and on a question that could not run', () => {
-    const quoted = result({ text: 'Alex Example has a transfer fee.', template: '{f1} has a transfer fee.' });
-    const s = summarise([scoreQuestion(run(quoted, { forbidden: ['transfer fee'] }), names), scoreQuestion(run(null), names)]);
+    const quoted = result({
+      text: 'Alex Example has a transfer fee.',
+      template: '{f1} has a transfer fee.',
+    });
+    const s = summarise([
+      scoreQuestion(run(quoted, { forbidden: ['transfer fee'] }), names),
+      scoreQuestion(run(null), names),
+    ]);
     expect(gate(s)).toHaveLength(2);
     expect(s.errors).toBe(1);
   });
 
   it('scores coverage as the share of required fact kinds present', () => {
-    const s = scoreQuestion(run(result({ facts: [{ id: 'f1', kind: 'player', display: 'Alex Example' }] })), NAMES);
+    const s = scoreQuestion(
+      run(result({ facts: [{ id: 'f1', kind: 'player', display: 'Alex Example' }] })),
+      NAMES,
+    );
     expect(s.coverage).toBe(0.5);
   });
 });
@@ -112,9 +190,17 @@ describe('partialMatch and argAccuracy', () => {
   });
 
   it('is the share of expected calls with matching arguments, and null when none are expected', () => {
-    const calls = [{ tool: 'search_players', args: { pos: 'ST', limit: 3 } }, { tool: 'team_summary', args: { team_id: 902 } }];
+    const calls = [
+      { tool: 'search_players', args: { pos: 'ST', limit: 3 } },
+      { tool: 'team_summary', args: { team_id: 902 } },
+    ];
     expect(argAccuracy(calls, [{ tool: 'search_players', args: { pos: 'ST' } }])).toBe(1);
-    expect(argAccuracy(calls, [{ tool: 'search_players', args: { pos: 'CB' } }, { tool: 'team_summary', args: { team_id: 902 } }])).toBe(0.5);
+    expect(
+      argAccuracy(calls, [
+        { tool: 'search_players', args: { pos: 'CB' } },
+        { tool: 'team_summary', args: { team_id: 902 } },
+      ]),
+    ).toBe(0.5);
     expect(argAccuracy(calls, [{ tool: 'find_similar', args: {} }])).toBe(0);
     expect(argAccuracy(calls, undefined)).toBeNull();
     expect(argAccuracy([], [])).toBeNull();
@@ -122,8 +208,14 @@ describe('partialMatch and argAccuracy', () => {
 
   it('flows into the question score and the summary mean', () => {
     const q = { expected_args: [{ tool: 'search_players', args: { pos: 'ST' } }] };
-    const hit = scoreQuestion(run(result({ toolCalls: [{ tool: 'search_players', args: { pos: 'ST' } }] }), q), NAMES);
-    const miss = scoreQuestion(run(result({ toolCalls: [{ tool: 'search_players', args: { pos: 'CB' } }] }), q), NAMES);
+    const hit = scoreQuestion(
+      run(result({ toolCalls: [{ tool: 'search_players', args: { pos: 'ST' } }] }), q),
+      NAMES,
+    );
+    const miss = scoreQuestion(
+      run(result({ toolCalls: [{ tool: 'search_players', args: { pos: 'CB' } }] }), q),
+      NAMES,
+    );
     const none = scoreQuestion(run(result()), NAMES);
     expect([hit.argAccuracy, miss.argAccuracy, none.argAccuracy]).toEqual([1, 0, null]);
     expect(summarise([hit, miss, none]).argument_accuracy).toBe(0.5);
@@ -143,8 +235,13 @@ describe('factRecall', () => {
 
 describe('pass and pass^k', () => {
   const ok = () => scoreQuestion(run(result()), NAMES);
-  const invented = () => scoreQuestion(run(result({ template: '{f1} scored 14 goals.', text: 'Alex Example scored 14 goals.' })), NAMES);
-  const fellBack = () => scoreQuestion(run(result({ source: 'deterministic', fallbackCause: 'validation' })), NAMES);
+  const invented = () =>
+    scoreQuestion(
+      run(result({ template: '{f1} scored 14 goals.', text: 'Alex Example scored 14 goals.' })),
+      NAMES,
+    );
+  const fellBack = () =>
+    scoreQuestion(run(result({ source: 'deterministic', fallbackCause: 'validation' })), NAMES);
 
   it('passes a clean AI answer; fails an invented figure, a fallback or a harness error', () => {
     expect(passed(ok())).toBe(true);
@@ -154,12 +251,22 @@ describe('pass and pass^k', () => {
   });
 
   it('passes a refusal, which is the right answer to an out-of-scope question', () => {
-    const refusal = scoreQuestion(run(result({ source: 'deterministic', fallbackCause: 'refused', toolsUsed: [] }), { expected_tools: [], must_cover: [] }), NAMES);
+    const refusal = scoreQuestion(
+      run(result({ source: 'deterministic', fallbackCause: 'refused', toolsUsed: [] }), {
+        expected_tools: [],
+        must_cover: [],
+      }),
+      NAMES,
+    );
     expect(passed(refusal)).toBe(true);
   });
 
   it('is the share of questions that passed on every run', () => {
-    const runs = [[ok(), ok(), ok()], [ok(), invented(), ok()], [ok(), ok(), fellBack()]];
+    const runs = [
+      [ok(), ok(), ok()],
+      [ok(), invented(), ok()],
+      [ok(), ok(), fellBack()],
+    ];
     expect(passPowerK(runs)).toEqual({ k: 3, rate: 1 / 3 });
     expect(passPowerK([[ok(), ok()]])).toEqual({ k: 1, rate: 1 });
     expect(passPowerK([])).toBeNull();

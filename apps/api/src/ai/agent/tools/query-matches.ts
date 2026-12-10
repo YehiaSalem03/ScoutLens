@@ -22,31 +22,73 @@ const MAX_ROWS = TUNABLES.ai.queryMatchesMaxRows.value;
  * or an expression, so an injected instruction has nothing to execute (PLAN section 10).
  */
 const schema = z.object({
-  team_id: z.number().int().positive().optional().describe('Team id, when known from an earlier result.'),
+  team_id: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .describe('Team id, when known from an earlier result.'),
   team_name: z.string().max(80).optional().describe('Team name when the id is not known.'),
-  comp: z.string().max(40).optional().describe("Competition-season id; defaults to the league's fullest season."),
-  opponent: z.string().max(80).optional().describe('Only matches against a team whose name contains this.'),
+  comp: z
+    .string()
+    .max(40)
+    .optional()
+    .describe("Competition-season id; defaults to the league's fullest season."),
+  opponent: z
+    .string()
+    .max(80)
+    .optional()
+    .describe('Only matches against a team whose name contains this.'),
   venue: z.enum(['home', 'away']).optional(),
   result: z.enum(['W', 'D', 'L']).optional().describe('Win, draw or loss for this team.'),
-  last_n: z.number().int().min(1).max(TUNABLES.ai.queryMatchesMaxLastN.value).optional().describe('Only the most recent N matches of the season, applied before the other filters.'),
-  from_match: z.number().int().min(1).max(TUNABLES.ai.queryMatchesMaxLastN.value).optional().describe('Only matches numbered from this one on (match 1 is the first of the season).'),
-  to_match: z.number().int().min(1).max(TUNABLES.ai.queryMatchesMaxLastN.value).optional().describe('Only matches numbered up to this one.'),
-  sort: z.enum(Object.keys(SORTS) as [keyof typeof SORTS, ...Array<keyof typeof SORTS>]).optional().describe('Default number (chronological).'),
+  last_n: z
+    .number()
+    .int()
+    .min(1)
+    .max(TUNABLES.ai.queryMatchesMaxLastN.value)
+    .optional()
+    .describe('Only the most recent N matches of the season, applied before the other filters.'),
+  from_match: z
+    .number()
+    .int()
+    .min(1)
+    .max(TUNABLES.ai.queryMatchesMaxLastN.value)
+    .optional()
+    .describe('Only matches numbered from this one on (match 1 is the first of the season).'),
+  to_match: z
+    .number()
+    .int()
+    .min(1)
+    .max(TUNABLES.ai.queryMatchesMaxLastN.value)
+    .optional()
+    .describe('Only matches numbered up to this one.'),
+  sort: z
+    .enum(Object.keys(SORTS) as [keyof typeof SORTS, ...Array<keyof typeof SORTS>])
+    .optional()
+    .describe('Default number (chronological).'),
   dir: z.enum(['asc', 'desc']).optional(),
-  limit: z.number().int().min(1).max(MAX_ROWS).optional().describe(`Rows to return, at most ${MAX_ROWS}. Default 10.`),
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_ROWS)
+    .optional()
+    .describe(`Rows to return, at most ${MAX_ROWS}. Default 10.`),
 });
 
 export const queryMatchesTool = defineTool({
   name: 'query_matches',
   description:
-    'List a team\'s matches for the season with filters (opponent, home/away, result, last N, match-number range) and a sort. Always states the population: how many matches the season has, how many matched, how many are shown, plus the points and expected points of the matched set. Use it to check whether a pattern holds across matches.',
+    "List a team's matches for the season with filters (opponent, home/away, result, last N, match-number range) and a sort. Always states the population: how many matches the season has, how many matched, how many are shown, plus the points and expected points of the matched set. Use it to check whether a pattern holds across matches.",
   schema,
   async run(args, deps) {
     const team = await loadTeamMatches(deps, args);
     const all = team.matches;
     let pool = args.last_n !== undefined ? all.slice(-args.last_n) : all;
-    if (args.from_match !== undefined) pool = pool.filter((m) => m.number >= (args.from_match as number));
-    if (args.to_match !== undefined) pool = pool.filter((m) => m.number <= (args.to_match as number));
+    if (args.from_match !== undefined)
+      pool = pool.filter((m) => m.number >= (args.from_match as number));
+    if (args.to_match !== undefined)
+      pool = pool.filter((m) => m.number <= (args.to_match as number));
     if (args.venue) pool = pool.filter((m) => m.home === (args.venue === 'home'));
     if (args.result) pool = pool.filter((m) => m.result === args.result);
     if (args.opponent) {
@@ -55,7 +97,9 @@ export const queryMatchesTool = defineTool({
     }
     const sortKey = args.sort ?? 'number';
     const dir = args.dir ?? (sortKey === 'number' ? 'asc' : 'desc');
-    const sorted = [...pool].sort((a, b) => (dir === 'asc' ? 1 : -1) * (SORTS[sortKey](a) - SORTS[sortKey](b)));
+    const sorted = [...pool].sort(
+      (a, b) => (dir === 'asc' ? 1 : -1) * (SORTS[sortKey](a) - SORTS[sortKey](b)),
+    );
     const shown = sorted.slice(0, args.limit ?? 10);
 
     const sum = (pick: (m: TeamMatch) => number): number => pool.reduce((s, m) => s + pick(m), 0);
@@ -70,8 +114,16 @@ export const queryMatchesTool = defineTool({
         { id: 'shown', label: 'Matches listed', value: shown.length },
         ...(pool.length > 0
           ? [
-              { id: 'matched_points', label: 'Points won in the matched matches', value: sum((m) => m.pts) },
-              { id: 'matched_xpts', label: 'Expected points in the matched matches', value: sum((m) => m.xpts) },
+              {
+                id: 'matched_points',
+                label: 'Points won in the matched matches',
+                value: sum((m) => m.pts),
+              },
+              {
+                id: 'matched_xpts',
+                label: 'Expected points in the matched matches',
+                value: sum((m) => m.xpts),
+              },
             ]
           : []),
       ],

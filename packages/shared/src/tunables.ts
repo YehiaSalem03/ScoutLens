@@ -88,40 +88,70 @@ export const TUNABLES = {
    */
   anomalies: {
     /** Share of the series' typical magnitude below which a step is noise. */
-    scaleFraction: tunable(0.05, 'Ported from the skill anomalies module (SCALE_FRACTION); revisit with real form series.'),
+    scaleFraction: tunable(
+      0.05,
+      'Ported from the skill anomalies module (SCALE_FRACTION); revisit with real form series.',
+    ),
     /** A step must be this many times the median step to be flagged. */
     relativeFactor: tunable(2, 'Ported from the skill anomalies module (RELATIVE_FACTOR).'),
     /** Smallest step ever flagged when the series has no scale (all zero). */
-    defaultFloor: tunable(1, 'Ported from the skill anomalies module (DEFAULT_FLOOR); suits counts, so per-90 series pass their own minAbs.'),
+    defaultFloor: tunable(
+      1,
+      'Ported from the skill anomalies module (DEFAULT_FLOOR); suits counts, so per-90 series pass their own minAbs.',
+    ),
     /** Multiples of sqrt(typical) a count step needs to clear Poisson-style noise. */
-    countNoiseFactor: tunable(2, 'Ported from the skill anomalies module (COUNT_NOISE_FACTOR): two standard deviations of a count.'),
+    countNoiseFactor: tunable(
+      2,
+      'Ported from the skill anomalies module (COUNT_NOISE_FACTOR): two standard deviations of a count.',
+    ),
     /** Share (percent) of the total at which one category is called dominant. */
     dominanceSharePct: tunable(55, 'Ported from the skill anomalies module (DOMINANCE_SHARE_PCT).'),
     /** Largest-to-second ratio at which one category is called dominant. */
     dominanceRatio: tunable(2, 'Ported from the skill anomalies module (DOMINANCE_RATIO).'),
     /** Share (percent) of a swing the named causes must explain before the evidence needs no coverage caveat. */
-    evidenceCoveragePct: tunable(50, 'PLAN §4 evidence row: a coverage caveat when named contributors cover < 50%.'),
+    evidenceCoveragePct: tunable(
+      50,
+      'PLAN §4 evidence row: a coverage caveat when named contributors cover < 50%.',
+    ),
   },
   /** Player profile (PLAN §7 player endpoints, §9 form trend). */
   player: {
     /** Matches in the rolling form window. */
     formRollingMatches: tunable(5, 'PLAN §9 form-trend row: rolling 5-match xG + xA per 90.'),
     /** Minutes a rolling or comparison window needs before its per-90 figure is shown. */
-    formMinWindowMinutes: tunable(180, 'Design choice (3c): two full matches; a per-90 over less is one chance away from doubling. Revisit on pl1516 form series.'),
+    formMinWindowMinutes: tunable(
+      180,
+      'Design choice (3c): two full matches; a per-90 over less is one chance away from doubling. Revisit on pl1516 form series.',
+    ),
     /** Smallest rolling-form step (xG + xA per 90) worth flagging; the reference floor of 1 would never fire on per-90 xG. */
-    formStepMinAbs: tunable(0.15, 'Design choice (3c): about a quarter of a typical forward xG + xA per 90 (0.6); revisit against the pl1516 step distribution.'),
+    formStepMinAbs: tunable(
+      0.15,
+      'Design choice (3c): about a quarter of a typical forward xG + xA per 90 (0.6); revisit against the pl1516 step distribution.',
+    ),
     /** Percentile at or above which a metric is highlighted as a strength. */
-    highlightStrengthPercentile: tunable(75, 'Design choice (3c): top quartile of the position group.'),
+    highlightStrengthPercentile: tunable(
+      75,
+      'Design choice (3c): top quartile of the position group.',
+    ),
     /** Percentile at or below which a metric is highlighted as a weakness. */
-    highlightWeaknessPercentile: tunable(25, 'Design choice (3c): bottom quartile of the position group.'),
+    highlightWeaknessPercentile: tunable(
+      25,
+      'Design choice (3c): bottom quartile of the position group.',
+    ),
     /** Most strengths and most weaknesses shown in the highlights card. */
     highlightCount: tunable(3, 'Design choice (3c): three fit a card without scrolling.'),
     /** Most axes on the season radar. */
-    radarMaxAxes: tunable(8, 'Design choice (3c): more than eight spokes stop being readable (PLAN §8 radar).'),
+    radarMaxAxes: tunable(
+      8,
+      'Design choice (3c): more than eight spokes stop being readable (PLAN §8 radar).',
+    ),
     /** Fewest axes with a percentile for a radar to be drawn. */
     radarMinAxes: tunable(3, 'A polygon needs three vertices.'),
     /** Rows a pitch card returns; beyond it the selection rule applies and truncation is stated. */
-    pitchMaxRows: tunable(300, 'Design choice (3c): a season of shots is under 150; passes are the only kind that exceeds it, and 300 marks keeps the SVG responsive.'),
+    pitchMaxRows: tunable(
+      300,
+      'Design choice (3c): a season of shots is under 150; passes are the only kind that exceeds it, and 300 marks keeps the SVG responsive.',
+    ),
   },
   /** Player similarity and the compare screen (PLAN §9 similarity row, §7 /compare). */
   similarity: {
@@ -142,13 +172,22 @@ export const TUNABLES = {
     defaultLimit: tunable(5, 'Design choice (4a): five rows fit the Profile preview card.'),
     maxLimit: tunable(10, 'PLAN §7: /players/:id/similar limit <= 10.'),
     /** Decimal places a cosine score is rounded to in responses. */
-    scorePlaces: tunable(3, 'Three places separate neighbours without implying precision the 14-18 dimension vectors do not have.'),
+    scorePlaces: tunable(
+      3,
+      'Three places separate neighbours without implying precision the 14-18 dimension vectors do not have.',
+    ),
   },
   compare: {
     minPlayers: tunable(2, 'PLAN §7: /compare ids (2-3).'),
-    maxPlayers: tunable(3, 'PLAN §7: /compare ids (2-3); three overlaid polygons are the readable limit.'),
+    maxPlayers: tunable(
+      3,
+      'PLAN §7: /compare ids (2-3); three overlaid polygons are the readable limit.',
+    ),
     /** Shots per player drawn on the compare shot maps. */
-    shotMapMaxRowsPerPlayer: tunable(150, 'Design choice (4a): three players x 150 shots keeps the compare pitch under 450 marks; the highest-xG shots are kept.'),
+    shotMapMaxRowsPerPlayer: tunable(
+      150,
+      'Design choice (4a): three players x 150 shots keeps the compare pitch under 450 marks; the highest-xG shots are kept.',
+    ),
   },
   /**
    * Player-metric eligibility. Read by the pipeline's player transforms, so it must stay
@@ -238,7 +277,10 @@ export const TUNABLES = {
     /** StatsBomb coordinates are yards; the Wyscout thresholds are metres. */
     yardsPerMetre: tunable(1.0936, 'PLAN §9 progressive row: x1.0936 converts metres to yards.'),
     /** Gain needed when start and end are both in the own half. */
-    ownHalfMetres: tunable(30, 'Wyscout definition (PLAN §9): 30 m closer to goal inside the own half.'),
+    ownHalfMetres: tunable(
+      30,
+      'Wyscout definition (PLAN §9): 30 m closer to goal inside the own half.',
+    ),
     /** Gain needed when the move crosses the halfway line. */
     crossHalvesMetres: tunable(
       15,
@@ -256,12 +298,24 @@ export const TUNABLES = {
    */
   team: {
     /** Opponent's own share of the pitch in which their passes count toward PPDA, as an x ceiling in their frame. */
-    ppdaZoneMaxX: tunable(72, 'PLAN §9 PPDA row: the opponent own 60% of a 120-yard pitch (x <= 72 in their frame).'),
+    ppdaZoneMaxX: tunable(
+      72,
+      'PLAN §9 PPDA row: the opponent own 60% of a 120-yard pitch (x <= 72 in their frame).',
+    ),
     /** x floor (acting-team frame) of the final third, for field tilt. */
-    finalThirdMinX: tunable(80, 'PLAN §9 field-tilt row: the final third of a 120-yard pitch starts at x = 80.'),
+    finalThirdMinX: tunable(
+      80,
+      'PLAN §9 field-tilt row: the final third of a 120-yard pitch starts at x = 80.',
+    ),
     /** Play patterns that are set pieces; directness measures open play only. */
     setPiecePlayPatterns: tunable(
-      ['From Corner', 'From Free Kick', 'From Throw In', 'From Goal Kick', 'From Kick Off'] as readonly string[],
+      [
+        'From Corner',
+        'From Free Kick',
+        'From Throw In',
+        'From Goal Kick',
+        'From Kick Off',
+      ] as readonly string[],
       'PLAN §9 directness row (open-play passes and carries); the listed StatsBomb play patterns are the dead-ball restarts.',
     ),
     /** Goals above which the Poisson-total comparison folds its tail into one bucket. */
@@ -277,16 +331,25 @@ export const TUNABLES = {
   },
   teamView: {
     /** Hero KPIs shown on a team page, picked by the most extreme league rank. */
-    heroKpiCount: tunable(3, 'PLAN §8 row 4.5: HeroKpis shows 3, picked by most extreme league rank.'),
+    heroKpiCount: tunable(
+      3,
+      'PLAN §8 row 4.5: HeroKpis shows 3, picked by most extreme league rank.',
+    ),
     /** Weighted percentile at or below which a position group is called weak. */
     weakPositionPercentile: tunable(
       33,
       'Design choice (4c): bottom third of the competition. pl1516 group minima sit at 24-35, so a bottom-quartile cut would flag almost no team.',
     ),
     /** Weighted percentile at or above which a position group is called a strength. */
-    strongPositionPercentile: tunable(67, 'Design choice (4c): top third of the competition, the mirror of the weak cut.'),
+    strongPositionPercentile: tunable(
+      67,
+      'Design choice (4c): top third of the competition, the mirror of the weak cut.',
+    ),
     /** Candidates the "weak position" action asks a scout to shortlist. */
-    scoutCandidateCount: tunable(3, 'Design choice (4c): matches player.highlightCount; three names fit a shortlist column.'),
+    scoutCandidateCount: tunable(
+      3,
+      'Design choice (4c): matches player.highlightCount; three names fit a shortlist column.',
+    ),
     /** Goals of finishing above (or below) xG at which the bridge bar is called out. */
     finishingActionGoals: tunable(
       5,
@@ -319,39 +382,81 @@ export const TUNABLES = {
     /** Rounding step of per-match xG figures on the estimate panel. */
     xgRoundingStep: tunable(0.1, 'PLAN section 8 row 4.6: estimates are rounded to 0.1 xG per 90.'),
     /** Rounding step of season goal figures on the estimate panel. */
-    goalsRoundingStep: tunable(0.5, 'PLAN section 8 row 4.6: season estimates are rounded to 0.5 goals.'),
+    goalsRoundingStep: tunable(
+      0.5,
+      'PLAN section 8 row 4.6: season estimates are rounded to 0.5 goals.',
+    ),
     /** Starting value of the minutes-share slider: share of the slot's 90 minutes the incoming player plays. */
-    minutesShareDefault: tunable(0.8, 'Design choice (5b): a first-choice player in a 38-match league plays roughly four fifths of the minutes; the user moves it.'),
+    minutesShareDefault: tunable(
+      0.8,
+      'Design choice (5b): a first-choice player in a 38-match league plays roughly four fifths of the minutes; the user moves it.',
+    ),
     /** Lower bound of the minutes-share slider. */
-    minutesShareMin: tunable(0.1, 'Design choice (5b): below a tenth of a slot the estimate is smaller than its own rounding step.'),
+    minutesShareMin: tunable(
+      0.1,
+      'Design choice (5b): below a tenth of a slot the estimate is smaller than its own rounding step.',
+    ),
     /** Bounds and start of the adjustment slider (league-strength scale applied to the whole change). */
-    adjustmentMin: tunable(0.5, 'Design choice (5b): halving the change is the harshest league-strength discount offered.'),
+    adjustmentMin: tunable(
+      0.5,
+      'Design choice (5b): halving the change is the harshest league-strength discount offered.',
+    ),
     adjustmentMax: tunable(1.5, 'Design choice (5b): the mirror of the lower bound.'),
-    adjustmentDefault: tunable(1, 'Neutral: no league-strength adjustment unless the user asks for one.'),
+    adjustmentDefault: tunable(
+      1,
+      'Neutral: no league-strength adjustment unless the user asks for one.',
+    ),
     /** Minutes each half of a player's season needs before a split-half range is computed. */
-    minHalfMinutes: tunable(450, 'Design choice (5b): five full matches per half; below it the half-to-half gap is mostly one shot.'),
+    minHalfMinutes: tunable(
+      450,
+      'Design choice (5b): five full matches per half; below it the half-to-half gap is mostly one shot.',
+    ),
     /** Standard errors either side of the estimate that the range spans. */
-    rangeStdErrors: tunable(1, 'Design choice (5b): one standard error, about a two-in-three range; the panel says so.'),
+    rangeStdErrors: tunable(
+      1,
+      'Design choice (5b): one standard error, about a two-in-three range; the panel says so.',
+    ),
   },
   replay: {
     /** Playback speeds the stream accepts (x real time). */
-    speeds: tunable([1, 5, 20] as readonly number[], 'PLAN D5 / section 7: speed is one of 1, 5 or 20.'),
+    speeds: tunable(
+      [1, 5, 20] as readonly number[],
+      'PLAN D5 / section 7: speed is one of 1, 5 or 20.',
+    ),
     /**
      * Longest stretch of match time one gap between two events may take, in match-time ms before
      * the speed divisor. Longer dead time (an injury stoppage, a VAR check) is compressed so a
      * 1x stream never sits silent long enough for a proxy to drop the connection.
      */
-    maxGapMs: tunable(15_000, 'Design choice (5c): idle proxies close SSE connections after 30-60 s; 15 s of match time keeps 1x well under that.'),
+    maxGapMs: tunable(
+      15_000,
+      'Design choice (5c): idle proxies close SSE connections after 30-60 s; 15 s of match time keeps 1x well under that.',
+    ),
     /** Rolling window of the momentum series (summed xT per team). */
-    momentumWindowMs: tunable(300_000, 'PLAN section 8 row 4.8: momentum is rolling xT over 5 minutes.'),
+    momentumWindowMs: tunable(
+      300_000,
+      'PLAN section 8 row 4.8: momentum is rolling xT over 5 minutes.',
+    ),
     /** A pair of players is joined by a pass-network edge once they have exchanged this many completed passes. */
-    passNetworkMinPasses: tunable(3, 'PLAN section 8 pitch library: PassNetwork draws edges for at least N passes; 3 keeps a one-off pass from reading as a link (5d design choice).'),
+    passNetworkMinPasses: tunable(
+      3,
+      'PLAN section 8 pitch library: PassNetwork draws edges for at least N passes; 3 keeps a one-off pass from reading as a link (5d design choice).',
+    ),
     /** Events the replay feed keeps on screen. */
-    eventFeedSize: tunable(14, 'Design choice (5d): enough recent play to follow at 20x without the list outgrowing the pitch.'),
+    eventFeedSize: tunable(
+      14,
+      'Design choice (5d): enough recent play to follow at 20x without the list outgrowing the pitch.',
+    ),
     /** Each side of a substitution needs at least this much play before the impact is shown. */
-    subImpactMinWindowMs: tunable(600_000, 'PLAN section 8 row 4.8: sub impact is n/a with less than 10 minutes either side.'),
+    subImpactMinWindowMs: tunable(
+      600_000,
+      'PLAN section 8 row 4.8: sub impact is n/a with less than 10 minutes either side.',
+    ),
     /** How often a frame refreshes the sub-impact figures while the windows grow. */
-    subImpactRefreshMs: tunable(60_000, 'Design choice (5c): the windows grow a minute at a time, and a payload per event would resend the same figures 20 times a minute.'),
+    subImpactRefreshMs: tunable(
+      60_000,
+      'Design choice (5c): the windows grow a minute at a time, and a payload per event would resend the same figures 20 times a minute.',
+    ),
     /** Concurrent replay streams one IP may hold. */
     maxStreamsPerIp: tunable(4, 'PLAN section 7: replay allows 4 concurrent streams per IP.'),
   },
@@ -359,79 +464,181 @@ export const TUNABLES = {
     /** Share of a provider's free daily limits at which calls stop (PLAN D13: 80%), leaving headroom for other users of the same org key. */
     budgetStopFraction: tunable(0.8, 'PLAN D13: stop at 80% of the provider free limits.'),
     /** Groq free-plan requests per day for the gpt-oss models. */
-    groqRequestsPerDay: tunable(1000, 'Groq rate-limits docs (console.groq.com/docs/rate-limits), re-read 8 Dec 2026: gpt-oss-20b and 120b RPD 1K. Per organisation; override with LLM_GROQ_RPD. ADR 0011.'),
+    groqRequestsPerDay: tunable(
+      1000,
+      'Groq rate-limits docs (console.groq.com/docs/rate-limits), re-read 8 Dec 2026: gpt-oss-20b and 120b RPD 1K. Per organisation; override with LLM_GROQ_RPD. ADR 0011.',
+    ),
     /** Groq free-plan tokens per day for the gpt-oss models. */
-    groqTokensPerDay: tunable(200_000, 'Groq rate-limits docs, 8 Dec 2026: TPD 200K. Override with LLM_GROQ_TPD. ADR 0011.'),
+    groqTokensPerDay: tunable(
+      200_000,
+      'Groq rate-limits docs, 8 Dec 2026: TPD 200K. Override with LLM_GROQ_TPD. ADR 0011.',
+    ),
     /** Gemini Flash-Lite free-tier requests per day. */
-    geminiRequestsPerDay: tunable(500, 'UNVERIFIED: the Google rate-limits page lists no Flash-Lite figure (8 Dec 2026); 500 is the third-party reading in PLAN D12. Override with LLM_GEMINI_RPD. ADR 0011.'),
+    geminiRequestsPerDay: tunable(
+      500,
+      'UNVERIFIED: the Google rate-limits page lists no Flash-Lite figure (8 Dec 2026); 500 is the third-party reading in PLAN D12. Override with LLM_GEMINI_RPD. ADR 0011.',
+    ),
     /** Gemini free-tier tokens per day (a self-imposed cap; Google publishes no daily token limit). */
-    geminiTokensPerDay: tunable(500_000, 'Design choice (6a): Google publishes no daily token figure, so this caps the fallback at the same order as Groq x2.5; revisit with the live eval spend.'),
+    geminiTokensPerDay: tunable(
+      500_000,
+      'Design choice (6a): Google publishes no daily token figure, so this caps the fallback at the same order as Groq x2.5; revisit with the live eval spend.',
+    ),
     /** Failures in a row that open a provider's circuit. */
-    breakerFailureThreshold: tunable(3, 'PLAN section 10: 3 consecutive provider failures open the circuit.'),
+    breakerFailureThreshold: tunable(
+      3,
+      'PLAN section 10: 3 consecutive provider failures open the circuit.',
+    ),
     /** How long an open circuit refuses calls. */
     breakerOpenMs: tunable(300_000, 'PLAN section 10: circuit open for 5 minutes.'),
     /** Longest wait between retries of a 429/5xx. */
-    retryBackoffCapMs: tunable(8_000, 'Skill references/llm-config.md: exponential backoff capped at 8s.'),
+    retryBackoffCapMs: tunable(
+      8_000,
+      'Skill references/llm-config.md: exponential backoff capped at 8s.',
+    ),
     /** First retry delay; doubles each attempt up to the cap. */
-    retryBackoffBaseMs: tunable(500, 'Design choice (6a): 0.5s, 1s, 2s, 4s, 8s reaches the cap in five tries, inside the 8K TPM minute window.'),
+    retryBackoffBaseMs: tunable(
+      500,
+      'Design choice (6a): 0.5s, 1s, 2s, 4s, 8s reaches the cap in five tries, inside the 8K TPM minute window.',
+    ),
     /** Most time one call may spend waiting out a provider's rate limit (its Retry-After), across all retries. */
-    rateLimitWaitMaxMs: tunable(40_000, 'Measured 10 Dec 2026: Groq free tier gpt-oss-120b allows 8K tokens per minute and a chat round sends 3-4.6K, so a second or third round hits 429 with a reset of up to ~35s. Waiting it out beats failing; a longer wait (a daily limit) fails at once.'),
+    rateLimitWaitMaxMs: tunable(
+      40_000,
+      'Measured 10 Dec 2026: Groq free tier gpt-oss-120b allows 8K tokens per minute and a chat round sends 3-4.6K, so a second or third round hits 429 with a reset of up to ~35s. Waiting it out beats failing; a longer wait (a daily limit) fails at once.',
+    ),
     /** Characters per token used to estimate a prompt before the provider reports real usage. */
-    charsPerTokenEstimate: tunable(4, 'Common English-text rule of thumb; only used by the pre-call budget check, never billed.'),
+    charsPerTokenEstimate: tunable(
+      4,
+      'Common English-text rule of thumb; only used by the pre-call budget check, never billed.',
+    ),
     /** Narration/ask-why calls in flight at once; PLAN section 4 `p-limit(LLM_NARRATION_CONCURRENCY)`. */
-    narrationConcurrency: tunable(2, 'Design choice (6b): a profile page asks for about eight cards at once; two in flight stays inside the Groq free tier 8K tokens-per-minute window (ADR 0011) without serialising the page.'),
+    narrationConcurrency: tunable(
+      2,
+      'Design choice (6b): a profile page asks for about eight cards at once; two in flight stays inside the Groq free tier 8K tokens-per-minute window (ADR 0011) without serialising the page.',
+    ),
     /** Cached narrations kept in memory (LRU, no TTL: the key already carries data_version and prompt_version). */
-    narrationCacheEntries: tunable(2_000, 'Design choice (6b): about 40 pages of cards; each entry is under 2 KB, so the cache stays under 4 MB.'),
+    narrationCacheEntries: tunable(
+      2_000,
+      'Design choice (6b): about 40 pages of cards; each entry is under 2 KB, so the cache stays under 4 MB.',
+    ),
     /** Figures a card may offer the model as placeholders. */
-    narrationMaxFacts: tunable(60, 'Design choice (6b): the widest card (a 12-metric radar with value and percentile) offers 24 figures; 60 leaves headroom and caps the prompt near 1.5K tokens.'),
+    narrationMaxFacts: tunable(
+      60,
+      'Design choice (6b): the widest card (a 12-metric radar with value and percentile) offers 24 figures; 60 leaves headroom and caps the prompt near 1.5K tokens.',
+    ),
     /** Rows of a card read for figures (table cards can hold hundreds). */
-    narrationMaxRows: tunable(25, 'Design choice (6b): same cap as the chat tool row limit (PLAN section 10, query_matches 25 rows).'),
+    narrationMaxRows: tunable(
+      25,
+      'Design choice (6b): same cap as the chat tool row limit (PLAN section 10, query_matches 25 rows).',
+    ),
     /** Output cap for a narration reply, in tokens. */
-    narrationMaxOutputTokens: tunable(400, 'Design choice (6b): 320 characters is about 80 tokens; the rest is headroom for the JSON wrapper and gpt-oss reasoning.'),
+    narrationMaxOutputTokens: tunable(
+      400,
+      'Design choice (6b): 320 characters is about 80 tokens; the rest is headroom for the JSON wrapper and gpt-oss reasoning.',
+    ),
     /** Narration requests per minute per IP. */
-    narratePerMin: tunable(60, 'Design choice (6b): a profile loads about 8 cards, so 60 allows several page loads a minute; cache hits still count.'),
+    narratePerMin: tunable(
+      60,
+      'Design choice (6b): a profile loads about 8 cards, so 60 allows several page loads a minute; cache hits still count.',
+    ),
     /** Ask-why requests per minute per IP. */
-    whyPerMin: tunable(12, 'Design choice (6b): user-initiated and costlier than narration; PLAN section 7 throttles AI routes harder than reads.'),
+    whyPerMin: tunable(
+      12,
+      'Design choice (6b): user-initiated and costlier than narration; PLAN section 7 throttles AI routes harder than reads.',
+    ),
     /** Share of a series' typical magnitude a step must reach to be named in an Ask-why answer. */
-    whyStepMinShare: tunable(0.25, 'Design choice (6b): card series have unknown units (per-90 tenths, counts), so the floor scales with the series; a quarter of the typical value skips wobble and keeps real swings (the form trend floor is 0.15 for per-90 xG).'),
+    whyStepMinShare: tunable(
+      0.25,
+      'Design choice (6b): card series have unknown units (per-90 tenths, counts), so the floor scales with the series; a quarter of the typical value skips wobble and keeps real swings (the form trend floor is 0.15 for per-90 xG).',
+    ),
     /** Longest user question accepted by the AI routes, in characters. */
     userInputMaxChars: tunable(500, 'PLAN section 10: user input is capped at 500 characters.'),
     /** Chat requests per minute per IP. */
-    chatPerMin: tunable(6, 'PLAN section 7: the ai-chat throttler is 6 per minute; a chat turn costs up to agentMaxRounds model calls.'),
+    chatPerMin: tunable(
+      6,
+      'PLAN section 7: the ai-chat throttler is 6 per minute; a chat turn costs up to agentMaxRounds model calls.',
+    ),
     /** Messages of history the chat agent reads (the client resends them). */
-    agentMaxTurns: tunable(6, 'PLAN section 4 (loop.py row): 6-turn history cap, so a long conversation cannot grow the prompt past the free-tier tokens-per-minute window.'),
+    agentMaxTurns: tunable(
+      6,
+      'PLAN section 4 (loop.py row): 6-turn history cap, so a long conversation cannot grow the prompt past the free-tier tokens-per-minute window.',
+    ),
     /** Model rounds (tool-calling steps) per chat turn before the agent must answer from what it has. */
-    agentMaxRounds: tunable(5, 'Design choice (6c): search, profile, similar, compare and one spare is the longest useful chain; every extra round is a billed call.'),
+    agentMaxRounds: tunable(
+      5,
+      'Design choice (6c): search, profile, similar, compare and one spare is the longest useful chain; every extra round is a billed call.',
+    ),
     /** Tool calls honoured in one model round; the rest are answered with an error result. */
-    agentMaxToolCallsPerRound: tunable(3, 'Design choice (6c): a comparison needs at most three lookups; bounds the cost of a model that fans out.'),
+    agentMaxToolCallsPerRound: tunable(
+      3,
+      'Design choice (6c): a comparison needs at most three lookups; bounds the cost of a model that fans out.',
+    ),
     /** Rows of a tool result offered to the model as figures. */
-    agentToolMaxRows: tunable(10, 'Design choice (6c): ten players is a readable shortlist and keeps a tool result near 1.5K tokens (PLAN section 10 caps query_matches at 25).'),
+    agentToolMaxRows: tunable(
+      10,
+      'Design choice (6c): ten players is a readable shortlist and keeps a tool result near 1.5K tokens (PLAN section 10 caps query_matches at 25).',
+    ),
     /** Characters of one tool result sent back to the model. */
-    agentToolOutputMaxChars: tunable(6_000, 'Design choice (6c): about 1.5K tokens per result; with three results and the brief a turn stays under the Groq 8K tokens-per-minute window (ADR 0011).'),
+    agentToolOutputMaxChars: tunable(
+      6_000,
+      'Design choice (6c): about 1.5K tokens per result; with three results and the brief a turn stays under the Groq 8K tokens-per-minute window (ADR 0011).',
+    ),
     /** Charts the agent may emit in one turn. */
-    agentMaxChartsPerTurn: tunable(2, 'Design choice (6c): one chart answers a question; a second allows a comparison; more is a dashboard, not an answer.'),
+    agentMaxChartsPerTurn: tunable(
+      2,
+      'Design choice (6c): one chart answers a question; a second allows a comparison; more is a dashboard, not an answer.',
+    ),
     /** Output cap for one agent model call, in tokens. */
-    agentMaxOutputTokens: tunable(700, 'Design choice (6c): a 600-character answer is about 150 tokens; the rest is headroom for tool-call JSON and gpt-oss reasoning.'),
+    agentMaxOutputTokens: tunable(
+      700,
+      'Design choice (6c): a 600-character answer is about 150 tokens; the rest is headroom for tool-call JSON and gpt-oss reasoning.',
+    ),
     /** Characters allowed in a chat answer. */
-    agentAnswerMaxChars: tunable(700, 'Design choice (6c): chat answers may run longer than a 320-character card commentary but stay a paragraph.'),
+    agentAnswerMaxChars: tunable(
+      700,
+      'Design choice (6c): chat answers may run longer than a 320-character card commentary but stay a paragraph.',
+    ),
     /** Sentences allowed in a chat answer. */
-    agentAnswerMaxSentences: tunable(6, 'Design choice (6c): two more than a card commentary; a comparison names two players and a difference.'),
+    agentAnswerMaxSentences: tunable(
+      6,
+      'Design choice (6c): two more than a card commentary; a comparison names two players and a difference.',
+    ),
     /** Chat turns in flight at once. */
-    chatConcurrency: tunable(2, 'Design choice (6c): a turn makes up to five sequential calls; two at once stays inside the free-tier tokens-per-minute window.'),
+    chatConcurrency: tunable(
+      2,
+      'Design choice (6c): a turn makes up to five sequential calls; two at once stays inside the free-tier tokens-per-minute window.',
+    ),
     /** Investigate requests per minute per IP. */
-    investigatePerMin: tunable(2, 'PLAN section 11 (Groq 8K TPM risk): investigate is throttled to 2 per minute per IP; one investigation is up to investigateMaxRounds model calls.'),
+    investigatePerMin: tunable(
+      2,
+      'PLAN section 11 (Groq 8K TPM risk): investigate is throttled to 2 per minute per IP; one investigation is up to investigateMaxRounds model calls.',
+    ),
     /** Model rounds (tool-calling steps) per investigation before it must answer. */
-    investigateMaxRounds: tunable(6, 'PLAN section 11: investigate loops run at most 6 rounds; chat stays at 5 because it needs no flagging step.'),
+    investigateMaxRounds: tunable(
+      6,
+      'PLAN section 11: investigate loops run at most 6 rounds; chat stays at 5 because it needs no flagging step.',
+    ),
     /** Investigations in flight at once. */
-    investigateConcurrency: tunable(1, 'Design choice (6d): an investigation makes up to seven sequential calls, so one at a time keeps the free-tier tokens-per-minute window usable for chat and narration.'),
+    investigateConcurrency: tunable(
+      1,
+      'Design choice (6d): an investigation makes up to seven sequential calls, so one at a time keeps the free-tier tokens-per-minute window usable for chat and narration.',
+    ),
     /** Rows query_matches may return. */
     queryMatchesMaxRows: tunable(25, 'PLAN section 10: query_matches returns at most 25 rows.'),
     /** Flagged steps flag_series returns (biggest first). */
-    flagSeriesMaxFlags: tunable(5, 'Design choice (6d): five steps fit the 6 KPI / 5 row payload cap of PLAN section 11 and name the story without listing every wobble.'),
+    flagSeriesMaxFlags: tunable(
+      5,
+      'Design choice (6d): five steps fit the 6 KPI / 5 row payload cap of PLAN section 11 and name the story without listing every wobble.',
+    ),
     /** Smallest per-match expected-goals step flag_series reports for xg_for and xg_against. */
-    flagSeriesXgStepMinAbs: tunable(0.75, 'Design choice (6d): half of matchXptsStepMinAbs; a match xG moves in a narrower band than xPts (about 0 to 4 against 0 to 3 but rarely beyond 2), so 1.5 would never fire.'),
+    flagSeriesXgStepMinAbs: tunable(
+      0.75,
+      'Design choice (6d): half of matchXptsStepMinAbs; a match xG moves in a narrower band than xPts (about 0 to 4 against 0 to 3 but rarely beyond 2), so 1.5 would never fire.',
+    ),
     /** Most recent matches a query_matches call may look back over. */
-    queryMatchesMaxLastN: tunable(40, 'Design choice (6d): a 38-match league season plus two spare, so "the whole season" is expressible without an unbounded scan.'),
+    queryMatchesMaxLastN: tunable(
+      40,
+      'Design choice (6d): a 38-match league season plus two spare, so "the whole season" is expressible without an unbounded scan.',
+    ),
   },
   /** Chat agent output shaping (Q8, Q10b). Model-call limits live in `ai.agent*`. */
   agent: {

@@ -28,7 +28,9 @@ export function AppShell({ meta, children }: { meta: Meta | null; children: Reac
         <div className="sticky top-0 flex h-screen flex-col gap-6 p-3 lg:p-4">
           <div>
             <p className="text-lg font-semibold text-brand-500">
-              <span aria-hidden="true" className="block text-center lg:hidden">SL</span>
+              <span aria-hidden="true" className="block text-center lg:hidden">
+                SL
+              </span>
               <span className="sr-only lg:not-sr-only">{strings.appName}</span>
             </p>
             <p className="hidden text-xs text-ink-muted lg:block">{strings.tagline}</p>

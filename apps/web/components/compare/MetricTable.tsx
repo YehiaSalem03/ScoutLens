@@ -59,9 +59,13 @@ export function readComparedPlayers(card: Card): ComparedPlayerInfo[] {
  * Narrows the metric_table rows. A malformed row is dropped rather than thrown on, and cells
  * are aligned to `players` so a missing value shows as n/a under the right name.
  */
-export function readMetricTable(card: Card, players: readonly ComparedPlayerInfo[]): MetricTableRow[] {
+export function readMetricTable(
+  card: Card,
+  players: readonly ComparedPlayerInfo[],
+): MetricTableRow[] {
   return card.rows.flatMap((r) => {
-    if (typeof r.metric_id !== 'string' || typeof r.label !== 'string' || !Array.isArray(r.values)) return [];
+    if (typeof r.metric_id !== 'string' || typeof r.label !== 'string' || !Array.isArray(r.values))
+      return [];
     const values = r.values as Record<string, unknown>[];
     return [
       {
@@ -87,12 +91,20 @@ function figure(row: MetricTableRow, value: number | null): string {
 }
 
 /** How many rows each player leads, for the player cards and the hero takeaway. */
-export function countLeads(rows: readonly MetricTableRow[], players: readonly ComparedPlayerInfo[]): { playerId: number; leads: number }[] {
-  return players.map((p) => ({ playerId: p.playerId, leads: rows.filter((r) => r.leaderPlayerId === p.playerId).length }));
+export function countLeads(
+  rows: readonly MetricTableRow[],
+  players: readonly ComparedPlayerInfo[],
+): { playerId: number; leads: number }[] {
+  return players.map((p) => ({
+    playerId: p.playerId,
+    leads: rows.filter((r) => r.leaderPlayerId === p.playerId).length,
+  }));
 }
 
 /** Rows grouped by category in a fixed order; an empty category is left out. */
-export function groupByCategory(rows: readonly MetricTableRow[]): { category: MetricCategory; rows: MetricTableRow[] }[] {
+export function groupByCategory(
+  rows: readonly MetricTableRow[],
+): { category: MetricCategory; rows: MetricTableRow[] }[] {
   return CATEGORY_ORDER.flatMap((category) => {
     const inCategory = rows.filter((r) => categoryOf(r.id) === category);
     return inCategory.length > 0 ? [{ category, rows: inCategory }] : [];
@@ -119,15 +131,23 @@ export function MetricTable({ card }: { card: Card }) {
   return (
     <div className="space-y-5">
       {groupByCategory(rows).map(({ category, rows: group }) => (
-        <section key={category} aria-label={strings.compare.categories[category]} className="space-y-1">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">{strings.compare.categories[category]}</h3>
+        <section
+          key={category}
+          aria-label={strings.compare.categories[category]}
+          className="space-y-1"
+        >
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+            {strings.compare.categories[category]}
+          </h3>
           <div>
             {group.map((row) => (
               <div key={row.id} data-testid="metric-row" className="border-t border-line py-2">
                 <p className={`text-sm ${row.key ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
                   {row.label}
                   {row.polarity === 'lower_better' && (
-                    <span className="ml-2 text-xs font-normal text-ink-muted">({strings.compare.lowerBetter})</span>
+                    <span className="ml-2 text-xs font-normal text-ink-muted">
+                      ({strings.compare.lowerBetter})
+                    </span>
                   )}
                 </p>
                 <ul className="mt-1 space-y-1">
@@ -135,17 +155,29 @@ export function MetricTable({ card }: { card: Card }) {
                     const leader = row.leaderPlayerId === c.playerId;
                     const name = players[i]?.name ?? '';
                     return (
-                      <li key={c.playerId} data-leader={leader || undefined} className="flex items-center gap-2 text-sm tabular-nums">
-                        <span className="w-24 shrink-0 truncate text-xs text-ink-muted sm:w-32" title={name}>
+                      <li
+                        key={c.playerId}
+                        data-leader={leader || undefined}
+                        className="flex items-center gap-2 text-sm tabular-nums"
+                      >
+                        <span
+                          className="w-24 shrink-0 truncate text-xs text-ink-muted sm:w-32"
+                          title={name}
+                        >
                           {name}
                         </span>
                         <span className="relative h-2.5 min-w-8 flex-1 rounded bg-surface-raised">
                           <span
                             className="block h-2.5 rounded"
-                            style={{ width: `${barWidth(row, c.value)}%`, background: seriesColor(i) }}
+                            style={{
+                              width: `${barWidth(row, c.value)}%`,
+                              background: seriesColor(i),
+                            }}
                           />
                         </span>
-                        <span className={`w-16 shrink-0 text-right ${leader ? 'font-semibold text-ink' : 'text-ink'}`}>
+                        <span
+                          className={`w-16 shrink-0 text-right ${leader ? 'font-semibold text-ink' : 'text-ink'}`}
+                        >
                           {figure(row, c.value)}
                         </span>
                         <span className="w-14 shrink-0 text-xs text-ink-muted">
@@ -153,7 +185,10 @@ export function MetricTable({ card }: { card: Card }) {
                         </span>
                         <span className="w-14 shrink-0">
                           {leader && (
-                            <span className="rounded border border-positive/50 px-1 text-xs font-medium text-positive" title={strings.compare.leader}>
+                            <span
+                              className="rounded border border-positive/50 px-1 text-xs font-medium text-positive"
+                              title={strings.compare.leader}
+                            >
                               <span aria-hidden="true">▲ </span>
                               {strings.compare.leaderMark}
                             </span>

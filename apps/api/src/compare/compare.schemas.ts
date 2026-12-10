@@ -9,7 +9,10 @@ const IDS_PATTERN = /^\d{1,9}(,\d{1,9}){1,2}$/;
 export const compareIdsSchema = z
   .string()
   .max(40)
-  .regex(IDS_PATTERN, `ids must be ${TUNABLES.compare.minPlayers.value} to ${TUNABLES.compare.maxPlayers.value} comma-separated player ids`)
+  .regex(
+    IDS_PATTERN,
+    `ids must be ${TUNABLES.compare.minPlayers.value} to ${TUNABLES.compare.maxPlayers.value} comma-separated player ids`,
+  )
   .describe('Two or three player ids, comma-separated, all different.');
 
 export const compareQuerySchema = z.object({
@@ -19,7 +22,9 @@ export const compareQuerySchema = z.object({
     .min(1)
     .max(40)
     .optional()
-    .describe('Competition-season to read every player in; each player defaults to the one with most minutes.'),
+    .describe(
+      'Competition-season to read every player in; each player defaults to the one with most minutes.',
+    ),
 });
 export type CompareQuery = z.infer<typeof compareQuerySchema>;
 export class CompareQueryDto extends createZodDto(compareQuerySchema) {}

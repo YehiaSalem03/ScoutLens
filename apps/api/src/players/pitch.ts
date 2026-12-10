@@ -96,10 +96,19 @@ async function rowsCard(ctx: PlayerCtx, spec: PitchSpec): Promise<CardBuilder> {
     subtitle: spec.subtitle,
     rows: points,
     emptyReason: points.length ? null : spec.noneReason,
-    meta: { pitch: PITCH, comp_season: ctx.compSeason, total_rows: total, shown_rows: points.length, truncated: total > points.length, selection: spec.selection },
+    meta: {
+      pitch: PITCH,
+      comp_season: ctx.compSeason,
+      total_rows: total,
+      shown_rows: points.length,
+      truncated: total > points.length,
+      selection: spec.selection,
+    },
   });
   if (total > points.length) {
-    card.note(`Showing ${points.length} of ${total} (${spec.selection}); the rest are left out to keep the map readable.`);
+    card.note(
+      `Showing ${points.length} of ${total} (${spec.selection}); the rest are left out to keep the map readable.`,
+    );
   }
   return card;
 }
@@ -113,8 +122,18 @@ async function heatmapCard(ctx: PlayerCtx): Promise<CardBuilder> {
     type: 'heatmap',
     subtitle: 'Where the player received and played the ball',
     rows: bins,
-    emptyReason: bins.length ? null : 'No on-the-ball locations were recorded for this player in this competition-season.',
-    meta: { pitch: PITCH, grid: HEATMAP_GRID, comp_season: ctx.compSeason, total_rows: bins.length, shown_rows: bins.length, truncated: false, touches },
+    emptyReason: bins.length
+      ? null
+      : 'No on-the-ball locations were recorded for this player in this competition-season.',
+    meta: {
+      pitch: PITCH,
+      grid: HEATMAP_GRID,
+      comp_season: ctx.compSeason,
+      total_rows: bins.length,
+      shown_rows: bins.length,
+      truncated: false,
+      touches,
+    },
   });
 }
 

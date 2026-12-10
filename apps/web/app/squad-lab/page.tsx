@@ -20,7 +20,9 @@ export default async function SquadLabPage({
     fetchLeagueTable(comp).catch(() => null),
     params.team !== null ? fetchLineup(params.team, comp).catch(() => null) : Promise.resolve(null),
   ]);
-  const teams = (table?.rows ?? []).map((r) => ({ team_id: r.team_id, name: r.name })).sort((a, b) => a.name.localeCompare(b.name));
+  const teams = (table?.rows ?? [])
+    .map((r) => ({ team_id: r.team_id, name: r.name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <div>

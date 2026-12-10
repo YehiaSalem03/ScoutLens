@@ -21,8 +21,20 @@ function reply(over: Partial<ChatResponse> = {}): ChatResponse {
     text: 'Alex Example played 1200 minutes.',
     template: '{f1} played {f2} minutes.',
     facts: [
-      { id: 'f1', kind: 'player', display: 'Alex Example', card_ref: null, field: 'q1 / player.name' },
-      { id: 'f2', kind: 'number', display: '1200', card_ref: null, field: 'q1 / search_players / rows[0].minutes' },
+      {
+        id: 'f1',
+        kind: 'player',
+        display: 'Alex Example',
+        card_ref: null,
+        field: 'q1 / player.name',
+      },
+      {
+        id: 'f2',
+        kind: 'number',
+        display: '1200',
+        card_ref: null,
+        field: 'q1 / search_players / rows[0].minutes',
+      },
     ],
     caveats: ['Showing the first 5 of 9 rows of search_players.'],
     available: true,
@@ -84,20 +96,36 @@ describe('ChatDrawer', () => {
     postChat.mockResolvedValue(reply());
     await openAndAsk();
     await waitFor(() => expect(screen.getByTestId('chat-answer')).toBeTruthy());
-    expect(postChat).toHaveBeenCalledWith([{ role: 'user', content: 'How much has Alex played?' }], { view: 'player', id: 7 }, 'scouting');
+    expect(postChat).toHaveBeenCalledWith(
+      [{ role: 'user', content: 'How much has Alex played?' }],
+      { view: 'player', id: 7 },
+      'scouting',
+    );
     const answer = screen.getByTestId('chat-answer');
     const value = within(answer).getByText('1200');
     expect(value.getAttribute('data-fact-id')).toBe('f2');
     expect(value.getAttribute('title')).toContain('rows[0].minutes');
     expect(within(answer).getByTestId('ai-text').className).toContain('text-ai-accent');
     expect(within(answer).getByTestId('ai-badge').getAttribute('data-kind')).toBe('evidenced');
-    expect(within(answer).getByText('Showing the first 5 of 9 rows of search_players.')).toBeTruthy();
+    expect(
+      within(answer).getByText('Showing the first 5 of 9 rows of search_players.'),
+    ).toBeTruthy();
     expect(within(answer).getByTestId('tool-trace').textContent).toContain('search_players');
   });
 
   it('shows a computed notice with its reason when the AI is off, never AI styling', async () => {
     postChat.mockResolvedValue(
-      reply({ insight_source: 'deterministic', text: 'The AI analyst is not available right now.', template: 'The AI analyst is not available right now.', facts: [], available: false, reason: 'No AI provider is configured.', evidenced: false, tools_used: [], caveats: [] }),
+      reply({
+        insight_source: 'deterministic',
+        text: 'The AI analyst is not available right now.',
+        template: 'The AI analyst is not available right now.',
+        facts: [],
+        available: false,
+        reason: 'No AI provider is configured.',
+        evidenced: false,
+        tools_used: [],
+        caveats: [],
+      }),
     );
     await openAndAsk();
     const answer = await screen.findByTestId('chat-answer');
@@ -109,7 +137,9 @@ describe('ChatDrawer', () => {
   });
 
   it('draws a card the agent emitted', async () => {
-    postChat.mockResolvedValue(reply({ cards: [makeCard({ id: 'search_players', title: 'Player search' })] }));
+    postChat.mockResolvedValue(
+      reply({ cards: [makeCard({ id: 'search_players', title: 'Player search' })] }),
+    );
     await openAndAsk();
     const answer = await screen.findByTestId('chat-answer');
     expect(within(answer).getByRole('heading', { name: 'Player search' })).toBeTruthy();
@@ -156,8 +186,12 @@ describe('ChatDrawer personas and follow-ups', () => {
     const user = userEvent.setup();
     render(<ChatDrawer />);
     await user.click(screen.getByRole('button', { name: 'Ask Scout Desk' }));
-    expect(screen.getByRole('button', { name: 'Opposition' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Scouting' }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('button', { name: 'Opposition' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Scouting' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
     const starters = within(screen.getByTestId('chat-starters')).getAllByRole('button');
     expect(starters).toHaveLength(3);
     expect(starters[0]?.textContent).toBe('How is the league leader doing?');
@@ -173,14 +207,24 @@ describe('ChatDrawer personas and follow-ups', () => {
     expect(starters[1]?.textContent).toBe('Which team left the most points on the table?');
     await user.click(starters[1] as HTMLElement);
     await waitFor(() => expect(postChat).toHaveBeenCalledTimes(1));
-    expect(postChat).toHaveBeenCalledWith([{ role: 'user', content: 'Which team left the most points on the table?' }], { view: 'player', id: 7 }, 'season');
+    expect(postChat).toHaveBeenCalledWith(
+      [{ role: 'user', content: 'Which team left the most points on the table?' }],
+      { view: 'player', id: 7 },
+      'season',
+    );
   });
 
   it('renders the follow-ups under the latest answer and sends one on click', async () => {
-    postChat.mockResolvedValueOnce(reply({ follow_ups: ['Who plays like Alex Example?', 'How is Alex Example playing?'] }));
+    postChat.mockResolvedValueOnce(
+      reply({ follow_ups: ['Who plays like Alex Example?', 'How is Alex Example playing?'] }),
+    );
     const user = await openAndAsk();
     const box = await screen.findByTestId('chat-follow-ups');
-    expect(within(box).getAllByRole('button').map((b) => b.textContent)).toEqual(['Who plays like Alex Example?', 'How is Alex Example playing?']);
+    expect(
+      within(box)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Who plays like Alex Example?', 'How is Alex Example playing?']);
     postChat.mockResolvedValueOnce(reply({ follow_ups: [] }));
     await user.click(within(box).getByRole('button', { name: 'Who plays like Alex Example?' }));
     await waitFor(() => expect(postChat).toHaveBeenCalledTimes(2));
@@ -199,7 +243,11 @@ describe('ChatDrawer personas and follow-ups', () => {
 
 describe('ToolTrace', () => {
   it('lists each call with its outcome and renders nothing when none were made', () => {
-    const { container, rerender } = render(<ToolTrace tools={[{ tool: 'emit_chart', handle: null, ok: false, note: 'Call a data tool first.' }]} />);
+    const { container, rerender } = render(
+      <ToolTrace
+        tools={[{ tool: 'emit_chart', handle: null, ok: false, note: 'Call a data tool first.' }]}
+      />,
+    );
     expect(container.textContent).toContain('emit_chart');
     expect(container.textContent).toContain('failed');
     rerender(<ToolTrace tools={[]} />);

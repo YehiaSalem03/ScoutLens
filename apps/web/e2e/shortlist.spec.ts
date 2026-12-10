@@ -14,7 +14,9 @@ async function addFirstPlayer(page: Page): Promise<string> {
 }
 
 test.describe('Shortlist', () => {
-  test('a player added from the profile appears on the board and survives a reload', async ({ page }) => {
+  test('a player added from the profile appears on the board and survives a reload', async ({
+    page,
+  }) => {
     const name = await addFirstPlayer(page);
     await page.getByRole('link', { name: 'Shortlist' }).first().click();
     await expect(page).toHaveURL(/\/shortlist/);

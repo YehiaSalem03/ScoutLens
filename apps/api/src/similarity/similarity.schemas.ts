@@ -6,24 +6,40 @@ export const similarParamsSchema = z.object({ id: z.coerce.number().int().positi
 export class SimilarParamsDto extends createZodDto(similarParamsSchema) {}
 
 export const similarQuerySchema = z.object({
-  comp: z.string().min(1).max(40).optional().describe('Competition-season of the player; defaults to the one with most minutes.'),
+  comp: z
+    .string()
+    .min(1)
+    .max(40)
+    .optional()
+    .describe('Competition-season of the player; defaults to the one with most minutes.'),
   maxAge: z.coerce
     .number()
     .min(10)
     .max(60)
     .optional()
-    .describe('Neighbours must be at most this old at the start of their season. Unknown ages are excluded when set.'),
+    .describe(
+      'Neighbours must be at most this old at the start of their season. Unknown ages are excluded when set.',
+    ),
   otherCompsOnly: z
     .enum(['true', 'false'])
     .optional()
-    .describe('Only neighbours from other competition-seasons. Needs two or more loaded; the response says whether it applied.'),
+    .describe(
+      'Only neighbours from other competition-seasons. Needs two or more loaded; the response says whether it applied.',
+    ),
   maxMinutes: z.coerce
     .number()
     .min(1)
     .max(10_000)
     .optional()
-    .describe('Neighbours must have played at most this many minutes in their season (find under-used players).'),
-  limit: z.coerce.number().int().min(1).max(TUNABLES.similarity.maxLimit.value).default(TUNABLES.similarity.defaultLimit.value),
+    .describe(
+      'Neighbours must have played at most this many minutes in their season (find under-used players).',
+    ),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(TUNABLES.similarity.maxLimit.value)
+    .default(TUNABLES.similarity.defaultLimit.value),
 });
 export type SimilarQuery = z.infer<typeof similarQuerySchema>;
 export class SimilarQueryDto extends createZodDto(similarQuerySchema) {}
@@ -49,15 +65,19 @@ export const similarRowSchema = z.object({
   age_at_start: z.number().nullable(),
   minutes: z.number(),
   score: z.number().describe('Weighted cosine similarity of the z-score profiles, -1 to 1.'),
-  shared_strengths: z.array(dimensionSchema).describe('Up to three metrics where both players are well above the position group.'),
-  biggest_difference: dimensionSchema
-    .extend({ higher: z.enum(['target', 'other']) })
-    .nullable(),
+  shared_strengths: z
+    .array(dimensionSchema)
+    .describe('Up to three metrics where both players are well above the position group.'),
+  biggest_difference: dimensionSchema.extend({ higher: z.enum(['target', 'other']) }).nullable(),
 });
 
 const otherCompsSchema = z.object({
   requested: z.boolean(),
-  available: z.boolean().describe('False when fewer than two competition-seasons have profiles for this position group.'),
+  available: z
+    .boolean()
+    .describe(
+      'False when fewer than two competition-seasons have profiles for this position group.',
+    ),
   applied: z.boolean(),
   reason: z.string().nullable().describe('Why the filter is unavailable, when it is.'),
 });
@@ -70,7 +90,9 @@ export const similarResultSchema = z.object({
   position_group: z.enum(POSITION_GROUPS).nullable(),
   role_id: z.number().int().nullable(),
   role_label: z.string().nullable(),
-  available: z.boolean().describe('False when the player has no similarity profile; `reason` says why.'),
+  available: z
+    .boolean()
+    .describe('False when the player has no similarity profile; `reason` says why.'),
   reason: z.string().nullable(),
   dimensions: z.number().int().describe('Width of the compared profile.'),
   pool_size: z.number().int().describe('Candidates compared after the filters.'),

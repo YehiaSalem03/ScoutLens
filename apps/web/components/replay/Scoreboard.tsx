@@ -3,7 +3,15 @@ import { strings } from '@/lib/strings';
 import { formatClock } from './replay-model';
 
 /** Score, clock and running xG. Before the first frame it shows 0-0 at 0:00, never a blank. */
-export function Scoreboard({ home, away, frame }: { home: string; away: string; frame: ReplayFrame | null }) {
+export function Scoreboard({
+  home,
+  away,
+  frame,
+}: {
+  home: string;
+  away: string;
+  frame: ReplayFrame | null;
+}) {
   const score = frame?.score ?? { home: 0, away: 0 };
   const clock = frame ? formatClock(frame.minute, frame.second) : '0:00';
   return (
@@ -21,7 +29,15 @@ export function Scoreboard({ home, away, frame }: { home: string; away: string; 
       </div>
       <p className="mt-1 text-center text-sm text-ink-muted tabular-nums" aria-hidden="true">
         <span data-testid="clock">{clock}</span>
-        {frame && <span> · {frame.xg ? strings.replay.xgLine(frame.xg.home, frame.xg.away) : strings.replay.xgUnavailable}</span>}
+        {frame && (
+          <span>
+            {' '}
+            ·{' '}
+            {frame.xg
+              ? strings.replay.xgLine(frame.xg.home, frame.xg.away)
+              : strings.replay.xgUnavailable}
+          </span>
+        )}
       </p>
     </section>
   );

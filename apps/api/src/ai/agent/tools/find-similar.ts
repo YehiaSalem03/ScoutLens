@@ -8,9 +8,22 @@ import { defineTool, describePlayer } from './types';
 const schema = z.object({
   player_id: z.number().int().positive().describe('Player id from search_players.'),
   comp: z.string().max(40).optional(),
-  max_age: z.number().min(10).max(60).optional().describe('Neighbours must be at most this old at the start of their season.'),
-  max_minutes: z.number().min(1).max(10_000).optional().describe('Neighbours played at most this many minutes (under-used players).'),
-  other_comps_only: z.boolean().optional().describe('Only players from other competition-seasons (needs two loaded).'),
+  max_age: z
+    .number()
+    .min(10)
+    .max(60)
+    .optional()
+    .describe('Neighbours must be at most this old at the start of their season.'),
+  max_minutes: z
+    .number()
+    .min(1)
+    .max(10_000)
+    .optional()
+    .describe('Neighbours played at most this many minutes (under-used players).'),
+  other_comps_only: z
+    .boolean()
+    .optional()
+    .describe('Only players from other competition-seasons (needs two loaded).'),
   limit: z.number().int().min(1).max(5).optional().describe('Default 5.'),
 });
 
@@ -24,7 +37,9 @@ export const findSimilarTool = defineTool({
       ...(args.comp ? { comp: args.comp } : {}),
       ...(args.max_age !== undefined ? { maxAge: args.max_age } : {}),
       ...(args.max_minutes !== undefined ? { maxMinutes: args.max_minutes } : {}),
-      ...(args.other_comps_only !== undefined ? { otherCompsOnly: String(args.other_comps_only) } : {}),
+      ...(args.other_comps_only !== undefined
+        ? { otherCompsOnly: String(args.other_comps_only) }
+        : {}),
       limit: Math.min(args.limit ?? 5, TUNABLES.similarity.maxLimit.value),
     });
     const result = await deps.similarity.similar(args.player_id, query);
@@ -35,7 +50,9 @@ export const findSimilarTool = defineTool({
       kind: 'player',
       id: result.player_id,
       name: result.name,
-      ...(describePlayer(result.position_group, result.role_label) ? { descriptor: describePlayer(result.position_group, result.role_label) as string } : {}),
+      ...(describePlayer(result.position_group, result.role_label)
+        ? { descriptor: describePlayer(result.position_group, result.role_label) as string }
+        : {}),
     };
     const rows = result.results.map((r) => ({
       label: r.name,
@@ -50,7 +67,8 @@ export const findSimilarTool = defineTool({
       type: 'table',
       subtitle: 'Weighted cosine similarity of z-score profiles; 1 is identical',
       rows,
-      emptyReason: rows.length === 0 ? (result.reason ?? 'No similar players matched the filters.') : null,
+      emptyReason:
+        rows.length === 0 ? (result.reason ?? 'No similar players matched the filters.') : null,
     });
     return {
       title: `Similar to ${result.name}`,
@@ -65,7 +83,9 @@ export const findSimilarTool = defineTool({
           kind: 'player',
           id: r.player_id,
           name: r.name,
-          ...(describePlayer(r.position_group, r.role_label) ? { descriptor: describePlayer(r.position_group, r.role_label) as string } : {}),
+          ...(describePlayer(r.position_group, r.role_label)
+            ? { descriptor: describePlayer(r.position_group, r.role_label) as string }
+            : {}),
         })),
       ],
       cards: [card.toCard()],

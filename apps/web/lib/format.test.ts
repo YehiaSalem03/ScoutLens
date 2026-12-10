@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { compLabel, displayName, eventLabel, formatAge, formatPer90, positionLabel, signed, slotName } from './format';
+import {
+  compLabel,
+  displayName,
+  eventLabel,
+  formatAge,
+  formatPer90,
+  positionLabel,
+  signed,
+  slotName,
+} from './format';
 
 describe('format', () => {
   it('formats ages as whole years and unknown as a dash', () => {
@@ -21,7 +30,9 @@ describe('format', () => {
   });
 
   it('prefers the nickname', () => {
-    expect(displayName({ name: 'Wayne Mark Rooney', nickname: 'Wayne Rooney' })).toBe('Wayne Rooney');
+    expect(displayName({ name: 'Wayne Mark Rooney', nickname: 'Wayne Rooney' })).toBe(
+      'Wayne Rooney',
+    );
     expect(displayName({ name: 'Wayne Mark Rooney', nickname: null })).toBe('Wayne Mark Rooney');
     expect(displayName({ name: 'Wayne Mark Rooney' })).toBe('Wayne Mark Rooney');
   });

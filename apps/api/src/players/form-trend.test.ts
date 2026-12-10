@@ -4,14 +4,24 @@ import type { TeamMatch } from './context';
 import { formModeFor, rollingForm, windowPer90, type MatchStat } from './form-trend';
 
 const matches = (n: number): TeamMatch[] =>
-  Array.from({ length: n }, (_, i) => ({ matchId: `m${i + 1}`, number: i + 1, date: `2099-01-${String(i + 1).padStart(2, '0')}` }));
+  Array.from({ length: n }, (_, i) => ({
+    matchId: `m${i + 1}`,
+    number: i + 1,
+    date: `2099-01-${String(i + 1).padStart(2, '0')}`,
+  }));
 
-const stat = (minutes: number, xg: number, xa: number): MatchStat => ({ minutes, parts: { xg, xa } });
+const stat = (minutes: number, xg: number, xa: number): MatchStat => ({
+  minutes,
+  parts: { xg, xa },
+});
 
 describe('rollingForm', () => {
   it('computes xG + xA per 90 over the span, hand-checked', () => {
     // Two 90-minute matches: xG 0.4 + 0.2, xA 0.1 + 0.3 -> (0.6 + 0.4) * 90 / 180 = 0.5.
-    const stats = new Map([['m1', stat(90, 0.4, 0.1)], ['m2', stat(90, 0.2, 0.3)]]);
+    const stats = new Map([
+      ['m1', stat(90, 0.4, 0.1)],
+      ['m2', stat(90, 0.2, 0.3)],
+    ]);
     const pts = rollingForm(matches(2), stats, 5, 180);
     expect(pts[0]?.value).toBeNull(); // 90 minutes is under the bar
     expect(pts[1]?.value).toBeCloseTo(0.5, 10);
@@ -19,7 +29,10 @@ describe('rollingForm', () => {
   });
 
   it('keeps a missed match on the axis as a gap with no minutes, and does not count it as a zero', () => {
-    const stats = new Map([['m1', stat(90, 0.9, 0)], ['m3', stat(90, 0.9, 0)]]);
+    const stats = new Map([
+      ['m1', stat(90, 0.9, 0)],
+      ['m3', stat(90, 0.9, 0)],
+    ]);
     const pts = rollingForm(matches(3), stats, 5, 180);
     expect(pts.map((p) => p.played)).toEqual([true, false, true]);
     expect(pts[1]?.minutes).toBe(0);
@@ -28,7 +41,9 @@ describe('rollingForm', () => {
   });
 
   it('forgets matches older than the rolling span', () => {
-    const stats = new Map(matches(4).map((m, i) => [m.matchId, stat(90, i === 0 ? 5 : 0, 0)] as const));
+    const stats = new Map(
+      matches(4).map((m, i) => [m.matchId, stat(90, i === 0 ? 5 : 0, 0)] as const),
+    );
     const pts = rollingForm(matches(4), stats, 2, 90);
     expect(pts[1]?.value).toBeCloseTo(2.5, 10);
     expect(pts[2]?.value).toBeCloseTo(0, 10);

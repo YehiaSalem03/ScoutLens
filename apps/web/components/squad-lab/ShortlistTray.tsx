@@ -42,7 +42,9 @@ function TrayItem({
       </button>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{entry.name}</span>
-        <span className="block truncate text-xs text-ink-muted">{entry.team_name ?? compLabel(entry.comp_season)}</span>
+        <span className="block truncate text-xs text-ink-muted">
+          {entry.team_name ?? compLabel(entry.comp_season)}
+        </span>
       </span>
       <Select
         aria-label={T.assignLabel(entry.name)}
@@ -86,13 +88,22 @@ export function ShortlistTray({
         <EmptyState
           title={T.trayEmptyTitle}
           action={
-            <form action="/" method="get" role="search" className="flex w-full max-w-xs items-center gap-2">
+            <form
+              action="/"
+              method="get"
+              role="search"
+              className="flex w-full max-w-xs items-center gap-2"
+            >
               <label className="min-w-0 flex-1">
                 <span className="sr-only">{T.traySearchLabel}</span>
                 <Input type="search" name="q" required placeholder={T.traySearchPlaceholder} />
               </label>
               <input type="hidden" name="minMinutes" value="0" />
-              <Button type="submit" variant="primary" icon={<Search aria-hidden="true" className="size-4" />}>
+              <Button
+                type="submit"
+                variant="primary"
+                icon={<Search aria-hidden="true" className="size-4" />}
+              >
                 {T.traySearchAction}
               </Button>
             </form>

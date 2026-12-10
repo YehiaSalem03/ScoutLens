@@ -8,10 +8,18 @@ import { cn } from './cn';
 export const Tabs = RadixTabs.Root;
 
 export function TabsList({ className, ...rest }: ComponentPropsWithoutRef<typeof RadixTabs.List>) {
-  return <RadixTabs.List className={cn('flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line', className)} {...rest} />;
+  return (
+    <RadixTabs.List
+      className={cn('flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line', className)}
+      {...rest}
+    />
+  );
 }
 
-export function TabsTrigger({ className, ...rest }: ComponentPropsWithoutRef<typeof RadixTabs.Trigger>) {
+export function TabsTrigger({
+  className,
+  ...rest
+}: ComponentPropsWithoutRef<typeof RadixTabs.Trigger>) {
   return (
     <RadixTabs.Trigger
       className={cn(
@@ -24,6 +32,9 @@ export function TabsTrigger({ className, ...rest }: ComponentPropsWithoutRef<typ
   );
 }
 
-export function TabsContent({ className, ...rest }: ComponentPropsWithoutRef<typeof RadixTabs.Content>) {
+export function TabsContent({
+  className,
+  ...rest
+}: ComponentPropsWithoutRef<typeof RadixTabs.Content>) {
   return <RadixTabs.Content className={cn('pt-4', className)} {...rest} />;
 }

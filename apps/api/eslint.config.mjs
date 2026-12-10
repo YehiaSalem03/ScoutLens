@@ -17,10 +17,16 @@ export default [
           paths: [
             {
               name: 'openai',
-              message: 'Import the LLM client from src/ai/llm/llm-client.ts instead; it is the only file that may use the openai SDK.',
+              message:
+                'Import the LLM client from src/ai/llm/llm-client.ts instead; it is the only file that may use the openai SDK.',
             },
           ],
-          patterns: [{ group: ['openai/*'], message: 'Only src/ai/llm/llm-client.ts may import the openai SDK.' }],
+          patterns: [
+            {
+              group: ['openai/*'],
+              message: 'Only src/ai/llm/llm-client.ts may import the openai SDK.',
+            },
+          ],
         },
       ],
     },

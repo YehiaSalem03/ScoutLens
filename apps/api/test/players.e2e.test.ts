@@ -51,7 +51,10 @@ describe('GET /players/:id', () => {
     });
     expect(res.body.seasons).toHaveLength(1);
     expect(res.headers['etag']).toBeDefined();
-    const again = await http().get(`/players/${ST}`).set('If-None-Match', res.headers['etag']!).expect(304);
+    const again = await http()
+      .get(`/players/${ST}`)
+      .set('If-None-Match', res.headers['etag']!)
+      .expect(304);
     expect(again.status).toBe(304);
   });
 
@@ -70,7 +73,14 @@ describe('GET /players/:id', () => {
 describe('GET /players/:id/dashboard', () => {
   it('builds all six cards, none failed, with the scope declared on each', async () => {
     const dash = (await http().get(`/players/${ST}/dashboard`).expect(200)).body as Dashboard;
-    expect(dash.charts.map((c) => c.id)).toEqual(['highlights', 'radar', 'form_trend', 'key_metrics_table', 'game_state', 'similar_preview']);
+    expect(dash.charts.map((c) => c.id)).toEqual([
+      'highlights',
+      'radar',
+      'form_trend',
+      'key_metrics_table',
+      'game_state',
+      'similar_preview',
+    ]);
     expect(dash.failed_charts).toEqual([]);
     expect(dash.period?.preset).toBe('last_5');
     expect(dash.period_applied_to).toBe(1);
@@ -110,14 +120,16 @@ describe('GET /players/:id/dashboard', () => {
     const dash = (await http().get(`/players/${ST}/dashboard`).expect(200)).body as Dashboard;
     const form = dash.charts.find((c) => c.id === 'form_trend')!;
     expect(form.has_data).toBe(true);
-    const points = (form.series[0] as { points: { match_number: number; played: boolean }[] }).points;
+    const points = (form.series[0] as { points: { match_number: number; played: boolean }[] })
+      .points;
     expect(points.map((p) => p.match_number)).toEqual([1, 2]);
     expect(form.meta['comparison']).toMatchObject({ available: false });
     expect(form.caveats.join(' ')).toMatch(/needs at least/);
   });
 
   it('gives a goalkeeper a reasoned empty form trend, and falls back to the season for an unknown window', async () => {
-    const dash = (await http().get(`/players/${GK}/dashboard?window=bogus`).expect(200)).body as Dashboard;
+    const dash = (await http().get(`/players/${GK}/dashboard?window=bogus`).expect(200))
+      .body as Dashboard;
     expect(dash.period?.preset).toBe('season');
     const form = dash.charts.find((c) => c.id === 'form_trend')!;
     expect(form.has_data).toBe(false);
@@ -128,7 +140,12 @@ describe('GET /players/:id/dashboard', () => {
 describe('GET /players/:id/pitch/:kind', () => {
   it('returns the shot map with one row per shot and the truncation stated as false', async () => {
     const card = (await http().get(`/players/${ST}/pitch/shots`).expect(200)).body as Card;
-    expect(card).toMatchObject({ id: 'shot_map', type: 'shot_map', has_data: true, period_scope: 'snapshot' });
+    expect(card).toMatchObject({
+      id: 'shot_map',
+      type: 'shot_map',
+      has_data: true,
+      period_scope: 'snapshot',
+    });
     expect(card.rows).toHaveLength(3);
     expect(card.meta).toMatchObject({ total_rows: 3, shown_rows: 3, truncated: false });
     expect(card.meta['pitch']).toMatchObject({ length: 120, width: 80 });
@@ -161,12 +178,19 @@ describe('GET /players/:id/report', () => {
     expect(res.body.summary.source).toBe('deterministic');
     expect(res.body.summary.sentences.length).toBeGreaterThanOrEqual(2);
     expect(res.body.failed_cards).toEqual([]);
-    expect(res.body.cards.map((c: { id: string }) => c.id).sort()).toEqual(['highlights', 'radar', 'shot_map']);
+    expect(res.body.cards.map((c: { id: string }) => c.id).sort()).toEqual([
+      'highlights',
+      'radar',
+      'shot_map',
+    ]);
     // Fixture A has one competition and no similarity profiles: the reason is stated, not hidden.
     expect(res.body.similar).toMatchObject({ available: false, rows: [] });
     expect(res.body.similar.reason).toEqual(expect.any(String));
     expect(res.body.data_window.comp_season).toBe('9001_1');
-    expect(res.body.attribution).toMatchObject({ text: 'Data provided by StatsBomb', logo_required: true });
+    expect(res.body.attribution).toMatchObject({
+      text: 'Data provided by StatsBomb',
+      logo_required: true,
+    });
     expect(Number.isNaN(Date.parse(res.body.generated_at))).toBe(false);
     expect(res.headers['cache-control']).toMatch(/no-store/);
   });

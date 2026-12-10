@@ -64,7 +64,10 @@ describe('rate limits', () => {
 
   it('waits out the wait a 429 names instead of the short backoff', async () => {
     const sleep = vi.fn(async () => {});
-    const run = vi.fn().mockRejectedValueOnce(limited({ 'retry-after': '20' })).mockResolvedValueOnce('ok');
+    const run = vi
+      .fn()
+      .mockRejectedValueOnce(limited({ 'retry-after': '20' }))
+      .mockResolvedValueOnce('ok');
     expect(await withRetry(run, { maxRetries: 3, sleep })).toEqual({ value: 'ok', attempts: 2 });
     expect(sleep).toHaveBeenCalledWith(20_250);
   });

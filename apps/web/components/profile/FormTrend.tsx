@@ -88,24 +88,24 @@ export function FormTrendVisual({ card }: { card: Card }) {
           </ResponsiveContainer>
         </div>
         <div className="sr-only">
-<table>
-          <caption>{`${card.title}: ${name}`}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t.axisLabel}</th>
-              <th scope="col">{name}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {points.map((p) => (
-              <tr key={p.match}>
-                <th scope="row">{p.match}</th>
-                <td>{t.pointLabel(p.match, p.value, p.played)}</td>
+          <table>
+            <caption>{`${card.title}: ${name}`}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t.axisLabel}</th>
+                <th scope="col">{name}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-</div>
+            </thead>
+            <tbody>
+              {points.map((p) => (
+                <tr key={p.match}>
+                  <th scope="row">{p.match}</th>
+                  <td>{t.pointLabel(p.match, p.value, p.played)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </figure>
     </div>
   );

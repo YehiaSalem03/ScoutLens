@@ -10,7 +10,14 @@ import { BadRequestException, Inject, Injectable, Logger, NotFoundException } fr
 import type { Dashboard, PositionGroupId } from '@scoutlens/shared';
 import { buildDashboard, type BuilderDescriptor } from '../cards/build-dashboard';
 import { DuckDbService, type Db } from '../data/duckdb.service';
-import { buildMetricTable, buildRadarOverlay, buildShotMaps, type CompareCtx, type ComparedPlayer, type MetricRow } from './compare.cards';
+import {
+  buildMetricTable,
+  buildRadarOverlay,
+  buildShotMaps,
+  type CompareCtx,
+  type ComparedPlayer,
+  type MetricRow,
+} from './compare.cards';
 import { parseIds } from './compare.schemas';
 
 export const COMPARE_BUILDERS: readonly BuilderDescriptor<CompareCtx>[] = [
@@ -27,21 +34,36 @@ export class CompareService {
 
   compare(idsParam: string, comp?: string): Promise<Dashboard> {
     const ids = parseIds(idsParam);
-    if (new Set(ids).size !== ids.length) throw new BadRequestException('ids must all be different players.');
+    if (new Set(ids).size !== ids.length)
+      throw new BadRequestException('ids must all be different players.');
     return this.duck.withConnection(async (db) => {
       const players: ComparedPlayer[] = [];
       for (const id of ids) players.push(await this.load(db, id, comp));
-      return buildDashboard(COMPARE_BUILDERS, { db, players }, {
-        view: 'compare',
-        onFailure: (id, error) => this.logger.error(`compare card "${id}" failed: ${String(error)}`),
-      });
+      return buildDashboard(
+        COMPARE_BUILDERS,
+        { db, players },
+        {
+          view: 'compare',
+          onFailure: (id, error) =>
+            this.logger.error(`compare card "${id}" failed: ${String(error)}`),
+        },
+      );
     });
   }
 
   private async load(db: Db, playerId: number, comp?: string): Promise<ComparedPlayer> {
-    const [player] = await db.all<{ name: string }>('SELECT name FROM players WHERE player_id = ?', [playerId]);
+    const [player] = await db.all<{ name: string }>(
+      'SELECT name FROM players WHERE player_id = ?',
+      [playerId],
+    );
     const seasons = player
-      ? await db.all<{ comp_season: string; team_name: string | null; position_group: PositionGroupId | null; role_label: string | null; minutes: number }>(
+      ? await db.all<{
+          comp_season: string;
+          team_name: string | null;
+          position_group: PositionGroupId | null;
+          role_label: string | null;
+          minutes: number;
+        }>(
           `SELECT ps.comp_season, arg_max(t.name, ps.minutes) AS team_name,
                   arg_max(ps.position_group, ps.minutes) AS position_group,
                   arg_max(ps.role_label, ps.minutes) AS role_label, sum(ps.minutes) AS minutes
@@ -50,9 +72,13 @@ export class CompareService {
           [playerId],
         )
       : [];
-    if (!player || seasons.length === 0) throw new NotFoundException(`No player with id ${playerId}.`);
+    if (!player || seasons.length === 0)
+      throw new NotFoundException(`No player with id ${playerId}.`);
     const season = comp ? seasons.find((s) => s.comp_season === comp) : seasons[0];
-    if (!season) throw new NotFoundException(`Player ${playerId} has no minutes in competition-season "${comp}".`);
+    if (!season)
+      throw new NotFoundException(
+        `Player ${playerId} has no minutes in competition-season "${comp}".`,
+      );
     const metrics = await db.all<MetricRow>(
       `SELECT metric_id, total, per90, percentile, pool_size::INTEGER AS pool_size
        FROM player_season_metric WHERE player_id = ? AND comp_season = ?`,

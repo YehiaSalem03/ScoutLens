@@ -112,7 +112,14 @@ export const openAiTransportFactory: TransportFactory = (provider, config) => {
       const choice = res.choices[0];
       const toolCalls = (choice?.message.tool_calls ?? []).flatMap((c) =>
         c.type === 'function'
-          ? [{ id: c.id, name: c.function.name, arguments: c.function.arguments, ...signatureOf(c) }]
+          ? [
+              {
+                id: c.id,
+                name: c.function.name,
+                arguments: c.function.arguments,
+                ...signatureOf(c),
+              },
+            ]
           : [],
       );
       return {
@@ -140,7 +147,8 @@ export const openAiTransportFactory: TransportFactory = (provider, config) => {
 export const FOREIGN_THOUGHT_SIGNATURE = 'skip_thought_signature_validator';
 
 function signatureOf(call: object): { signature?: string } {
-  const sig = (call as { extra_content?: { google?: { thought_signature?: unknown } } }).extra_content?.google?.thought_signature;
+  const sig = (call as { extra_content?: { google?: { thought_signature?: unknown } } })
+    .extra_content?.google?.thought_signature;
   return typeof sig === 'string' ? { signature: sig } : {};
 }
 
@@ -157,7 +165,11 @@ export function toOpenAiMessage(m: LlmMessage, provider: ProviderId): Record<str
               type: 'function',
               function: { name: c.name, arguments: c.arguments },
               ...(provider === 'gemini'
-                ? { extra_content: { google: { thought_signature: c.signature ?? FOREIGN_THOUGHT_SIGNATURE } } }
+                ? {
+                    extra_content: {
+                      google: { thought_signature: c.signature ?? FOREIGN_THOUGHT_SIGNATURE },
+                    },
+                  }
                 : {}),
             })),
           }

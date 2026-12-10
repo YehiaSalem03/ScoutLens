@@ -22,11 +22,41 @@ export interface EvaluativeEntry {
 export const EVALUATIVE_ENTRIES: readonly EvaluativeEntry[] = [
   { terms: ['below average', 'below-average'], bands: ['below_average', 'poor'] },
   { terms: ['above average', 'above-average'], bands: ['good', 'excellent'] },
-  { terms: ['world class', 'world-class', 'excellent', 'elite', 'outstanding', 'exceptional', 'superb'], bands: ['excellent'] },
-  { terms: ['strong', 'good', 'solid', 'impressive', 'effective', 'productive', 'prolific'], bands: ['good', 'excellent'] },
+  {
+    terms: [
+      'world class',
+      'world-class',
+      'excellent',
+      'elite',
+      'outstanding',
+      'exceptional',
+      'superb',
+    ],
+    bands: ['excellent'],
+  },
+  {
+    terms: ['strong', 'good', 'solid', 'impressive', 'effective', 'productive', 'prolific'],
+    bands: ['good', 'excellent'],
+  },
   { terms: ['average', 'typical', 'ordinary', 'unremarkable', 'middling'], bands: ['average'] },
-  { terms: ['modest', 'mediocre', 'underwhelming', 'subpar', 'sub-par'], bands: ['average', 'below_average', 'poor'] },
-  { terms: ['weak', 'poor', 'poorly', 'struggling', 'struggles', 'struggled', 'dreadful', 'lacklustre', 'lackluster'], bands: ['below_average', 'poor'] },
+  {
+    terms: ['modest', 'mediocre', 'underwhelming', 'subpar', 'sub-par'],
+    bands: ['average', 'below_average', 'poor'],
+  },
+  {
+    terms: [
+      'weak',
+      'poor',
+      'poorly',
+      'struggling',
+      'struggles',
+      'struggled',
+      'dreadful',
+      'lacklustre',
+      'lackluster',
+    ],
+    bands: ['below_average', 'poor'],
+  },
 ];
 
 export interface TrendEntry {
@@ -41,16 +71,44 @@ export const TREND_ENTRIES: readonly TrendEntry[] = [
   },
   {
     terms: [
-      'declining', 'declined', 'declines', 'decline', 'deteriorating', 'deteriorated', 'worsening', 'worsened',
-      'slumping', 'slump', 'regressed', 'regressing', 'slipping', 'slipped', 'dipped', 'tailing off', 'tailed off',
+      'declining',
+      'declined',
+      'declines',
+      'decline',
+      'deteriorating',
+      'deteriorated',
+      'worsening',
+      'worsened',
+      'slumping',
+      'slump',
+      'regressed',
+      'regressing',
+      'slipping',
+      'slipped',
+      'dipped',
+      'tailing off',
+      'tailed off',
     ],
     trend: 'declining',
   },
-  { terms: ['stable', 'steady', 'steadily', 'unchanged', 'flat', 'plateau', 'plateaued'], trend: 'stable' },
+  {
+    terms: ['stable', 'steady', 'steadily', 'unchanged', 'flat', 'plateau', 'plateaued'],
+    trend: 'stable',
+  },
 ];
 
 /** Comparatives that need two numeric facts to agree with their order ("{f1} is higher than {f2}"). */
-export const RAW_COMPARATIVES = ['higher', 'lower', 'more', 'fewer', 'less', 'greater', 'larger', 'bigger', 'smaller'] as const;
+export const RAW_COMPARATIVES = [
+  'higher',
+  'lower',
+  'more',
+  'fewer',
+  'less',
+  'greater',
+  'larger',
+  'bigger',
+  'smaller',
+] as const;
 /** Comparatives read through polarity: better means more where higher is better, less where lower is. */
 export const POLARITY_COMPARATIVES = ['better', 'worse'] as const;
 
@@ -59,7 +117,13 @@ function termPattern(term: string): string {
 }
 
 function build(entries: readonly { terms: readonly string[] }[]): RegExp[] {
-  return entries.map((e) => new RegExp(`(?<![\\p{L}\\p{N}-])(?:${e.terms.map(termPattern).join('|')})(?![\\p{L}\\p{N}-])`, 'giu'));
+  return entries.map(
+    (e) =>
+      new RegExp(
+        `(?<![\\p{L}\\p{N}-])(?:${e.terms.map(termPattern).join('|')})(?![\\p{L}\\p{N}-])`,
+        'giu',
+      ),
+  );
 }
 
 const EVALUATIVE_RES = build(EVALUATIVE_ENTRIES);
@@ -91,7 +155,8 @@ export interface TrendHit {
 export function findTrendWords(plain: string): TrendHit[] {
   const hits: TrendHit[] = [];
   TREND_ENTRIES.forEach((entry, i) => {
-    for (const m of plain.matchAll(TREND_RES[i] as RegExp)) hits.push({ word: m[0].toLowerCase(), trend: entry.trend });
+    for (const m of plain.matchAll(TREND_RES[i] as RegExp))
+      hits.push({ word: m[0].toLowerCase(), trend: entry.trend });
   });
   return hits;
 }

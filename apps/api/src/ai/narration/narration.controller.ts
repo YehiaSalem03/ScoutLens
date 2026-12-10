@@ -5,7 +5,12 @@ import { TUNABLES } from '@scoutlens/shared';
 import { ZodResponse } from 'nestjs-zod';
 import { AiWhyService } from '../ai-why.service';
 import { CardAiService } from './card-ai.service';
-import { NarrateRequestDto, NarrationResultDto, WhyRequestDto, type NarrationResult } from './narration.schemas';
+import {
+  NarrateRequestDto,
+  NarrationResultDto,
+  WhyRequestDto,
+  type NarrationResult,
+} from './narration.schemas';
 
 const ONE_MINUTE_MS = 60_000;
 

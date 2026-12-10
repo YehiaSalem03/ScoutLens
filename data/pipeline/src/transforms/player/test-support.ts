@@ -22,8 +22,10 @@ export function uuid(n: number): string {
   return `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
 }
 
-const num = (v: number | null | undefined): string => (v === undefined || v === null ? 'NULL' : String(v));
-const str = (v: string | null | undefined): string => (v === undefined || v === null ? 'NULL' : `'${v}'`);
+const num = (v: number | null | undefined): string =>
+  v === undefined || v === null ? 'NULL' : String(v);
+const str = (v: string | null | undefined): string =>
+  v === undefined || v === null ? 'NULL' : `'${v}'`;
 
 export interface Ev {
   id: number;

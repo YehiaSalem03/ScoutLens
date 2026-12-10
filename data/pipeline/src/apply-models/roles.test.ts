@@ -48,11 +48,16 @@ describe('applyRoles', () => {
 
   async function seed() {
     const duck = await newDb();
-    await duck.conn.run(`INSERT INTO players (player_id, name) VALUES (1,'High'),(2,'Low'),(3,'Other')`);
-    await duck.conn.run(`INSERT INTO player_season (comp_season, player_id, team_id, minutes, matches, position_group) VALUES
+    await duck.conn.run(
+      `INSERT INTO players (player_id, name) VALUES (1,'High'),(2,'Low'),(3,'Other')`,
+    );
+    await duck.conn
+      .run(`INSERT INTO player_season (comp_season, player_id, team_id, minutes, matches, position_group) VALUES
       ('c', 1, 10, 1000, 10, 'ST'), ('c', 1, 11, 100, 2, 'ST'), ('c', 2, 10, 1000, 10, 'ST'), ('c', 3, 10, 1000, 10, 'CB')`);
     const wide = (v: number) => `[${stDims.map(() => v).join(',')}]`;
-    await duck.conn.run(`INSERT INTO player_vector VALUES ('c', 1, 'ST', ${wide(1.5)}), ('c', 2, 'ST', ${wide(-1.5)})`);
+    await duck.conn.run(
+      `INSERT INTO player_vector VALUES ('c', 1, 'ST', ${wide(1.5)}), ('c', 2, 'ST', ${wide(-1.5)})`,
+    );
     return duck;
   }
 
@@ -61,7 +66,12 @@ describe('applyRoles', () => {
     try {
       const res = await applyRoles(duck.conn, spec(stDims), NONE);
       expect(res).toEqual({ assigned: 2, skippedGroups: [] });
-      const out = await rows<{ player_id: number; team_id: number; role_id: number | null; role_label: string | null }>(
+      const out = await rows<{
+        player_id: number;
+        team_id: number;
+        role_id: number | null;
+        role_label: string | null;
+      }>(
         duck.conn,
         'SELECT player_id::INTEGER AS player_id, team_id::INTEGER AS team_id, role_id::INTEGER AS role_id, role_label FROM player_season ORDER BY player_id, team_id',
       );
@@ -80,10 +90,15 @@ describe('applyRoles', () => {
     const duck = await seed();
     const lines: string[] = [];
     try {
-      const res = await applyRoles(duck.conn, spec([...stDims, 'extra']), NONE, (l) => lines.push(l));
+      const res = await applyRoles(duck.conn, spec([...stDims, 'extra']), NONE, (l) =>
+        lines.push(l),
+      );
       expect(res).toEqual({ assigned: 0, skippedGroups: ['ST'] });
       expect(lines[0]).toMatch(/skipped ST/);
-      const [n] = await rows<{ n: string }>(duck.conn, 'SELECT count(role_id)::VARCHAR AS n FROM player_season');
+      const [n] = await rows<{ n: string }>(
+        duck.conn,
+        'SELECT count(role_id)::VARCHAR AS n FROM player_season',
+      );
       expect(n?.n).toBe('0');
     } finally {
       duck.close();
@@ -98,7 +113,9 @@ describe('exportVectors', () => {
     temp.push(dir);
     try {
       await duck.conn.run(`INSERT INTO players (player_id, name) VALUES (1, 'Ana')`);
-      await duck.conn.run(`INSERT INTO player_season (comp_season, player_id, team_id, minutes, matches, position_group) VALUES ('c', 1, 10, 1000, 10, 'ST')`);
+      await duck.conn.run(
+        `INSERT INTO player_season (comp_season, player_id, team_id, minutes, matches, position_group) VALUES ('c', 1, 10, 1000, 10, 'ST')`,
+      );
       await duck.conn.run(`INSERT INTO player_vector VALUES ('c', 1, 'ST', [1.0, 2.0])`);
       expect(await exportVectors(duck.conn, dir, NONE)).toBe(1);
       const back = await rows<{ name: string; minutes: number; z: number[] }>(
@@ -106,7 +123,10 @@ describe('exportVectors', () => {
         `SELECT name, minutes, z FROM read_parquet('${join(dir, 'player_vectors.parquet')}')`,
       );
       expect(back).toEqual([{ name: 'Ana', minutes: 1000, z: [1, 2] }]);
-      const dims = JSON.parse(await readFile(join(dir, 'vector_dims.json'), 'utf8')) as Record<string, string[]>;
+      const dims = JSON.parse(await readFile(join(dir, 'vector_dims.json'), 'utf8')) as Record<
+        string,
+        string[]
+      >;
       expect(dims.ST).toEqual(vectorMetricIds('ST', NONE));
       expect(Object.keys(dims)).toEqual(['GK', 'CB', 'FB', 'DM_CM', 'AM_W', 'ST']);
     } finally {

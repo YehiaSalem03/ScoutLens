@@ -140,7 +140,8 @@ export function flagCategorical(
   const top = ranked[0]!;
   const secondAbs = Math.abs(ranked[1]!.value);
   const topShare = (100 * Math.abs(top.value)) / total;
-  const dominant = topShare >= sharePct || (secondAbs > 0 && Math.abs(top.value) >= ratio * secondAbs);
+  const dominant =
+    topShare >= sharePct || (secondAbs > 0 && Math.abs(top.value) >= ratio * secondAbs);
   if (dominant) {
     flags.push({
       label: top.label,

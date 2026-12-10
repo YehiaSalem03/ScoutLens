@@ -57,12 +57,29 @@ function rect(
 
 function Markings({ project }: { project: PitchContextValue['project'] }) {
   const mid = PITCH_WIDTH / 2;
-  const line = { fill: 'none', stroke: 'var(--ink-muted)', strokeWidth: 0.35, opacity: 0.8 } as const;
+  const line = {
+    fill: 'none',
+    stroke: 'var(--ink-muted)',
+    strokeWidth: 0.35,
+    opacity: 0.8,
+  } as const;
   const boxes = [
     rect(project, 0, mid - PENALTY_HALF_WIDTH, PENALTY_DEPTH, mid + PENALTY_HALF_WIDTH),
-    rect(project, PITCH_LENGTH - PENALTY_DEPTH, mid - PENALTY_HALF_WIDTH, PITCH_LENGTH, mid + PENALTY_HALF_WIDTH),
+    rect(
+      project,
+      PITCH_LENGTH - PENALTY_DEPTH,
+      mid - PENALTY_HALF_WIDTH,
+      PITCH_LENGTH,
+      mid + PENALTY_HALF_WIDTH,
+    ),
     rect(project, 0, mid - SIX_YARD_HALF_WIDTH, SIX_YARD_DEPTH, mid + SIX_YARD_HALF_WIDTH),
-    rect(project, PITCH_LENGTH - SIX_YARD_DEPTH, mid - SIX_YARD_HALF_WIDTH, PITCH_LENGTH, mid + SIX_YARD_HALF_WIDTH),
+    rect(
+      project,
+      PITCH_LENGTH - SIX_YARD_DEPTH,
+      mid - SIX_YARD_HALF_WIDTH,
+      PITCH_LENGTH,
+      mid + SIX_YARD_HALF_WIDTH,
+    ),
     // Goals sit just outside the line.
     rect(project, -2, mid - GOAL_HALF_WIDTH, 0, mid + GOAL_HALF_WIDTH),
     rect(project, PITCH_LENGTH, mid - GOAL_HALF_WIDTH, PITCH_LENGTH + 2, mid + GOAL_HALF_WIDTH),

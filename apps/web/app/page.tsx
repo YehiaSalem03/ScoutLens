@@ -36,9 +36,13 @@ export default async function HomePage({
         stats={
           players !== null || teams !== null || matches !== null ? (
             <StatGrid testId="home-stats" className="max-w-xl">
-              {players !== null && <Stat label={S.players} value={players.toLocaleString('en-GB')} />}
+              {players !== null && (
+                <Stat label={S.players} value={players.toLocaleString('en-GB')} />
+              )}
               {teams !== null && <Stat label={S.teams} value={teams} />}
-              {matches !== null && <Stat label={S.matches} value={matches.toLocaleString('en-GB')} />}
+              {matches !== null && (
+                <Stat label={S.matches} value={matches.toLocaleString('en-GB')} />
+              )}
             </StatGrid>
           ) : undefined
         }

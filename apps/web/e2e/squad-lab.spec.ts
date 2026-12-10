@@ -22,9 +22,19 @@ const RESULT = {
   delta: {
     xg_for_per_match: 0.2,
     season_goals: 7,
-    xg_against: { available: false, reason: 'Not estimated: event data cannot attribute chances conceded to an individual defender.' },
+    xg_against: {
+      available: false,
+      reason:
+        'Not estimated: event data cannot attribute chances conceded to an individual defender.',
+    },
   },
-  range: { xg_for_per_match_low: 0, xg_for_per_match_high: 0.3, season_goals_low: 1.5, season_goals_high: 12, method: 'One standard error either side.' },
+  range: {
+    xg_for_per_match_low: 0,
+    xg_for_per_match_high: 0.3,
+    season_goals_low: 1.5,
+    season_goals_high: 12,
+    method: 'One standard error either side.',
+  },
   range_reason: null,
   outgoing: { player_id: 1, name: 'Out', comp_season: '9001_1', contribution_per90: 0.4 },
   incoming: { player_id: 2, name: 'In', comp_season: '9001_1', contribution_per90: 0.7 },
@@ -62,10 +72,19 @@ test.describe('Squad lab', () => {
     await page.getByLabel(`Assign ${name} to slot`).selectOption(slotId);
     await expect(page.getByTestId(`incoming-${slotId}`)).toContainText(name);
 
-    await expect(page.getByTestId('estimate-season-goals')).toContainText('+7.0 goals over 2 matches');
+    await expect(page.getByTestId('estimate-season-goals')).toContainText(
+      '+7.0 goals over 2 matches',
+    );
     await expect(page.getByTestId('estimate-xga')).toContainText('Not estimated');
-    await expect(page.getByTestId('estimate-panel').getByText('Estimate', { exact: true }).first()).toBeVisible();
-    expect(requestBody).toMatchObject({ teamId: 901, slot: slotId, finishingRegresses: false, adjustment: 1 });
+    await expect(
+      page.getByTestId('estimate-panel').getByText('Estimate', { exact: true }).first(),
+    ).toBeVisible();
+    expect(requestBody).toMatchObject({
+      teamId: 901,
+      slot: slotId,
+      finishingRegresses: false,
+      adjustment: 1,
+    });
 
     // Toggling finishing asks again with the new assumption.
     await page.getByLabel('Finishing regresses').check();

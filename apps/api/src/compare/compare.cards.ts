@@ -61,7 +61,9 @@ const playersMeta = (ctx: CompareCtx) =>
 export function commonMetrics(players: readonly ComparedPlayer[]): MetricDef[] {
   const groups = players.map((p) => p.positionGroup);
   if (groups.some((g) => g === null)) return [];
-  const shared = METRICS_CATALOG.filter((m) => groups.every((g) => m.groups.includes(g as PositionGroupId)));
+  const shared = METRICS_CATALOG.filter((m) =>
+    groups.every((g) => m.groups.includes(g as PositionGroupId)),
+  );
   const first = groups[0] as PositionGroupId;
   const key = new Set(keyMetricIds(first));
   return [...shared.filter((m) => key.has(m.id)), ...shared.filter((m) => !key.has(m.id))];
@@ -82,7 +84,13 @@ function mixedCompCaveat(ctx: CompareCtx): string | null {
 
 /** The axis where the players are furthest apart, in words: the one place a reader should look first. */
 function radarInsight(players: readonly ComparedPlayer[], axes: readonly MetricDef[]): string {
-  let widest: { label: string; hi: ComparedPlayer; lo: ComparedPlayer; hiPct: number; loPct: number } | null = null;
+  let widest: {
+    label: string;
+    hi: ComparedPlayer;
+    lo: ComparedPlayer;
+    hiPct: number;
+    loPct: number;
+  } | null = null;
   for (const axis of axes) {
     const ranked = players
       .map((p) => ({ p, pct: p.metrics.get(axis.id)?.percentile ?? null }))
@@ -101,7 +109,10 @@ function radarInsight(players: readonly ComparedPlayer[], axes: readonly MetricD
 }
 
 /** "A leads 6 of 11 metrics; B leads 3." Counts only rows that have a leader, so a tie or neutral row is nobody's. */
-function leadsInsight(players: readonly ComparedPlayer[], leaders: readonly (number | null)[]): string {
+function leadsInsight(
+  players: readonly ComparedPlayer[],
+  leaders: readonly (number | null)[],
+): string {
   const counted = leaders.filter((l): l is number => l !== null);
   if (counted.length === 0) return '';
   const parts = players
@@ -126,7 +137,11 @@ function figuresByName(
     const player = players.find((p) => p.playerId === v.player_id);
     if (!player || v.value === null) continue;
     // Two players can share a name; the id keeps their keys apart.
-    out[names.filter((n) => n === player.name).length > 1 ? `${player.name} #${player.playerId}` : player.name] = v.value;
+    out[
+      names.filter((n) => n === player.name).length > 1
+        ? `${player.name} #${player.playerId}`
+        : player.name
+    ] = v.value;
   }
   return out;
 }
@@ -136,11 +151,12 @@ export function buildRadarOverlay(ctx: CompareCtx): CardBuilder {
     id: 'radar_overlay',
     title: 'Radar comparison',
     type: 'radar' as const,
-    subtitle: 'Percentile within each player\'s position group, whole competition-season',
+    subtitle: "Percentile within each player's position group, whole competition-season",
     meta: { players: playersMeta(ctx), scale: { min: 0, max: 100 } },
   };
   const metrics = commonMetrics(ctx.players).filter(
-    (m) => m.polarity !== 'neutral' && ctx.players.every((p) => p.metrics.get(m.id)?.percentile != null),
+    (m) =>
+      m.polarity !== 'neutral' && ctx.players.every((p) => p.metrics.get(m.id)?.percentile != null),
   );
   const axes = metrics.slice(0, TUNABLES.player.radarMaxAxes.value);
   if (axes.length < TUNABLES.player.radarMinAxes.value) {
@@ -162,19 +178,30 @@ export function buildRadarOverlay(ctx: CompareCtx): CardBuilder {
       metric_id: a.id,
       label: a.label,
       unit: a.unit,
-      values: ctx.players.map((p) => ({ player_id: p.playerId, percentile: p.metrics.get(a.id)?.percentile ?? null, per90: p.metrics.get(a.id)?.per90 ?? null })),
+      values: ctx.players.map((p) => ({
+        player_id: p.playerId,
+        percentile: p.metrics.get(a.id)?.percentile ?? null,
+        per90: p.metrics.get(a.id)?.per90 ?? null,
+      })),
     })),
   });
   return card.note(mixedGroupCaveat(ctx)).note(mixedCompCaveat(ctx));
 }
 
 /** The leader of a metric row from the raw figures, or null (neutral metric, a missing value, or a tie). */
-export function leaderOf(def: MetricDef, values: readonly { player_id: number; value: number | null }[]): number | null {
+export function leaderOf(
+  def: MetricDef,
+  values: readonly { player_id: number; value: number | null }[],
+): number | null {
   if (def.polarity === 'neutral') return null;
   const present = values.filter((v): v is { player_id: number; value: number } => v.value !== null);
   if (present.length < 2) return null;
-  const sorted = [...present].sort((a, b) => (def.polarity === 'higher_better' ? b.value - a.value : a.value - b.value));
-  return (sorted[0] as { value: number }).value === (sorted[1] as { value: number }).value ? null : (sorted[0] as { player_id: number }).player_id;
+  const sorted = [...present].sort((a, b) =>
+    def.polarity === 'higher_better' ? b.value - a.value : a.value - b.value,
+  );
+  return (sorted[0] as { value: number }).value === (sorted[1] as { value: number }).value
+    ? null
+    : (sorted[0] as { player_id: number }).player_id;
 }
 
 export function buildMetricTable(ctx: CompareCtx): CardBuilder {
@@ -182,7 +209,8 @@ export function buildMetricTable(ctx: CompareCtx): CardBuilder {
     id: 'metric_table',
     title: 'Metric comparison',
     type: 'table' as const,
-    subtitle: 'Per-90 figures (rates in %), with the leader of each row; percentile is within the position group',
+    subtitle:
+      'Per-90 figures (rates in %), with the leader of each row; percentile is within the position group',
     meta: { players: playersMeta(ctx) },
   };
   const metrics = commonMetrics(ctx.players);
@@ -191,7 +219,13 @@ export function buildMetricTable(ctx: CompareCtx): CardBuilder {
       const r = p.metrics.get(m.id);
       // A rate's figure is its `total` (a percentage); per-90 metrics use per90.
       const value = r ? (m.kind === 'rate' ? r.total : r.per90) : null;
-      return { player_id: p.playerId, value, total: r?.total ?? null, percentile: r?.percentile ?? null, pool_size: r?.pool_size ?? null };
+      return {
+        player_id: p.playerId,
+        value,
+        total: r?.total ?? null,
+        percentile: r?.percentile ?? null,
+        pool_size: r?.pool_size ?? null,
+      };
     });
     if (values.every((v) => v.value === null)) return [];
     return [
@@ -201,7 +235,9 @@ export function buildMetricTable(ctx: CompareCtx): CardBuilder {
         unit: m.unit,
         kind: m.kind,
         polarity: m.polarity,
-        key: ctx.players.some((p) => p.positionGroup !== null && m.keyFor.includes(p.positionGroup)),
+        key: ctx.players.some(
+          (p) => p.positionGroup !== null && m.keyFor.includes(p.positionGroup),
+        ),
         leader_player_id: leaderOf(m, values),
         values,
         ...figuresByName(ctx.players, values),
@@ -209,9 +245,20 @@ export function buildMetricTable(ctx: CompareCtx): CardBuilder {
     ];
   });
   if (rows.length === 0) {
-    return new CardBuilder({ ...base, emptyReason: 'None of these players has published per-90 figures (under the minutes bar), or they share no ranked metrics.' });
+    return new CardBuilder({
+      ...base,
+      emptyReason:
+        'None of these players has published per-90 figures (under the minutes bar), or they share no ranked metrics.',
+    });
   }
-  return new CardBuilder({ ...base, rows, insight: leadsInsight(ctx.players, rows.map((r) => r.leader_player_id)) })
+  return new CardBuilder({
+    ...base,
+    rows,
+    insight: leadsInsight(
+      ctx.players,
+      rows.map((r) => r.leader_player_id),
+    ),
+  })
     .note(mixedGroupCaveat(ctx))
     .note(mixedCompCaveat(ctx));
 }
@@ -235,7 +282,12 @@ export async function buildShotMaps(ctx: CompareCtx): Promise<CardBuilder> {
     // The window columns repeat on every row; read them from the first and keep the rest as the point.
     const first = shots[0];
     const total = Number(first?.['total'] ?? 0);
-    rows.push(...shots.map(({ total: _t, goals: _g, xg_sum: _x, ...point }) => ({ ...point, player_id: p.playerId })));
+    rows.push(
+      ...shots.map(({ total: _t, goals: _g, xg_sum: _x, ...point }) => ({
+        ...point,
+        player_id: p.playerId,
+      })),
+    );
     if (total > shots.length) truncated += 1;
     series.push({
       name: p.name,
@@ -253,11 +305,15 @@ export async function buildShotMaps(ctx: CompareCtx): Promise<CardBuilder> {
     subtitle: 'Every shot of the competition-season, by player; size is xG',
     series,
     rows,
-    emptyReason: rows.length ? null : 'None of these players took a shot in the selected competition-season.',
+    emptyReason: rows.length
+      ? null
+      : 'None of these players took a shot in the selected competition-season.',
     meta: { pitch: PITCH, players: playersMeta(ctx), per_player_cap: cap },
   });
   if (truncated > 0) {
-    card.note(`Each player's map shows at most ${cap} shots, highest xG first; ${truncated} player(s) had more.`);
+    card.note(
+      `Each player's map shows at most ${cap} shots, highest xG first; ${truncated} player(s) had more.`,
+    );
   }
   return card.note(mixedCompCaveat(ctx));
 }

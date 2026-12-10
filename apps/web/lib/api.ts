@@ -5,7 +5,12 @@
  * parameter is a compile error here rather than a runtime 400. On the server we call the API
  * directly (API_URL); in the browser we call `/api/*`, which next.config.mjs rewrites to the API.
  */
-import { createApiClient, type components, type Meta, type PlayerSearchPage } from '@scoutlens/api-client';
+import {
+  createApiClient,
+  type components,
+  type Meta,
+  type PlayerSearchPage,
+} from '@scoutlens/api-client';
 import type { Card, Dashboard } from '@scoutlens/shared';
 
 export type { Meta, PlayerSearchPage };
@@ -18,7 +23,9 @@ export type RoleSummary = RolesResult['roles'][number];
 export type AiStatus = components['schemas']['AiStatusDto_Output'];
 export type LeagueTable = components['schemas']['LeagueTableDto_Output'];
 export type LeagueRow = LeagueTable['rows'][number];
-export type ReportPayload = Omit<components['schemas']['ReportPayloadDto_Output'], 'cards'> & { cards: Card[] };
+export type ReportPayload = Omit<components['schemas']['ReportPayloadDto_Output'], 'cards'> & {
+  cards: Card[];
+};
 export type TeamHeader = components['schemas']['TeamHeaderDto_Output'];
 export type SquadLineup = components['schemas']['SquadLineupDto_Output'];
 export type LineupSlot = SquadLineup['slots'][number];
@@ -175,7 +182,10 @@ export async function fetchSimilar(id: number, filters: SimilarFilters): Promise
   return data;
 }
 
-export async function fetchRoles(comp: string | undefined, pos: PlayerHeader['position_group']): Promise<RolesResult> {
+export async function fetchRoles(
+  comp: string | undefined,
+  pos: PlayerHeader['position_group'],
+): Promise<RolesResult> {
   const { data, error, response } = await client().GET('/roles', {
     params: { query: withoutUndefined({ comp, pos: pos ?? undefined }) },
     cache: 'no-store',
@@ -215,7 +225,11 @@ export async function fetchTeamHeader(id: number, comp?: string): Promise<TeamHe
   throw new ApiError(JSON.stringify(error), response.status);
 }
 
-export async function fetchTeamDashboard(id: number, comp: string, window: TeamWindow): Promise<Dashboard> {
+export async function fetchTeamDashboard(
+  id: number,
+  comp: string,
+  window: TeamWindow,
+): Promise<Dashboard> {
   const { data, error, response } = await client().GET('/teams/{id}/dashboard', {
     params: { path: { id }, query: { comp, window } },
     cache: 'no-store',
@@ -257,7 +271,10 @@ export async function fetchMatches(comp?: string): Promise<MatchSummary[]> {
 
 /** One match with lineups and substitutions; null when the id is unknown (404). */
 export async function fetchMatch(id: number): Promise<MatchDetail | null> {
-  const { data, error, response } = await client().GET('/matches/{id}', { params: { path: { id } }, cache: 'no-store' });
+  const { data, error, response } = await client().GET('/matches/{id}', {
+    params: { path: { id } },
+    cache: 'no-store',
+  });
   if (data) return data;
   if (response.status === 404) return null;
   throw new ApiError(JSON.stringify(error), response.status);
@@ -280,7 +297,11 @@ export async function fetchNarration(scope: CardScope, cardId: string): Promise<
 }
 
 /** "Ask why" on one card; `question` is optional free text (the API caps and cleans it). */
-export async function fetchWhy(scope: CardScope, cardId: string, question?: string): Promise<NarrationResult> {
+export async function fetchWhy(
+  scope: CardScope,
+  cardId: string,
+  question?: string,
+): Promise<NarrationResult> {
   const { data, error, response } = await client().POST('/ai/why', {
     body: {
       view: scope.view,
@@ -296,7 +317,9 @@ export async function fetchWhy(scope: CardScope, cardId: string, question?: stri
   return data;
 }
 
-export type ChatResponse = Omit<components['schemas']['ChatResponseDto_Output'], 'cards'> & { cards: Card[] };
+export type ChatResponse = Omit<components['schemas']['ChatResponseDto_Output'], 'cards'> & {
+  cards: Card[];
+};
 export type ChatToolTrace = ChatResponse['tools_used'][number];
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -309,7 +332,11 @@ export type ChatPersona = NonNullable<components['schemas']['ChatRequestDto']['p
  * One chat turn. The client resends the conversation (the server keeps none) and always gets a 200
  * for a well-formed request: AI being off is `available:false` with a computed notice, not an error.
  */
-export async function postChat(messages: ChatMessage[], context?: ChatContext, persona?: ChatPersona): Promise<ChatResponse> {
+export async function postChat(
+  messages: ChatMessage[],
+  context?: ChatContext,
+  persona?: ChatPersona,
+): Promise<ChatResponse> {
   const { data, error, response } = await client().POST('/ai/chat', {
     body: { messages, ...(context ? { context } : {}), ...(persona ? { persona } : {}) },
   });
@@ -330,7 +357,12 @@ const EVENT_TYPES = new Set(['start', 'step', 'answer', 'error']);
 export function parseInvestigateLine(line: string): InvestigateEvent | null {
   try {
     const value: unknown = JSON.parse(line);
-    if (value && typeof value === 'object' && EVENT_TYPES.has((value as { type?: string }).type ?? '')) return value as InvestigateEvent;
+    if (
+      value &&
+      typeof value === 'object' &&
+      EVENT_TYPES.has((value as { type?: string }).type ?? '')
+    )
+      return value as InvestigateEvent;
   } catch {
     // fall through
   }
@@ -354,7 +386,8 @@ export async function streamInvestigate(
     body: JSON.stringify(body),
     ...(signal ? { signal } : {}),
   });
-  if (!response.ok || !response.body) throw new ApiError(`investigate failed (${response.status})`, response.status);
+  if (!response.ok || !response.body)
+    throw new ApiError(`investigate failed (${response.status})`, response.status);
   const reader = response.body.getReader();
   const decoder = new TextDecoder('utf-8');
   let buffered = '';

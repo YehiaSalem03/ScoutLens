@@ -42,12 +42,20 @@ const lineupPlayerSchema = z.object({
   position_group: z.enum(POSITION_GROUPS).nullable(),
 });
 
-const subPlayerSchema = z.object({ player_id: z.number().int(), name: z.string().nullable(), nickname: z.string().nullable() });
+const subPlayerSchema = z.object({
+  player_id: z.number().int(),
+  name: z.string().nullable(),
+  nickname: z.string().nullable(),
+});
 
 export const matchDetailSchema = matchSummarySchema.extend({
   competition_name: z.string().nullable(),
   season_name: z.string().nullable(),
-  duration_ms: z.number().describe('Elapsed play time of the last played event (periods stacked); the replay clock runs to here.'),
+  duration_ms: z
+    .number()
+    .describe(
+      'Elapsed play time of the last played event (periods stacked); the replay clock runs to here.',
+    ),
   lineups: z.object({ home: z.array(lineupPlayerSchema), away: z.array(lineupPlayerSchema) }),
   substitutions: z.array(
     z.object({
@@ -59,7 +67,9 @@ export const matchDetailSchema = matchSummarySchema.extend({
       player_on: subPlayerSchema,
     }),
   ),
-  replay_enabled: z.boolean().describe('False when the deployment has switched the replay stream off (REPLAY_ENABLED).'),
+  replay_enabled: z
+    .boolean()
+    .describe('False when the deployment has switched the replay stream off (REPLAY_ENABLED).'),
 });
 export class MatchDetailDto extends createZodDto(matchDetailSchema) {}
 

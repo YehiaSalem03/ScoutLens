@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { contributionPer90, estimate, roundTo, splitHalfStdError, type MatchRates } from './contribution';
+import {
+  contributionPer90,
+  estimate,
+  roundTo,
+  splitHalfStdError,
+  type MatchRates,
+} from './contribution';
 
 const base = {
   matches: 38,
@@ -19,7 +25,9 @@ describe('contributionPer90', () => {
   it('counts one missing component as 0 and says so, but refuses when both are missing', () => {
     const c = contributionPer90({ np_goals: null, npxg: null, xa: 0.2 }, false);
     expect(c?.per90).toBeCloseTo(0.2, 12);
-    expect(c?.notes).toEqual(['No non-penalty goals per 90 is published for this player; counted as 0.']);
+    expect(c?.notes).toEqual([
+      'No non-penalty goals per 90 is published for this player; counted as 0.',
+    ]);
     expect(contributionPer90({ np_goals: null, npxg: null, xa: null }, true)).toBeNull();
   });
 });
@@ -59,13 +67,19 @@ describe('estimate (hand-computed)', () => {
   });
 
   it('a finishing-persists case: (0.9 + 0.2) - (0.2 + 0.1) = 0.8, x 0.6 = 0.48, x 38 = 18.24', () => {
-    const e = estimate({ ...regress, outgoing: { per90: 0.3, notes: [] }, incoming: { per90: 1.1, notes: [] } });
+    const e = estimate({
+      ...regress,
+      outgoing: { per90: 0.3, notes: [] },
+      incoming: { per90: 1.1, notes: [] },
+    });
     expect(e.deltaPerMatch).toBe(0.5);
     expect(e.deltaSeasonGoals).toBe(18);
   });
 
   it('a downgrade is negative and a no-change is plain 0', () => {
-    expect(estimate({ ...regress, incoming: { per90: 0.1, notes: [] } }).deltaSeasonGoals).toBeLessThan(0);
+    expect(
+      estimate({ ...regress, incoming: { per90: 0.1, notes: [] } }).deltaSeasonGoals,
+    ).toBeLessThan(0);
     const flat = estimate({ ...regress, incoming: { per90: 0.4, notes: [] } });
     expect(Object.is(flat.deltaPerMatch, 0)).toBe(true);
   });
@@ -84,12 +98,20 @@ describe('estimate (hand-computed)', () => {
 });
 
 describe('splitHalfStdError', () => {
-  const match = (npxg: number, xa: number, minutes = 90): MatchRates => ({ minutes, np_goals: 0, npxg, xa });
+  const match = (npxg: number, xa: number, minutes = 90): MatchRates => ({
+    minutes,
+    np_goals: 0,
+    npxg,
+    xa,
+  });
   const season = (n: number, firstHalf: MatchRates, secondHalf: MatchRates): MatchRates[] =>
     Array.from({ length: n }, (_, i) => (i < Math.ceil(n / 2) ? firstHalf : secondHalf));
 
   it('is half the gap between the halves: (0.5 - 0.2) / 2 = 0.15 per 90', () => {
-    expect(splitHalfStdError(season(10, match(0.4, 0.1), match(0.2, 0)), true)).toBeCloseTo(0.15, 12);
+    expect(splitHalfStdError(season(10, match(0.4, 0.1), match(0.2, 0)), true)).toBeCloseTo(
+      0.15,
+      12,
+    );
   });
 
   it('uses goals instead of npxG when finishing persists', () => {

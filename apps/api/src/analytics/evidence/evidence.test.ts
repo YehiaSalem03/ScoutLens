@@ -40,7 +40,12 @@ describe('buildEvidencePack', () => {
   });
 
   it('does not divide by a zero swing', () => {
-    const pack = buildEvidencePack({ flagged: [], contributors: [{ name: 'xG', delta: 0 }], swing: 0, basis: 'b' });
+    const pack = buildEvidencePack({
+      flagged: [],
+      contributors: [{ name: 'xG', delta: 0 }],
+      swing: 0,
+      basis: 'b',
+    });
     expect(pack.coverage_pct).toBeNull();
     expect(pack.causes[0]?.share_pct).toBeNull();
     expect(pack.caveat).toBeNull();

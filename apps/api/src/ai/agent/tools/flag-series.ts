@@ -6,25 +6,52 @@ import { defineTool } from './types';
 import { loadTeamMatches, type TeamMatch } from './team-matches';
 
 const SERIES = {
-  xpts: { label: 'expected points per match', pick: (m: TeamMatch) => m.xpts, floor: TUNABLES.teamView.matchXptsStepMinAbs.value },
-  xg_for: { label: 'expected goals for per match', pick: (m: TeamMatch) => m.xg_for, floor: TUNABLES.ai.flagSeriesXgStepMinAbs.value },
-  xg_against: { label: 'expected goals against per match', pick: (m: TeamMatch) => m.xg_against, floor: TUNABLES.ai.flagSeriesXgStepMinAbs.value },
+  xpts: {
+    label: 'expected points per match',
+    pick: (m: TeamMatch) => m.xpts,
+    floor: TUNABLES.teamView.matchXptsStepMinAbs.value,
+  },
+  xg_for: {
+    label: 'expected goals for per match',
+    pick: (m: TeamMatch) => m.xg_for,
+    floor: TUNABLES.ai.flagSeriesXgStepMinAbs.value,
+  },
+  xg_against: {
+    label: 'expected goals against per match',
+    pick: (m: TeamMatch) => m.xg_against,
+    floor: TUNABLES.ai.flagSeriesXgStepMinAbs.value,
+  },
   goals_for: { label: 'goals scored per match', pick: (m: TeamMatch) => m.gf, floor: undefined },
-  goals_against: { label: 'goals conceded per match', pick: (m: TeamMatch) => m.ga, floor: undefined },
+  goals_against: {
+    label: 'goals conceded per match',
+    pick: (m: TeamMatch) => m.ga,
+    floor: undefined,
+  },
   points: { label: 'points won per match', pick: (m: TeamMatch) => m.pts, floor: undefined },
 } as const;
 
 const schema = z.object({
-  team_id: z.number().int().positive().optional().describe('Team id, when known from an earlier result.'),
+  team_id: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .describe('Team id, when known from an earlier result.'),
   team_name: z.string().max(80).optional().describe('Team name when the id is not known.'),
-  comp: z.string().max(40).optional().describe("Competition-season id; defaults to the league's fullest season."),
-  series: z.enum(Object.keys(SERIES) as [keyof typeof SERIES, ...Array<keyof typeof SERIES>]).describe('Which per-match series to scan for unusual steps.'),
+  comp: z
+    .string()
+    .max(40)
+    .optional()
+    .describe("Competition-season id; defaults to the league's fullest season."),
+  series: z
+    .enum(Object.keys(SERIES) as [keyof typeof SERIES, ...Array<keyof typeof SERIES>])
+    .describe('Which per-match series to scan for unusual steps.'),
 });
 
 export const flagSeriesTool = defineTool({
   name: 'flag_series',
   description:
-    'Scan a team\'s match-by-match series (xpts, xg_for, xg_against, goals_for, goals_against, points) and return the matches where it stepped up or down far more than its own typical movement, biggest first. Use this to find WHERE a season changed, then query_matches to look at those matches.',
+    "Scan a team's match-by-match series (xpts, xg_for, xg_against, goals_for, goals_against, points) and return the matches where it stepped up or down far more than its own typical movement, biggest first. Use this to find WHERE a season changed, then query_matches to look at those matches.",
   schema,
   async run(args, deps) {
     const team = await loadTeamMatches(deps, args);
@@ -64,7 +91,10 @@ export const flagSeriesTool = defineTool({
       type: 'table',
       subtitle: 'Each step is the change from the match before it',
       rows,
-      emptyReason: rows.length === 0 ? `No step in ${spec.label} stands out against the team's own typical movement.` : null,
+      emptyReason:
+        rows.length === 0
+          ? `No step in ${spec.label} stands out against the team's own typical movement.`
+          : null,
       meta: { series: args.series, scanned: matches.length, flagged: flags.length },
     });
     const worst = flags[0];

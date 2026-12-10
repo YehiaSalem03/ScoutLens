@@ -29,8 +29,12 @@ export class KnownNamesService {
       const players = await db.all<{ name: string; nickname: string | null }>(
         'SELECT name, nickname FROM players WHERE name IS NOT NULL',
       );
-      const teams = await db.all<{ name: string }>('SELECT DISTINCT name FROM teams WHERE name IS NOT NULL');
-      const comps = await db.all<{ name: string }>('SELECT DISTINCT name FROM competitions WHERE name IS NOT NULL');
+      const teams = await db.all<{ name: string }>(
+        'SELECT DISTINCT name FROM teams WHERE name IS NOT NULL',
+      );
+      const comps = await db.all<{ name: string }>(
+        'SELECT DISTINCT name FROM competitions WHERE name IS NOT NULL',
+      );
       return [
         ...players.map((p): KnownName => ({
           name: p.name,

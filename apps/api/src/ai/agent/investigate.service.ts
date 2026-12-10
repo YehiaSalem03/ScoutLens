@@ -19,28 +19,43 @@ export class InvestigateService {
     emit: (event: InvestigateEvent) => void,
     aborted: () => boolean,
   ): Promise<void> {
-    emit({ type: 'start', team_id: body.team_id, question: body.question?.trim() || DEFAULT_QUESTION });
+    emit({
+      type: 'start',
+      team_id: body.team_id,
+      question: body.question?.trim() || DEFAULT_QUESTION,
+    });
     let n = 0;
     try {
-      const result = await this.agent.withLoopDeps((deps) =>
-        runInvestigate({
-          ...deps,
-          teamId: body.team_id,
-          comp: body.comp,
-          question: body.question,
-          aborted,
-          onStep: (step) => {
-            n += 1;
-            emit({ type: 'step', n, tool: step.tool, handle: step.handle, ok: step.ok, note: step.note });
-          },
-          logger: { warn: (m) => this.logger.warn(m), log: (m) => this.logger.log(m) },
-        }),
+      const result = await this.agent.withLoopDeps(
+        (deps) =>
+          runInvestigate({
+            ...deps,
+            teamId: body.team_id,
+            comp: body.comp,
+            question: body.question,
+            aborted,
+            onStep: (step) => {
+              n += 1;
+              emit({
+                type: 'step',
+                n,
+                tool: step.tool,
+                handle: step.handle,
+                ok: step.ok,
+                note: step.note,
+              });
+            },
+            logger: { warn: (m) => this.logger.warn(m), log: (m) => this.logger.log(m) },
+          }),
         this.limiter,
       );
       emit({ type: 'answer', response: toResponse(result) });
     } catch (e) {
       this.logger.error(`investigation failed: ${String(e)}`);
-      emit({ type: 'error', message: 'The investigation failed. The Insights tab has the same match data.' });
+      emit({
+        type: 'error',
+        message: 'The investigation failed. The Insights tab has the same match data.',
+      });
     }
   }
 }

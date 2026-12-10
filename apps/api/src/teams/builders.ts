@@ -20,6 +20,10 @@ export const TEAM_BUILDERS: readonly BuilderDescriptor<TeamCtx>[] = [
   { id: 'gd_bridge', scope: 'snapshot', build: once('gd_bridge', buildGdBridge) },
   { id: 'weak_positions', scope: 'snapshot', build: once('weak_positions', buildWeakPositions) },
   { id: 'team_style', scope: 'snapshot', build: once('team_style', buildTeamStyle) },
-  { id: 'xpts_by_match', scope: 'window', build: (ctx: TeamCtx, window?: MatchWindow) => buildXptsByMatch(ctx, window) },
+  {
+    id: 'xpts_by_match',
+    scope: 'window',
+    build: (ctx: TeamCtx, window?: MatchWindow) => buildXptsByMatch(ctx, window),
+  },
   { id: 'actions', scope: 'snapshot', build: buildActions },
 ];

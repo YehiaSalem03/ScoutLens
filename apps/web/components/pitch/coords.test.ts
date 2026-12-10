@@ -26,8 +26,18 @@ describe('viewBoxFor', () => {
   it('swaps width and height when vertical and halves the length when cropped', () => {
     expect(viewBoxFor('horizontal', 'full')).toEqual({ minX: 0, minY: 0, width: 120, height: 80 });
     expect(viewBoxFor('vertical', 'full')).toEqual({ minX: 0, minY: 0, width: 80, height: 120 });
-    expect(viewBoxFor('horizontal', 'attacking')).toEqual({ minX: 60, minY: 0, width: 60, height: 80 });
-    expect(viewBoxFor('vertical', 'attacking')).toEqual({ minX: 0, minY: 0, width: 80, height: 60 });
+    expect(viewBoxFor('horizontal', 'attacking')).toEqual({
+      minX: 60,
+      minY: 0,
+      width: 60,
+      height: 80,
+    });
+    expect(viewBoxFor('vertical', 'attacking')).toEqual({
+      minX: 0,
+      minY: 0,
+      width: 80,
+      height: 60,
+    });
   });
 
   it('keeps every cropped point inside the cropped box', () => {

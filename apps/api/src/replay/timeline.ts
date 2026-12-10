@@ -193,7 +193,8 @@ export function buildFrames(input: TimelineInput): ReplayFrame[] {
   for (const e of events) {
     const side = sideOf(e.team_id);
     const counts = e.period <= LAST_PLAYED_PERIOD;
-    const isGoal = counts && ((e.type === 'Shot' && e.outcome === 'Goal') || e.type === 'Own Goal For');
+    const isGoal =
+      counts && ((e.type === 'Shot' && e.outcome === 'Goal') || e.type === 'Own Goal For');
     if (isGoal) score[side]++;
     if (counts && e.xg !== null) xgTotal[side] += e.xg;
 
@@ -213,7 +214,10 @@ export function buildFrames(input: TimelineInput): ReplayFrame[] {
     const activeSubs = orderedSubs.filter((s) => s.t_ms <= now).length;
     const bucket = Math.floor(now / T.subImpactRefreshMs.value);
     const refresh =
-      !emittedFirst || activeSubs !== prevSubCount || (activeSubs > 0 && bucket !== prevRefreshBucket) || e.idx === lastIdx;
+      !emittedFirst ||
+      activeSubs !== prevSubCount ||
+      (activeSubs > 0 && bucket !== prevRefreshBucket) ||
+      e.idx === lastIdx;
     prevSubCount = activeSubs;
     prevRefreshBucket = bucket;
 

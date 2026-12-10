@@ -27,7 +27,9 @@ describe('selectHighlights', () => {
   });
 
   it('caps each side at the configured count', () => {
-    const rows = ['np_goals', 'np_shots', 'npxg', 'xa', 'key_passes', 'box_touches'].map((id, i) => row(id, 99 - i));
+    const rows = ['np_goals', 'np_shots', 'npxg', 'xa', 'key_passes', 'box_touches'].map((id, i) =>
+      row(id, 99 - i),
+    );
     expect(selectHighlights('ST', rows).strengths).toHaveLength(3);
   });
 
@@ -39,7 +41,11 @@ describe('selectHighlights', () => {
 
   it('treats the stored percentile as direction-adjusted, so a lower-is-better metric with a high percentile is a strength', () => {
     const out = selectHighlights('FB', [row('fouls_committed', 95)]);
-    expect(out.strengths[0]).toMatchObject({ metric_id: 'fouls_committed', polarity: 'lower_better', direction: 'strength' });
+    expect(out.strengths[0]).toMatchObject({
+      metric_id: 'fouls_committed',
+      polarity: 'lower_better',
+      direction: 'strength',
+    });
   });
 
   it('skips metrics without a percentile (absence is not a weakness) and metrics outside the group', () => {
@@ -51,14 +57,39 @@ describe('selectHighlights', () => {
 
 describe('radarAxes', () => {
   it('leaves out axes with no percentile instead of drawing them at zero', () => {
-    const axes = radarAxes('ST', [row('np_goals', 80), row('npxg', null), row('xa', 60), row('np_shots', 10)]);
+    const axes = radarAxes('ST', [
+      row('np_goals', 80),
+      row('npxg', null),
+      row('xa', 60),
+      row('np_shots', 10),
+    ]);
     expect(axes.map((a) => a.metric_id)).toEqual(['np_goals', 'np_shots', 'xa']);
   });
 
   it('puts key metrics first and caps the axis count', () => {
-    const ids = ['np_goals', 'np_shots', 'npxg', 'xa', 'key_passes', 'assists', 'box_touches', 'dribbles_completed', 'dribble_success_pct', 'progressive_carries', 'pressures'];
-    const axes = radarAxes('ST', ids.map((id) => row(id, 50)));
+    const ids = [
+      'np_goals',
+      'np_shots',
+      'npxg',
+      'xa',
+      'key_passes',
+      'assists',
+      'box_touches',
+      'dribbles_completed',
+      'dribble_success_pct',
+      'progressive_carries',
+      'pressures',
+    ];
+    const axes = radarAxes(
+      'ST',
+      ids.map((id) => row(id, 50)),
+    );
     expect(axes).toHaveLength(8);
-    expect(axes.slice(0, 4).map((a) => a.metric_id)).toEqual(['np_goals', 'np_shots', 'npxg', 'xa']);
+    expect(axes.slice(0, 4).map((a) => a.metric_id)).toEqual([
+      'np_goals',
+      'np_shots',
+      'npxg',
+      'xa',
+    ]);
   });
 });

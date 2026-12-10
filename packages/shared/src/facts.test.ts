@@ -15,7 +15,9 @@ describe('FactSchema', () => {
   });
 
   it('accepts tool-handle evidence', () => {
-    expect(FactSchema.safeParse({ ...fact, evidence: { toolHandle: 'q1', field: 'n' } }).success).toBe(true);
+    expect(
+      FactSchema.safeParse({ ...fact, evidence: { toolHandle: 'q1', field: 'n' } }).success,
+    ).toBe(true);
   });
 
   it('rejects evidence that names neither a card nor a handle', () => {
@@ -23,7 +25,13 @@ describe('FactSchema', () => {
   });
 
   it('accepts band, trend, polarity and low-sample fields, and rejects an unknown band', () => {
-    const extra = { band: 'good', trend: 'declining', polarity: 'lower_better', lowSample: true, metricId: 'fouls_committed' };
+    const extra = {
+      band: 'good',
+      trend: 'declining',
+      polarity: 'lower_better',
+      lowSample: true,
+      metricId: 'fouls_committed',
+    };
     expect(FactSchema.safeParse({ ...fact, ...extra }).success).toBe(true);
     expect(FactSchema.safeParse({ ...fact, band: 'great' }).success).toBe(false);
   });
@@ -35,7 +43,12 @@ describe('FactSchema', () => {
 
 describe('placeholderIds', () => {
   it('lists placeholders in order, keeping malformed ones so they can be rejected', () => {
-    expect(placeholderIds('{f1} outscored {f2}, not {12} or {f3}.')).toEqual(['f1', 'f2', '12', 'f3']);
+    expect(placeholderIds('{f1} outscored {f2}, not {12} or {f3}.')).toEqual([
+      'f1',
+      'f2',
+      '12',
+      'f3',
+    ]);
   });
 
   it('returns nothing for plain text', () => {

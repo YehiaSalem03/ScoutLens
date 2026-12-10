@@ -118,7 +118,14 @@ export function readDefensive(rows: readonly Row[]): DefensivePoint[] {
     const kind = str(r.type);
     if (x === null || y === null || kind === null) return [];
     return [
-      { id: str(r.event_id) ?? `def-${i}`, minute: num(r.minute) ?? 0, x, y, kind, outcome: str(r.outcome) },
+      {
+        id: str(r.event_id) ?? `def-${i}`,
+        minute: num(r.minute) ?? 0,
+        x,
+        y,
+        kind,
+        outcome: str(r.outcome),
+      },
     ];
   });
 }

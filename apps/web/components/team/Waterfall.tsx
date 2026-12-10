@@ -33,7 +33,16 @@ export function parseWaterfall(card: Card): WaterfallRow[] {
     const start = num(r.start);
     const end = num(r.end);
     if (value === null || start === null || end === null) return [];
-    return [{ key: str(r.key, String(i)), label: str(r.label, `Step ${i + 1}`), value, kind: r.kind === 'total' ? 'total' : 'delta', start, end }];
+    return [
+      {
+        key: str(r.key, String(i)),
+        label: str(r.label, `Step ${i + 1}`),
+        value,
+        kind: r.kind === 'total' ? 'total' : 'delta',
+        start,
+        end,
+      },
+    ];
   });
 }
 
@@ -88,8 +97,20 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
     <figure className="space-y-2">
       <div className="relative w-full overflow-x-auto">
         {/* Fixed viewBox + max-height: the drawing never scales past about 1.07x, so labels stay at 14px or smaller. */}
-        <svg role="img" aria-label={label} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="mx-auto h-auto max-h-80 w-full min-w-[480px]" {...svgProps}>
-          <line x1={MARGIN.left} x2={WIDTH - MARGIN.right} y1={y(0)} y2={y(0)} stroke="var(--line)" />
+        <svg
+          role="img"
+          aria-label={label}
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          className="mx-auto h-auto max-h-80 w-full min-w-[480px]"
+          {...svgProps}
+        >
+          <line
+            x1={MARGIN.left}
+            x2={WIDTH - MARGIN.right}
+            y1={y(0)}
+            y2={y(0)}
+            stroke="var(--line)"
+          />
           {rows.map((r, i) => {
             const bx = x(r.key) ?? 0;
             const top = Math.min(y(r.start), y(r.end));
@@ -100,7 +121,14 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
             return (
               <g key={r.key}>
                 {next && nextX !== undefined && (
-                  <line x1={bx + x.bandwidth()} x2={nextX} y1={y(r.end)} y2={y(r.end)} stroke="var(--ink-muted)" strokeDasharray="3 3" />
+                  <line
+                    x1={bx + x.bandwidth()}
+                    x2={nextX}
+                    y1={y(r.end)}
+                    y2={y(r.end)}
+                    stroke="var(--ink-muted)"
+                    strokeDasharray="3 3"
+                  />
                 )}
                 <rect
                   x={bx}
@@ -113,12 +141,23 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
                   strokeWidth={1.5}
                   {...markProps(i, { x: bx + x.bandwidth() / 2, y: top }, text)}
                 />
-                <text x={bx + x.bandwidth() / 2} y={top - 6} textAnchor="middle" fontSize={13} fill="var(--ink)" className="tabular-nums">
+                <text
+                  x={bx + x.bandwidth() / 2}
+                  y={top - 6}
+                  textAnchor="middle"
+                  fontSize={13}
+                  fill="var(--ink)"
+                  className="tabular-nums"
+                >
                   {signed(r.value)}
                 </text>
                 <text textAnchor="middle" fontSize={12} fill="var(--ink-muted)">
                   {wrapLabel(r.label).map((line, li) => (
-                    <tspan key={li} x={bx + x.bandwidth() / 2} y={HEIGHT - MARGIN.bottom + 18 + li * 13}>
+                    <tspan
+                      key={li}
+                      x={bx + x.bandwidth() / 2}
+                      y={HEIGHT - MARGIN.bottom + 18 + li * 13}
+                    >
                       {line}
                     </tspan>
                   ))}
@@ -130,27 +169,29 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
         <MarkTooltip tip={tip} box={BOX} />
       </div>
       <div className="sr-only">
-<table>
-        <caption>{title}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{strings.teams.waterfall.colStep}</th>
-            <th scope="col">{strings.teams.waterfall.colChange}</th>
-            <th scope="col">{strings.teams.waterfall.colRunning}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key}>
-              <th scope="row">{r.label}</th>
-              <td>{signed(r.value)}</td>
-              <td>{signed(r.end)}</td>
+        <table>
+          <caption>{title}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{strings.teams.waterfall.colStep}</th>
+              <th scope="col">{strings.teams.waterfall.colChange}</th>
+              <th scope="col">{strings.teams.waterfall.colRunning}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-</div>
-      <figcaption className="text-xs text-ink-muted">{strings.teams.waterfall.tableNote}</figcaption>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.key}>
+                <th scope="row">{r.label}</th>
+                <td>{signed(r.value)}</td>
+                <td>{signed(r.end)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <figcaption className="text-xs text-ink-muted">
+        {strings.teams.waterfall.tableNote}
+      </figcaption>
     </figure>
   );
 }

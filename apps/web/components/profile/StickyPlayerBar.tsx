@@ -14,7 +14,10 @@ export const HERO_END_ID = 'profile-hero-end';
 function initials(name: string): string {
   const parts = name.split(/\s+/).filter(Boolean);
   const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : [parts[0]];
-  return letters.map((p) => p?.[0] ?? '').join('').toUpperCase();
+  return letters
+    .map((p) => p?.[0] ?? '')
+    .join('')
+    .toUpperCase();
 }
 
 /**
@@ -61,7 +64,10 @@ export function StickyPlayerBar({
           aria-label={strings.profile.stickyLabel}
           className="flex items-center gap-3 rounded-b-lg border border-t-0 border-line bg-surface/95 px-3 py-2 shadow-md backdrop-blur"
         >
-          <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-500/15 text-xs font-semibold text-brand-500">
+          <span
+            aria-hidden="true"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-500/15 text-xs font-semibold text-brand-500"
+          >
             {initials(name)}
           </span>
           <p className="min-w-0 truncate text-sm">

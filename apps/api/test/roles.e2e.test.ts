@@ -35,7 +35,12 @@ describe('GET /roles', () => {
     // Keeper has no role, so only the ST role appears
     expect(body.roles).toHaveLength(1);
     const role = body.roles[0] as Role;
-    expect(role).toMatchObject({ position_group: 'ST', role_id: 1, role_label: 'Poacher', size: 3 });
+    expect(role).toMatchObject({
+      position_group: 'ST',
+      role_id: 1,
+      role_label: 'Poacher',
+      size: 3,
+    });
     expect(role.centroid.map((c) => c.metric_id)).toEqual(ST_DIMS);
     const z = Object.fromEntries(role.centroid.map((c) => [c.metric_id, c.z]));
     // members (2,1,0), (4,2,0), (0,0,pressures 3): means 2, 1, 1

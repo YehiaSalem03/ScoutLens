@@ -27,7 +27,9 @@ test.describe('Player report', () => {
     await expect(footer).toContainText(/Generated \d{4}-\d{2}-\d{2}/);
     // App chrome (sidebar, header) is hidden in print; the report is the only content.
     await expect(page.getByRole('navigation', { name: 'Primary' })).toBeHidden();
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toMatch(/rgb\(255, 255, 255\)|rgba\(0, 0, 0, 0\)/);
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toMatch(
+      /rgb\(255, 255, 255\)|rgba\(0, 0, 0, 0\)/,
+    );
 
     const pages = pdfPages(await page.pdf({ format: 'A4', preferCSSPageSize: true }));
     expect(pages).toBeGreaterThanOrEqual(1);

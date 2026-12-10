@@ -92,7 +92,11 @@ describe('FilterBar', () => {
     });
     expect(screen.getByText('Unknown age excluded: 4')).toBeInTheDocument();
 
-    await userEvent.click(within(screen.getByRole('group', { name: 'Position' })).getByRole('button', { name: 'Striker' }));
+    await userEvent.click(
+      within(screen.getByRole('group', { name: 'Position' })).getByRole('button', {
+        name: 'Striker',
+      }),
+    );
     await waitFor(() => expect(updates.at(-1)).toContain('pos=ST'));
 
     await userEvent.type(screen.getByLabelText('Min age'), '21');
@@ -104,8 +108,14 @@ describe('FilterBar', () => {
       searchParams: '?pos=CB&ageMax=23&minMinutes=900',
     });
     const chips = within(screen.getByRole('group', { name: 'Position' }));
-    expect(chips.getByRole('button', { name: 'Centre-back' })).toHaveAttribute('aria-pressed', 'true');
-    expect(chips.getByRole('button', { name: 'All positions' })).toHaveAttribute('aria-pressed', 'false');
+    expect(chips.getByRole('button', { name: 'Centre-back' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(chips.getByRole('button', { name: 'All positions' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
     expect(screen.getByLabelText('Max age')).toHaveValue(23);
     expect(screen.getByLabelText('Minimum minutes played')).toHaveValue(900);
   });
@@ -121,7 +131,11 @@ describe('SearchBar', () => {
 });
 
 describe('ResultsTable selection', () => {
-  const rows = () => [makeRow(7, 'Jamie Vardy'), makeRow(8, 'Riyad Mahrez'), makeRow(9, 'Danny Drinkwater')];
+  const rows = () => [
+    makeRow(7, 'Jamie Vardy'),
+    makeRow(8, 'Riyad Mahrez'),
+    makeRow(9, 'Danny Drinkwater'),
+  ];
 
   it('offers compare only for two or three selected players and links with their ids', async () => {
     wrap(<ResultsTable dataVersion="v1" initialPage={makePage(rows())} />);
@@ -132,7 +146,9 @@ describe('ResultsTable selection', () => {
     expect(within(bar).getByRole('button', { name: 'Compare selected' })).toBeDisabled();
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select Riyad Mahrez' }));
-    const link = within(screen.getByRole('region', { name: '2 selected' })).getByRole('link', { name: 'Compare selected' });
+    const link = within(screen.getByRole('region', { name: '2 selected' })).getByRole('link', {
+      name: 'Compare selected',
+    });
     expect(link).toHaveAttribute('href', '/compare?ids=7,8&comp=2%2F27');
     expect(push).not.toHaveBeenCalled();
   });
@@ -150,7 +166,11 @@ describe('ResultsTable selection', () => {
 describe('ResultsTable formatting', () => {
   it('shows whole-year ages, position names and the nickname instead of raw values', () => {
     const rows = [
-      makeRow(7, 'Juan Manuel Mata Garcia', { nickname: 'Juan Mata', age: 30.472279260780287, position_group: 'DM_CM' }),
+      makeRow(7, 'Juan Manuel Mata Garcia', {
+        nickname: 'Juan Mata',
+        age: 30.472279260780287,
+        position_group: 'DM_CM',
+      }),
       makeRow(8, 'No Position', { position_group: null, age: null }),
     ];
     wrap(<ResultsTable dataVersion="v1" initialPage={makePage(rows)} />);

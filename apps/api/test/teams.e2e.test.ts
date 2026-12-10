@@ -38,7 +38,13 @@ describe('GET /teams', () => {
   it('returns the league table ordered by points, with xPts, points left and style ranks', async () => {
     const res = await http().get('/teams').expect(200);
     expect(res.body).toMatchObject({ comp_season: '9001_1', teams: 2 });
-    expect(res.body.rows.map((r: { name: string; rank: number; pts: number }) => [r.rank, r.name, r.pts])).toEqual([
+    expect(
+      res.body.rows.map((r: { name: string; rank: number; pts: number }) => [
+        r.rank,
+        r.name,
+        r.pts,
+      ]),
+    ).toEqual([
       [1, 'Synthetic FC Alpha', 6],
       [2, 'Synthetic FC Beta', 0],
     ]);
@@ -57,7 +63,14 @@ describe('GET /teams', () => {
 describe('GET /teams/:id', () => {
   it('returns the header with the table position', async () => {
     const res = await http().get(`/teams/${BETA}`).expect(200);
-    expect(res.body).toMatchObject({ team_id: BETA, name: 'Synthetic FC Beta', comp_season: '9001_1', rank: 2, teams: 2, matches: 2 });
+    expect(res.body).toMatchObject({
+      team_id: BETA,
+      name: 'Synthetic FC Beta',
+      comp_season: '9001_1',
+      rank: 2,
+      teams: 2,
+      matches: 2,
+    });
     await http().get('/teams/999999').expect(404);
     await http().get(`/teams/${BETA}?comp=nope`).expect(404);
     await http().get('/teams/abc').expect(400);
@@ -70,7 +83,15 @@ describe('GET /teams/:id/dashboard', () => {
     const dash = res.body as Dashboard;
     expect(dash.view).toBe('team');
     expect(dash.failed_charts).toEqual([]);
-    expect(dash.charts.map((c) => c.id)).toEqual(['points_left', 'hero_kpis', 'gd_bridge', 'weak_positions', 'team_style', 'xpts_by_match', 'actions']);
+    expect(dash.charts.map((c) => c.id)).toEqual([
+      'points_left',
+      'hero_kpis',
+      'gd_bridge',
+      'weak_positions',
+      'team_style',
+      'xpts_by_match',
+      'actions',
+    ]);
     for (const card of dash.charts) {
       expect(['snapshot', 'filtered', 'unfiltered']).toContain(card.period_scope);
       if (!card.has_data) expect(card.empty_reason, card.id).toBeTruthy();
@@ -80,7 +101,8 @@ describe('GET /teams/:id/dashboard', () => {
   });
 
   it('closes the goal-difference bridge and reports points left', async () => {
-    const dash = (await http().get(`/teams/${ALPHA}/dashboard?window=season`).expect(200)).body as Dashboard;
+    const dash = (await http().get(`/teams/${ALPHA}/dashboard?window=season`).expect(200))
+      .body as Dashboard;
     const bridge = dash.charts.find((c) => c.id === 'gd_bridge')!;
     const bars = bridge.rows.filter((r) => r['kind'] === 'delta').map((r) => r['value'] as number);
     const total = bridge.rows.find((r) => r['kind'] === 'total')!['value'] as number;
@@ -100,7 +122,8 @@ describe('GET /teams/:id/dashboard', () => {
   });
 
   it('echoes the window and 404s for an unknown team', async () => {
-    const dash = (await http().get(`/teams/${ALPHA}/dashboard?window=last_10`).expect(200)).body as { period: { preset: string } };
+    const dash = (await http().get(`/teams/${ALPHA}/dashboard?window=last_10`).expect(200))
+      .body as { period: { preset: string } };
     expect(dash.period.preset).toBe('last_10');
     await http().get('/teams/999999/dashboard').expect(404);
   });

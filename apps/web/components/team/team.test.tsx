@@ -49,7 +49,14 @@ function card(over: Partial<Card> & Pick<Card, 'id' | 'type'>): Card {
 const BRIDGE_ROWS = [
   { key: 'xg_difference', label: 'xG difference', value: 1.5, kind: 'delta', start: 0, end: 1.5 },
   { key: 'finishing', label: 'Finishing', value: 0.5, kind: 'delta', start: 1.5, end: 2 },
-  { key: 'goalkeeping_and_opposition_finishing', label: 'Goalkeeping and opposition finishing', value: -1, kind: 'delta', start: 2, end: 1 },
+  {
+    key: 'goalkeeping_and_opposition_finishing',
+    label: 'Goalkeeping and opposition finishing',
+    value: -1,
+    kind: 'delta',
+    start: 2,
+    end: 1,
+  },
   { key: 'own_goals', label: 'Own goals', value: 0, kind: 'delta', start: 1, end: 1 },
   { key: 'goal_difference', label: 'Goal difference', value: 1, kind: 'total', start: 0, end: 1 },
 ];
@@ -58,7 +65,13 @@ describe('Waterfall', () => {
   const bridge = card({ id: 'gd_bridge', type: 'waterfall', rows: BRIDGE_ROWS });
 
   it('parses rows and drops one without start/end instead of guessing', () => {
-    const rows = parseWaterfall(card({ id: 'w', type: 'waterfall', rows: [...BRIDGE_ROWS, { key: 'bad', label: 'Bad', value: 1 }] }));
+    const rows = parseWaterfall(
+      card({
+        id: 'w',
+        type: 'waterfall',
+        rows: [...BRIDGE_ROWS, { key: 'bad', label: 'Bad', value: 1 }],
+      }),
+    );
     expect(rows).toHaveLength(5);
     expect(rows.at(-1)).toMatchObject({ kind: 'total', end: 1 });
   });
@@ -72,7 +85,9 @@ describe('Waterfall', () => {
 
   it('labels the figure with the closing total and lists every step in a hidden table', () => {
     render(<Waterfall title="Goal difference bridge" rows={parseWaterfall(bridge)} />);
-    expect(screen.getByRole('img', { name: 'Goal difference bridge: +1.0 goals in total' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Goal difference bridge: +1.0 goals in total' }),
+    ).toBeInTheDocument();
     const table = screen.getByRole('table');
     expect(within(table).getAllByRole('row')).toHaveLength(6);
     expect(within(table).getByRole('row', { name: /Own goals/ })).toHaveTextContent('+0.0');
@@ -82,7 +97,9 @@ describe('Waterfall', () => {
     const user = userEvent.setup();
     render(<Waterfall title="Bridge" rows={parseWaterfall(bridge)} />);
     await user.tab();
-    expect(screen.getByRole('tooltip')).toHaveTextContent('xG difference: +1.5 goals, running total +1.5');
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      'xG difference: +1.5 goals, running total +1.5',
+    );
     await user.keyboard('{End}');
     expect(screen.getByRole('tooltip')).toHaveTextContent('Goal difference: +1.0 goals');
   });
@@ -97,14 +114,32 @@ describe('Waterfall', () => {
 
 describe('HeadlineFigure and HeroKpis', () => {
   const kpi = (over: Record<string, unknown>) =>
-    card({ id: 'points_left', type: 'kpi', kpis: [{ id: 'points_left', value: 4.2, direction: 'left_on_table', pts: 60, xpts: 64.2, matches: 38, rank_xpts: 3, of: 20, ...over }] });
+    card({
+      id: 'points_left',
+      type: 'kpi',
+      kpis: [
+        {
+          id: 'points_left',
+          value: 4.2,
+          direction: 'left_on_table',
+          pts: 60,
+          xpts: 64.2,
+          matches: 38,
+          rank_xpts: 3,
+          of: 20,
+          ...over,
+        },
+      ],
+    });
 
   it('says points left on the table, with the evidence line', () => {
     render(<HeadlineFigure card={kpi({})} />);
     expect(screen.getByTestId('headline-figure')).toHaveTextContent('4.2 points below expectation');
     expect(screen.getByTestId('headline-figure')).toHaveTextContent('▼ -4.2 pts');
     expect(screen.getByText('Pts vs expected')).toBeInTheDocument();
-    expect(screen.getByText('60 points from chances worth 64.2 xPts over 38 matches')).toBeInTheDocument();
+    expect(
+      screen.getByText('60 points from chances worth 64.2 xPts over 38 matches'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Table position by xPts: 3rd of 20')).toBeInTheDocument();
   });
 
@@ -121,15 +156,35 @@ describe('HeadlineFigure and HeroKpis', () => {
           id: 'hero_kpis',
           type: 'kpi',
           kpis: [
-            { id: 'ppda', label: 'Pressing (PPDA)', value: 8.123, unit: 'passes per action', rank: 1, of: 20, tone: 'positive', end: 'top' },
-            { id: 'set', label: 'Share', value: 0.321, unit: 'share', rank: 18, of: 20, tone: 'negative', end: 'bottom' },
+            {
+              id: 'ppda',
+              label: 'Pressing (PPDA)',
+              value: 8.123,
+              unit: 'passes per action',
+              rank: 1,
+              of: 20,
+              tone: 'positive',
+              end: 'top',
+            },
+            {
+              id: 'set',
+              label: 'Share',
+              value: 0.321,
+              unit: 'share',
+              rank: 18,
+              of: 20,
+              tone: 'negative',
+              end: 'bottom',
+            },
           ],
         })}
       />,
     );
     const tiles = screen.getByTestId('hero-kpis');
     expect(tiles).toHaveTextContent('8.12');
-    expect(tiles).toHaveTextContent('1st of 20 · presses most intensely (low PPDA = more pressing)');
+    expect(tiles).toHaveTextContent(
+      '1st of 20 · presses most intensely (low PPDA = more pressing)',
+    );
     expect(tiles).toHaveTextContent('32.1%');
     expect(tiles).toHaveTextContent('18th of 20 · bottom of the league');
   });
@@ -137,10 +192,38 @@ describe('HeadlineFigure and HeroKpis', () => {
 
 describe('XptsTable', () => {
   const rows = [
-    { number: 1, match_id: 1, opponent: 'Beta', home: true, gf: 2, ga: 0, result: 'W', pts: 3, xpts: 2.1, points_left: -0.9 },
-    { number: 2, match_id: 2, opponent: 'Gamma', home: false, gf: 0, ga: 1, result: 'L', pts: 0, xpts: 1.8, points_left: 1.8 },
+    {
+      number: 1,
+      match_id: 1,
+      opponent: 'Beta',
+      home: true,
+      gf: 2,
+      ga: 0,
+      result: 'W',
+      pts: 3,
+      xpts: 2.1,
+      points_left: -0.9,
+    },
+    {
+      number: 2,
+      match_id: 2,
+      opponent: 'Gamma',
+      home: false,
+      gf: 0,
+      ga: 1,
+      result: 'L',
+      pts: 0,
+      xpts: 1.8,
+      points_left: 1.8,
+    },
   ];
-  const xcard = card({ id: 'xpts_by_match', type: 'table', rows, kpis: [{ id: 'window_points_left', label: 'Points left on the table (last 5)', value: 0.9 }], meta: { dropoffs: [{ label: '#2' }] } });
+  const xcard = card({
+    id: 'xpts_by_match',
+    type: 'table',
+    rows,
+    kpis: [{ id: 'window_points_left', label: 'Points left on the table (last 5)', value: 0.9 }],
+    meta: { dropoffs: [{ label: '#2' }] },
+  });
 
   it('reads the dropped match numbers from the flags', () => {
     expect([...dropoffNumbers(xcard)]).toEqual([2]);
@@ -166,15 +249,37 @@ describe('WeakPositions', () => {
     id: 'weak_positions',
     type: 'bar',
     rows: [
-      { position_group: 'CB', label: 'Centre-back', weighted_percentile: 12.4, minutes: 3100, status: 'weak', outlier: true, search: { pos: 'CB' } },
-      { position_group: 'ST', label: 'Striker', weighted_percentile: 81, minutes: 2000, status: 'strong', outlier: false, search: { pos: 'ST' } },
+      {
+        position_group: 'CB',
+        label: 'Centre-back',
+        weighted_percentile: 12.4,
+        minutes: 3100,
+        status: 'weak',
+        outlier: true,
+        search: { pos: 'CB' },
+      },
+      {
+        position_group: 'ST',
+        label: 'Striker',
+        weighted_percentile: 81,
+        minutes: 2000,
+        status: 'strong',
+        outlier: false,
+        search: { pos: 'ST' },
+      },
     ],
   });
 
   it('links each group to the player search pre-filtered to it', () => {
     render(<WeakPositions card={wcard} comp="2_27" />);
-    expect(screen.getByRole('link', { name: /Centre-back players/ })).toHaveAttribute('href', '/?pos=CB&comp=2_27');
-    expect(screen.getByRole('link', { name: /Striker players/ })).toHaveAttribute('href', '/?pos=ST&comp=2_27');
+    expect(screen.getByRole('link', { name: /Centre-back players/ })).toHaveAttribute(
+      'href',
+      '/?pos=CB&comp=2_27',
+    );
+    expect(screen.getByRole('link', { name: /Striker players/ })).toHaveAttribute(
+      'href',
+      '/?pos=ST&comp=2_27',
+    );
     expect(screen.getByText('Weak')).toBeInTheDocument();
     expect(screen.getByText('Stands out from the squad')).toBeInTheDocument();
   });
@@ -186,21 +291,43 @@ describe('WeakPositions targets', () => {
     type: 'bar',
     rows: [
       {
-        position_group: 'CB', label: 'Centre-back', weighted_percentile: 12.4, minutes: 3100, status: 'weak', search: { pos: 'CB' },
+        position_group: 'CB',
+        label: 'Centre-back',
+        weighted_percentile: 12.4,
+        minutes: 3100,
+        status: 'weak',
+        search: { pos: 'CB' },
         targets: [
-          { player_id: 9, name: 'Ana Silva', team: 'Rovers', weighted_percentile: 88.2, minutes: 2500, role_label: 'Ball-playing CB' },
+          {
+            player_id: 9,
+            name: 'Ana Silva',
+            team: 'Rovers',
+            weighted_percentile: 88.2,
+            minutes: 2500,
+            role_label: 'Ball-playing CB',
+          },
           { player_id: 'bad', name: 'No Id', weighted_percentile: 70 },
         ],
       },
-      { position_group: 'ST', label: 'Striker', weighted_percentile: 81, minutes: 2000, status: 'strong', search: { pos: 'ST' } },
+      {
+        position_group: 'ST',
+        label: 'Striker',
+        weighted_percentile: 81,
+        minutes: 2000,
+        status: 'strong',
+        search: { pos: 'ST' },
+      },
     ],
   });
 
-  it('lists a weak group\'s targets with team, role and a profile link, and none for other groups', () => {
+  it("lists a weak group's targets with team, role and a profile link, and none for other groups", () => {
     render(<WeakPositions card={tcard} comp="2_27" />);
     const lists = screen.getAllByTestId('position-targets');
     expect(lists).toHaveLength(1);
-    expect(within(lists[0]!).getByRole('link', { name: 'Ana Silva' })).toHaveAttribute('href', '/players/9?comp=2_27');
+    expect(within(lists[0]!).getByRole('link', { name: 'Ana Silva' })).toHaveAttribute(
+      'href',
+      '/players/9?comp=2_27',
+    );
     expect(lists[0]).toHaveTextContent('Rovers');
     expect(lists[0]).toHaveTextContent('Ball-playing CB');
     expect(lists[0]).toHaveTextContent('88th percentile · 2500 min');
@@ -216,20 +343,43 @@ describe('ActionsPanel', () => {
     tone: 'risk',
     title: 'Strengthen centre-back',
     detail: 'The centre-backs rank in the bottom third.',
-    evidence: [{ card_id: 'weak_positions', label: 'Centre-back percentile', value: 12.4, unit: 'percentile' }],
+    evidence: [
+      {
+        card_id: 'weak_positions',
+        label: 'Centre-back percentile',
+        value: 12.4,
+        unit: 'percentile',
+      },
+    ],
     cta: { kind: 'search', params: { pos: 'CB' } },
   };
-  const acard = card({ id: 'actions', type: 'table', rows: [action, { tone: 'bogus', title: 'x', fingerprint: 'y' }] });
+  const acard = card({
+    id: 'actions',
+    type: 'table',
+    rows: [action, { tone: 'bogus', title: 'x', fingerprint: 'y' }],
+  });
 
   it('drops malformed rows', () => {
     expect(parseActions(acard)).toHaveLength(1);
   });
 
   it('links evidence to its card and offers the pre-filtered search', () => {
-    render(<ActionsPanel card={acard} comp="2_27" evidenceHref={(id) => `/teams/1?tab=insights#card-${id}`} />);
+    render(
+      <ActionsPanel
+        card={acard}
+        comp="2_27"
+        evidenceHref={(id) => `/teams/1?tab=insights#card-${id}`}
+      />,
+    );
     expect(screen.getByText('Address')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'See evidence' })).toHaveAttribute('href', '/teams/1?tab=insights#card-weak_positions');
-    expect(screen.getByRole('link', { name: 'Scout players' })).toHaveAttribute('href', '/?pos=CB&comp=2_27');
+    expect(screen.getByRole('link', { name: 'See evidence' })).toHaveAttribute(
+      'href',
+      '/teams/1?tab=insights#card-weak_positions',
+    );
+    expect(screen.getByRole('link', { name: 'Scout players' })).toHaveAttribute(
+      'href',
+      '/?pos=CB&comp=2_27',
+    );
     expect(screen.getByText(/saved in this browser only/)).toBeInTheDocument();
   });
 });
@@ -263,10 +413,14 @@ describe('ActionsPanel feedback', () => {
     const { act } = await import('@testing-library/react');
     const user = (await import('@testing-library/user-event')).default;
     render(<ActionsPanel card={fcard} comp="2_27" evidenceHref={() => '#'} />);
-    await user.click(screen.getByRole('button', { name: /Hide "Finishing is above the chances" as not useful/ }));
+    await user.click(
+      screen.getByRole('button', { name: /Hide "Finishing is above the chances" as not useful/ }),
+    );
     expect(screen.queryByTestId('actions-list')?.children.length ?? 0).toBe(0);
     expect(screen.getByText('Hidden by you (1)')).toBeInTheDocument();
-    expect(screen.getByTestId('hidden-actions')).toHaveTextContent('Finishing is above the chances');
+    expect(screen.getByTestId('hidden-actions')).toHaveTextContent(
+      'Finishing is above the chances',
+    );
     await user.click(screen.getByRole('button', { name: 'Show again' }));
     expect(screen.getByTestId('actions-list').children).toHaveLength(1);
     act(() => actionFeedbackStore.update((d) => setVote(d, row.fingerprint, null)));
@@ -287,8 +441,12 @@ describe('ActionsPanel feedback', () => {
 
 describe('team URL helpers', () => {
   it('omits defaults and parses unknown values to the default', () => {
-    expect(teamHref(7, { comp: '2_27', tab: 'overview', window: 'last_5' })).toBe('/teams/7?comp=2_27');
-    expect(teamHref(7, { comp: '2_27', tab: 'insights', window: 'season', hash: 'card-actions' })).toBe('/teams/7?comp=2_27&tab=insights&window=season#card-actions');
+    expect(teamHref(7, { comp: '2_27', tab: 'overview', window: 'last_5' })).toBe(
+      '/teams/7?comp=2_27',
+    );
+    expect(
+      teamHref(7, { comp: '2_27', tab: 'insights', window: 'season', hash: 'card-actions' }),
+    ).toBe('/teams/7?comp=2_27&tab=insights&window=season#card-actions');
     expect(parseTab('nope')).toBe('overview');
     expect(parseTab(['whatif'])).toBe('whatif');
     expect(parseWindow(undefined)).toBe('last_5');
@@ -301,8 +459,17 @@ describe('TeamCards', () => {
     ({
       view: 'team',
       charts: [
-        card({ id: 'points_left', type: 'kpi', kpis: [{ value: 3, direction: 'left_on_table', pts: 50, xpts: 53, matches: 30, of: 20 }] }),
-        card({ id: 'hero_kpis', type: 'kpi', has_data: false, empty_reason: 'No league rank is available.' }),
+        card({
+          id: 'points_left',
+          type: 'kpi',
+          kpis: [{ value: 3, direction: 'left_on_table', pts: 50, xpts: 53, matches: 30, of: 20 }],
+        }),
+        card({
+          id: 'hero_kpis',
+          type: 'kpi',
+          has_data: false,
+          empty_reason: 'No league rank is available.',
+        }),
         card({ id: 'gd_bridge', type: 'waterfall', rows: BRIDGE_ROWS }),
         card({ id: 'xpts_by_match', type: 'table', rows: [] }),
       ],
@@ -323,10 +490,17 @@ describe('TeamCards', () => {
   beforeEach(() => vi.restoreAllMocks());
 
   it('renders each card in its own state: ready, empty with a reason, and failed with retry', async () => {
-    const spy = vi.spyOn(api, 'fetchTeamDashboard').mockResolvedValue(dashboard({ failed_charts: ['xpts_by_match'], charts: dashboard().charts.filter((c) => c.id !== 'xpts_by_match') }));
+    const spy = vi.spyOn(api, 'fetchTeamDashboard').mockResolvedValue(
+      dashboard({
+        failed_charts: ['xpts_by_match'],
+        charts: dashboard().charts.filter((c) => c.id !== 'xpts_by_match'),
+      }),
+    );
     renderCards();
     expect(screen.getAllByRole('status', { name: 'Loading card' }).length).toBeGreaterThan(0);
-    await waitFor(() => expect(screen.getByTestId('card-gd_bridge')).toHaveAttribute('data-state', 'ready'));
+    await waitFor(() =>
+      expect(screen.getByTestId('card-gd_bridge')).toHaveAttribute('data-state', 'ready'),
+    );
     expect(screen.queryByTestId('headline-figure')).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: /in total/ })).toBeInTheDocument();
     const failed = screen.getByTestId('card-xpts_by_match');
@@ -339,14 +513,18 @@ describe('TeamCards', () => {
   it('shows every card as failed with retry when the request fails', async () => {
     vi.spyOn(api, 'fetchTeamDashboard').mockRejectedValue(new api.ApiError('down', 500));
     renderCards();
-    await waitFor(() => expect(screen.getByTestId('card-gd_bridge')).toHaveAttribute('data-state', 'failed'));
+    await waitFor(() =>
+      expect(screen.getByTestId('card-gd_bridge')).toHaveAttribute('data-state', 'failed'),
+    );
     expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(2);
   });
 
   it('shows only the cards of the insights tab there', async () => {
     vi.spyOn(api, 'fetchTeamDashboard').mockResolvedValue(dashboard());
     renderCards('insights');
-    await waitFor(() => expect(screen.getByTestId('card-weak_positions')).toHaveAttribute('data-state', 'missing'));
+    await waitFor(() =>
+      expect(screen.getByTestId('card-weak_positions')).toHaveAttribute('data-state', 'missing'),
+    );
     expect(screen.queryByTestId('card-gd_bridge')).not.toBeInTheDocument();
   });
 });
@@ -362,7 +540,8 @@ describe('ActionsPanel dispositions', () => {
     evidence: [],
     cta: null,
   };
-  const mk = (hash: string) => card({ id: 'actions', type: 'table', rows: [{ ...base, evidence_hash: hash }] });
+  const mk = (hash: string) =>
+    card({ id: 'actions', type: 'table', rows: [{ ...base, evidence_hash: hash }] });
 
   it('moves a dismissed action to the handled list, and brings it back when its evidence changes', async () => {
     const { shortlistStore, setDisposition } = await import('@/lib/storage/shortlist-store');
@@ -382,11 +561,23 @@ describe('ActionsPanel dispositions', () => {
 describe('TeamCards with a server dashboard', () => {
   it('uses the dashboard handed over by the page without refetching', () => {
     const spy = vi.spyOn(api, 'fetchTeamDashboard');
-    const initial = { view: 'team', charts: [card({ id: 'gd_bridge', type: 'waterfall', rows: BRIDGE_ROWS })], failed_charts: [], period_applied_to: 1 } as unknown as Dashboard;
+    const initial = {
+      view: 'team',
+      charts: [card({ id: 'gd_bridge', type: 'waterfall', rows: BRIDGE_ROWS })],
+      failed_charts: [],
+      period_applied_to: 1,
+    } as unknown as Dashboard;
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <TeamCards teamId={1} comp="2_27" window="last_5" tab="overview" dataVersion="dv1" initialDashboard={initial} />
+        <TeamCards
+          teamId={1}
+          comp="2_27"
+          window="last_5"
+          tab="overview"
+          dataVersion="dv1"
+          initialDashboard={initial}
+        />
       </QueryClientProvider>,
     );
     expect(screen.getByTestId('card-gd_bridge')).toHaveAttribute('data-state', 'ready');
@@ -398,11 +589,39 @@ describe('TeamHero and WhatIfPanel', () => {
   it('shows the hero figure and links what-if to the squad lab with the team chosen', () => {
     const dash = {
       view: 'team',
-      charts: [card({ id: 'points_left', type: 'kpi', insight: 'Synthetic won 60 points.', kpis: [{ id: 'points_left', value: -13.1, direction: 'ahead_of_expectation', pts: 71, xpts: 57.9, matches: 38, of: 20 }] })],
+      charts: [
+        card({
+          id: 'points_left',
+          type: 'kpi',
+          insight: 'Synthetic won 60 points.',
+          kpis: [
+            {
+              id: 'points_left',
+              value: -13.1,
+              direction: 'ahead_of_expectation',
+              pts: 71,
+              xpts: 57.9,
+              matches: 38,
+              of: 20,
+            },
+          ],
+        }),
+      ],
       failed_charts: [],
       period_applied_to: 1,
     } as unknown as Dashboard;
-    const header = { team_id: 9, name: 'Synthetic FC', comp_season: '2_27', competition_name: 'League', season_name: '2015/2016', matches: 38, rank: 1, teams: 20, caveats: [], seasons: [] };
+    const header = {
+      team_id: 9,
+      name: 'Synthetic FC',
+      comp_season: '2_27',
+      competition_name: 'League',
+      season_name: '2015/2016',
+      matches: 38,
+      rank: 1,
+      teams: 20,
+      caveats: [],
+      seasons: [],
+    };
     render(
       <>
         <TeamHero header={header} dashboard={dash} compName="League 2015/2016" />
@@ -412,7 +631,10 @@ describe('TeamHero and WhatIfPanel', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Synthetic FC' })).toBeInTheDocument();
     expect(screen.getByText('Synthetic won 60 points.')).toBeInTheDocument();
     expect(screen.getByTestId('headline-figure')).toHaveTextContent('▲ +13.1 pts');
-    expect(screen.getByRole('link', { name: 'Open in Squad lab' })).toHaveAttribute('href', '/squad-lab?team=9&comp=2_27');
+    expect(screen.getByRole('link', { name: 'Open in Squad lab' })).toHaveAttribute(
+      'href',
+      '/squad-lab?team=9&comp=2_27',
+    );
   });
 });
 

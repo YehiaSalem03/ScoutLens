@@ -47,7 +47,9 @@ export function FocusTotals({ focus, name }: { focus: ReplayFrame['focus']; name
   if (!focus) {
     return (
       <section aria-labelledby="focus-title" className="space-y-1">
-        <h2 id="focus-title" className="text-sm font-semibold">{R.focusTitle}</h2>
+        <h2 id="focus-title" className="text-sm font-semibold">
+          {R.focusTitle}
+        </h2>
         <p className="text-sm text-ink-muted">{R.focusIdle}</p>
       </section>
     );

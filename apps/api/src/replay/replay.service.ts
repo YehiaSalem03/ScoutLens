@@ -38,12 +38,14 @@ export class ReplayService {
       if (!match) throw new NotFoundException(`No match with id ${req.matchId}.`);
 
       if (req.focusPlayer !== undefined) {
-        const found = await db.all('SELECT 1 FROM player_match WHERE match_id = ? AND player_id = ?', [
-          req.matchId,
-          req.focusPlayer,
-        ]);
+        const found = await db.all(
+          'SELECT 1 FROM player_match WHERE match_id = ? AND player_id = ?',
+          [req.matchId, req.focusPlayer],
+        );
         if (found.length === 0) {
-          throw new NotFoundException(`Player ${req.focusPlayer} did not play in match ${req.matchId}.`);
+          throw new NotFoundException(
+            `Player ${req.focusPlayer} did not play in match ${req.matchId}.`,
+          );
         }
       }
 
@@ -60,7 +62,8 @@ export class ReplayService {
          ORDER BY e.idx`,
         [req.matchId],
       );
-      if (events.length === 0) throw new NotFoundException(`Match ${req.matchId} has no events to replay.`);
+      if (events.length === 0)
+        throw new NotFoundException(`Match ${req.matchId} has no events to replay.`);
 
       const subs = await db.all<TimelineSub>(
         'SELECT team_id, t_ms::DOUBLE AS t_ms, minute::INTEGER AS minute, player_off, player_on FROM substitutions WHERE match_id = ?',

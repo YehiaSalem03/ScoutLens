@@ -41,7 +41,9 @@ export function defineTool<S extends z.ZodType>(def: {
 
 /** Position-group and role text for an entity descriptor (no digits: see ToolEntity). */
 export function describePlayer(position: string | null, role: string | null): string | undefined {
-  const parts = [position ? `position ${position}` : null, role ? `role ${role}` : null].filter(Boolean);
+  const parts = [position ? `position ${position}` : null, role ? `role ${role}` : null].filter(
+    Boolean,
+  );
   return parts.length > 0 ? parts.join(', ') : undefined;
 }
 

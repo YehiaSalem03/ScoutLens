@@ -9,7 +9,12 @@
  * stated in the view, so a long result never silently loses rows.
  */
 import { TUNABLES, type Card } from '@scoutlens/shared';
-import { NON_NARRATABLE_TYPES, cardEvidence, formatFigure, type FactLine } from '../../narration/card-facts';
+import {
+  NON_NARRATABLE_TYPES,
+  cardEvidence,
+  formatFigure,
+  type FactLine,
+} from '../../narration/card-facts';
 import type { AgentState, StoredResult, ToolOutcome } from '../agent-state';
 
 const LABEL_KEYS = ['label', 'name', 'metric', 'metric_label', 'title', 'key'] as const;
@@ -40,14 +45,25 @@ export interface ModelView {
  * draws from and the cards shown to the user all come from the capped outcome, so a tool cannot
  * skip it. `totals` keeps the original row counts for the truncation notes.
  */
-export function capOutcomeRows(outcome: ToolOutcome): { outcome: ToolOutcome; totals: Map<string, number> } {
+export function capOutcomeRows(outcome: ToolOutcome): {
+  outcome: ToolOutcome;
+  totals: Map<string, number>;
+} {
   const max = TUNABLES.agent.toolMaxCardRows.value;
   const totals = new Map<string, number>();
   const cards = outcome.cards.map((card) => {
     totals.set(card.id, card.rows.length);
     if (card.rows.length <= max && card.kpis.length <= max) return card;
-    const note = card.rows.length > max ? `Showing the first ${max} of ${card.rows.length} rows.` : `Showing the first ${max} of ${card.kpis.length} figures.`;
-    return { ...card, rows: card.rows.slice(0, max), kpis: card.kpis.slice(0, max), caveats: [...card.caveats, note] };
+    const note =
+      card.rows.length > max
+        ? `Showing the first ${max} of ${card.rows.length} rows.`
+        : `Showing the first ${max} of ${card.kpis.length} figures.`;
+    return {
+      ...card,
+      rows: card.rows.slice(0, max),
+      kpis: card.kpis.slice(0, max),
+      caveats: [...card.caveats, note],
+    };
   });
   return { outcome: { ...outcome, cards }, totals };
 }
@@ -72,17 +88,30 @@ export function registerOutcome(
       evidence: { toolHandle: handle, field: `${e.kind}.name` },
     });
     lines.push({ id: fact.id, kind: e.kind, label: `the ${e.kind} (id below)`, display: e.name });
-    entities.push({ fact: fact.id, kind: e.kind, id: e.id, ...(e.descriptor ? { descriptor: e.descriptor } : {}) });
+    entities.push({
+      fact: fact.id,
+      kind: e.kind,
+      id: e.id,
+      ...(e.descriptor ? { descriptor: e.descriptor } : {}),
+    });
   }
 
   const rowCap = TUNABLES.ai.agentToolMaxRows.value;
   const maxFacts = TUNABLES.ai.narrationMaxFacts.value;
   const truncated: ModelView['truncated'] = [];
   // The entity names are shown to the model too, so a digit inside a name is evidence, not an invented figure.
-  const evidence: unknown[] = outcome.entities.length > 0 ? [outcome.entities.map((e) => e.name)] : [];
+  const evidence: unknown[] =
+    outcome.entities.length > 0 ? [outcome.entities.map((e) => e.name)] : [];
   let figures = 0;
 
-  const addFigure = (card: Card, field: string, label: string, value: number, key: string, unit: string): void => {
+  const addFigure = (
+    card: Card,
+    field: string,
+    label: string,
+    value: number,
+    key: string,
+    unit: string,
+  ): void => {
     if (figures >= maxFacts) return;
     // The unit rides in the display ("0.42 per 90") because "90" is a digit the model may not type.
     const text = formatFigure(value, key);
@@ -98,12 +127,25 @@ export function registerOutcome(
     lines.push({ id: fact.id, kind: 'number', label, display });
   };
 
-  const addRecord = (card: Card, record: Record<string, unknown>, where: string, fallback: string): void => {
+  const addRecord = (
+    card: Card,
+    record: Record<string, unknown>,
+    where: string,
+    fallback: string,
+  ): void => {
     const rowLabel = labelOf(record, fallback);
     for (const [key, value] of Object.entries(record)) {
       if (typeof value !== 'number' || !Number.isFinite(value) || SKIPPED_KEY.test(key)) continue;
-      const unit = key === 'value' && typeof record['unit'] === 'string' ? record['unit'].trim() : '';
-      addFigure(card, `${where}.${key}`, key === 'value' ? rowLabel : `${rowLabel}, ${key.replace(/_/g, ' ')}`, value, key, unit);
+      const unit =
+        key === 'value' && typeof record['unit'] === 'string' ? record['unit'].trim() : '';
+      addFigure(
+        card,
+        `${where}.${key}`,
+        key === 'value' ? rowLabel : `${rowLabel}, ${key.replace(/_/g, ' ')}`,
+        value,
+        key,
+        unit,
+      );
     }
   };
 
@@ -121,7 +163,14 @@ export function registerOutcome(
       if (!Array.isArray(values)) return;
       values.slice(0, rowCap).forEach((v, j) => {
         if (typeof v === 'number' && Number.isFinite(v)) {
-          addFigure(card, `series[${i}].values[${j}]`, `${name}, ${card.labels[j] ?? `point ${j + 1}`}`, v, 'value', '');
+          addFigure(
+            card,
+            `series[${i}].values[${j}]`,
+            `${name}, ${card.labels[j] ?? `point ${j + 1}`}`,
+            v,
+            'value',
+            '',
+          );
         }
       });
     });
@@ -159,4 +208,3 @@ export function renderForModel(view: ModelView): string {
   }
   return text;
 }
-

@@ -8,7 +8,20 @@ function frame(idx: number, over: Record<string, unknown> = {}) {
     minute: idx,
     second: 0,
     t_ms: idx * 60_000,
-    event: { type: 'Pass', outcome: null, team_id: 901, side: 'home', player_id: 1, player_name: 'Mock Player', x: 50, y: 40, end_x: 60, end_y: 40, xg: null, xt_added: null },
+    event: {
+      type: 'Pass',
+      outcome: null,
+      team_id: 901,
+      side: 'home',
+      player_id: 1,
+      player_name: 'Mock Player',
+      x: 50,
+      y: 40,
+      end_x: 60,
+      end_y: 40,
+      xg: null,
+      xt_added: null,
+    },
     score: { home: 0, away: 0 },
     xg: { home: 0.12, away: 0 },
     momentum: { home: 0.1, away: 0.05 },
@@ -33,8 +46,12 @@ test.describe('Match replay', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText(' v ');
     await page.getByLabel('Speed').selectOption('20');
     // Frames must arrive as they are sent: a buffering proxy would leave the status on "Connecting".
-    await expect(page.getByTestId('replay-status')).toHaveAttribute('data-status', 'live', { timeout: 20_000 });
-    await expect(page.getByTestId('event-feed').getByRole('listitem').first()).not.toHaveText('Waiting for the first event.');
+    await expect(page.getByTestId('replay-status')).toHaveAttribute('data-status', 'live', {
+      timeout: 20_000,
+    });
+    await expect(page.getByTestId('event-feed').getByRole('listitem').first()).not.toHaveText(
+      'Waiting for the first event.',
+    );
     await expect(page.getByTestId('clock')).not.toHaveText('0:00');
     await expect(page.getByRole('img', { name: /Shot map/ })).toBeVisible();
     await expect(page.getByRole('img', { name: /^Pass network/ })).toBeVisible({ timeout: 30_000 });
@@ -66,11 +83,17 @@ test.describe('Match replay', () => {
     let calls = 0;
     await page.route(/\/api\/matches\/\d+\/replay/, (route) => {
       calls += 1;
-      return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' });
+      return route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: '{"message":"boom"}',
+      });
     });
     await openFirstReplay(page);
     await expect(page.getByTestId('replay-status')).toHaveAttribute('data-status', 'error');
-    await expect(page.getByRole('main').getByRole('alert')).toContainText('live stream is unavailable');
+    await expect(page.getByRole('main').getByRole('alert')).toContainText(
+      'live stream is unavailable',
+    );
     const before = calls;
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect.poll(() => calls).toBeGreaterThan(before);

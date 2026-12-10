@@ -30,13 +30,23 @@ type Reply = string | Error;
 function fakeLlm(replies: Reply[], available = true) {
   const calls: Array<{ messages: { role: string; content: string | null }[] }> = [];
   const llm = {
-    availability: () => ({ available, reason: available ? null : 'AI is switched off.', code: available ? 'ok' : 'disabled' }),
-    completeJson: async (req: { messages: { role: string; content: string | null }[]; schema: { parse(v: unknown): unknown } }) => {
+    availability: () => ({
+      available,
+      reason: available ? null : 'AI is switched off.',
+      code: available ? 'ok' : 'disabled',
+    }),
+    completeJson: async (req: {
+      messages: { role: string; content: string | null }[];
+      schema: { parse(v: unknown): unknown };
+    }) => {
       calls.push({ messages: [...req.messages] });
       const reply = replies.shift();
       if (reply === undefined) throw new Error('no scripted reply');
       if (reply instanceof Error) throw reply;
-      return { data: req.schema.parse({ text: reply }), result: { content: JSON.stringify({ text: reply }) } };
+      return {
+        data: req.schema.parse({ text: reply }),
+        result: { content: JSON.stringify({ text: reply }) },
+      };
     },
   } as unknown as NarrationLlm;
   return { llm, calls };
@@ -49,7 +59,10 @@ function input(llm: NarrationLlm, overrides: Partial<NarrateInput> = {}): Narrat
     feature: 'narration',
     llm,
     registry: facts.registry,
-    promptData: { card: { id: card.id, title: card.title, subtitle: '', type: card.type, caveats: [] }, facts: facts.lines },
+    promptData: {
+      card: { id: card.id, title: card.title, subtitle: '', type: card.type, caveats: [] },
+      facts: facts.lines,
+    },
     evidence: [card.kpis],
     names: [{ name: 'Pat Example', kind: 'player' }],
     fallbackText: card.insight,
@@ -64,7 +77,10 @@ describe('buildCardFacts', () => {
     expect(facts.registry.get('f1')).toMatchObject({ kind: 'player', display: 'Pat Example' });
     const labels = facts.lines.map((l) => `${l.id}:${l.label}=${l.display}`);
     expect(labels).toContain('f2:Season xG per 90=0.42 per 90');
-    expect(facts.registry.get('f2')?.evidence).toEqual({ cardRef: 'form_trend', field: 'kpis[0].value' });
+    expect(facts.registry.get('f2')?.evidence).toEqual({
+      cardRef: 'form_trend',
+      field: 'kpis[0].value',
+    });
     // Row ids and minutes-style identifiers are not findings: `minutes` is a figure, `id` is not.
     expect(facts.lines.some((l) => l.label.includes('id'))).toBe(false);
   });
@@ -77,7 +93,12 @@ describe('buildCardFacts', () => {
       rows: [{ label: 'Set pieces', share_pct: 31.256 }],
     }).toCard();
     expect(buildCardFacts(card, subject).lines.at(-1)?.display).toBe('31.26%');
-    const text = new CardBuilder({ id: 'e', title: 'Empty', type: 'table', emptyReason: 'none' }).toCard();
+    const text = new CardBuilder({
+      id: 'e',
+      title: 'Empty',
+      type: 'table',
+      emptyReason: 'none',
+    }).toCard();
     expect(buildCardFacts(text, subject).noFigures).toBe(true);
   });
 });
@@ -89,8 +110,21 @@ describe('buildCardFacts: bands, trends and low samples', () => {
       title: 'Key metrics',
       type: 'table',
       rows: [
-        { metric_id: 'fouls_committed', label: 'Fouls committed', per90: 1.4, percentile: 91, pool_size: 40, reliable: false },
-        { metric_id: 'key_passes', label: 'Key passes', per90: 1.1, percentile: null, reliable: true },
+        {
+          metric_id: 'fouls_committed',
+          label: 'Fouls committed',
+          per90: 1.4,
+          percentile: 91,
+          pool_size: 40,
+          reliable: false,
+        },
+        {
+          metric_id: 'key_passes',
+          label: 'Key passes',
+          per90: 1.1,
+          percentile: null,
+          reliable: true,
+        },
         { label: 'Delta row', metric_id: 'fouls_committed', delta: 0.5 },
       ],
     }).toCard();
@@ -100,7 +134,12 @@ describe('buildCardFacts: bands, trends and low samples', () => {
     const per90 = facts.lines.find((l) => l.label === 'Fouls committed, per90');
     expect(per90).toMatchObject({ band: 'excellent', low_sample: true });
     const fact = facts.registry.get(per90?.id ?? '');
-    expect(fact).toMatchObject({ metricId: 'fouls_committed', polarity: 'lower_better', band: 'excellent', lowSample: true });
+    expect(fact).toMatchObject({
+      metricId: 'fouls_committed',
+      polarity: 'lower_better',
+      band: 'excellent',
+      lowSample: true,
+    });
     // The pool size describes the sample, not the metric, so it carries no band.
     const pool = facts.lines.find((l) => l.label === 'Fouls committed, pool size');
     expect(pool?.band).toBeUndefined();
@@ -116,7 +155,9 @@ describe('buildCardFacts: bands, trends and low samples', () => {
 
   it('reads a rise in fouls as declining', () => {
     const facts = buildCardFacts(metricCard(), subject);
-    expect(facts.lines.find((l) => l.label === 'Delta row, delta')).toMatchObject({ trend: 'declining' });
+    expect(facts.lines.find((l) => l.label === 'Delta row, delta')).toMatchObject({
+      trend: 'declining',
+    });
   });
 
   it('gives the form trend window a trend from the window before', () => {
@@ -141,7 +182,8 @@ describe('buildCardFacts: bands, trends and low samples', () => {
 describe('prompt', () => {
   it('has four parts and a bumped version', () => {
     const text = systemPrompt('narration');
-    for (const part of ['## Role', '## Facts', '## Rules', '## Examples']) expect(text).toContain(part);
+    for (const part of ['## Role', '## Facts', '## Rules', '## Examples'])
+      expect(text).toContain(part);
     expect(text).toMatch(/\n10\. /);
     expect(PROMPT_VERSION).toBe('narration-v2');
   });
@@ -161,7 +203,10 @@ describe('prompt', () => {
         });
         expect(fact.id).toBe(line.id);
       }
-      expect(validate(ex.reply, { registry, names: [{ name: 'Pat Example', kind: 'player' }] }).violations).toEqual([]);
+      expect(
+        validate(ex.reply, { registry, names: [{ name: 'Pat Example', kind: 'player' }] })
+          .violations,
+      ).toEqual([]);
     }
   });
 
@@ -180,12 +225,22 @@ describe('narrate', () => {
   it('renders a clean answer, substitutes the placeholders and lists the cited facts', async () => {
     const { llm } = fakeLlm(['{f1} is creating chances at {f2}, up from {f3} across the season.']);
     const out = await narrate(input(llm));
-    expect(out).toMatchObject({ source: 'ai', available: true, reason: null, fallback_cause: null, attempts: 1 });
+    expect(out).toMatchObject({
+      source: 'ai',
+      available: true,
+      reason: null,
+      fallback_cause: null,
+      attempts: 1,
+    });
     expect(out.text).toContain('Pat Example');
     expect(out.text).toContain('0.42 per 90');
     expect(out.template).toContain('{f2}');
     expect(out.facts.map((f) => f.id)).toEqual(['f1', 'f2', 'f3']);
-    expect(out.facts[1]).toMatchObject({ display: '0.42 per 90', card_ref: 'form_trend', field: 'kpis[0].value' });
+    expect(out.facts[1]).toMatchObject({
+      display: '0.42 per 90',
+      card_ref: 'form_trend',
+      field: 'kpis[0].value',
+    });
   });
 
   it('serves the deterministic text without calling a model when AI is unavailable', async () => {
@@ -203,7 +258,10 @@ describe('narrate', () => {
   });
 
   it('repairs once: a digit in the first answer is quoted back and the second answer is served', async () => {
-    const { llm, calls } = fakeLlm(['{f1} scores 0.42 per 90.', '{f1} is creating chances at {f2}.']);
+    const { llm, calls } = fakeLlm([
+      '{f1} scores 0.42 per 90.',
+      '{f1} is creating chances at {f2}.',
+    ]);
     const out = await narrate(input(llm));
     expect(out).toMatchObject({ source: 'ai', attempts: 2 });
     const repair = calls[1]?.messages.at(-1)?.content ?? '';
@@ -244,12 +302,26 @@ describe('narrate', () => {
   it('rejects a figure whose display disagrees with the card payload (the second gate)', async () => {
     const card = kpiCard();
     const registry = new FactRegistry();
-    registry.register({ kind: 'player', value: 'Pat Example', display: 'Pat Example', evidence: { cardRef: card.id, field: 'subject' } });
+    registry.register({
+      kind: 'player',
+      value: 'Pat Example',
+      display: 'Pat Example',
+      evidence: { cardRef: card.id, field: 'subject' },
+    });
     // The registry claims 0.99 for a figure the card holds as 0.42.
-    registry.register({ kind: 'number', value: 0.99, display: '0.99 per 90', evidence: { cardRef: card.id, field: 'kpis[0].value' } });
+    registry.register({
+      kind: 'number',
+      value: 0.99,
+      display: '0.99 per 90',
+      evidence: { cardRef: card.id, field: 'kpis[0].value' },
+    });
     const { llm } = fakeLlm(['{f1} is at {f2}.']);
     const out = await narrate(input(llm, { registry, evidence: [card.kpis] }));
-    expect(out).toMatchObject({ source: 'deterministic', fallback_cause: 'grounding', attempts: 1 });
+    expect(out).toMatchObject({
+      source: 'deterministic',
+      fallback_cause: 'grounding',
+      attempts: 1,
+    });
     expect(out.text).toBe('Computed insight: form is up.');
   });
 
@@ -263,9 +335,26 @@ describe('narrate', () => {
 
   it('degrades on a provider failure and on a mid-call budget or circuit refusal, never throwing', async () => {
     const down = await narrate(input(fakeLlm([new LlmProviderError('all failed', [])]).llm));
-    expect(down).toMatchObject({ source: 'deterministic', fallback_cause: 'provider', available: false });
-    const paused = await narrate(input(fakeLlm([new LlmUnavailableError('AI temporarily paused after repeated provider errors', 'circuit_open')]).llm));
-    expect(paused).toMatchObject({ fallback_cause: 'unavailable', available: false, reason: 'AI temporarily paused after repeated provider errors' });
+    expect(down).toMatchObject({
+      source: 'deterministic',
+      fallback_cause: 'provider',
+      available: false,
+    });
+    const paused = await narrate(
+      input(
+        fakeLlm([
+          new LlmUnavailableError(
+            'AI temporarily paused after repeated provider errors',
+            'circuit_open',
+          ),
+        ]).llm,
+      ),
+    );
+    expect(paused).toMatchObject({
+      fallback_cause: 'unavailable',
+      available: false,
+      reason: 'AI temporarily paused after repeated provider errors',
+    });
   });
 
   it('rejects a typed name even when every figure is a placeholder', async () => {
@@ -276,10 +365,24 @@ describe('narrate', () => {
 });
 
 describe('NarrativeCache', () => {
-  const ai: NarrationOutcome = { source: 'ai', text: 't', template: 't', facts: [], available: true, reason: null, fallback_cause: null, attempts: 1 };
+  const ai: NarrationOutcome = {
+    source: 'ai',
+    text: 't',
+    template: 't',
+    facts: [],
+    available: true,
+    reason: null,
+    fallback_cause: null,
+    attempts: 1,
+  };
 
   it('keys on feature, prompt version, data version and payload', () => {
-    const base = { feature: 'narration' as const, promptVersion: PROMPT_VERSION, dataVersion: 'dv1', payload: [1] };
+    const base = {
+      feature: 'narration' as const,
+      promptVersion: PROMPT_VERSION,
+      dataVersion: 'dv1',
+      payload: [1],
+    };
     const key = narrationKey(base);
     expect(narrationKey({ ...base })).toBe(key);
     expect(narrationKey({ ...base, dataVersion: 'dv2' })).not.toBe(key);
@@ -290,9 +393,13 @@ describe('NarrativeCache', () => {
 
   it('stores answers and rejections but never a provider outage', () => {
     expect(isCacheable(ai)).toBe(true);
-    expect(isCacheable({ ...ai, source: 'deterministic', fallback_cause: 'validation' })).toBe(true);
+    expect(isCacheable({ ...ai, source: 'deterministic', fallback_cause: 'validation' })).toBe(
+      true,
+    );
     expect(isCacheable({ ...ai, source: 'deterministic', fallback_cause: 'provider' })).toBe(false);
-    expect(isCacheable({ ...ai, source: 'deterministic', fallback_cause: 'unavailable' })).toBe(false);
+    expect(isCacheable({ ...ai, source: 'deterministic', fallback_cause: 'unavailable' })).toBe(
+      false,
+    );
     const cache = new NarrativeCache(2);
     cache.set('a', { ...ai, source: 'deterministic', fallback_cause: 'provider' });
     expect(cache.size).toBe(0);

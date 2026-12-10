@@ -29,7 +29,12 @@ const carry = (x: number, y: number, ex: number, ey: number) => ({
 });
 
 const CASES: Case[] = [
-  { name: 'own half to own half, 35 yd gain', events: [pass(10, 40, 45, 40)], passes: 1, carries: 0 },
+  {
+    name: 'own half to own half, 35 yd gain',
+    events: [pass(10, 40, 45, 40)],
+    passes: 1,
+    carries: 0,
+  },
   {
     name: 'own half, exactly 30 yd: below 30 m (32.8 yd), so no',
     events: [pass(10, 40, 40, 40)],
@@ -37,7 +42,12 @@ const CASES: Case[] = [
     carries: 0,
   },
   { name: 'crossing halves, 20 yd gain', events: [pass(40, 40, 60, 40)], passes: 1, carries: 0 },
-  { name: 'crossing halves, 12 yd gain: below 15 m', events: [pass(50, 40, 62, 40)], passes: 0, carries: 0 },
+  {
+    name: 'crossing halves, 12 yd gain: below 15 m',
+    events: [pass(50, 40, 62, 40)],
+    passes: 0,
+    carries: 0,
+  },
   { name: 'opponent half, 12 yd gain', events: [pass(70, 40, 82, 40)], passes: 1, carries: 0 },
   {
     name: 'opponent half, exactly 10 yd: below 10 m (10.9 yd), so no',
@@ -66,7 +76,12 @@ const CASES: Case[] = [
     passes: 1,
     carries: 0,
   },
-  { name: 'a backward pass from the opponent half', events: [pass(80, 40, 40, 40)], passes: 0, carries: 0 },
+  {
+    name: 'a backward pass from the opponent half',
+    events: [pass(80, 40, 40, 40)],
+    passes: 0,
+    carries: 0,
+  },
   {
     name: 'a pass without an end location does not crash and does not count',
     events: [pass(40, 40, 60, 40, { endX: null, endY: null })],
@@ -74,7 +89,12 @@ const CASES: Case[] = [
     carries: 0,
   },
   { name: 'own-half carry, 35 yd gain', events: [carry(10, 40, 45, 40)], passes: 0, carries: 1 },
-  { name: 'opponent-half carry, 12 yd gain', events: [carry(70, 40, 82, 40)], passes: 0, carries: 1 },
+  {
+    name: 'opponent-half carry, 12 yd gain',
+    events: [carry(70, 40, 82, 40)],
+    passes: 0,
+    carries: 1,
+  },
   { name: 'short carry', events: [carry(70, 40, 75, 40)], passes: 0, carries: 0 },
   {
     name: 'a diagonal move is measured to the goal centre, not along x',
@@ -90,7 +110,12 @@ beforeAll(async () => {
   duck = await newDb();
   await addCompetition(duck, {
     matches: [{ id: 1, date: '2020-01-01' }],
-    appearances: CASES.map((_, i) => ({ player: i + 1, match: 1, minutes: 90, spells: [['AM_W', 90]] })),
+    appearances: CASES.map((_, i) => ({
+      player: i + 1,
+      match: 1,
+      minutes: 90,
+      spells: [['AM_W', 90]],
+    })),
   });
   let id = 1;
   await addEvents(

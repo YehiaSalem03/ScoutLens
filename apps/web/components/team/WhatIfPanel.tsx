@@ -10,7 +10,10 @@ import { strings } from '@/lib/strings';
 export function WhatIfPanel({ teamId, comp }: { teamId: number; comp: string }) {
   const T = strings.teams.whatIf;
   return (
-    <section data-testid="tab-whatif" className="flex flex-col items-start gap-3 rounded-lg border border-line bg-surface p-4">
+    <section
+      data-testid="tab-whatif"
+      className="flex flex-col items-start gap-3 rounded-lg border border-line bg-surface p-4"
+    >
       <h2 className="text-base font-semibold">{T.title}</h2>
       <p className="max-w-prose text-sm text-ink-muted">{T.body}</p>
       <Link

@@ -58,13 +58,14 @@ export const ActionSchema = z.object({
   evidence: z
     .array(EvidenceItemSchema)
     .min(TUNABLES.actions.minEvidence.value)
-    .refine((items) => new Set(items.map((e) => e.label)).size >= TUNABLES.actions.minEvidence.value, {
-      message: 'Evidence items must come from distinct metrics.',
-    }),
+    .refine(
+      (items) => new Set(items.map((e) => e.label)).size >= TUNABLES.actions.minEvidence.value,
+      {
+        message: 'Evidence items must come from distinct metrics.',
+      },
+    ),
   /** A pre-filtered search to run for "scout N players"; NULL when the action has no next step. */
-  cta: z
-    .object({ kind: z.literal('search'), params: z.record(z.string(), z.string()) })
-    .nullable(),
+  cta: z.object({ kind: z.literal('search'), params: z.record(z.string(), z.string()) }).nullable(),
 });
 export type Action = z.infer<typeof ActionSchema>;
 

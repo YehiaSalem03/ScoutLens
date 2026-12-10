@@ -44,9 +44,7 @@ export function gdBridge(r: BridgeInput): Bridge {
 
 /** Sum of the four bars; equals `goalDifference` up to float rounding of the xG sums. */
 export function bridgeTotal(b: Bridge): number {
-  return (
-    b.xgDifference + b.finishing + b.goalkeepingAndOppositionFinishing + b.ownGoals
-  );
+  return b.xgDifference + b.finishing + b.goalkeepingAndOppositionFinishing + b.ownGoals;
 }
 
 /** Float slack when comparing a bridge total to GD: the xG terms cancel, leaving ~1e-13 noise. */

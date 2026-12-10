@@ -21,14 +21,56 @@ const cfg = {
 };
 
 const P1: Ev[] = [
-  { id: 1, player: 1, type: 'Pass', outcome: 'Complete', x: 30, y: 40, endX: 70, endY: 40, xt: 0.05 },
+  {
+    id: 1,
+    player: 1,
+    type: 'Pass',
+    outcome: 'Complete',
+    x: 30,
+    y: 40,
+    endX: 70,
+    endY: 40,
+    xt: 0.05,
+  },
   { id: 2, player: 1, type: 'Pass', outcome: 'Complete', x: 10, y: 40, endX: 30, endY: 40 },
-  { id: 3, player: 1, type: 'Pass', outcome: 'Complete', x: 10, y: 40, endX: 45, endY: 40, xt: 0.02 },
+  {
+    id: 3,
+    player: 1,
+    type: 'Pass',
+    outcome: 'Complete',
+    x: 10,
+    y: 40,
+    endX: 45,
+    endY: 40,
+    xt: 0.02,
+  },
   { id: 4, player: 1, type: 'Pass', outcome: 'Incomplete', x: 30, y: 40, endX: 70, endY: 40 },
-  { id: 5, player: 1, type: 'Pass', outcome: 'Complete', x: 50, y: 0, endX: 80, endY: 0, possession: 900, pattern: 'From Throw In' },
+  {
+    id: 5,
+    player: 1,
+    type: 'Pass',
+    outcome: 'Complete',
+    x: 50,
+    y: 0,
+    endX: 80,
+    endY: 0,
+    possession: 900,
+    pattern: 'From Throw In',
+  },
   { id: 6, player: 1, type: 'Pass', outcome: 'Complete', x: 70, y: 40, endX: 85, endY: 40 },
   { id: 7, player: 1, type: 'Pass', outcome: 'Complete', x: 70, y: 40, endX: 78, endY: 40 },
-  { id: 8, player: 1, type: 'Pass', outcome: 'Complete', x: 30, y: 40, endX: 70, endY: 40, possession: 900, pattern: 'From Throw In' },
+  {
+    id: 8,
+    player: 1,
+    type: 'Pass',
+    outcome: 'Complete',
+    x: 30,
+    y: 40,
+    endX: 70,
+    endY: 40,
+    possession: 900,
+    pattern: 'From Throw In',
+  },
   { id: 9, player: 1, type: 'Carry', x: 30, y: 40, endX: 70, endY: 40, xt: 0.03 },
   { id: 10, player: 1, type: 'Carry', x: 62, y: 40, endX: 70, endY: 40 },
   { id: 11, player: 1, type: 'Shot', outcome: 'Goal', x: 110, y: 40 },
@@ -151,7 +193,10 @@ describe('every catalog metric has a hand-computed expectation', () => {
           expect(got?.per90, 'rates have no per-90').toBeNull();
         } else {
           expect(got?.total, `P${i + 1} total`).toBeCloseTo(want ?? 0, 9);
-          expect(got?.per90, `P${i + 1} per90`).toBeCloseTo(((want ?? 0) * 90) / (MINUTES[i] ?? 90), 9);
+          expect(got?.per90, `P${i + 1} per90`).toBeCloseTo(
+            ((want ?? 0) * 90) / (MINUTES[i] ?? 90),
+            9,
+          );
         }
       }
     });

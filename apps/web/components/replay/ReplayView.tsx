@@ -27,7 +27,12 @@ import {
 } from './replay-model';
 import { Scoreboard } from './Scoreboard';
 import { SubImpactPanel } from './SubImpact';
-import { DEFAULT_REPLAY_SPEED, useReplay, type ReplaySourceFactory, type ReplaySpeed } from './useReplay';
+import {
+  DEFAULT_REPLAY_SPEED,
+  useReplay,
+  type ReplaySourceFactory,
+  type ReplaySpeed,
+} from './useReplay';
 
 const R = strings.replay;
 
@@ -37,16 +42,32 @@ const R = strings.replay;
  * keeps filling the list behind it. Panels are fed a deferred copy so a 20x stream cannot make
  * the pause button wait for a re-render of 3,000 frames.
  */
-export function ReplayView({ match, factory, initialSpeed = DEFAULT_REPLAY_SPEED }: { match: MatchDetail; factory?: ReplaySourceFactory; initialSpeed?: ReplaySpeed }) {
+export function ReplayView({
+  match,
+  factory,
+  initialSpeed = DEFAULT_REPLAY_SPEED,
+}: {
+  match: MatchDetail;
+  factory?: ReplaySourceFactory;
+  initialSpeed?: ReplaySpeed;
+}) {
   const [speed, setSpeed] = useState<ReplaySpeed>(initialSpeed);
   const [focusPlayer, setFocusPlayer] = useState<number | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
   const [networkSide, setNetworkSide] = useState<Side>('home');
   const replay = useReplay({ matchId: match.match_id, speed, focusPlayer, factory });
 
-  const teamNames = useMemo<Record<Side, string>>(() => ({ home: match.home.name, away: match.away.name }), [match]);
+  const teamNames = useMemo<Record<Side, string>>(
+    () => ({ home: match.home.name, away: match.away.name }),
+    [match],
+  );
   const names = useMemo(() => nameIndex(match), [match]);
-  const view = useDeferredValue(useMemo(() => (cursor === null ? replay.frames : replay.frames.slice(0, cursor + 1)), [replay.frames, cursor]));
+  const view = useDeferredValue(
+    useMemo(
+      () => (cursor === null ? replay.frames : replay.frames.slice(0, cursor + 1)),
+      [replay.frames, cursor],
+    ),
+  );
   const current = view.at(-1) ?? null;
   const lastIndex = Math.max(0, replay.frames.length - 1);
   // The slider and its clock read the live frames, not the deferred panel copy: otherwise at 20x the
@@ -59,7 +80,12 @@ export function ReplayView({ match, factory, initialSpeed = DEFAULT_REPLAY_SPEED
   const momentum = useMemo(() => momentumSeries(view), [view]);
   const hasXg = xgAvailable(view);
   const network = useMemo(
-    () => buildPassNetwork(passesOf(view, networkSide), names, TUNABLES.replay.passNetworkMinPasses.value),
+    () =>
+      buildPassNetwork(
+        passesOf(view, networkSide),
+        names,
+        TUNABLES.replay.passNetworkMinPasses.value,
+      ),
     [view, networkSide, names],
   );
   const focus = latestFocus(view);
@@ -102,17 +128,36 @@ export function ReplayView({ match, factory, initialSpeed = DEFAULT_REPLAY_SPEED
       )}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section aria-labelledby="shots-title" className="space-y-2 rounded-lg border border-line bg-surface p-4">
-          <h2 id="shots-title" className="text-sm font-semibold">{R.shotsTitle}</h2>
+        <section
+          aria-labelledby="shots-title"
+          className="space-y-2 rounded-lg border border-line bg-surface p-4"
+        >
+          <h2 id="shots-title" className="text-sm font-semibold">
+            {R.shotsTitle}
+          </h2>
           <ShotMap rows={shots} crop="full" />
           <p className="text-xs text-ink-muted">{R.shotsCaveat}</p>
         </section>
-        <section aria-labelledby="xg-title" className="space-y-2 rounded-lg border border-line bg-surface p-4">
-          <h2 id="xg-title" className="text-sm font-semibold">{R.xgTitle}</h2>
-          {hasXg ? <XgTimeline series={series} /> : <p className="text-sm text-ink-muted">{R.xgUnavailable}</p>}
+        <section
+          aria-labelledby="xg-title"
+          className="space-y-2 rounded-lg border border-line bg-surface p-4"
+        >
+          <h2 id="xg-title" className="text-sm font-semibold">
+            {R.xgTitle}
+          </h2>
+          {hasXg ? (
+            <XgTimeline series={series} />
+          ) : (
+            <p className="text-sm text-ink-muted">{R.xgUnavailable}</p>
+          )}
         </section>
-        <section aria-labelledby="momentum-title" className="space-y-2 rounded-lg border border-line bg-surface p-4">
-          <h2 id="momentum-title" className="text-sm font-semibold">{R.momentumTitle}</h2>
+        <section
+          aria-labelledby="momentum-title"
+          className="space-y-2 rounded-lg border border-line bg-surface p-4"
+        >
+          <h2 id="momentum-title" className="text-sm font-semibold">
+            {R.momentumTitle}
+          </h2>
           {view.some((f) => f.momentum !== null) || view.length === 0 ? (
             <MomentumChart points={momentum} names={teamNames} />
           ) : (
@@ -120,11 +165,21 @@ export function ReplayView({ match, factory, initialSpeed = DEFAULT_REPLAY_SPEED
           )}
         </section>
         <div className="space-y-4 rounded-lg border border-line bg-surface p-4">
-          <EventFeed frames={view} teamNames={teamNames} focusActive={focusPlayer !== null} names={names} />
+          <EventFeed
+            frames={view}
+            teamNames={teamNames}
+            focusActive={focusPlayer !== null}
+            names={names}
+          />
         </div>
-        <section aria-labelledby="network-title" className="space-y-2 rounded-lg border border-line bg-surface p-4">
+        <section
+          aria-labelledby="network-title"
+          className="space-y-2 rounded-lg border border-line bg-surface p-4"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="network-title" className="text-sm font-semibold">{R.networkTitle}</h2>
+            <h2 id="network-title" className="text-sm font-semibold">
+              {R.networkTitle}
+            </h2>
             <label className="flex items-center gap-2 text-sm">
               <span className="text-ink-muted">{R.networkTeam}</span>
               <Select value={networkSide} onChange={(e) => setNetworkSide(e.target.value as Side)}>
@@ -138,10 +193,17 @@ export function ReplayView({ match, factory, initialSpeed = DEFAULT_REPLAY_SPEED
           ) : (
             <PassNetwork data={network} />
           )}
-          <p className="text-xs text-ink-muted">{R.networkNote(TUNABLES.replay.passNetworkMinPasses.value)}</p>
+          <p className="text-xs text-ink-muted">
+            {R.networkNote(TUNABLES.replay.passNetworkMinPasses.value)}
+          </p>
         </section>
         <div className="space-y-4 rounded-lg border border-line bg-surface p-4">
-          <FocusPlayerSelect lineups={match.lineups} value={focusPlayer} onChange={setFocusPlayer} teamNames={teamNames} />
+          <FocusPlayerSelect
+            lineups={match.lineups}
+            value={focusPlayer}
+            onChange={setFocusPlayer}
+            teamNames={teamNames}
+          />
           <FocusTotals focus={focus} name={focusName} />
         </div>
         <div className="rounded-lg border border-line bg-surface p-4 lg:col-span-2">

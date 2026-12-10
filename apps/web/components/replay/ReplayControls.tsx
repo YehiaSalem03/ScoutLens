@@ -34,7 +34,10 @@ export function ReplayControls({
 }) {
   const finished = status === 'ended';
   return (
-    <section aria-label={R.controlsLabel} className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface p-3">
+    <section
+      aria-label={R.controlsLabel}
+      className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface p-3"
+    >
       {finished ? (
         <Button onClick={onRestart}>{R.restart}</Button>
       ) : status === 'error' ? (
@@ -66,7 +69,12 @@ export function ReplayControls({
           className="w-full"
         />
       </label>
-      <p role="status" data-testid="replay-status" data-status={status} className="text-sm text-ink-muted">
+      <p
+        role="status"
+        data-testid="replay-status"
+        data-status={status}
+        className="text-sm text-ink-muted"
+      >
         {R.status[status]}
       </p>
     </section>

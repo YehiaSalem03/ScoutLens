@@ -14,7 +14,9 @@ export const healthSchema = z.object({
   llm: z.object({
     status: z
       .enum(['ok', 'disabled', 'not_configured', 'unavailable'])
-      .describe('ok = a provider can take a call; unavailable = configured but paused or over budget.'),
+      .describe(
+        'ok = a provider can take a call; unavailable = configured but paused or over budget.',
+      ),
     calls_today: z.number(),
     spend_usd: z.number(),
     budget_usd: z.number().nullable(),

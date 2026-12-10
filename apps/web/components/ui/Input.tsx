@@ -17,7 +17,10 @@ export function Select({ className, children, ...rest }: ComponentPropsWithRef<'
       <select className={cn(CONTROL, 'appearance-none pr-8', className)} {...rest}>
         {children}
       </select>
-      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
+      <ChevronDown
+        aria-hidden="true"
+        className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
+      />
     </span>
   );
 }

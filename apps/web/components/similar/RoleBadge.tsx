@@ -7,10 +7,17 @@ import { strings } from '@/lib/strings';
 export function RoleBadge({ label }: { label: string | null }) {
   if (!label) {
     return (
-      <span title={strings.similar.roleUnassignedHint} className="rounded-full border border-dashed border-line px-2 py-0.5 text-xs text-ink-muted">
+      <span
+        title={strings.similar.roleUnassignedHint}
+        className="rounded-full border border-dashed border-line px-2 py-0.5 text-xs text-ink-muted"
+      >
         {strings.similar.roleUnassigned}
       </span>
     );
   }
-  return <span className="rounded-full border border-line bg-surface-raised px-2 py-0.5 text-xs">{label}</span>;
+  return (
+    <span className="rounded-full border border-line bg-surface-raised px-2 py-0.5 text-xs">
+      {label}
+    </span>
+  );
 }

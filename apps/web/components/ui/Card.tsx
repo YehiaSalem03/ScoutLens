@@ -36,7 +36,10 @@ export function Card({
 }) {
   const titleId = id ? `${id}-title` : undefined;
   return (
-    <section aria-labelledby={titleId} className={cn('rounded-lg border border-line bg-surface p-4', className)}>
+    <section
+      aria-labelledby={titleId}
+      className={cn('rounded-lg border border-line bg-surface p-4', className)}
+    >
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 id={titleId} className="text-base font-semibold text-ink">
@@ -46,7 +49,9 @@ export function Card({
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {actions}
-          {menu && menu.length > 0 && <CardMenu items={menu} label={strings.ui.cardMenu.label(title)} />}
+          {menu && menu.length > 0 && (
+            <CardMenu items={menu} label={strings.ui.cardMenu.label(title)} />
+          )}
         </div>
       </header>
       <div className={cn('mt-3', bodyClassName)}>{children}</div>

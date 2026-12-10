@@ -5,7 +5,11 @@ import { strings } from '@/lib/strings';
 import { formatStat, num, str } from './read';
 
 /** The tile's tone follows the server's judgement; the words in the hint carry the same message. */
-const TONE: Record<string, Tone> = { positive: 'positive', negative: 'negative', neutral: 'neutral' };
+const TONE: Record<string, Tone> = {
+  positive: 'positive',
+  negative: 'negative',
+  neutral: 'neutral',
+};
 
 /**
  * The metrics where the team is furthest from mid-table, chosen by the server (most extreme
@@ -15,7 +19,12 @@ const TONE: Record<string, Tone> = { positive: 'positive', negative: 'negative',
 /** What a rank means for this metric, so "2nd of 20" never leaves the reader guessing which end is good. */
 function rankMeaning(id: string, end: string): string {
   const p = strings.teams.polarity[id];
-  const phrase = end === 'top' || end === 'bottom' ? (p?.[end] ?? strings.teams.hero[end]) : end === 'middle' ? strings.teams.hero.middle : '';
+  const phrase =
+    end === 'top' || end === 'bottom'
+      ? (p?.[end] ?? strings.teams.hero[end])
+      : end === 'middle'
+        ? strings.teams.hero.middle
+        : '';
   if (!phrase && !p) return '';
   return ` · ${[phrase, p ? `(${p.note})` : ''].filter(Boolean).join(' ')}`;
 }

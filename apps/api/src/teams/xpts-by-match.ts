@@ -22,11 +22,22 @@ function totals(matches: readonly TeamMatchRow[]) {
   return { pts, xpts, left: xpts - pts };
 }
 
-export async function buildXptsByMatch(ctx: TeamCtx, requested?: MatchWindow): Promise<CardBuilder> {
+export async function buildXptsByMatch(
+  ctx: TeamCtx,
+  requested?: MatchWindow,
+): Promise<CardBuilder> {
   const all = await ctx.matches();
-  const base = { id: 'xpts_by_match', title: 'Expected points by match', type: 'table' as const, subtitle: 'Points won against points the chances were worth' };
+  const base = {
+    id: 'xpts_by_match',
+    title: 'Expected points by match',
+    type: 'table' as const,
+    subtitle: 'Points won against points the chances were worth',
+  };
   if (all.length === 0) {
-    return new CardBuilder({ ...base, emptyReason: 'The team has no matches in this competition-season.' });
+    return new CardBuilder({
+      ...base,
+      emptyReason: 'The team has no matches in this competition-season.',
+    });
   }
   const window = requested ?? MatchWindow.resolve('season', all.length);
   const inWindow = window.select(all);
@@ -49,23 +60,44 @@ export async function buildXptsByMatch(ctx: TeamCtx, requested?: MatchWindow): P
   const now = totals(inWindow);
 
   const kpis: Record<string, unknown>[] = [
-    { id: 'window_points_left', label: `Points left on the table (${window.label})`, value: now.left, pts: now.pts, xpts: now.xpts, matches: inWindow.length },
+    {
+      id: 'window_points_left',
+      label: `Points left on the table (${window.label})`,
+      value: now.left,
+      pts: now.pts,
+      xpts: now.xpts,
+      matches: inWindow.length,
+    },
   ];
   const prev = window.previous();
   const caveats: string[] = [];
   if (prev.window) {
     const before = totals(prev.window.select(all));
-    kpis.push({ id: 'previous_points_left', label: `Points left on the table (${prev.window.label})`, value: before.left, pts: before.pts, xpts: before.xpts, matches: prev.window.size });
+    kpis.push({
+      id: 'previous_points_left',
+      label: `Points left on the table (${prev.window.label})`,
+      value: before.left,
+      pts: before.pts,
+      xpts: before.xpts,
+      matches: prev.window.size,
+    });
   } else if (window.preset !== 'season') {
     caveats.push(prev.reason);
   }
-  if (window.partial) caveats.push(`Only ${window.totalMatches} matches played; the window is shorter than requested.`);
+  if (window.partial)
+    caveats.push(
+      `Only ${window.totalMatches} matches played; the window is shorter than requested.`,
+    );
 
   const labels = all.map((m) => `#${m.number}`);
-  const flags = flagSeries(labels, all.map((m) => m.xpts), {
-    seriesName: 'xPts per match',
-    minAbs: TUNABLES.teamView.matchXptsStepMinAbs.value,
-  });
+  const flags = flagSeries(
+    labels,
+    all.map((m) => m.xpts),
+    {
+      seriesName: 'xPts per match',
+      minAbs: TUNABLES.teamView.matchXptsStepMinAbs.value,
+    },
+  );
   const dropoffs = flags.filter((f) => f.delta < 0);
 
   const card = new CardBuilder({

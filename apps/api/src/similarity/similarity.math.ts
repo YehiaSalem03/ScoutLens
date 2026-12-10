@@ -22,7 +22,11 @@ export function dimensionWeights(group: PositionGroupId, dims: readonly string[]
  * mean on every dimension) has no direction: the score is 0 rather than NaN, which would
  * serialise to null and sort unpredictably.
  */
-export function weightedCosine(a: readonly number[], b: readonly number[], weights: readonly number[]): number {
+export function weightedCosine(
+  a: readonly number[],
+  b: readonly number[],
+  weights: readonly number[],
+): number {
   if (a.length !== b.length || a.length !== weights.length) {
     throw new Error(`vector widths differ: ${a.length}, ${b.length}, ${weights.length}`);
   }
@@ -56,7 +60,12 @@ export interface Explanation {
   biggest_difference: (DimensionFigure & { higher: 'target' | 'other' }) | null;
 }
 
-const figure = (dims: readonly string[], i: number, a: readonly number[], b: readonly number[]): DimensionFigure => ({
+const figure = (
+  dims: readonly string[],
+  i: number,
+  a: readonly number[],
+  b: readonly number[],
+): DimensionFigure => ({
   metric_id: dims[i] as string,
   label: metricById(dims[i] as string)?.label ?? (dims[i] as string),
   z_target: a[i] as number,
@@ -68,12 +77,18 @@ const figure = (dims: readonly string[], i: number, a: readonly number[], b: rea
  * `sharedMinZ`), strongest first, at most `sharedCount`. Biggest difference: the dimension with
  * the largest |z_a - z_b|. Ties keep catalog order (stable sort), so output is deterministic.
  */
-export function explainPair(dims: readonly string[], a: readonly number[], b: readonly number[]): Explanation {
+export function explainPair(
+  dims: readonly string[],
+  a: readonly number[],
+  b: readonly number[],
+): Explanation {
   const { sharedMinZ, sharedCount } = TUNABLES.similarity;
   const indices = dims.map((_, i) => i);
   const shared = indices
     .filter((i) => Math.min(a[i] as number, b[i] as number) > sharedMinZ.value)
-    .sort((i, j) => Math.min(b[j] as number, a[j] as number) - Math.min(b[i] as number, a[i] as number))
+    .sort(
+      (i, j) => Math.min(b[j] as number, a[j] as number) - Math.min(b[i] as number, a[i] as number),
+    )
     .slice(0, sharedCount.value)
     .map((i) => figure(dims, i, a, b));
   let best = -1;
@@ -90,7 +105,10 @@ export function explainPair(dims: readonly string[], a: readonly number[], b: re
     biggest_difference:
       best < 0
         ? null
-        : { ...figure(dims, best, a, b), higher: (a[best] as number) > (b[best] as number) ? 'target' : 'other' },
+        : {
+            ...figure(dims, best, a, b),
+            higher: (a[best] as number) > (b[best] as number) ? 'target' : 'other',
+          },
   };
 }
 

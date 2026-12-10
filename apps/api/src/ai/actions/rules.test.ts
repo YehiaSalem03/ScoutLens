@@ -33,13 +33,37 @@ const inputs = (cards: ActionInputs['cards']): ActionInputs => ({ ...base, cards
 const weak = card('weak_positions', {
   type: 'bar',
   rows: [
-    { position_group: 'CB', label: 'Centre-back', weighted_percentile: 21.46, minutes: 3000, status: 'weak' },
-    { position_group: 'ST', label: 'Striker', weighted_percentile: 80, minutes: 2500, status: 'strong' },
-    { position_group: 'GK', label: 'Goalkeeper', weighted_percentile: 50, minutes: 3400, status: 'typical' },
+    {
+      position_group: 'CB',
+      label: 'Centre-back',
+      weighted_percentile: 21.46,
+      minutes: 3000,
+      status: 'weak',
+    },
+    {
+      position_group: 'ST',
+      label: 'Striker',
+      weighted_percentile: 80,
+      minutes: 2500,
+      status: 'strong',
+    },
+    {
+      position_group: 'GK',
+      label: 'Goalkeeper',
+      weighted_percentile: 50,
+      minutes: 3400,
+      status: 'typical',
+    },
   ],
 });
 const bridge = (finishing: number) =>
-  card('gd_bridge', { type: 'waterfall', rows: [{ key: 'xg_difference', value: 4 }, { key: 'finishing', value: finishing }] });
+  card('gd_bridge', {
+    type: 'waterfall',
+    rows: [
+      { key: 'xg_difference', value: 4 },
+      { key: 'finishing', value: finishing },
+    ],
+  });
 const bridgeNoXg = (finishing: number) =>
   card('gd_bridge', { type: 'waterfall', rows: [{ key: 'finishing', value: finishing }] });
 const points = (left: number) =>
@@ -47,7 +71,9 @@ const points = (left: number) =>
 const style = (share: number, totalXg = 50) =>
   card('team_style', {
     type: 'percentile_bars',
-    kpis: [{ id: 'set_piece_xg_share', value: share, set_piece_xg: share * totalXg, total_xg: totalXg }],
+    kpis: [
+      { id: 'set_piece_xg_share', value: share, set_piece_xg: share * totalXg, total_xg: totalXg },
+    ],
   });
 
 describe('detectActions', () => {
@@ -98,13 +124,22 @@ describe('detectActions', () => {
 
   it('stays silent when an input card is missing or empty instead of guessing', () => {
     expect(detectActions(inputs({}))).toEqual([]);
-    const empty = card('weak_positions', { has_data: false, rows: [], empty_reason: 'No group has enough minutes.' });
+    const empty = card('weak_positions', {
+      has_data: false,
+      rows: [],
+      empty_reason: 'No group has enough minutes.',
+    });
     expect(detectActions(inputs({ weak_positions: empty }))).toEqual([]);
   });
 
   it('every action validates, and each evidence item names a card', () => {
     const all = detectActions(
-      inputs({ weak_positions: weak, gd_bridge: bridge(6), points_left: points(-9), team_style: style(0.45) }),
+      inputs({
+        weak_positions: weak,
+        gd_bridge: bridge(6),
+        points_left: points(-9),
+        team_style: style(0.45),
+      }),
     );
     expect(all.length).toBeGreaterThan(3);
     for (const a of all) {
@@ -113,7 +148,13 @@ describe('detectActions', () => {
     }
     // Risks sort ahead of opportunities ahead of positives.
     const order = all.map((a) => a.tone);
-    expect(order).toEqual([...order].sort((x, y) => ['risk', 'opportunity', 'positive'].indexOf(x) - ['risk', 'opportunity', 'positive'].indexOf(y)));
+    expect(order).toEqual(
+      [...order].sort(
+        (x, y) =>
+          ['risk', 'opportunity', 'positive'].indexOf(x) -
+          ['risk', 'opportunity', 'positive'].indexOf(y),
+      ),
+    );
   });
 
   it('keeps one slot for a positive when the cap would otherwise drop it', () => {
@@ -127,7 +168,9 @@ describe('detectActions', () => {
         status: i === 5 ? 'strong' : 'weak',
       })),
     });
-    const actions = detectActions(inputs({ weak_positions: many, gd_bridge: bridge(8), points_left: points(-9) }));
+    const actions = detectActions(
+      inputs({ weak_positions: many, gd_bridge: bridge(8), points_left: points(-9) }),
+    );
     expect(actions).toHaveLength(6);
     expect(actions.some((a) => a.tone === 'positive')).toBe(true);
   });
@@ -136,7 +179,12 @@ describe('detectActions', () => {
 describe('impact, why and evidence', () => {
   it('gives every action an impact, a why and at least two distinct evidence items', () => {
     const all = detectActions(
-      inputs({ weak_positions: weak, gd_bridge: bridge(6), points_left: points(-9), team_style: style(0.45) }),
+      inputs({
+        weak_positions: weak,
+        gd_bridge: bridge(6),
+        points_left: points(-9),
+        team_style: style(0.45),
+      }),
     );
     expect(all.length).toBeGreaterThan(3);
     for (const a of all) {
@@ -149,7 +197,9 @@ describe('impact, why and evidence', () => {
 
   it('computes each documented impact', () => {
     // CB: (33 - 21.46) x 3000 / (3000 + 2500 + 3400) of the ranked minutes.
-    const cb = detectActions(inputs({ weak_positions: weak })).find((a) => a.rule === 'weak_position')!;
+    const cb = detectActions(inputs({ weak_positions: weak })).find(
+      (a) => a.rule === 'weak_position',
+    )!;
     expect(cb.impact).toBeCloseTo(((33 - 21.46) * 3000) / 8900, 1);
     expect(detectActions(inputs({ gd_bridge: bridge(-6) }))[0]!.impact).toBe(6);
     expect(detectActions(inputs({ points_left: points(-8) }))[0]!.impact).toBe(8);
@@ -160,14 +210,24 @@ describe('impact, why and evidence', () => {
     const lone = card('team_style', { kpis: [{ id: 'set_piece_xg_share', value: 0.5 }] });
     expect(detectActions(inputs({ team_style: lone }))).toEqual([]);
     const noMinutes = card('weak_positions', {
-      rows: [{ position_group: 'CB', label: 'Centre-back', weighted_percentile: 10, status: 'weak' }],
+      rows: [
+        { position_group: 'CB', label: 'Centre-back', weighted_percentile: 10, status: 'weak' },
+      ],
     });
     expect(detectActions(inputs({ weak_positions: noMinutes }))).toEqual([]);
   });
 
   it('applies the sample gates', () => {
     const thin = card('weak_positions', {
-      rows: [{ position_group: 'CB', label: 'Centre-back', weighted_percentile: 10, minutes: 300, status: 'weak' }],
+      rows: [
+        {
+          position_group: 'CB',
+          label: 'Centre-back',
+          weighted_percentile: 10,
+          minutes: 300,
+          status: 'weak',
+        },
+      ],
     });
     expect(detectActions(inputs({ weak_positions: thin }))).toEqual([]);
     expect(detectActions(inputs({ team_style: style(0.5, 6) }))).toEqual([]);
@@ -176,8 +236,20 @@ describe('impact, why and evidence', () => {
   it('orders by impact within a tone', () => {
     const two = card('weak_positions', {
       rows: [
-        { position_group: 'CB', label: 'Centre-back', weighted_percentile: 30, minutes: 3000, status: 'weak' },
-        { position_group: 'FB', label: 'Full-back', weighted_percentile: 5, minutes: 3000, status: 'weak' },
+        {
+          position_group: 'CB',
+          label: 'Centre-back',
+          weighted_percentile: 30,
+          minutes: 3000,
+          status: 'weak',
+        },
+        {
+          position_group: 'FB',
+          label: 'Full-back',
+          weighted_percentile: 5,
+          minutes: 3000,
+          status: 'weak',
+        },
       ],
     });
     const rules = detectActions(inputs({ weak_positions: two }));
@@ -195,14 +267,36 @@ describe('impact, why and evidence', () => {
           minutes: 3000,
           status: 'weak',
           targets: [
-            { player_id: 9, name: 'Ana Silva', team: 'Rovers', weighted_percentile: 88.04, minutes: 2500, role_label: 'Ball-playing CB' },
-            { player_id: 10, name: 'Bo Lee', team: null, weighted_percentile: 80, minutes: 2000, role_label: null },
+            {
+              player_id: 9,
+              name: 'Ana Silva',
+              team: 'Rovers',
+              weighted_percentile: 88.04,
+              minutes: 2500,
+              role_label: 'Ball-playing CB',
+            },
+            {
+              player_id: 10,
+              name: 'Bo Lee',
+              team: null,
+              weighted_percentile: 80,
+              minutes: 2000,
+              role_label: null,
+            },
           ],
         },
       ],
     });
     const bare = card('weak_positions', {
-      rows: [{ position_group: 'CB', label: 'Centre-back', weighted_percentile: 20, minutes: 3000, status: 'weak' }],
+      rows: [
+        {
+          position_group: 'CB',
+          label: 'Centre-back',
+          weighted_percentile: 20,
+          minutes: 3000,
+          status: 'weak',
+        },
+      ],
     });
     const a = detectActions(inputs({ weak_positions: withTargets }))[0]!;
     expect(a.evidence.map((e) => e.label)).toEqual([

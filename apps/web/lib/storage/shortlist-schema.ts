@@ -53,7 +53,11 @@ export type ShortlistData = z.infer<typeof shortlistSchema>;
 /** The file written by Export; the extra field is informational and ignored on import. */
 export const exportFileSchema = shortlistSchema.extend({ exported_at: z.string().optional() });
 
-export const EMPTY_SHORTLIST: ShortlistData = { version: SHORTLIST_VERSION, entries: [], dispositions: [] };
+export const EMPTY_SHORTLIST: ShortlistData = {
+  version: SHORTLIST_VERSION,
+  entries: [],
+  dispositions: [],
+};
 
 export const entryKey = (e: Pick<ShortlistEntry, 'player_id' | 'comp_season'>): string =>
   `${e.player_id}:${e.comp_season}`;
@@ -70,20 +74,32 @@ export function parseShortlistImport(text: string): ImportResult {
   } catch {
     return { ok: false, errors: ['The file is not valid JSON.'] };
   }
-  if (raw && typeof raw === 'object' && 'version' in raw && (raw as { version: unknown }).version !== SHORTLIST_VERSION) {
+  if (
+    raw &&
+    typeof raw === 'object' &&
+    'version' in raw &&
+    (raw as { version: unknown }).version !== SHORTLIST_VERSION
+  ) {
     return {
       ok: false,
-      errors: [`Unsupported version ${JSON.stringify((raw as { version: unknown }).version)}: this app reads version ${SHORTLIST_VERSION}.`],
+      errors: [
+        `Unsupported version ${JSON.stringify((raw as { version: unknown }).version)}: this app reads version ${SHORTLIST_VERSION}.`,
+      ],
     };
   }
   const parsed = exportFileSchema.safeParse(raw);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join('.') || 'file'}: ${i.message}`);
     const shown = issues.slice(0, MAX_ERRORS_LISTED);
-    if (issues.length > shown.length) shown.push(`... and ${issues.length - shown.length} more problems.`);
+    if (issues.length > shown.length)
+      shown.push(`... and ${issues.length - shown.length} more problems.`);
     return { ok: false, errors: shown };
   }
-  const data: ShortlistData = { version: parsed.data.version, entries: parsed.data.entries, dispositions: parsed.data.dispositions };
+  const data: ShortlistData = {
+    version: parsed.data.version,
+    entries: parsed.data.entries,
+    dispositions: parsed.data.dispositions,
+  };
   const keys = new Set<string>();
   const duplicates = data.entries.filter((e) => {
     const k = entryKey(e);
@@ -92,7 +108,12 @@ export function parseShortlistImport(text: string): ImportResult {
     return seen;
   });
   if (duplicates.length > 0) {
-    return { ok: false, errors: duplicates.map((d) => `entries: ${d.name} (${d.comp_season}) appears more than once.`) };
+    return {
+      ok: false,
+      errors: duplicates.map(
+        (d) => `entries: ${d.name} (${d.comp_season}) appears more than once.`,
+      ),
+    };
   }
   return { ok: true, data };
 }

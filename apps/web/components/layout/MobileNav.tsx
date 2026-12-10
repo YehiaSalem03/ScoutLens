@@ -47,7 +47,12 @@ export function MobileNav() {
       </IconButton>
       {open && (
         <div className="fixed inset-0 z-50">
-          <div aria-hidden="true" data-testid="drawer-backdrop" className="absolute inset-0 bg-canvas/80 backdrop-blur-sm" onClick={() => setOpen(false)} />
+          <div
+            aria-hidden="true"
+            data-testid="drawer-backdrop"
+            className="absolute inset-0 bg-canvas/80 backdrop-blur-sm"
+            onClick={() => setOpen(false)}
+          />
           <div
             id={panelId}
             role="dialog"
@@ -60,7 +65,11 @@ export function MobileNav() {
                 <p className="text-lg font-semibold text-brand-500">{strings.appName}</p>
                 <p className="text-xs text-ink-muted">{strings.tagline}</p>
               </div>
-              <IconButton ref={closeRef} label={strings.shell.closeMenu} onClick={() => setOpen(false)}>
+              <IconButton
+                ref={closeRef}
+                label={strings.shell.closeMenu}
+                onClick={() => setOpen(false)}
+              >
                 <X aria-hidden="true" className="size-5" />
               </IconButton>
             </div>

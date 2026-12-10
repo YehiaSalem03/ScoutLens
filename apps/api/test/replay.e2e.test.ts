@@ -114,7 +114,8 @@ async function playToEnd(s: Stream): Promise<void> {
   }
 }
 
-const portOf = (app: INestApplication): number => (app.getHttpServer().address() as AddressInfo).port;
+const portOf = (app: INestApplication): number =>
+  (app.getHttpServer().address() as AddressInfo).port;
 
 describe('matches', () => {
   let app: INestApplication;
@@ -147,12 +148,23 @@ describe('matches', () => {
 
   it('returns lineups, substitutions with names, and the replay duration', async () => {
     const res = await api().get(`/matches/${MATCH}`).expect(200);
-    expect(res.body).toMatchObject({ match_id: MATCH, home_score: 2, away_score: 1, duration_ms: 5_750_000, replay_enabled: true });
+    expect(res.body).toMatchObject({
+      match_id: MATCH,
+      home_score: 2,
+      away_score: 1,
+      duration_ms: 5_750_000,
+      replay_enabled: true,
+    });
     expect(res.body.lineups.home.length).toBeGreaterThan(10);
     expect(res.body.lineups.home[0]).toMatchObject({ started: true });
     expect(res.body.lineups.home[0]).toHaveProperty('nickname');
     expect(res.body.substitutions).toHaveLength(3);
-    expect(res.body.substitutions[0]).toMatchObject({ side: 'home', minute: 46, player_off: { player_id: 90109 }, player_on: { player_id: 90113 } });
+    expect(res.body.substitutions[0]).toMatchObject({
+      side: 'home',
+      minute: 46,
+      player_off: { player_id: 90109 },
+      player_on: { player_id: 90113 },
+    });
     expect(res.body.substitutions[0].player_on.name).toEqual(expect.any(String));
     await api().get('/matches/123').expect(404);
     await api().get('/matches/abc').expect(400);

@@ -103,12 +103,17 @@ export class PlayersService {
       nickname: string | null;
       country: string | null;
       birth_date_source: string | null;
-    }>('SELECT name, nickname, country, birth_date_source FROM players WHERE player_id = ?', [playerId]);
+    }>('SELECT name, nickname, country, birth_date_source FROM players WHERE player_id = ?', [
+      playerId,
+    ]);
     const seasons = player ? await db.all<SeasonRow>(SEASONS_SQL, [playerId]) : [];
-    if (!player || seasons.length === 0) throw new NotFoundException(`No player with id ${playerId}.`);
+    if (!player || seasons.length === 0)
+      throw new NotFoundException(`No player with id ${playerId}.`);
     const season = comp ? seasons.find((s) => s.comp_season === comp) : seasons[0];
     if (!season) {
-      throw new NotFoundException(`Player ${playerId} has no minutes in competition-season "${comp}".`);
+      throw new NotFoundException(
+        `Player ${playerId} has no minutes in competition-season "${comp}".`,
+      );
     }
     return { player, seasons, season: season as SeasonRow };
   }
@@ -144,7 +149,9 @@ export class PlayersService {
              ORDER BY m.match_date, m.match_id`,
             [season.comp_season, playerId, season.comp_season, playerId, season.comp_season],
           )
-          .then((rows) => rows.map((r, i) => ({ matchId: r.match_id, number: i + 1, date: r.match_date })))),
+          .then((rows) =>
+            rows.map((r, i) => ({ matchId: r.match_id, number: i + 1, date: r.match_date })),
+          )),
     };
   }
 }

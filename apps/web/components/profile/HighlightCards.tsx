@@ -62,7 +62,10 @@ function Column({ title, rows }: { title: string; rows: Highlight[] }) {
 export function HighlightCards({ card, failed }: { card: Card | null; failed: boolean }) {
   const title = strings.profile.highlightsTitle;
   return (
-    <section aria-labelledby="highlights-title" className="rounded-lg border border-line bg-surface p-4">
+    <section
+      aria-labelledby="highlights-title"
+      className="rounded-lg border border-line bg-surface p-4"
+    >
       <h2 id="highlights-title" className="font-medium">
         {title}
       </h2>
@@ -76,13 +79,22 @@ export function HighlightCards({ card, failed }: { card: Card | null; failed: bo
           <EmptyState>{card.empty_reason ?? strings.card.noData}</EmptyState>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
-            <Column title={strings.profile.strengths} rows={readHighlights(card).filter((h) => h.direction === 'strength')} />
-            <Column title={strings.profile.weaknesses} rows={readHighlights(card).filter((h) => h.direction === 'weakness')} />
+            <Column
+              title={strings.profile.strengths}
+              rows={readHighlights(card).filter((h) => h.direction === 'strength')}
+            />
+            <Column
+              title={strings.profile.weaknesses}
+              rows={readHighlights(card).filter((h) => h.direction === 'weakness')}
+            />
           </div>
         )}
       </div>
       {card?.has_data && (
-        <a href="#card-key_metrics_table" className="mt-3 inline-block text-sm text-brand-500 hover:underline">
+        <a
+          href="#card-key_metrics_table"
+          className="mt-3 inline-block text-sm text-brand-500 hover:underline"
+        >
           {strings.profile.seeEvidence}
         </a>
       )}

@@ -16,7 +16,11 @@ const SHARED_SHOWN = 3;
  */
 export function rankShared(dimensions: readonly Dimension[]): Dimension[] {
   return [...dimensions]
-    .sort((a, b) => Math.min(b.z_target, b.z_other) - Math.min(a.z_target, a.z_other) || a.label.localeCompare(b.label))
+    .sort(
+      (a, b) =>
+        Math.min(b.z_target, b.z_other) - Math.min(a.z_target, a.z_other) ||
+        a.label.localeCompare(b.label),
+    )
     .slice(0, SHARED_SHOWN);
 }
 
@@ -50,16 +54,28 @@ export function SimilarList({ result }: { result: SimilarResult }) {
       {result.results.map((row) => {
         const difference = explainDifference(row, displayName(result));
         return (
-          <li key={`${row.player_id}-${row.comp_season}`} data-testid="similar-row" className="rounded-lg border border-line bg-surface p-4">
+          <li
+            key={`${row.player_id}-${row.comp_season}`}
+            data-testid="similar-row"
+            className="rounded-lg border border-line bg-surface p-4"
+          >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-1">
-                <Link href={`/players/${row.player_id}?comp=${encodeURIComponent(row.comp_season)}`} className="font-medium text-brand-500 hover:underline">
+                <Link
+                  href={`/players/${row.player_id}?comp=${encodeURIComponent(row.comp_season)}`}
+                  className="font-medium text-brand-500 hover:underline"
+                >
                   {displayName(row)}
                 </Link>
-                <p className="text-xs text-ink-muted">{strings.similar.meta(row.team_name, row.age_at_start, row.minutes)}</p>
+                <p className="text-xs text-ink-muted">
+                  {strings.similar.meta(row.team_name, row.age_at_start, row.minutes)}
+                </p>
                 <RoleBadge label={row.role_label} />
               </div>
-              <p className="text-right text-sm tabular-nums" aria-label={`${strings.similar.scoreLabel}: ${strings.similar.score(row.score)}`}>
+              <p
+                className="text-right text-sm tabular-nums"
+                aria-label={`${strings.similar.scoreLabel}: ${strings.similar.score(row.score)}`}
+              >
                 <span className="font-semibold">{strings.similar.score(row.score)}</span>
               </p>
             </div>
@@ -84,7 +100,10 @@ export function SimilarList({ result }: { result: SimilarResult }) {
               </div>
             </dl>
             <p className="mt-3 text-xs">
-              <Link href={compareHref(result.player_id, row, result.comp_season)} className="text-brand-500 hover:underline">
+              <Link
+                href={compareHref(result.player_id, row, result.comp_season)}
+                className="text-brand-500 hover:underline"
+              >
                 {strings.similar.compareWith(displayName(row))}
               </Link>
             </p>

@@ -65,7 +65,14 @@ describe('Card', () => {
   it('puts secondary controls in a header menu that opens, acts and closes', async () => {
     const onSelect = vi.fn();
     render(
-      <Card id="c" title="Bridge" menu={[{ key: 'a', label: 'Ask why', onSelect }, { key: 's', label: 'Computed', description: 'No model.' }]}>
+      <Card
+        id="c"
+        title="Bridge"
+        menu={[
+          { key: 'a', label: 'Ask why', onSelect },
+          { key: 's', label: 'Computed', description: 'No model.' },
+        ]}
+      >
         body
       </Card>,
     );
@@ -105,16 +112,31 @@ describe('DataTable', () => {
 
   it('sorts descending first, then ascending, with missing values last, and reports aria-sort', async () => {
     render(<DataTable columns={columns} rows={rows} rowKey={(r) => r.name} caption="t" />);
-    const order = () => screen.getAllByRole('row').slice(1).map((r) => r.textContent?.[0]);
+    const order = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((r) => r.textContent?.[0]);
     await userEvent.click(screen.getByRole('button', { name: 'Sort by Count' }));
     expect(order()).toEqual(['c', 'a', 'b']);
-    expect(screen.getByRole('columnheader', { name: /Count/ })).toHaveAttribute('aria-sort', 'descending');
+    expect(screen.getByRole('columnheader', { name: /Count/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Sort by Count' }));
     expect(order()).toEqual(['a', 'c', 'b']);
   });
 
   it('makes the first cell a real link when rows have an href', () => {
-    render(<DataTable columns={columns} rows={rows} rowKey={(r) => r.name} caption="t" rowHref={(r) => `/x/${r.name}`} />);
+    render(
+      <DataTable
+        columns={columns}
+        rows={rows}
+        rowKey={(r) => r.name}
+        caption="t"
+        rowHref={(r) => `/x/${r.name}`}
+      />,
+    );
     expect(screen.getByRole('link', { name: 'a' })).toHaveAttribute('href', '/x/a');
   });
 });
@@ -155,6 +177,8 @@ describe('wrapAxisLabel', () => {
   it('wraps long radar labels instead of truncating them', () => {
     expect(wrapAxisLabel('Expected assists per 90')).toEqual(['Expected', 'assists per 90']);
     expect(wrapAxisLabel('Goals')).toEqual(['Goals']);
-    expect(wrapAxisLabel('A really quite extraordinarily long metric label here').join(' ')).toContain('here');
+    expect(
+      wrapAxisLabel('A really quite extraordinarily long metric label here').join(' '),
+    ).toContain('here');
   });
 });

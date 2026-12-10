@@ -57,7 +57,9 @@ function waitFromMessage(message: string): number | null {
   if (!m?.[1]) return null;
   let ms = 0;
   for (const [, n, unit] of m[1].matchAll(/(\d+(?:\.\d+)?)(h|ms|m|s)/g)) {
-    ms += Number(n) * ({ h: 3_600_000, m: 60_000, s: 1_000, ms: 1 } as Record<string, number>)[unit as string]!;
+    ms +=
+      Number(n) *
+      ({ h: 3_600_000, m: 60_000, s: 1_000, ms: 1 } as Record<string, number>)[unit as string]!;
   }
   return ms;
 }

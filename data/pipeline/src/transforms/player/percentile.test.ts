@@ -21,7 +21,12 @@ async function pool(opts: { xg: number | null }): Promise<Duck> {
   await addCompetition(d, {
     matches: [{ id: 1, date: '2020-01-01' }],
     appearances: [
-      ...COUNTS.map((_, i) => ({ player: i + 1, match: 1, minutes: 900, spells: [['ST', 900]] as [string, number][] })),
+      ...COUNTS.map((_, i) => ({
+        player: i + 1,
+        match: 1,
+        minutes: 900,
+        spells: [['ST', 900]] as [string, number][],
+      })),
       { player: 6, match: 1, minutes: 100, spells: [['ST', 100]] },
       { player: 7, match: 1, minutes: 900, spells: [['CB', 900]] },
       { player: 8, match: 1, minutes: 900 },
@@ -109,9 +114,7 @@ describe('player_vector', () => {
     expect(r.every((x) => x.z.length === dims.length)).toBe(true);
     // per-90 goals = [0, .1, .1, .2, .5]: mean .18, squared deviations sum to .148, population sd sqrt(.148 / 5).
     const sd = Math.sqrt(0.0296);
-    r.forEach((x, i) =>
-      expect(x.z[goalsAt]).toBeCloseTo((((COUNTS[i] ?? 0) / 10) - 0.18) / sd, 9),
-    );
+    r.forEach((x, i) => expect(x.z[goalsAt]).toBeCloseTo(((COUNTS[i] ?? 0) / 10 - 0.18) / sd, 9));
     // box_touches is 0 for everyone: zero variance gives 0, never NaN.
     expect(r[0]?.z[dims.indexOf('box_touches')]).toBe(0);
   });

@@ -51,30 +51,30 @@ function chartData(labels: string[], series: Series[]) {
 function ScreenReaderTable({ card, series }: { card: Card; series: Series[] }) {
   return (
     <div className="sr-only">
-<table>
-      <caption>{card.title}</caption>
-      <thead>
-        <tr>
-          <th scope="col" />
-          {series.map((s) => (
-            <th key={s.name} scope="col">
-              {s.name}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {card.labels.map((label, i) => (
-          <tr key={`${label}-${i}`}>
-            <th scope="row">{label}</th>
+      <table>
+        <caption>{card.title}</caption>
+        <thead>
+          <tr>
+            <th scope="col" />
             {series.map((s) => (
-              <td key={s.name}>{s.data[i] ?? 'n/a'}</td>
+              <th key={s.name} scope="col">
+                {s.name}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
-</div>
+        </thead>
+        <tbody>
+          {card.labels.map((label, i) => (
+            <tr key={`${label}-${i}`}>
+              <th scope="row">{label}</th>
+              {series.map((s) => (
+                <td key={s.name}>{s.data[i] ?? 'n/a'}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -178,7 +178,14 @@ export function TableVisual({ card }: { card: Card }) {
     header: c.label,
     cell: (row) => (row[c.key] === null || row[c.key] === undefined ? '–' : String(row[c.key])),
   }));
-  return <DataTable columns={columns} rows={card.rows} rowKey={(row) => JSON.stringify(row)} caption={card.title} />;
+  return (
+    <DataTable
+      columns={columns}
+      rows={card.rows}
+      rowKey={(row) => JSON.stringify(row)}
+      caption={card.title}
+    />
+  );
 }
 
 export function PercentileBarsVisual({ card }: { card: Card }) {

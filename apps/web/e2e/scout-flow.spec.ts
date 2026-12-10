@@ -26,7 +26,10 @@ test('search, profile, compare, similar, shortlist, report', async ({ page }) =>
   await expect(page).toHaveURL(/\/compare\?ids=\d+/);
   const box = page.getByRole('combobox', { name: /add a player/i });
   await box.fill(second);
-  await page.getByRole('option', { name: new RegExp(second) }).first().click();
+  await page
+    .getByRole('option', { name: new RegExp(second) })
+    .first()
+    .click();
   await expect(page.getByTestId('compare-chip')).toHaveCount(2);
   await expect(page.getByTestId('card-metric_table')).toHaveAttribute('data-state', 'ready');
 

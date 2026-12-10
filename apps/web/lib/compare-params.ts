@@ -3,7 +3,12 @@
  * link) and in the client. The ids are the whole state: names and figures are derived from them.
  */
 import { TUNABLES } from '@scoutlens/shared';
-import { createSearchParamsCache, parseAsArrayOf, parseAsInteger, parseAsString } from 'nuqs/server';
+import {
+  createSearchParamsCache,
+  parseAsArrayOf,
+  parseAsInteger,
+  parseAsString,
+} from 'nuqs/server';
 
 export const compareParsers = {
   ids: parseAsArrayOf(parseAsInteger).withDefault([]),

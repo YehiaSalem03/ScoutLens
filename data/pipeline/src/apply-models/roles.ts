@@ -48,7 +48,10 @@ export async function loadRoles(dir: string = ROLES_EXPORT_DIR): Promise<RolesEx
 }
 
 /** Index of the nearest centroid (lowest index on a tie), or -1 when the vector's width differs. */
-export function nearestCentroid(z: readonly number[], centroids: readonly (readonly number[])[]): number {
+export function nearestCentroid(
+  z: readonly number[],
+  centroids: readonly (readonly number[])[],
+): number {
   let best = -1;
   let bestDist = Infinity;
   centroids.forEach((c, i) => {
@@ -83,7 +86,9 @@ export async function applyRoles(
     const dims = vectorMetricIds(group, available);
     if (dims.length !== spec.dims.length || dims.some((d, i) => d !== spec.dims[i])) {
       skippedGroups.push(group);
-      log(`roles: skipped ${group}: vector dimensions differ from the fit (${spec.dims.length} fitted, ${dims.length} built)`);
+      log(
+        `roles: skipped ${group}: vector dimensions differ from the fit (${spec.dims.length} fitted, ${dims.length} built)`,
+      );
       continue;
     }
     const vectors = await rows<{ comp_season: string; player_id: number; z: number[] }>(
@@ -99,7 +104,9 @@ export async function applyRoles(
     }
   }
   if (assignments.length > 0) {
-    await conn.run(`CREATE TEMP TABLE _role_assign (comp_season TEXT, player_id INT, role_id INT, role_label TEXT)`);
+    await conn.run(
+      `CREATE TEMP TABLE _role_assign (comp_season TEXT, player_id INT, role_id INT, role_label TEXT)`,
+    );
     await conn.run(`INSERT INTO _role_assign VALUES ${assignments.join(',')}`);
     await conn.run(
       `UPDATE player_season SET role_id = a.role_id, role_label = a.role_label
@@ -141,5 +148,8 @@ export async function exportVectors(
 /** Content id for `meta.roles_id` when the export carries none (it always does; kept defensive). */
 export function rolesIdOf(roles: RolesExport | undefined): string {
   if (!roles) return 'none';
-  return roles.roles_id || `roles-${createHash('sha256').update(JSON.stringify(roles)).digest('hex').slice(0, 8)}`;
+  return (
+    roles.roles_id ||
+    `roles-${createHash('sha256').update(JSON.stringify(roles)).digest('hex').slice(0, 8)}`
+  );
 }

@@ -71,24 +71,24 @@ export function Heatmap({
         {strings.pitch.heatmapNote} {strings.pitch.attackDirection}: →
       </figcaption>
       <div className="sr-only">
-<table>
-        <caption>{label}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{d.cell}</th>
-            <th scope="col">{d.touches}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {bins.map((b) => (
-            <tr key={`${b.bx}-${b.by}`}>
-              <td>{`${b.bx + 1}, ${b.by + 1}`}</td>
-              <td>{b.touches}</td>
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{d.cell}</th>
+              <th scope="col">{d.touches}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-</div>
+          </thead>
+          <tbody>
+            {bins.map((b) => (
+              <tr key={`${b.bx}-${b.by}`}>
+                <td>{`${b.bx + 1}, ${b.by + 1}`}</td>
+                <td>{b.touches}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

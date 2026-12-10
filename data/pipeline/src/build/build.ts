@@ -139,7 +139,9 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
     const vectors = await exportVectors(duck.conn, parquetDir, available);
     if (options.roles) {
       const r = await applyRoles(duck.conn, options.roles, available, log);
-      log(`roles ${rolesIdOf(options.roles)}: ${r.assigned} player-seasons assigned (${vectors} vectors exported)`);
+      log(
+        `roles ${rolesIdOf(options.roles)}: ${r.assigned} player-seasons assigned (${vectors} vectors exported)`,
+      );
     } else {
       log(`roles: none applied (${vectors} vectors exported for data/ml/ml/roles)`);
     }

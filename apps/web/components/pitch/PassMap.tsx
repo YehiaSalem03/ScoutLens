@@ -13,8 +13,15 @@ const HIT_WIDTH = 3;
 
 /** Line style is the encoding: progressive = solid + thick, incomplete = dashed (not colour alone). */
 function lineStyle(p: PassPoint) {
-  if (p.progressive) return { stroke: 'var(--positive)', width: LINE_WIDTH.progressive, dash: undefined, opacity: 1 };
-  if (!p.complete) return { stroke: 'var(--negative)', width: LINE_WIDTH.normal, dash: '1.2 0.9', opacity: 0.8 };
+  if (p.progressive)
+    return {
+      stroke: 'var(--positive)',
+      width: LINE_WIDTH.progressive,
+      dash: undefined,
+      opacity: 1,
+    };
+  if (!p.complete)
+    return { stroke: 'var(--negative)', width: LINE_WIDTH.normal, dash: '1.2 0.9', opacity: 0.8 };
   return { stroke: 'var(--chart-1)', width: LINE_WIDTH.normal, dash: undefined, opacity: 0.55 };
 }
 
@@ -31,7 +38,15 @@ function Marks({
   return (
     <g>
       <defs>
-        <marker id={markerId} viewBox="0 0 6 6" refX="5" refY="3" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse">
+        <marker
+          id={markerId}
+          viewBox="0 0 6 6"
+          refX="5"
+          refY="3"
+          markerWidth="3.2"
+          markerHeight="3.2"
+          orient="auto-start-reverse"
+        >
           <path d="M0 0L6 3L0 6Z" fill="context-stroke" />
         </marker>
       </defs>
@@ -58,7 +73,14 @@ function Marks({
               strokeOpacity={s.opacity}
               markerEnd={`url(#${markerId})`}
             />
-            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" strokeWidth={HIT_WIDTH} />
+            <line
+              x1={a.x}
+              y1={a.y}
+              x2={b.x}
+              y2={b.y}
+              stroke="transparent"
+              strokeWidth={HIT_WIDTH}
+            />
           </g>
         );
       })}
@@ -79,7 +101,10 @@ export function PassMap({
   const { tip, markProps, svgProps } = useMarks();
   const markerId = `pass-arrow-${useId().replace(/:/g, '')}`;
   const progressiveCount = all.filter((p) => p.progressive).length;
-  const label = strings.pitch.passMapLabel(passes.length, passes.filter((p) => p.progressive).length);
+  const label = strings.pitch.passMapLabel(
+    passes.length,
+    passes.filter((p) => p.progressive).length,
+  );
   const d = strings.pitch.dataTable;
   return (
     <figure className="space-y-2">
@@ -101,26 +126,26 @@ export function PassMap({
         <span>{strings.pitch.attackDirection}: →</span>
       </figcaption>
       <div className="sr-only">
-<table>
-        <caption>{label}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{d.minute}</th>
-            <th scope="col">{d.outcome}</th>
-            <th scope="col">{d.progressive}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {passes.map((p) => (
-            <tr key={p.id}>
-              <td>{p.minute}</td>
-              <td>{p.outcome}</td>
-              <td>{p.progressive ? 'Yes' : 'No'}</td>
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{d.minute}</th>
+              <th scope="col">{d.outcome}</th>
+              <th scope="col">{d.progressive}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-</div>
+          </thead>
+          <tbody>
+            {passes.map((p) => (
+              <tr key={p.id}>
+                <td>{p.minute}</td>
+                <td>{p.outcome}</td>
+                <td>{p.progressive ? 'Yes' : 'No'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

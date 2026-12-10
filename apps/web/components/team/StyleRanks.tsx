@@ -16,7 +16,9 @@ export function StyleRanks({ card }: { card: Card }) {
         <p data-testid="set-piece-share" className="text-sm">
           <span className="text-ink-muted">{str(sp.label)}: </span>
           <span className="font-medium tabular-nums">{formatStat(share, 'share')}</span>
-          {typeof sp.hint === 'string' && <span className="block text-xs text-ink-muted">{sp.hint}</span>}
+          {typeof sp.hint === 'string' && (
+            <span className="block text-xs text-ink-muted">{sp.hint}</span>
+          )}
         </p>
       )}
     </div>

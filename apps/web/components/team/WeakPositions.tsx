@@ -23,7 +23,16 @@ function readTargets(row: Record<string, unknown>): Target[] {
     const percentile = num(t.weighted_percentile);
     const name = str(t.name);
     if (playerId === null || percentile === null || !name) return [];
-    return [{ playerId, name, team: str(t.team), percentile, minutes: num(t.minutes) ?? 0, roleLabel: typeof t.role_label === 'string' ? t.role_label : null }];
+    return [
+      {
+        playerId,
+        name,
+        team: str(t.team),
+        percentile,
+        minutes: num(t.minutes) ?? 0,
+        roleLabel: typeof t.role_label === 'string' ? t.role_label : null,
+      },
+    ];
   });
 }
 
@@ -46,7 +55,8 @@ export function WeakPositions({ card, comp }: { card: Card; comp: string }) {
         const percentile = num(r.weighted_percentile);
         const label = str(r.label, str(r.position_group));
         const status = str(r.status, 'typical');
-        const search = r.search && typeof r.search === 'object' ? (r.search as Record<string, unknown>) : null;
+        const search =
+          r.search && typeof r.search === 'object' ? (r.search as Record<string, unknown>) : null;
         const pos = str(search?.pos, str(r.position_group));
         const targets = readTargets(r);
         return (
@@ -54,10 +64,16 @@ export function WeakPositions({ card, comp }: { card: Card; comp: string }) {
             <PercentileBar
               label={label}
               percentile={percentile}
-              display={percentile === null ? undefined : `${T.percentile(percentile)} · ${T.minutes(num(r.minutes) ?? 0)}`}
+              display={
+                percentile === null
+                  ? undefined
+                  : `${T.percentile(percentile)} · ${T.minutes(num(r.minutes) ?? 0)}`
+              }
             />
             <div className="flex flex-wrap items-center gap-2 pl-1 text-xs">
-              <span className={`rounded border px-1.5 py-0.5 ${STATUS_STYLE[status] ?? STATUS_STYLE['typical']}`}>
+              <span
+                className={`rounded border px-1.5 py-0.5 ${STATUS_STYLE[status] ?? STATUS_STYLE['typical']}`}
+              >
                 {T.status[status as keyof typeof T.status] ?? status}
               </span>
               {r.outlier === true && <span className="text-ink-muted">{T.outlier}</span>}
@@ -77,12 +93,17 @@ export function WeakPositions({ card, comp }: { card: Card; comp: string }) {
                 <ul className="mt-1 space-y-1">
                   {targets.map((t) => (
                     <li key={t.playerId} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <Link href={`/players/${t.playerId}?comp=${encodeURIComponent(comp)}`} className="text-brand-500 hover:underline">
+                      <Link
+                        href={`/players/${t.playerId}?comp=${encodeURIComponent(comp)}`}
+                        className="text-brand-500 hover:underline"
+                      >
                         {t.name}
                       </Link>
                       {t.team && <span className="text-ink-muted">{t.team}</span>}
                       {t.roleLabel && <RoleBadge label={t.roleLabel} />}
-                      <span className="tabular-nums text-ink-muted">{T.targetMeta(t.percentile, t.minutes)}</span>
+                      <span className="tabular-nums text-ink-muted">
+                        {T.targetMeta(t.percentile, t.minutes)}
+                      </span>
                     </li>
                   ))}
                 </ul>

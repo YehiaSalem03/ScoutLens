@@ -38,7 +38,8 @@ describe('feedback transitions', () => {
 
   it('keeps the newest votes past the cap', () => {
     let data = EMPTY_FEEDBACK;
-    for (let i = 0; i < MAX_VOTES + 3; i += 1) data = setVote(data, `rule:${i}`, 'down', new Date(2026, 0, 1, 0, 0, i));
+    for (let i = 0; i < MAX_VOTES + 3; i += 1)
+      data = setVote(data, `rule:${i}`, 'down', new Date(2026, 0, 1, 0, 0, i));
     expect(Object.keys(data.votes)).toHaveLength(MAX_VOTES);
     expect(voteOf(data, 'rule:0')).toBeNull();
     expect(voteOf(data, `rule:${MAX_VOTES + 2}`)).toBe('down');
@@ -50,7 +51,10 @@ describe('ActionFeedbackStore', () => {
     const backing = memoryStorage();
     const first = new ActionFeedbackStore(() => createSafeStorage(() => backing));
     first.update((d) => setVote(d, FP, 'down'));
-    expect(JSON.parse(backing.getItem(FEEDBACK_KEY) as string)).toMatchObject({ version: 1, votes: { [FP]: { vote: 'down' } } });
+    expect(JSON.parse(backing.getItem(FEEDBACK_KEY) as string)).toMatchObject({
+      version: 1,
+      votes: { [FP]: { vote: 'down' } },
+    });
 
     const second = new ActionFeedbackStore(() => createSafeStorage(() => backing));
     expect(voteOf(second.getSnapshot().data, FP)).toBe('down');
@@ -71,7 +75,12 @@ describe('ActionFeedbackStore', () => {
     const store = new ActionFeedbackStore(() => createSafeStorage(() => backing));
     expect(store.getSnapshot().data).toEqual(EMPTY_FEEDBACK);
     store.update((d) => setVote(d, FP, 'up'));
-    expect(voteOf(new ActionFeedbackStore(() => createSafeStorage(() => backing)).getSnapshot().data, FP)).toBe('up');
+    expect(
+      voteOf(
+        new ActionFeedbackStore(() => createSafeStorage(() => backing)).getSnapshot().data,
+        FP,
+      ),
+    ).toBe('up');
   });
 
   it('keeps working in memory, not persistent, when storage throws', () => {

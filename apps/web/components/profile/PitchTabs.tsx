@@ -34,11 +34,15 @@ export function PitchTabs({
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const at = PITCH_KINDS.indexOf(active);
     const next =
-      e.key === 'ArrowRight' ? (at + 1) % PITCH_KINDS.length
-      : e.key === 'ArrowLeft' ? (at - 1 + PITCH_KINDS.length) % PITCH_KINDS.length
-      : e.key === 'Home' ? 0
-      : e.key === 'End' ? PITCH_KINDS.length - 1
-      : -1;
+      e.key === 'ArrowRight'
+        ? (at + 1) % PITCH_KINDS.length
+        : e.key === 'ArrowLeft'
+          ? (at - 1 + PITCH_KINDS.length) % PITCH_KINDS.length
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? PITCH_KINDS.length - 1
+              : -1;
     if (next < 0) return;
     e.preventDefault();
     const kind = PITCH_KINDS[next];
@@ -48,14 +52,20 @@ export function PitchTabs({
   }
 
   const id = CARD_ID[active];
-  const state =
-    query.data ? ({ state: 'ready', card: query.data } as const)
-    : query.isError ? ({ state: 'failed' } as const)
-    : ({ state: 'loading' } as const);
+  const state = query.data
+    ? ({ state: 'ready', card: query.data } as const)
+    : query.isError
+      ? ({ state: 'failed' } as const)
+      : ({ state: 'loading' } as const);
 
   return (
     <div className="space-y-3">
-      <div role="tablist" aria-label={strings.profile.pitchTabsLabel} onKeyDown={onKeyDown} className="flex flex-wrap gap-2">
+      <div
+        role="tablist"
+        aria-label={strings.profile.pitchTabsLabel}
+        onKeyDown={onKeyDown}
+        className="flex flex-wrap gap-2"
+      >
         {PITCH_KINDS.map((kind) => (
           <button
             key={kind}

@@ -8,8 +8,10 @@ import type { Duck } from '../../build/duck.ts';
 
 export { newDb, uuid };
 
-const num = (v: number | null | undefined): string => (v === undefined || v === null ? 'NULL' : String(v));
-const str = (v: string | null | undefined): string => (v === undefined || v === null ? 'NULL' : `'${v}'`);
+const num = (v: number | null | undefined): string =>
+  v === undefined || v === null ? 'NULL' : String(v);
+const str = (v: string | null | undefined): string =>
+  v === undefined || v === null ? 'NULL' : `'${v}'`;
 
 export interface TeamEv {
   team: number;
@@ -47,11 +49,25 @@ export async function addTeamEvents(duck: Duck, events: TeamEv[]): Promise<strin
 /** A shot is an event plus a shots row; xg may be null (model not applied). */
 export async function addTeamShots(
   duck: Duck,
-  shots: { team: number; xg: number | null; goal?: boolean; penalty?: boolean; match?: number; period?: number }[],
+  shots: {
+    team: number;
+    xg: number | null;
+    goal?: boolean;
+    penalty?: boolean;
+    match?: number;
+    period?: number;
+  }[],
 ): Promise<void> {
   const ids = await addTeamEvents(
     duck,
-    shots.map((s) => ({ team: s.team, type: 'Shot', x: 100, y: 40, match: s.match, period: s.period })),
+    shots.map((s) => ({
+      team: s.team,
+      type: 'Shot',
+      x: 100,
+      y: 40,
+      match: s.match,
+      period: s.period,
+    })),
   );
   const values = shots.map(
     (s, i) =>

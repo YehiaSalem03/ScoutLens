@@ -39,7 +39,10 @@ export function ShortlistView() {
         <EmptyState
           title={T.empty}
           action={
-            <Link href="/" className="rounded-md border border-line px-3 py-1.5 text-sm text-brand-500 hover:bg-surface-raised">
+            <Link
+              href="/"
+              className="rounded-md border border-line px-3 py-1.5 text-sm text-brand-500 hover:bg-surface-raised"
+            >
               {T.emptyAction}
             </Link>
           }

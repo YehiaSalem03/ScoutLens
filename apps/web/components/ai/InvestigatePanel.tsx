@@ -54,7 +54,11 @@ export function InvestigatePanel({ teamId, comp }: { teamId: number; comp?: stri
     let finished = false;
     try {
       await streamInvestigate(
-        { team_id: teamId, ...(comp ? { comp } : {}), ...(text.trim() ? { question: text.trim() } : {}) },
+        {
+          team_id: teamId,
+          ...(comp ? { comp } : {}),
+          ...(text.trim() ? { question: text.trim() } : {}),
+        },
         (event) => {
           if (event.type === 'step') setSteps((prev) => [...prev, event]);
           else if (event.type === 'answer') {
@@ -134,11 +138,16 @@ export function InvestigatePanel({ teamId, comp }: { teamId: number; comp?: stri
       <div aria-live="polite" className="space-y-3">
         {running && <p className="text-xs text-ink-muted">{t.running}</p>}
         {steps.length > 0 && (
-          <ol aria-label={t.stepsLabel} data-testid="investigate-steps" className="list-decimal space-y-0.5 pl-5 text-xs text-ink-muted">
+          <ol
+            aria-label={t.stepsLabel}
+            data-testid="investigate-steps"
+            className="list-decimal space-y-0.5 pl-5 text-xs text-ink-muted"
+          >
             {steps.map((s) => (
               <li key={s.n}>
                 <code>{s.tool}</code>
-                {s.handle ? <span> ({s.handle})</span> : null}: {s.ok ? t.stepOk : t.stepFailed}. {s.note}
+                {s.handle ? <span> ({s.handle})</span> : null}: {s.ok ? t.stepOk : t.stepFailed}.{' '}
+                {s.note}
               </li>
             ))}
           </ol>
@@ -166,7 +175,14 @@ function Answer({ response: r }: { response: ChatResponse }) {
     <div data-testid="investigate-answer" className="space-y-2 text-sm">
       <p>
         {ai ? <FactText template={r.template} facts={r.facts} /> : r.text}{' '}
-        <AiBadge kind={badgeKind(r)} {...(ai ? { hint: r.insight_basis } : r.reason ? { hint: strings.teams.investigate.unavailable(r.reason) } : {})} />
+        <AiBadge
+          kind={badgeKind(r)}
+          {...(ai
+            ? { hint: r.insight_basis }
+            : r.reason
+              ? { hint: strings.teams.investigate.unavailable(r.reason) }
+              : {})}
+        />
       </p>
       {r.caveats.length > 0 && (
         <ul aria-label={strings.teams.investigate.caveatLabel} className="text-xs text-ink-muted">

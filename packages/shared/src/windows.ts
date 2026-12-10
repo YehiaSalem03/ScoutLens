@@ -108,7 +108,10 @@ export class MatchWindow {
    */
   previous(): PreviousWindow {
     if (this.preset === 'season') {
-      return { window: null, reason: 'A full-season window has no earlier matches to compare with.' };
+      return {
+        window: null,
+        reason: 'A full-season window has no earlier matches to compare with.',
+      };
     }
     const length = this.size;
     if (this.partial || this.startIndex < length) {

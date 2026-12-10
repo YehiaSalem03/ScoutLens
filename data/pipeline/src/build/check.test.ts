@@ -33,7 +33,12 @@ const FILE = JSON.stringify({
       team2: 'Northvale City FC',
       score: { ht: [0, 0], ft: [1, 1] },
     },
-    { round: 'Matchday 3', date: '2099-08-24', team1: 'Westfield Rovers', team2: 'Northvale City FC' },
+    {
+      round: 'Matchday 3',
+      date: '2099-08-24',
+      team1: 'Westfield Rovers',
+      team2: 'Northvale City FC',
+    },
   ],
 });
 
@@ -56,8 +61,20 @@ afterAll(() => rm(dir, { recursive: true, force: true }));
 describe('openfootball file', () => {
   it('parses played matches and skips one without a full-time score', () => {
     expect(parseOpenFootball(FILE)).toEqual([
-      { date: '2099-08-10', home: 'Northvale City FC', away: 'Westfield Rovers', homeGoals: 2, awayGoals: 1 },
-      { date: '2099-08-17', home: 'Westfield Rovers', away: 'Northvale City FC', homeGoals: 1, awayGoals: 1 },
+      {
+        date: '2099-08-10',
+        home: 'Northvale City FC',
+        away: 'Westfield Rovers',
+        homeGoals: 2,
+        awayGoals: 1,
+      },
+      {
+        date: '2099-08-17',
+        home: 'Westfield Rovers',
+        away: 'Northvale City FC',
+        homeGoals: 1,
+        awayGoals: 1,
+      },
     ]);
     expect(() => parseOpenFootball('{"name":"x"}')).toThrow();
   });
@@ -93,12 +110,27 @@ describe('openfootball file', () => {
 describe('compareWithOpenFootball', () => {
   const reference: OpenFootballMatch[] = parseOpenFootball(FILE);
   const built = [
-    { date: '2099-08-10', home: 'Northvale City', away: 'Westfield Rovers', homeScore: 2, awayScore: 1 },
-    { date: '2099-08-17', home: 'Westfield Rovers', away: 'Northvale City', homeScore: 1, awayScore: 1 },
+    {
+      date: '2099-08-10',
+      home: 'Northvale City',
+      away: 'Westfield Rovers',
+      homeScore: 2,
+      awayScore: 1,
+    },
+    {
+      date: '2099-08-17',
+      home: 'Westfield Rovers',
+      away: 'Northvale City',
+      homeScore: 1,
+      awayScore: 1,
+    },
   ];
 
   it('matches on date plus team aliases and finds no difference in agreeing data', () => {
-    const r = compareWithOpenFootball(built, reference, { 'Northvale City': 4, 'Westfield Rovers': 1 });
+    const r = compareWithOpenFootball(built, reference, {
+      'Northvale City': 4,
+      'Westfield Rovers': 1,
+    });
     expect(r).toMatchObject({ compared: 2, unmatchedReference: 0 });
     expect(r.scoreMismatches).toEqual([]);
     expect(r.tableMismatches).toEqual([]);
@@ -108,7 +140,13 @@ describe('compareWithOpenFootball', () => {
     const r = compareWithOpenFootball(
       [
         { ...(built[0] as (typeof built)[number]), homeScore: 3 },
-        { date: '2099-09-01', home: 'Northvale City', away: 'Westfield Rovers', homeScore: 0, awayScore: 0 },
+        {
+          date: '2099-09-01',
+          home: 'Northvale City',
+          away: 'Westfield Rovers',
+          homeScore: 0,
+          awayScore: 0,
+        },
       ],
       reference,
       { 'Northvale City': 9, Ghost: 1 },
@@ -153,7 +191,10 @@ describe('checkOpenFootball', () => {
   });
 
   it('warns when the file is missing', async () => {
-    const r = await checkOpenFootball(duck.conn, { matches: null, note: 'openfootball file unavailable (offline)' });
+    const r = await checkOpenFootball(duck.conn, {
+      matches: null,
+      note: 'openfootball file unavailable (offline)',
+    });
     expect(r.status).toBe('warn');
     expect(r.detail).toContain('unavailable');
     expect(r.detail).toContain('fell back to the built-in final table');

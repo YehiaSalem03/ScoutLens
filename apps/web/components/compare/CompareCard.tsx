@@ -19,7 +19,15 @@ function compareVisual(card: Card): ReactNode {
   return undefined;
 }
 
-export function CompareCard({ id, state, onRetry }: { id: string; state: CardState; onRetry: () => void }) {
+export function CompareCard({
+  id,
+  state,
+  onRetry,
+}: {
+  id: string;
+  state: CardState;
+  onRetry: () => void;
+}) {
   return (
     <CardSlot
       id={id}

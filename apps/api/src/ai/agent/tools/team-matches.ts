@@ -47,13 +47,17 @@ export async function loadTeamMatches(
 ): Promise<ResolvedTeam> {
   if (args.team_id === undefined && !args.team_name) throw new ToolInputError(TEAM_ARGS_HELP);
   const table = await deps.teams.leagueTable(args.comp);
-  let row = args.team_id !== undefined ? table.rows.find((r) => r.team_id === args.team_id) : undefined;
+  let row =
+    args.team_id !== undefined ? table.rows.find((r) => r.team_id === args.team_id) : undefined;
   if (!row && args.team_name) {
     const wanted = foldName(args.team_name);
     const hits = table.rows.filter((r) => foldName(r.name).includes(wanted));
     const exact = hits.filter((r) => foldName(r.name) === wanted);
     const pick = exact.length === 1 ? exact : hits;
-    if (pick.length > 1) throw new ToolInputError(`"${args.team_name}" matches several teams: ${pick.map((r) => r.name).join(', ')}. Use a fuller name.`);
+    if (pick.length > 1)
+      throw new ToolInputError(
+        `"${args.team_name}" matches several teams: ${pick.map((r) => r.name).join(', ')}. Use a fuller name.`,
+      );
     row = pick[0];
   }
   if (!row) throw new ToolInputError('No team in this competition-season matches that.');

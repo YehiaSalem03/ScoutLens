@@ -34,11 +34,14 @@ function picks(card: Card | null, direction: 'strength' | 'weakness'): Pick[] {
 }
 
 function list(items: Pick[]): string {
-  return items.map((p) => `${p.label.toLowerCase()} (${Math.round(p.percentile)}th percentile)`).join(', ');
+  return items
+    .map((p) => `${p.label.toLowerCase()} (${Math.round(p.percentile)}th percentile)`)
+    .join(', ');
 }
 
 export function buildReportSummary(header: PlayerHeader, highlights: Card | null): string[] {
-  const where = [header.competition_name, header.season_name].filter(Boolean).join(' ') || header.comp_season;
+  const where =
+    [header.competition_name, header.season_name].filter(Boolean).join(' ') || header.comp_season;
   const role = header.position_group ? POSITION_NAMES[header.position_group] : null;
   const team = header.team_name ? ` for ${header.team_name}` : '';
   const sentences = [
@@ -46,10 +49,14 @@ export function buildReportSummary(header: PlayerHeader, highlights: Card | null
   ];
   const strengths = picks(highlights, 'strength');
   const weaknesses = picks(highlights, 'weakness');
-  if (strengths.length > 0) sentences.push(`Strengths against the position group: ${list(strengths)}.`);
-  if (weaknesses.length > 0) sentences.push(`Weaknesses against the position group: ${list(weaknesses)}.`);
+  if (strengths.length > 0)
+    sentences.push(`Strengths against the position group: ${list(strengths)}.`);
+  if (weaknesses.length > 0)
+    sentences.push(`Weaknesses against the position group: ${list(weaknesses)}.`);
   if (strengths.length === 0 && weaknesses.length === 0) {
-    sentences.push(highlights?.empty_reason ?? 'No strengths or weaknesses could be computed for this season.');
+    sentences.push(
+      highlights?.empty_reason ?? 'No strengths or weaknesses could be computed for this season.',
+    );
   }
   return sentences;
 }

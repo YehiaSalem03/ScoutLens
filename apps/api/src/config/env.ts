@@ -39,7 +39,11 @@ export const envSchema = z.object({
   /** Switch for the match replay stream (event-level data); off answers 404 within a restart (PLAN.md section 11, licence risk). */
   REPLAY_ENABLED: bool.default(true),
   /** Concurrent replay streams per client IP (PLAN.md section 7: 4). */
-  REPLAY_MAX_STREAMS_PER_IP: z.coerce.number().int().min(1).default(TUNABLES.replay.maxStreamsPerIp.value),
+  REPLAY_MAX_STREAMS_PER_IP: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .default(TUNABLES.replay.maxStreamsPerIp.value),
   /** Master kill switch for the AI layer (PLAN section 10); 0 serves deterministic text only. */
   AI_ENABLED: bool.default(true),
   /** Groq key; blank leaves Groq out of the provider chain. Secret: never logged or returned. */

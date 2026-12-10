@@ -16,10 +16,21 @@ export function HeadlineFigure({ card }: { card: Card }) {
   if (!k || value === null) return null;
   const direction = str(k.direction);
   const T = strings.teams.headline;
-  const sentence = direction === 'left_on_table' ? T.leftOnTable(value) : direction === 'ahead_of_expectation' ? T.ahead(-value) : T.inLine;
-  const tone: Tone = direction === 'left_on_table' ? 'negative' : direction === 'ahead_of_expectation' ? 'positive' : 'neutral';
+  const sentence =
+    direction === 'left_on_table'
+      ? T.leftOnTable(value)
+      : direction === 'ahead_of_expectation'
+        ? T.ahead(-value)
+        : T.inLine;
+  const tone: Tone =
+    direction === 'left_on_table'
+      ? 'negative'
+      : direction === 'ahead_of_expectation'
+        ? 'positive'
+        : 'neutral';
   const rank = T.rank(num(k.rank_xpts), num(k.of) ?? 0);
-  const arrow = direction === 'left_on_table' ? '▼' : direction === 'ahead_of_expectation' ? '▲' : '';
+  const arrow =
+    direction === 'left_on_table' ? '▼' : direction === 'ahead_of_expectation' ? '▲' : '';
   return (
     <dl data-testid="headline-figure">
       <Stat
@@ -37,7 +48,9 @@ export function HeadlineFigure({ card }: { card: Card }) {
           <>
             <span className="block text-base font-medium text-ink">{sentence}</span>
             <span className="block">{T.season(num(k.matches) ?? 0)}</span>
-            <span className="block text-sm">{T.detail(num(k.pts) ?? 0, num(k.xpts) ?? 0, num(k.matches) ?? 0)}</span>
+            <span className="block text-sm">
+              {T.detail(num(k.pts) ?? 0, num(k.xpts) ?? 0, num(k.matches) ?? 0)}
+            </span>
             {rank && <span className="block">{rank}</span>}
           </>
         }

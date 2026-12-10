@@ -8,10 +8,23 @@ import { TEAM_TABS, teamHref, type TeamTab } from '@/lib/team-params';
  * Tab and window navigation as plain links: each choice is a different URL the server renders, so
  * back/forward, sharing and reload all keep the view. `aria-current` marks the active one.
  */
-export function TeamTabs({ teamId, comp, tab, window }: { teamId: number; comp: string; tab: TeamTab; window: TeamWindow }) {
+export function TeamTabs({
+  teamId,
+  comp,
+  tab,
+  window,
+}: {
+  teamId: number;
+  comp: string;
+  tab: TeamTab;
+  window: TeamWindow;
+}) {
   return (
     <div className="space-y-3">
-      <nav aria-label={strings.teams.tabsLabel} className="flex flex-wrap gap-1 border-b border-line">
+      <nav
+        aria-label={strings.teams.tabsLabel}
+        className="flex flex-wrap gap-1 border-b border-line"
+      >
         {TEAM_TABS.map((t) => (
           <Link
             key={t}
@@ -24,7 +37,10 @@ export function TeamTabs({ teamId, comp, tab, window }: { teamId: number; comp: 
         ))}
       </nav>
       {tab === 'overview' && (
-        <nav aria-label={strings.teams.windowLabel} className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+        <nav
+          aria-label={strings.teams.windowLabel}
+          className="flex flex-wrap items-center gap-2 text-xs text-ink-muted"
+        >
           <span>{strings.teams.windowLabel}</span>
           {TEAM_WINDOWS.map((w) => (
             <Link

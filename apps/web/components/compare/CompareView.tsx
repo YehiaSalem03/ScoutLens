@@ -9,7 +9,13 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { resolveCard, type CardState } from '@/hooks/resolveCard';
 import { fetchCompare } from '@/lib/api';
-import { cleanIds, compareKey, compareParsers, MAX_COMPARE, MIN_COMPARE } from '@/lib/compare-params';
+import {
+  cleanIds,
+  compareKey,
+  compareParsers,
+  MAX_COMPARE,
+  MIN_COMPARE,
+} from '@/lib/compare-params';
 import { strings } from '@/lib/strings';
 import { CompareCard } from './CompareCard';
 import { countLeads, readComparedPlayers, readMetricTable } from './MetricTable';
@@ -54,14 +60,16 @@ export function CompareView({
   for (const card of query.data?.charts ?? []) {
     for (const p of readComparedPlayers(card)) fromDashboard.set(p.playerId, p.name);
   }
-  const nameOf = (id: number) => picked[id] ?? fromDashboard.get(id) ?? strings.compare.unknownPlayer(id);
+  const nameOf = (id: number) =>
+    picked[id] ?? fromDashboard.get(id) ?? strings.compare.unknownPlayer(id);
 
   // Who leads how many rows: from the metric table the API already decided (never recomputed here).
   const metricCard = query.data?.charts.find((c) => c.id === 'metric_table');
   const comparedInfo = metricCard ? readComparedPlayers(metricCard) : [];
   const metricRows = metricCard?.has_data ? readMetricTable(metricCard, comparedInfo) : [];
   const leads = countLeads(metricRows, comparedInfo);
-  const leadsOf = (id: number) => (metricRows.length > 0 ? (leads.find((l) => l.playerId === id)?.leads ?? 0) : null);
+  const leadsOf = (id: number) =>
+    metricRows.length > 0 ? (leads.find((l) => l.playerId === id)?.leads ?? 0) : null;
 
   function add(player: PickedPlayer) {
     setPicked((prev) => ({ ...prev, [player.playerId]: player.name }));
@@ -76,29 +84,43 @@ export function CompareView({
   }
 
   const stateOf = (cardId: string): CardState =>
-    query.data ? resolveCard(query.data, cardId) : query.isError ? { state: 'failed' } : { state: 'loading' };
+    query.data
+      ? resolveCard(query.data, cardId)
+      : query.isError
+        ? { state: 'failed' }
+        : { state: 'loading' };
 
   const C = strings.compare;
   const takeaway =
     metricRows.length > 0 && comparedInfo.length >= MIN_COMPARE
       ? C.takeawayLeaders(
-          comparedInfo.map((p) => ({ name: p.name, leads: leads.find((l) => l.playerId === p.playerId)?.leads ?? 0 })),
+          comparedInfo.map((p) => ({
+            name: p.name,
+            leads: leads.find((l) => l.playerId === p.playerId)?.leads ?? 0,
+          })),
           metricRows.length,
         )
       : C.takeawayPrompt;
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        kicker={C.kicker}
-        title={C.title}
-        takeaway={takeaway}
+      <PageHeader kicker={C.kicker} title={C.title} takeaway={takeaway} />
+      <PlayerPicker
+        comp={comp}
+        excludeIds={ids}
+        max={MAX_COMPARE}
+        dataVersion={dataVersion}
+        onPick={add}
       />
-      <PlayerPicker comp={comp} excludeIds={ids} max={MAX_COMPARE} dataVersion={dataVersion} onPick={add} />
 
       {ids.length > 0 && (
         <PlayerCards
-          players={ids.map((id) => ({ playerId: id, name: nameOf(id), info: comparedInfo.find((p) => p.playerId === id), leads: leadsOf(id) }))}
+          players={ids.map((id) => ({
+            playerId: id,
+            name: nameOf(id),
+            info: comparedInfo.find((p) => p.playerId === id),
+            leads: leadsOf(id),
+          }))}
           comp={comp}
           totalMetrics={metricRows.length}
           onRemove={remove}
@@ -106,18 +128,46 @@ export function CompareView({
       )}
 
       {!enough ? (
-        <EmptyState>{ids.length === 0 ? strings.compare.prompt : `${strings.compare.needMore(ids.length)} ${strings.compare.prompt}`}</EmptyState>
+        <EmptyState>
+          {ids.length === 0
+            ? strings.compare.prompt
+            : `${strings.compare.needMore(ids.length)} ${strings.compare.prompt}`}
+        </EmptyState>
       ) : query.isError && !query.data ? (
-        <ErrorState title={strings.compare.errorTitle} onRetry={() => void query.refetch()} retryLabel={strings.compare.retry}>
+        <ErrorState
+          title={strings.compare.errorTitle}
+          onRetry={() => void query.refetch()}
+          retryLabel={strings.compare.retry}
+        >
           {strings.compare.errorBody}
         </ErrorState>
       ) : (
-        <NarrationScopeProvider scope={{ view: 'compare', id: ids[0] as number, ids: ids.join(','), comp: comp ?? '', dataVersion }}>
+        <NarrationScopeProvider
+          scope={{
+            view: 'compare',
+            id: ids[0] as number,
+            ids: ids.join(','),
+            comp: comp ?? '',
+            dataVersion,
+          }}
+        >
           <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <CompareCard id="radar_overlay" state={stateOf('radar_overlay')} onRetry={() => void query.refetch()} />
-            <CompareCard id="metric_table" state={stateOf('metric_table')} onRetry={() => void query.refetch()} />
+            <CompareCard
+              id="radar_overlay"
+              state={stateOf('radar_overlay')}
+              onRetry={() => void query.refetch()}
+            />
+            <CompareCard
+              id="metric_table"
+              state={stateOf('metric_table')}
+              onRetry={() => void query.refetch()}
+            />
             <div className="lg:col-span-2">
-              <CompareCard id="shot_maps" state={stateOf('shot_maps')} onRetry={() => void query.refetch()} />
+              <CompareCard
+                id="shot_maps"
+                state={stateOf('shot_maps')}
+                onRetry={() => void query.refetch()}
+              />
             </div>
           </div>
         </NarrationScopeProvider>

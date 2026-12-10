@@ -25,17 +25,26 @@ export default async function ReplayPage({
       <div>
         <Breadcrumbs
           items={[
-            { label: strings.nav.matches, href: `/matches?comp=${encodeURIComponent(match.comp_season)}` },
+            {
+              label: strings.nav.matches,
+              href: `/matches?comp=${encodeURIComponent(match.comp_season)}`,
+            },
             { label: strings.replay.title(match.home.name, match.away.name) },
           ]}
         />
-        <h1 className="text-2xl font-semibold">{strings.replay.title(match.home.name, match.away.name)}</h1>
-        <p className="text-sm text-ink-muted">{strings.replay.subtitle(match.match_date, match.stage)}</p>
+        <h1 className="text-2xl font-semibold">
+          {strings.replay.title(match.home.name, match.away.name)}
+        </h1>
+        <p className="text-sm text-ink-muted">
+          {strings.replay.subtitle(match.match_date, match.stage)}
+        </p>
       </div>
       {match.replay_enabled ? (
         <ReplayView match={match} initialSpeed={speed} />
       ) : (
-        <EmptyState title={strings.matches.disabledTitle}>{strings.matches.disabledBody}</EmptyState>
+        <EmptyState title={strings.matches.disabledTitle}>
+          {strings.matches.disabledBody}
+        </EmptyState>
       )}
     </div>
   );

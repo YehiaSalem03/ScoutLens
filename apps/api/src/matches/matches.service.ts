@@ -102,9 +102,14 @@ export class MatchesService {
         minute: number;
         player_off: number;
         player_on: number;
-      }>('SELECT team_id, t_ms, minute, player_off, player_on FROM substitutions WHERE match_id = ? ORDER BY t_ms', [matchId]);
+      }>(
+        'SELECT team_id, t_ms, minute, player_off, player_on FROM substitutions WHERE match_id = ? ORDER BY t_ms',
+        [matchId],
+      );
 
-      const names = new Map(players.map((p) => [p.player_id, { name: p.name, nickname: p.nickname }]));
+      const names = new Map(
+        players.map((p) => [p.player_id, { name: p.name, nickname: p.nickname }]),
+      );
       const lineup = (teamId: number) =>
         players
           .filter((p) => p.team_id === teamId)
@@ -116,7 +121,11 @@ export class MatchesService {
             minutes: p.minutes,
             position_group: p.position_group,
           }));
-      const ref = (id: number) => ({ player_id: id, name: names.get(id)?.name ?? null, nickname: names.get(id)?.nickname ?? null });
+      const ref = (id: number) => ({
+        player_id: id,
+        name: names.get(id)?.name ?? null,
+        nickname: names.get(id)?.nickname ?? null,
+      });
 
       return {
         ...toSummary(row),
@@ -139,8 +148,12 @@ export class MatchesService {
 
   private async resolveComp(db: Db, comp?: string): Promise<string | undefined> {
     if (comp) {
-      const [row] = await db.all<{ n: number }>('SELECT count(*)::INTEGER AS n FROM matches WHERE comp_season = ?', [comp]);
-      if (!row || row.n === 0) throw new NotFoundException(`No matches in competition-season "${comp}".`);
+      const [row] = await db.all<{ n: number }>(
+        'SELECT count(*)::INTEGER AS n FROM matches WHERE comp_season = ?',
+        [comp],
+      );
+      if (!row || row.n === 0)
+        throw new NotFoundException(`No matches in competition-season "${comp}".`);
       return comp;
     }
     const [row] = await db.all<{ comp_season: string }>(

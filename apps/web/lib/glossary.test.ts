@@ -9,17 +9,33 @@ describe('glossary', () => {
       expect(entry, m.id).toBeDefined();
       expect(entry?.short.length, m.id).toBeGreaterThan(20);
       expect(entry?.short, m.id).toContain(m.polarityProvenance);
-      const phrase = m.polarity === 'higher_better' ? 'Higher is better' : m.polarity === 'lower_better' ? 'Lower is better' : 'Neither high nor low';
+      const phrase =
+        m.polarity === 'higher_better'
+          ? 'Higher is better'
+          : m.polarity === 'lower_better'
+            ? 'Lower is better'
+            : 'Neither high nor low';
       expect(entry?.short, m.id).toContain(phrase);
     }
   });
 
-  it.each(['xg', 'npxg', 'xa', 'xt', 'ppda', 'xpts', 'xgd', 'per90', 'percentile', 'field_tilt', 'directness', 'progressive_pass', 'progressive_carry'])(
-    'defines %s',
-    (key) => {
-      expect(GLOSSARY[key]?.short.length).toBeGreaterThan(20);
-    },
-  );
+  it.each([
+    'xg',
+    'npxg',
+    'xa',
+    'xt',
+    'ppda',
+    'xpts',
+    'xgd',
+    'per90',
+    'percentile',
+    'field_tilt',
+    'directness',
+    'progressive_pass',
+    'progressive_carry',
+  ])('defines %s', (key) => {
+    expect(GLOSSARY[key]?.short.length).toBeGreaterThan(20);
+  });
 
   it('only points card titles at terms that exist', () => {
     for (const term of Object.values(CARD_TERMS)) expect(GLOSSARY[term], term).toBeDefined();

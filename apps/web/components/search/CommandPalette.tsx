@@ -21,7 +21,13 @@ export function profileHref(row: Pick<PlayerSearchRow, 'player_id' | 'comp_seaso
  * Enter (or a click) opens the highlighted player's profile. The dialog mounts only while open, so
  * a closed palette costs nothing and holds no stale results.
  */
-export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function CommandPalette({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -57,12 +63,23 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
     let live = true;
     setPhase('loading');
     const id = setTimeout(() => {
-      fetchPlayerSearch({ q: query, minMinutes: 0, sort: 'minutes', dir: 'desc', page: 1, pageSize: 24 })
+      fetchPlayerSearch({
+        q: query,
+        minMinutes: 0,
+        sort: 'minutes',
+        dir: 'desc',
+        page: 1,
+        pageSize: 24,
+      })
         .then((page) => {
           if (!live) return;
           // One row per player: with no competition filter the search returns a row per season.
           const seen = new Set<number>();
-          setRows(page.items.filter((r) => !seen.has(r.player_id) && !!seen.add(r.player_id)).slice(0, RESULT_LIMIT));
+          setRows(
+            page.items
+              .filter((r) => !seen.has(r.player_id) && !!seen.add(r.player_id))
+              .slice(0, RESULT_LIMIT),
+          );
           setActive(0);
           setPhase('done');
         })
@@ -98,7 +115,11 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const S = strings.search;
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]">
-      <div aria-hidden="true" className="absolute inset-0 bg-canvas/80 backdrop-blur-sm" onClick={onClose} />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-canvas/80 backdrop-blur-sm"
+        onClick={onClose}
+      />
       <div
         role="dialog"
         aria-modal="true"
@@ -123,7 +144,12 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
             className="w-full bg-transparent py-3 text-sm text-ink placeholder:text-ink-muted focus:outline-none"
           />
         </div>
-        <ul id={listId} role="listbox" aria-label={S.resultsLabel} className="max-h-80 overflow-y-auto">
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label={S.resultsLabel}
+          className="max-h-80 overflow-y-auto"
+        >
           {rows.map((row, i) => (
             <li
               key={row.player_id}
@@ -136,7 +162,9 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
             >
               <span className="font-medium text-ink">{displayName(row)}</span>
               <span className="truncate text-xs text-ink-muted">
-                {[row.team_name, row.position_group ? positionLabel(row.position_group) : null].filter(Boolean).join(' · ')}
+                {[row.team_name, row.position_group ? positionLabel(row.position_group) : null]
+                  .filter(Boolean)
+                  .join(' · ')}
               </span>
             </li>
           ))}

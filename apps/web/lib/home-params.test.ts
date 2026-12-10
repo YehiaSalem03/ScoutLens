@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_MIN_MINUTES, resolveSort, toSearchParams, homeParsers } from './home-params';
 
-const base = { q: '', comp: null, pos: null, ageMin: null, ageMax: null, minMinutes: DEFAULT_MIN_MINUTES, sort: null, dir: 'desc', page: 1 } as const;
+const base = {
+  q: '',
+  comp: null,
+  pos: null,
+  ageMin: null,
+  ageMax: null,
+  minMinutes: DEFAULT_MIN_MINUTES,
+  sort: null,
+  dir: 'desc',
+  page: 1,
+} as const;
 
 describe('home defaults', () => {
   it('sorts by non-penalty xG when nothing is chosen, never by minutes', () => {

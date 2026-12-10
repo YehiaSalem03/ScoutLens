@@ -8,7 +8,10 @@ import type { PlayerCtx, PlayerMetricRow } from './context';
  * minutes reach `minutes_to_reliable`, false when they do not or when the metric is no more
  * stable than noise (r not above 0), null when reliability was not measured for the season.
  */
-export function reliableOf(r: Pick<PlayerMetricRow, 'r_half' | 'minutes_to_reliable'>, minutes: number): boolean | null {
+export function reliableOf(
+  r: Pick<PlayerMetricRow, 'r_half' | 'minutes_to_reliable'>,
+  minutes: number,
+): boolean | null {
   if (r.r_half === undefined || r.r_half === null) return null;
   if (r.r_half <= 0) return false;
   if (r.minutes_to_reliable === undefined || r.minutes_to_reliable === null) return null;
@@ -23,7 +26,10 @@ export async function buildKeyMetricsTable(ctx: PlayerCtx): Promise<CardBuilder>
     subtitle: 'Whole competition-season; percentile is within the position group',
   };
   if (!ctx.positionGroup) {
-    return new CardBuilder({ ...base, emptyReason: 'The player has no position group in this competition-season.' });
+    return new CardBuilder({
+      ...base,
+      emptyReason: 'The player has no position group in this competition-season.',
+    });
   }
   const byId = new Map((await ctx.metrics()).map((r) => [r.metric_id, r]));
   const rows = keyMetricIds(ctx.positionGroup).flatMap((id) => {
@@ -47,9 +53,17 @@ export async function buildKeyMetricsTable(ctx: PlayerCtx): Promise<CardBuilder>
     ];
   });
   if (rows.length === 0) {
-    return new CardBuilder({ ...base, emptyReason: 'No metrics were computed for this player (under the minutes bar or no matching events).' });
+    return new CardBuilder({
+      ...base,
+      emptyReason:
+        'No metrics were computed for this player (under the minutes bar or no matching events).',
+    });
   }
-  const card = new CardBuilder({ ...base, rows, meta: { position_group: ctx.positionGroup, comp_season: ctx.compSeason } });
+  const card = new CardBuilder({
+    ...base,
+    rows,
+    meta: { position_group: ctx.positionGroup, comp_season: ctx.compSeason },
+  });
   if (rows.every((r) => r.percentile === null)) {
     card.note(
       `Percentiles are not published: the pool needs at least ${TUNABLES.metrics.minPoolSize.value} qualifying players in the position group.`,

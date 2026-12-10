@@ -11,7 +11,8 @@ import type { EvalLlm, ModelRequest } from './cassette';
 import { toResult } from './cassette';
 import type { Question } from './types';
 
-export const NOTHING_TO_REPORT = 'The tools returned nothing that answers that, so there is nothing to report.';
+export const NOTHING_TO_REPORT =
+  'The tools returned nothing that answers that, so there is nothing to report.';
 
 interface View {
   entities?: Array<{ fact: string }>;
@@ -36,7 +37,9 @@ function views(req: ModelRequest): View[] {
 export function resolveAnswer(template: string, req: ModelRequest): string {
   const all = views(req);
   const entities = all.flatMap((v) => (v.entities ?? []).map((e) => e.fact));
-  const numbers = all.flatMap((v) => (v.facts ?? []).filter((f) => f.kind === 'number').map((f) => f.id));
+  const numbers = all.flatMap((v) =>
+    (v.facts ?? []).filter((f) => f.kind === 'number').map((f) => f.id),
+  );
   let missing = false;
   const text = template.replace(/\{([en])(\d+)\}/g, (_m, kind: string, idx: string) => {
     const id = (kind === 'e' ? entities : numbers)[Number(idx)];
@@ -53,10 +56,16 @@ export function policyLlm(question: Question): EvalLlm {
       const done = req.messages.filter((m) => m.role === 'tool').length;
       const next = question.script.tools[done];
       if (next && req.tools) {
-        return toResult({ content: null, toolCalls: [{ id: `call_${done}`, name: next.name, arguments: JSON.stringify(next.args) }] });
+        return toResult({
+          content: null,
+          toolCalls: [
+            { id: `call_${done}`, name: next.name, arguments: JSON.stringify(next.args) },
+          ],
+        });
       }
       const answer = question.script.answer;
-      if (answer === undefined) throw new Error(`${question.id}: the script has no answer but the model was asked for one`);
+      if (answer === undefined)
+        throw new Error(`${question.id}: the script has no answer but the model was asked for one`);
       return toResult({ content: resolveAnswer(answer, req), toolCalls: [] });
     },
   };

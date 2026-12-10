@@ -44,14 +44,91 @@ const ST_METRICS = (p: number, goals = 0.4): [string, number, number][] => [
 ];
 
 export const SEEDS: Seed[] = [
-  { id: 1, name: 'Target', comp: '9001_1', team: 10, group: 'ST', minutes: 2000, age: 24, role: [1, 'Poacher'], z: vec(ST_DIMS, { np_goals: 2, np_shots: 1 }), metrics: ST_METRICS(90) },
-  { id: 2, name: 'Twin', comp: '9001_1', team: 11, group: 'ST', minutes: 2500, age: 30, role: [1, 'Poacher'], z: vec(ST_DIMS, { np_goals: 4, np_shots: 2 }), metrics: ST_METRICS(70, 0.6) },
-  { id: 3, name: 'Cousin', comp: '9002_1', team: 20, group: 'ST', minutes: 1000, age: 22, role: [2, 'Creator'], z: vec(ST_DIMS, { np_goals: 2, npxg: 1 }), metrics: ST_METRICS(60) },
-  { id: 4, name: 'Opposite', comp: '9002_1', team: 20, group: 'ST', minutes: 3000, age: null, role: [2, 'Creator'], z: vec(ST_DIMS, { np_goals: -2, np_shots: -1 }), metrics: ST_METRICS(10) },
-  { id: 5, name: 'Orthogonal', comp: '9001_1', team: 10, group: 'ST', minutes: 1200, age: 19, role: [1, 'Poacher'], z: vec(ST_DIMS, { pressures: 3 }), metrics: ST_METRICS(40) },
-  { id: 6, name: 'Keeper', comp: '9001_1', team: 10, group: 'GK', minutes: 3000, age: 28, role: null, z: vec(GK_DIMS, { gk_actions: 1, progressive_passes: 1 }), metrics: [] },
+  {
+    id: 1,
+    name: 'Target',
+    comp: '9001_1',
+    team: 10,
+    group: 'ST',
+    minutes: 2000,
+    age: 24,
+    role: [1, 'Poacher'],
+    z: vec(ST_DIMS, { np_goals: 2, np_shots: 1 }),
+    metrics: ST_METRICS(90),
+  },
+  {
+    id: 2,
+    name: 'Twin',
+    comp: '9001_1',
+    team: 11,
+    group: 'ST',
+    minutes: 2500,
+    age: 30,
+    role: [1, 'Poacher'],
+    z: vec(ST_DIMS, { np_goals: 4, np_shots: 2 }),
+    metrics: ST_METRICS(70, 0.6),
+  },
+  {
+    id: 3,
+    name: 'Cousin',
+    comp: '9002_1',
+    team: 20,
+    group: 'ST',
+    minutes: 1000,
+    age: 22,
+    role: [2, 'Creator'],
+    z: vec(ST_DIMS, { np_goals: 2, npxg: 1 }),
+    metrics: ST_METRICS(60),
+  },
+  {
+    id: 4,
+    name: 'Opposite',
+    comp: '9002_1',
+    team: 20,
+    group: 'ST',
+    minutes: 3000,
+    age: null,
+    role: [2, 'Creator'],
+    z: vec(ST_DIMS, { np_goals: -2, np_shots: -1 }),
+    metrics: ST_METRICS(10),
+  },
+  {
+    id: 5,
+    name: 'Orthogonal',
+    comp: '9001_1',
+    team: 10,
+    group: 'ST',
+    minutes: 1200,
+    age: 19,
+    role: [1, 'Poacher'],
+    z: vec(ST_DIMS, { pressures: 3 }),
+    metrics: ST_METRICS(40),
+  },
+  {
+    id: 6,
+    name: 'Keeper',
+    comp: '9001_1',
+    team: 10,
+    group: 'GK',
+    minutes: 3000,
+    age: 28,
+    role: null,
+    z: vec(GK_DIMS, { gk_actions: 1, progressive_passes: 1 }),
+    metrics: [],
+  },
   // Under the minutes bar: a player_season but no vector and no per-90 rows.
-  { id: 7, name: 'Fringe', comp: '9001_1', team: 10, group: 'ST', minutes: 90, age: 21, role: null, z: null, metrics: [] },
+  {
+    id: 7,
+    name: 'Fringe',
+    comp: '9001_1',
+    team: 10,
+    group: 'ST',
+    minutes: 90,
+    age: 21,
+    role: null,
+    z: null,
+    metrics: [],
+  },
 ];
 
 function statements(sql: string): string[] {
@@ -90,20 +167,29 @@ export async function createSeededDb(comps: 1 | 2 = 2): Promise<string> {
     const teams = [...new Set(seeds.map((s) => `${s.team}|${s.comp}`))];
     for (const t of teams) {
       const [team, comp] = t.split('|');
-      await conn.run(`INSERT INTO teams VALUES (${team}, ${q(comp as string)}, ${q(`Team ${team}`)})`);
+      await conn.run(
+        `INSERT INTO teams VALUES (${team}, ${q(comp as string)}, ${q(`Team ${team}`)})`,
+      );
     }
     for (const s of seeds) {
       await conn.run(`INSERT INTO players (player_id, name) VALUES (${s.id}, ${q(s.name)})`);
       await conn.run(
         `INSERT INTO player_season VALUES (${q(s.comp)}, ${s.id}, ${s.team}, ${s.minutes}, 20, ${q(s.group)}, ${s.age ?? 'NULL'}, ${s.role ? s.role[0] : 'NULL'}, ${s.role ? q(s.role[1]) : 'NULL'})`,
       );
-      if (s.z) await conn.run(`INSERT INTO player_vector VALUES (${q(s.comp)}, ${s.id}, ${q(s.group)}, [${s.z.join(',')}]::DOUBLE[])`);
+      if (s.z)
+        await conn.run(
+          `INSERT INTO player_vector VALUES (${q(s.comp)}, ${s.id}, ${q(s.group)}, [${s.z.join(',')}]::DOUBLE[])`,
+        );
       for (const [metric, per90, pct] of s.metrics) {
-        await conn.run(`INSERT INTO player_season_metric VALUES (${q(s.comp)}, ${s.id}, ${q(metric)}, ${per90 * 20}, ${per90}, ${pct}, 40)`);
+        await conn.run(
+          `INSERT INTO player_season_metric VALUES (${q(s.comp)}, ${s.id}, ${q(metric)}, ${per90 * 20}, ${per90}, ${pct}, 40)`,
+        );
       }
     }
     // Shots for the compare shot maps: Target has three (one truncated by nothing here), Twin one, Cousin none.
-    await conn.run(`INSERT INTO matches VALUES (1, '9001_1', '2015-08-08', 'Regular Season', 10, 11, 1, 0, NULL)`);
+    await conn.run(
+      `INSERT INTO matches VALUES (1, '9001_1', '2015-08-08', 'Regular Season', 10, 11, 1, 0, NULL)`,
+    );
     const shot = (n: number, player: number, team: number, xg: number, goal: boolean) =>
       `('00000000-0000-0000-0000-${String(n).padStart(12, '0')}', 1, ${team}, ${player}, 108, 40, ${n * 10}, 'Right Foot', 'Normal', 'Open Play', NULL, FALSE, FALSE, NULL, NULL, NULL, FALSE, ${goal ? "'Goal'" : "'Saved'"}, ${goal}, ${xg}, ${xg}, NULL, NULL)`;
     await conn.run(

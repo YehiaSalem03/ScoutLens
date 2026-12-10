@@ -15,7 +15,8 @@ export function ToolTrace({ tools }: { tools: readonly ChatToolTrace[] }) {
         {tools.map((t, i) => (
           <li key={`${t.tool}-${i}`}>
             <code>{t.tool}</code>
-            {t.handle ? <span> ({t.handle})</span> : null}: {t.ok ? strings.chat.toolOk : strings.chat.toolFailed}. {t.note}
+            {t.handle ? <span> ({t.handle})</span> : null}:{' '}
+            {t.ok ? strings.chat.toolOk : strings.chat.toolFailed}. {t.note}
           </li>
         ))}
       </ol>

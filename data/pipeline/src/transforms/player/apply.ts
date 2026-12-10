@@ -16,11 +16,7 @@ import { rows } from '../../build/duck.ts';
 import { defaultPlayerMetricConfig } from './config.ts';
 import type { PlayerMetricConfig } from './config.ts';
 import { GAME_STATE_TEMP_TABLES, TIMELINE_SQL, insertStateMetricSql } from './game-state.ts';
-import {
-  INSERT_MATCH_METRIC_SQL,
-  RELIABILITY_TEMP_TABLES,
-  reliabilitySql,
-} from './reliability.ts';
+import { INSERT_MATCH_METRIC_SQL, RELIABILITY_TEMP_TABLES, reliabilitySql } from './reliability.ts';
 import {
   CREATE_SHOTS_SQL,
   COUNT_SQL,

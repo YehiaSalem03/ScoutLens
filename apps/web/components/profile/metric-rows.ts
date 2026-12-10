@@ -53,9 +53,16 @@ export interface HeadlineStat {
 export function headlineStats(card: Card | null, count = 4): HeadlineStat[] {
   if (!card || !card.has_data) return [];
   const rows = readMetricRows(card).flatMap((r) => {
-    const value = r.per90 !== null ? r.per90.toFixed(2) : r.total !== null ? `${r.total.toFixed(1)}${r.unit || '%'}` : null;
+    const value =
+      r.per90 !== null
+        ? r.per90.toFixed(2)
+        : r.total !== null
+          ? `${r.total.toFixed(1)}${r.unit || '%'}`
+          : null;
     return value === null ? [] : [{ id: r.id, label: r.label, value, percentile: r.percentile }];
   });
   const ranked = rows.filter((r) => r.percentile !== null);
-  return (ranked.length >= count ? ranked : [...ranked, ...rows.filter((r) => r.percentile === null)]).slice(0, count);
+  return (
+    ranked.length >= count ? ranked : [...ranked, ...rows.filter((r) => r.percentile === null)]
+  ).slice(0, count);
 }
