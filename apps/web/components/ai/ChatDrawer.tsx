@@ -6,7 +6,7 @@ import { MessageCircle } from 'lucide-react';
 import { DataCard } from '@/components/cards/DataCard';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Input';
-import { postChat, type ChatContext, type ChatMessage, type ChatResponse } from '@/lib/api';
+import { postChat, type ChatContext, type ChatMessage, type ChatPersona, type ChatResponse } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { AiBadge, type AiBadgeKind } from './AiBadge';
 import { CHAT_TOGGLE_EVENT } from './chat-events';
@@ -40,6 +40,15 @@ export function contextFromPath(path: string | null): ChatContext | undefined {
   return undefined;
 }
 
+const PERSONAS: readonly ChatPersona[] = ['scouting', 'opposition', 'match', 'season'];
+
+/** The framing a page suggests until the user picks one: a team page is about an opponent, a match page about matches. */
+export function defaultPersona(context: ChatContext | undefined): ChatPersona {
+  if (context?.view === 'team') return 'opposition';
+  if (context?.view === 'replay') return 'match';
+  return 'scouting';
+}
+
 function badgeKind(r: ChatResponse): AiBadgeKind {
   if (r.insight_source !== 'ai') return 'computed';
   return r.evidenced ? 'evidenced' : 'ai';
@@ -58,6 +67,7 @@ export function ChatDrawer() {
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [chosen, setChosen] = useState<ChatPersona | null>(null);
   const pathname = usePathname();
   const panelId = useId();
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -75,6 +85,9 @@ export function ChatDrawer() {
     endRef.current?.scrollIntoView?.({ block: 'end' });
   }, [turns, pending]);
 
+  const context = contextFromPath(pathname);
+  const persona = chosen ?? defaultPersona(context);
+
   async function ask(question: string): Promise<void> {
     const text = question.trim();
     if (!text || pending) return;
@@ -85,7 +98,7 @@ export function ChatDrawer() {
     setPending(true);
     try {
       const history: ChatMessage[] = next.slice(-MAX_HISTORY).map((t) => ({ role: t.role, content: t.content }));
-      const response = await postChat(history, contextFromPath(pathname));
+      const response = await postChat(history, context, persona);
       setTurns([...next, { role: 'assistant', content: response.text, response }]);
     } catch {
       setFailed(true);
@@ -134,10 +147,25 @@ export function ChatDrawer() {
               </Button>
             )}
           </header>
+          <div role="group" aria-label={strings.chat.personaLabel} className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-2">
+            <span className="text-xs text-ink-muted">{strings.chat.personaLabel}</span>
+            {PERSONAS.map((p) => (
+              <Button
+                key={p}
+                size="sm"
+                variant={p === persona ? 'primary' : 'secondary'}
+                aria-pressed={p === persona}
+                onClick={() => setChosen(p)}
+                className="text-xs"
+              >
+                {strings.chat.personas[p]}
+              </Button>
+            ))}
+          </div>
           <div className="flex-1 space-y-3 overflow-y-auto p-3 text-sm" aria-live="polite" data-testid="chat-log">
             {turns.length === 0 && (
-              <ul className="space-y-1">
-                {strings.chat.suggestions.map((s) => (
+              <ul className="space-y-1" data-testid="chat-starters">
+                {strings.chat.starters[persona].map((s) => (
                   <li key={s}>
                     <Button size="sm" onClick={() => void ask(s)} className="w-full justify-start text-left text-xs">
                       {s}
@@ -147,7 +175,7 @@ export function ChatDrawer() {
               </ul>
             )}
             {turns.map((t, i) => (
-              <Message key={i} turn={t} />
+              <Message key={i} turn={t} onFollowUp={i === turns.length - 1 && !pending ? (q) => void ask(q) : undefined} />
             ))}
             {pending && <p className="text-xs text-ink-muted">{strings.chat.sending}</p>}
             {failed && (
@@ -190,7 +218,7 @@ export function ChatDrawer() {
   );
 }
 
-function Message({ turn }: { turn: Turn }) {
+function Message({ turn, onFollowUp }: { turn: Turn; onFollowUp?: ((question: string) => void) | undefined }) {
   if (turn.role === 'user') {
     return (
       <div>
@@ -228,6 +256,20 @@ function Message({ turn }: { turn: Turn }) {
         </div>
       )}
       {r && <ToolTrace tools={r.tools_used} />}
+      {r && onFollowUp && (r.follow_ups?.length ?? 0) > 0 && (
+        <div className="mt-2" data-testid="chat-follow-ups">
+          <p className="text-xs text-ink-muted">{strings.chat.followUpLabel}</p>
+          <ul className="mt-1 space-y-1">
+            {(r.follow_ups ?? []).map((q) => (
+              <li key={q}>
+                <Button size="sm" onClick={() => onFollowUp(q)} className="w-full justify-start text-left text-xs">
+                  {q}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

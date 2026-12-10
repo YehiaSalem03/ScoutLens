@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatResponse } from '@/lib/api';
 import { makeCard } from '@/test/factories';
-import { ChatDrawer, contextFromPath } from './ChatDrawer';
+import { ChatDrawer, contextFromPath, defaultPersona } from './ChatDrawer';
 import { ToolTrace } from './ToolTrace';
 
 const postChat = vi.fn();
@@ -31,6 +31,7 @@ function reply(over: Partial<ChatResponse> = {}): ChatResponse {
     tools_used: [{ tool: 'search_players', handle: 'q1', ok: true, note: 'Searched players' }],
     cards: [],
     rounds: 2,
+    follow_ups: [],
     ...over,
   };
 }
@@ -83,7 +84,7 @@ describe('ChatDrawer', () => {
     postChat.mockResolvedValue(reply());
     await openAndAsk();
     await waitFor(() => expect(screen.getByTestId('chat-answer')).toBeTruthy());
-    expect(postChat).toHaveBeenCalledWith([{ role: 'user', content: 'How much has Alex played?' }], { view: 'player', id: 7 });
+    expect(postChat).toHaveBeenCalledWith([{ role: 'user', content: 'How much has Alex played?' }], { view: 'player', id: 7 }, 'scouting');
     const answer = screen.getByTestId('chat-answer');
     const value = within(answer).getByText('1200');
     expect(value.getAttribute('data-fact-id')).toBe('f2');
@@ -137,6 +138,62 @@ describe('ChatDrawer', () => {
     render(<ChatDrawer />);
     await user.click(screen.getByRole('button', { name: 'Ask Scout Desk' }));
     expect(screen.getByLabelText('Your question').getAttribute('maxlength')).toBe('500');
+  });
+});
+
+describe('defaultPersona', () => {
+  it('suggests opposition on a team page, match on a match page and scouting elsewhere', () => {
+    expect(defaultPersona({ view: 'team', id: 1 })).toBe('opposition');
+    expect(defaultPersona({ view: 'replay' })).toBe('match');
+    expect(defaultPersona({ view: 'player', id: 1 })).toBe('scouting');
+    expect(defaultPersona(undefined)).toBe('scouting');
+  });
+});
+
+describe('ChatDrawer personas and follow-ups', () => {
+  it('shows persona chips with the page default pressed, and starter questions for that persona', async () => {
+    pathname = '/teams/901';
+    const user = userEvent.setup();
+    render(<ChatDrawer />);
+    await user.click(screen.getByRole('button', { name: 'Ask Scout Desk' }));
+    expect(screen.getByRole('button', { name: 'Opposition' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Scouting' }).getAttribute('aria-pressed')).toBe('false');
+    const starters = within(screen.getByTestId('chat-starters')).getAllByRole('button');
+    expect(starters).toHaveLength(3);
+    expect(starters[0]?.textContent).toBe('How is the league leader doing?');
+  });
+
+  it('switching persona changes the starters and is sent with the question', async () => {
+    postChat.mockResolvedValue(reply());
+    const user = userEvent.setup();
+    render(<ChatDrawer />);
+    await user.click(screen.getByRole('button', { name: 'Ask Scout Desk' }));
+    await user.click(screen.getByRole('button', { name: 'Season' }));
+    const starters = within(screen.getByTestId('chat-starters')).getAllByRole('button');
+    expect(starters[1]?.textContent).toBe('Which team left the most points on the table?');
+    await user.click(starters[1] as HTMLElement);
+    await waitFor(() => expect(postChat).toHaveBeenCalledTimes(1));
+    expect(postChat).toHaveBeenCalledWith([{ role: 'user', content: 'Which team left the most points on the table?' }], { view: 'player', id: 7 }, 'season');
+  });
+
+  it('renders the follow-ups under the latest answer and sends one on click', async () => {
+    postChat.mockResolvedValueOnce(reply({ follow_ups: ['Who plays like Alex Example?', 'How is Alex Example playing?'] }));
+    const user = await openAndAsk();
+    const box = await screen.findByTestId('chat-follow-ups');
+    expect(within(box).getAllByRole('button').map((b) => b.textContent)).toEqual(['Who plays like Alex Example?', 'How is Alex Example playing?']);
+    postChat.mockResolvedValueOnce(reply({ follow_ups: [] }));
+    await user.click(within(box).getByRole('button', { name: 'Who plays like Alex Example?' }));
+    await waitFor(() => expect(postChat).toHaveBeenCalledTimes(2));
+    const sent = postChat.mock.calls[1]?.[0] as Array<{ role: string; content: string }>;
+    expect(sent.at(-1)).toEqual({ role: 'user', content: 'Who plays like Alex Example?' });
+    await waitFor(() => expect(screen.queryByTestId('chat-follow-ups')).toBeNull());
+  });
+
+  it('shows no follow-up block when the answer has none', async () => {
+    postChat.mockResolvedValue(reply());
+    await openAndAsk();
+    await screen.findByTestId('chat-answer');
+    expect(screen.queryByTestId('chat-follow-ups')).toBeNull();
   });
 });
 
