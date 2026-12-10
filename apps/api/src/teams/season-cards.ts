@@ -162,6 +162,9 @@ export async function buildTeamStyle(ctx: TeamCtx): Promise<CardBuilder> {
               id: 'set_piece_xg_share',
               label: 'Set-piece share of non-penalty xG',
               value: sp.set_piece_xg / sp.total_xg,
+              // The two figures behind the share, so the set-piece action can cite them as evidence.
+              set_piece_xg: sp.set_piece_xg,
+              total_xg: sp.total_xg,
               unit: 'share',
               hint: `Shots from sequences that start at a ${TUNABLES.teamView.setPiecePlayPatterns.value.join(' or ')}.`,
             },

@@ -210,6 +210,29 @@ export const TUNABLES = {
       'Design choice (Q5): two full matches in one state; below it a per-90 moves by a third on a single action.',
     ),
   },
+  /** Recommended-action gates and suggested scouting targets (Q6, Q9). */
+  actions: {
+    /** Evidence items, from different metrics, an action needs; a single-signal action is dropped. */
+    minEvidence: tunable(
+      2,
+      'Design choice (Q6): one figure is an observation, two independent figures are a recommendation; revisit if too few actions fire on real data.',
+    ),
+    /** Minutes of ranked players a position group needs before it can lead to a position action. */
+    minPositionMinutes: tunable(
+      450,
+      'Design choice (Q6): equal to team.minGroupMinutes, so the action gate never lets through a group the percentile gate already refused; kept separate so it can be raised alone.',
+    ),
+    /** Total non-penalty xG a team needs before its set-piece share is read as reliance. */
+    minTotalXg: tunable(
+      10,
+      'Design choice (Q6): a share of under ten xG is two or three shots; the 40% cut then moves on a single chance.',
+    ),
+    /** Suggested targets listed per weak position group. */
+    maxTargets: tunable(
+      3,
+      'Design choice (Q9): matches teamView.scoutCandidateCount, the three names the action asks a scout to shortlist.',
+    ),
+  },
   /** Wyscout progressive pass/carry rule (PLAN §9), distances toward the goal centre. */
   progressive: {
     /** StatsBomb coordinates are yards; the Wyscout thresholds are metres. */

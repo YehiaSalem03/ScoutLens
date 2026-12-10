@@ -10,6 +10,7 @@
  * was read from so the UI can open that card ("See evidence").
  */
 import { createHash } from 'node:crypto';
+import { TUNABLES } from '@scoutlens/shared';
 import { z } from 'zod';
 
 /** Hex characters kept from the digest: 12 is 48 bits, ample to tell two evidence sets apart. */
@@ -46,7 +47,20 @@ export const ActionSchema = z.object({
   tone: z.enum(ACTION_TONES),
   title: z.string().min(1),
   detail: z.string().min(1),
-  evidence: z.array(EvidenceItemSchema).min(1),
+  /**
+   * How much the action is worth, in the rule's own documented unit (see `rules.ts`). It orders
+   * actions of the same tone; it is not comparable to anything outside this list.
+   */
+  impact: z.number().min(0),
+  /** One deterministic sentence on why the action matters, built from the evidence figures. */
+  why: z.string().min(1),
+  /** At least `TUNABLES.actions.minEvidence` items, each from a different metric (distinct labels). */
+  evidence: z
+    .array(EvidenceItemSchema)
+    .min(TUNABLES.actions.minEvidence.value)
+    .refine((items) => new Set(items.map((e) => e.label)).size >= TUNABLES.actions.minEvidence.value, {
+      message: 'Evidence items must come from distinct metrics.',
+    }),
   /** A pre-filtered search to run for "scout N players"; NULL when the action has no next step. */
   cta: z
     .object({ kind: z.literal('search'), params: z.record(z.string(), z.string()) })
