@@ -10,6 +10,8 @@
  * 3. placeholders not in this registry    7. fee/wage/value talk, certainty about
  * 4. known names outside placeholders        the future, advice without an action fact
  * 8. length and sentence caps
+ * 9. evaluative words (strong, weak) without a fact whose band allows them
+ * 10. trend words and comparatives that disagree with the cited facts' trend or order
  *
  * The validator reports every violation (not just the first) as a message the
  * repair prompt can quote back to the model. It never edits the text: edited
@@ -17,8 +19,9 @@
  */
 import { TUNABLES, placeholderIds, PLACEHOLDER_PATTERN } from '@scoutlens/shared';
 import type { FactRegistry } from './facts';
+import { POLARITY_COMPARATIVES, RAW_COMPARATIVES, findEvaluative, findTrendWords } from './lexicon';
 
-export type RuleNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type RuleNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
 export interface Violation {
   readonly rule: RuleNumber;
@@ -40,6 +43,11 @@ export interface ValidationContext {
   readonly names?: readonly KnownName[];
   readonly maxChars?: number;
   readonly maxSentences?: number;
+  /**
+   * Apply rules 9 and 10 (evaluative and trend words). Off by default: they need facts that carry a
+   * band or trend, which card narration and Ask-why build and the chat tools do not yet.
+   */
+  readonly wordRules?: boolean;
 }
 
 export interface ValidationResult {
@@ -240,6 +248,11 @@ export function validate(text: string, ctx: ValidationContext): ValidationResult
     }
   }
 
+  // Rules 9 and 10 read words against the bands, trends and order the facts carry.
+  for (const sentence of ctx.wordRules ? sentences : []) {
+    violations.push(...checkBands(sentence, ctx.registry), ...checkTrends(sentence, ctx.registry));
+  }
+
   // Rule 8: length and sentence caps.
   if (text.trim().length === 0) {
     violations.push({ rule: 8, message: 'The text is empty.' });
@@ -258,6 +271,100 @@ export function validate(text: string, ctx: ValidationContext): ValidationResult
   }
 
   return { ok: violations.length === 0, violations };
+}
+
+const bandText = (band: string): string => band.replace('_', ' ');
+
+/** "{f1} ... higher ... than ... {f2}": left operand, comparative word, right operand. */
+const COMPARISON_RE = new RegExp(
+  `\\{([^{}\\s]+)\\}[^{}]*?\\b(${[...RAW_COMPARATIVES, ...POLARITY_COMPARATIVES].join('|')})\\b[^{}]*?\\bthan\\b[^{}]*?\\{([^{}\\s]+)\\}`,
+  'gi',
+);
+
+function citedFacts(sentence: string, registry: FactRegistry) {
+  return placeholderIds(sentence).flatMap((id) => {
+    const fact = registry.get(id);
+    return fact ? [fact] : [];
+  });
+}
+
+/** Rule 9: an evaluative word needs a cited fact whose band allows it. */
+function checkBands(sentence: string, registry: FactRegistry): Violation[] {
+  const hits = findEvaluative(stripPlaceholders(sentence));
+  if (hits.length === 0) return [];
+  const banded = citedFacts(sentence, registry).filter((f) => f.band !== undefined);
+  for (const hit of hits) {
+    if (banded.some((f) => f.band !== undefined && hit.bands.includes(f.band))) continue;
+    return [
+      {
+        rule: 9,
+        message:
+          banded.length === 0
+            ? `"${hit.word}" is a judgement, and this sentence cites no fact with a band. Cite a fact that has a band in the same sentence, or write the sentence without the judgement.`
+            : `"${hit.word}" does not fit the cited facts: ${banded
+                .map((f) => `{${f.id}} is ${bandText(f.band as string)}`)
+                .join(', ')}. Use wording that matches the band, or drop the judgement.`,
+        excerpt: hit.word,
+      },
+    ];
+  }
+  return [];
+}
+
+/** Rule 10: trend words must match a cited fact's trend, and comparatives must agree with the order. */
+function checkTrends(sentence: string, registry: FactRegistry): Violation[] {
+  const out: Violation[] = [];
+  const cited = citedFacts(sentence, registry);
+  const trended = cited.filter((f) => f.trend !== undefined);
+  for (const hit of findTrendWords(stripPlaceholders(sentence))) {
+    if (trended.some((f) => f.trend === hit.trend)) continue;
+    out.push({
+      rule: 10,
+      message:
+        trended.length === 0
+          ? `"${hit.word}" describes a trend, and this sentence cites no fact with a trend. Cite a fact that has a trend, or leave the direction out.`
+          : `"${hit.word}" says ${hit.trend}, but the cited facts say: ${trended.map((f) => `{${f.id}} is ${f.trend}`).join(', ')}. Match the trend.`,
+      excerpt: hit.word,
+    });
+    break;
+  }
+
+  for (const m of sentence.matchAll(COMPARISON_RE)) {
+    const word = (m[2] as string).toLowerCase();
+    const left = registry.get(m[1] as string);
+    const right = registry.get(m[3] as string);
+    if (!left || !right || typeof left.value !== 'number' || typeof right.value !== 'number') continue;
+    const higher = left.value > right.value;
+    const lower = left.value < right.value;
+    let ok: boolean;
+    let why = '';
+    if (word === 'better' || word === 'worse') {
+      const polarity = left.polarity ?? right.polarity;
+      if (polarity !== 'higher_better' && polarity !== 'lower_better') {
+        out.push({
+          rule: 10,
+          message: `"${word}" compares {${left.id}} with {${right.id}}, but neither has a direction (higher or lower is better). Compare with a neutral word or cite a fact that has one.`,
+          excerpt: word,
+        });
+        continue;
+      }
+      const leftIsBetter = polarity === 'higher_better' ? higher : lower;
+      const leftIsWorse = polarity === 'higher_better' ? lower : higher;
+      ok = word === 'better' ? leftIsBetter : leftIsWorse;
+      why = polarity === 'higher_better' ? 'higher is better' : 'lower is better';
+    } else if (['higher', 'more', 'greater', 'larger', 'bigger'].includes(word)) {
+      ok = higher;
+    } else {
+      ok = lower;
+    }
+    if (ok) continue;
+    out.push({
+      rule: 10,
+      message: `"${word}" has {${left.id}} and {${right.id}} the wrong way round${why ? ` (${why})` : ''}: {${left.id}} is ${higher ? 'above' : lower ? 'below' : 'equal to'} {${right.id}}.`,
+      excerpt: word,
+    });
+  }
+  return out;
 }
 
 function findNumberWord(prose: string): string | null {

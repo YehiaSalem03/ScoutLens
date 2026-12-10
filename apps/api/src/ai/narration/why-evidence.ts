@@ -10,7 +10,7 @@
  * The deterministic template here is also the fallback: when the model is off or rejected, the
  * user still gets "the largest contributors were ..." built from the same facts.
  */
-import { TUNABLES, type Card } from '@scoutlens/shared';
+import { TUNABLES, bandOf, type Band, type Card } from '@scoutlens/shared';
 import { flagSeries } from '../../analytics/anomalies/anomalies';
 import { buildEvidencePack, type Contributor, type EvidencePack } from '../../analytics/evidence/evidence';
 import type { FactRegistry } from '../grounding/facts';
@@ -35,6 +35,8 @@ interface RowRef {
   label: string;
   value: number;
   field: string;
+  /** Band of the row's percentile, when the figure ranking the row is one. */
+  band?: Band;
 }
 
 function rowsOf(card: Card): RowRef[] {
@@ -46,7 +48,8 @@ function rowsOf(card: Card): RowRef[] {
     if (row['kind'] === 'total') return;
     const key = VALUE_KEYS.find((k) => typeof row[k] === 'number' && Number.isFinite(row[k] as number));
     if (!key) return;
-    out.push({ label, value: row[key] as number, field: `rows[${i}].${key}` });
+    const band = key === 'percentile' ? bandOf(row[key] as number) : null;
+    out.push({ label, value: row[key] as number, field: `rows[${i}].${key}`, ...(band ? { band } : {}) });
   });
   return out;
 }
@@ -105,9 +108,11 @@ export function buildWhyEvidence(card: Card, subjectFactId: string, registry: Fa
       value: r.value,
       display,
       evidence: { cardRef: card.id, field: r.field },
+      ...(r.band ? { band: r.band } : {}),
     });
     named.push(display);
-    notes.push(`{${fact.id}} is a cause: ${r.label}, ${isBridge ? 'a signed contribution' : 'one of the largest figures'}.`);
+    const bandNote = r.band ? ` Its band is ${r.band.replace('_', ' ')}.` : '';
+    notes.push(`{${fact.id}} is a cause: ${r.label}, ${isBridge ? 'a signed contribution' : 'one of the largest figures'}.${bandNote}`);
   });
   const top = flagged[0];
   if (top) {

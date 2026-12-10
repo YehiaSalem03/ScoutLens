@@ -10,7 +10,17 @@
  * Pitch-geometry cards (shot maps, heatmaps, passes) are refused: their rows are coordinates, and
  * a coordinate is not a finding worth narrating.
  */
-import { TUNABLES, type Card, type ChartType } from '@scoutlens/shared';
+import {
+  TUNABLES,
+  bandOf,
+  metricById,
+  trendOf,
+  type Band,
+  type Card,
+  type ChartType,
+  type MetricPolarity,
+  type Trend,
+} from '@scoutlens/shared';
 import { FactRegistry } from '../grounding/facts';
 
 /** Card types whose rows are pitch coordinates, not figures. */
@@ -42,6 +52,51 @@ export interface FactLine {
   /** What the figure measures, e.g. "Goals per 90". Never contains a digit the model could copy. */
   label: string;
   display: string;
+  /** How good the figure is against the position group, from the direction-adjusted percentile. */
+  band?: Band;
+  /** Which way a change moved, already read through the metric's polarity. */
+  trend?: Trend;
+  /** True when the player has too few minutes for this metric to be reliable. */
+  low_sample?: true;
+}
+
+/** What a row or kpi tells every figure in it, so a fact carries its band and trend. */
+interface RowContext {
+  metricId?: string;
+  polarity?: MetricPolarity;
+  band?: Band;
+  lowSample?: boolean;
+  /** Trend of the `value` figure (form trend's recent window against the one before). */
+  valueTrend?: Trend;
+}
+
+/** Keys that describe the sample or the pool, not the metric, so a band does not belong on them. */
+const NON_METRIC_KEY = /(^|_)(pool|minutes|size|n)(_|$)/i;
+
+function rowContext(record: Record<string, unknown>): RowContext {
+  const metricId = typeof record['metric_id'] === 'string' ? record['metric_id'] : undefined;
+  // Polarity comes only from the catalog; a polarity written on a row is not trusted.
+  const polarity = metricId ? metricById(metricId)?.polarity : undefined;
+  const percentile = record['percentile'];
+  const band = typeof percentile === 'number' ? bandOf(percentile) : null;
+  return {
+    ...(metricId ? { metricId } : {}),
+    ...(polarity ? { polarity } : {}),
+    ...(band ? { band } : {}),
+    ...(record['reliable'] === false ? { lowSample: true } : {}),
+  };
+}
+
+/** Form trend: the recent window's per-90 against the window before, as improving or declining. */
+function formTrend(card: Card): Trend | undefined {
+  if (card.id !== 'form_trend') return undefined;
+  const seriesName = card.series[0]?.['name'];
+  // Only the xG + xA mode has a direction; defensive volume is neutral (see METRICS.md).
+  if (typeof seriesName !== 'string' || !/xG/.test(seriesName)) return undefined;
+  const recent = card.kpis.find((k) => k['id'] === 'window')?.['value'];
+  const before = card.kpis.find((k) => k['id'] === 'previous_window')?.['value'];
+  if (typeof recent !== 'number' || typeof before !== 'number') return undefined;
+  return trendOf(recent - before, 'higher_better', before) ?? undefined;
 }
 
 export interface CardFacts {
@@ -86,19 +141,36 @@ export function buildCardFacts(card: Card, subject: Subject): CardFacts {
   lines.push({ id: subjectFact.id, kind: subject.kind, label: `the ${subject.kind} this page is about`, display: subject.name });
 
   let figures = 0;
-  const addRecord = (record: Record<string, unknown>, where: string, fallbackLabel: string): void => {
+  const addRecord = (record: Record<string, unknown>, where: string, fallbackLabel: string, extra: RowContext = {}): void => {
     const rowLabel = labelOf(record, fallbackLabel);
+    const row = { ...rowContext(record), ...extra };
     for (const [key, value] of Object.entries(record)) {
       if (figures >= max) return;
       if (typeof value !== 'number' || !Number.isFinite(value) || SKIPPED_KEY.test(key)) continue;
       // The unit rides in the display ("0.42 per 90") so the model never has to type a digit to write it.
       const unit = key === 'value' && typeof record['unit'] === 'string' ? record['unit'].trim() : '';
       const display = unit && unit !== '%' ? `${formatFigure(value, key)} ${unit}` : formatFigure(value, key);
+      const onMetric = !NON_METRIC_KEY.test(key);
+      const band = onMetric ? row.band : undefined;
+      const trend =
+        key === 'value'
+          ? row.valueTrend
+          : key === 'delta' && row.polarity
+            ? (trendOf(value, row.polarity) ?? undefined)
+            : undefined;
+      // A percentile is already direction-adjusted, so a higher one is always better.
+      const polarity = !onMetric ? undefined : /percentile/i.test(key) && row.polarity ? 'higher_better' : row.polarity;
+      const lowSample = onMetric && row.lowSample ? true : undefined;
       const fact = registry.register({
         kind: 'number',
         value,
         display,
         evidence: { cardRef: card.id, field: `${where}.${key}` },
+        ...(onMetric && row.metricId ? { metricId: row.metricId } : {}),
+        ...(band ? { band } : {}),
+        ...(trend ? { trend } : {}),
+        ...(polarity ? { polarity } : {}),
+        ...(lowSample ? { lowSample } : {}),
       });
       if (lines.some((l) => l.id === fact.id)) continue;
       figures += 1;
@@ -108,12 +180,18 @@ export function buildCardFacts(card: Card, subject: Subject): CardFacts {
         kind: 'number',
         label: key === 'value' ? rowLabel : `${rowLabel}, ${humanKey(key)}`,
         display,
+        ...(band ? { band } : {}),
+        ...(trend ? { trend } : {}),
+        ...(lowSample ? { low_sample: true as const } : {}),
       });
     }
   };
 
   const rowCap = TUNABLES.ai.narrationMaxRows.value;
-  card.kpis.slice(0, rowCap).forEach((r, i) => addRecord(r, `kpis[${i}]`, card.title));
+  const recentTrend = formTrend(card);
+  card.kpis.slice(0, rowCap).forEach((r, i) =>
+    addRecord(r, `kpis[${i}]`, card.title, r['id'] === 'window' && recentTrend ? { valueTrend: recentTrend } : {}),
+  );
   card.rows.slice(0, rowCap).forEach((r, i) => addRecord(r, `rows[${i}]`, `row ${i + 1}`));
   card.series.slice(0, rowCap).forEach((s, i) => {
     const name = typeof s['name'] === 'string' ? s['name'] : `series ${i + 1}`;

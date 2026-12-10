@@ -1346,6 +1346,65 @@
               "additionalProperties": false
             }
           },
+          "sentences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "description": "One sentence of `template`, placeholders intact (plain text when the answer is computed)."
+                },
+                "fact_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Ids of the facts this sentence cites, in order of first mention."
+                }
+              },
+              "required": [
+                "text",
+                "fact_ids"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "considered": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "What the figure measures."
+                },
+                "display": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "display"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "low_sample",
+              "not_rated"
+            ]
+          },
+          "confidence_reason": {
+            "type": "string"
+          },
           "caveats": {
             "type": "array",
             "items": {
@@ -1373,6 +1432,10 @@
           "text",
           "template",
           "facts",
+          "sentences",
+          "considered",
+          "confidence",
+          "confidence_reason",
           "caveats",
           "available",
           "reason",

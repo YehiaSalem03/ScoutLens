@@ -22,6 +22,12 @@ describe('FactSchema', () => {
     expect(FactSchema.safeParse({ ...fact, evidence: { field: 'x' } }).success).toBe(false);
   });
 
+  it('accepts band, trend, polarity and low-sample fields, and rejects an unknown band', () => {
+    const extra = { band: 'good', trend: 'declining', polarity: 'lower_better', lowSample: true, metricId: 'fouls_committed' };
+    expect(FactSchema.safeParse({ ...fact, ...extra }).success).toBe(true);
+    expect(FactSchema.safeParse({ ...fact, band: 'great' }).success).toBe(false);
+  });
+
   it('rejects an id that is not f<digits>', () => {
     expect(FactSchema.safeParse({ ...fact, id: '12' }).success).toBe(false);
   });

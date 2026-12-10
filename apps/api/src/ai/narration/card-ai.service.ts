@@ -7,7 +7,7 @@ import { LlmClient } from '../llm/llm-client';
 import { NON_NARRATABLE_TYPES, buildCardFacts, cardEvidence, type CardFacts, type Subject } from './card-facts';
 import { KnownNamesService } from './known-names.service';
 import { Limiter } from './limiter';
-import { narrate, type NarrationOutcome } from './narrate';
+import { confidenceOf, consideredOf, narrate, sentencesOf, type NarrationOutcome } from './narrate';
 import { NarrativeCache, isCacheable, narrationKey } from './narrative-cache';
 import type { NarrationResult } from './narration.schemas';
 import { PROMPT_VERSION, sanitiseUserText, type Feature } from './prompt';
@@ -86,7 +86,7 @@ export class CardAiService {
         fallback_cause: 'not_applicable',
         attempts: 0,
       };
-      return this.result(card, outcome, args, extension, caveats, false);
+      return this.result(card, outcome, args, extension, caveats, false, facts);
     }
 
     const key = narrationKey({
@@ -96,7 +96,7 @@ export class CardAiService {
       payload: [facts.lines, question ?? null, extension?.notes ?? null],
     });
     const hit = this.cache.get(key);
-    if (hit) return this.result(card, hit, args, extension, caveats, true);
+    if (hit) return this.result(card, hit, args, extension, caveats, true, facts);
 
     const names = await this.names.get();
     const outcome = await this.limiter.run(() =>
@@ -121,7 +121,7 @@ export class CardAiService {
       this.logger.warn(`${feature} for card "${card.id}" rejected (${outcome.fallback_cause}); served the computed text`);
     }
     if (isCacheable(outcome)) this.cache.set(key, outcome);
-    return this.result(card, outcome, args, extension, caveats, false);
+    return this.result(card, outcome, args, extension, caveats, false, facts);
   }
 
   private result(
@@ -131,8 +131,10 @@ export class CardAiService {
     extension: WhyExtension | undefined,
     caveats: string[],
     cached: boolean,
+    facts: CardFacts,
   ): NarrationResult {
     const ai = outcome.source === 'ai';
+    const cited = new Set(outcome.facts.map((f) => f.id));
     return {
       card_id: card.id,
       insight_source: outcome.source,
@@ -144,6 +146,10 @@ export class CardAiService {
       text: outcome.text,
       template: outcome.template,
       facts: outcome.facts,
+      // AI text keeps its placeholders so a sentence's citations can be drawn; computed text cites nothing.
+      sentences: sentencesOf(ai ? outcome.template : outcome.text),
+      considered: consideredOf(facts.lines, cited, facts.subjectFactId),
+      ...confidenceOf(facts.lines, cited, facts.subjectFactId),
       caveats,
       available: outcome.available,
       reason: outcome.reason,

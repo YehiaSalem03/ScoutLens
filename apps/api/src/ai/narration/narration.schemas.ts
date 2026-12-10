@@ -34,6 +34,17 @@ const factSchema = z.object({
   field: z.string().describe('Field within that card.'),
 });
 
+const sentenceSchema = z.object({
+  text: z.string().describe('One sentence of `template`, placeholders intact (plain text when the answer is computed).'),
+  fact_ids: z.array(z.string()).describe('Ids of the facts this sentence cites, in order of first mention.'),
+});
+
+const consideredSchema = z.object({
+  id: z.string(),
+  label: z.string().describe('What the figure measures.'),
+  display: z.string(),
+});
+
 export const narrationResultSchema = z.object({
   card_id: z.string(),
   /** `ai` text was written by a model around placeholders; `deterministic` was computed. */
@@ -45,6 +56,13 @@ export const narrationResultSchema = z.object({
   /** Text with `{fN}` placeholders intact; render each cited fact as an evidence link. */
   template: z.string(),
   facts: z.array(factSchema),
+  /** The text split into sentences with the facts each one cites; present on computed fallbacks too. */
+  sentences: z.array(sentenceSchema),
+  /** Figures the card offered the model (cited ones first), capped; the "Sources considered" list. */
+  considered: z.array(consideredSchema),
+  /** `low_sample`: a cited figure rests on few minutes. `not_rated`: none is rated against peers. */
+  confidence: z.enum(['ok', 'low_sample', 'not_rated']),
+  confidence_reason: z.string(),
   /** Limits on the answer (Ask why), kept apart from the text. */
   caveats: z.array(z.string()),
   /** False when AI could not run (off, unconfigured, over budget, circuit open, provider failing). */

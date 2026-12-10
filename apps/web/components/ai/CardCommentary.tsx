@@ -7,8 +7,10 @@ import { useAskWhy, useNarration } from '@/hooks/useCard';
 import type { NarrationResult } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { AiBadge, type AiBadgeKind } from './AiBadge';
+import { ConfidenceBadge } from './ConfidenceBadge';
 import { FactText } from './FactText';
 import type { NarrationScope } from './narration-scope';
+import { SourcesConsidered } from './SourcesConsidered';
 
 /** Pitch-geometry cards carry coordinates, not findings; the API refuses them, so the client does not ask. */
 export const NOT_NARRATED = new Set([
@@ -23,6 +25,19 @@ export const NOT_NARRATED = new Set([
 function badgeKind(result: NarrationResult | undefined): AiBadgeKind {
   if (result?.insight_source !== 'ai') return 'computed';
   return result.evidenced ? 'evidenced' : 'ai';
+}
+
+/** The trust line under model text: the draft label, a confidence warning and the sources list. */
+function TrustNotes({ result }: { result: NarrationResult }) {
+  const cited = new Set(result.facts.map((f) => f.id));
+  return (
+    <>
+      <p className="mt-1 text-xs text-ink-muted" data-testid="ai-draft-label">
+        {strings.ai.draftLabel}
+      </p>
+      <SourcesConsidered considered={result.considered} citedIds={cited} />
+    </>
+  );
 }
 
 export interface Commentary {
@@ -72,22 +87,42 @@ export function useCommentary(card: Card, scope: NarrationScope): Commentary {
 
   const insight =
     card.insight || ai ? (
-      <p className="mt-3 text-sm">
-        {ai && result ? <FactText template={result.template} facts={result.facts} /> : card.insight}{' '}
-        {ai && <AiBadge kind={kind} {...(result ? { hint: result.insight_basis } : {})} />}
-      </p>
+      <div className="mt-3 text-sm">
+        <p>
+          {ai && result ? (
+            <FactText template={result.template} facts={result.facts} sentences={result.sentences} />
+          ) : (
+            card.insight
+          )}{' '}
+          {ai && <AiBadge kind={kind} {...(result ? { hint: result.insight_basis } : {})} />}
+          {result && (ai || result.confidence === 'low_sample') && (
+            <>
+              {' '}
+              <ConfidenceBadge confidence={result.confidence} reason={result.confidence_reason} />
+            </>
+          )}
+        </p>
+        {ai && result && <TrustNotes result={result} />}
+      </div>
     ) : null;
 
   const answer = why.data && (
     <div role="region" aria-label={strings.ai.whyLabel} className="mt-3 rounded-md border border-line p-2 text-sm">
       <p>
         {why.data.insight_source === 'ai' ? (
-          <FactText template={why.data.template} facts={why.data.facts} />
+          <FactText template={why.data.template} facts={why.data.facts} sentences={why.data.sentences} />
         ) : (
           why.data.text
         )}{' '}
         {why.data.insight_source === 'ai' && <AiBadge kind={badgeKind(why.data)} hint={why.data.insight_basis} />}
+        {(why.data.insight_source === 'ai' || why.data.confidence === 'low_sample') && (
+          <>
+            {' '}
+            <ConfidenceBadge confidence={why.data.confidence} reason={why.data.confidence_reason} />
+          </>
+        )}
       </p>
+      {why.data.insight_source === 'ai' && <TrustNotes result={why.data} />}
       {why.data.caveats.some((c) => !card.caveats.includes(c)) && (
         <ul className="mt-1 text-xs text-ink-muted">
           {why.data.caveats

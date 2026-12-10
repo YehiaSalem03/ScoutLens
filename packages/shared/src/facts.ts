@@ -8,6 +8,7 @@
  * wrong player).
  */
 import { z } from 'zod';
+import { BANDS, TRENDS } from './bands';
 
 export const FACT_KINDS = [
   'number',
@@ -46,6 +47,16 @@ export const FactSchema = z.object({
   unit: z.string().optional(),
   entityId: z.string().optional(),
   evidence: FactEvidenceSchema,
+  /** Metric the figure measures, when it came from a metric row. */
+  metricId: z.string().optional(),
+  /** Direction-adjusted percentile band of the metric row the figure belongs to. */
+  band: z.enum(BANDS).optional(),
+  /** Which way a change moved, as sign times polarity (a rise in fouls is declining). */
+  trend: z.enum(TRENDS).optional(),
+  /** Polarity of the metric, so a comparison can be read as better or worse. */
+  polarity: z.enum(['higher_better', 'lower_better', 'neutral']).optional(),
+  /** True when the player has too few minutes for this metric to be reliable. */
+  lowSample: z.boolean().optional(),
 });
 export type Fact = z.infer<typeof FactSchema>;
 

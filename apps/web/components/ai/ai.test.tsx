@@ -6,8 +6,10 @@ import type { NarrationResult } from '@/lib/api';
 import { makeCard } from '@/test/factories';
 import { AiBadge } from './AiBadge';
 import { DataCard } from '@/components/cards/DataCard';
+import { ConfidenceBadge } from './ConfidenceBadge';
 import { FactText } from './FactText';
 import { NarrationScopeProvider } from './narration-scope';
+import { SourcesConsidered } from './SourcesConsidered';
 
 const fetchNarration = vi.fn();
 const fetchWhy = vi.fn();
@@ -30,6 +32,13 @@ function result(over: Partial<NarrationResult> = {}): NarrationResult {
     text: 'Alpha FC leads on Finishing (+3.2).',
     template: '{f1} leads on {f2}.',
     facts,
+    sentences: [{ text: '{f1} leads on {f2}.', fact_ids: ['f1', 'f2'] }],
+    considered: [
+      { id: 'f2', label: 'Finishing', display: 'Finishing (+3.2)' },
+      { id: 'f3', label: 'Pressing', display: '-1.1' },
+    ],
+    confidence: 'ok',
+    confidence_reason: 'Rated against the position group on enough minutes.',
     caveats: [],
     available: true,
     reason: null,
@@ -85,6 +94,57 @@ describe('FactText', () => {
   });
 });
 
+describe('FactText citations', () => {
+  const sentences = [{ text: '{f1} leads on {f2}.', fact_ids: ['f1', 'f2'] }];
+
+  it('numbers a chip per cited fact and highlights that fact while the chip is hovered', async () => {
+    render(<FactText template="{f1} leads on {f2}." facts={facts} sentences={sentences} />);
+    const chip = screen.getByRole('button', { name: 'Source 2: Finishing (+3.2)' });
+    expect(chip).toHaveTextContent('2');
+    const link = screen.getByRole('link', { name: 'Finishing (+3.2)' });
+    expect(link).not.toHaveAttribute('data-active');
+    await userEvent.hover(chip);
+    expect(link).toHaveAttribute('data-active', 'true');
+    expect(screen.getByText('Alpha FC')).not.toHaveAttribute('data-active');
+    await userEvent.unhover(chip);
+    expect(link).not.toHaveAttribute('data-active');
+  });
+
+  it('draws no chips without sentences', () => {
+    render(<FactText template="{f1} leads on {f2}." facts={facts} />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('ConfidenceBadge and SourcesConsidered', () => {
+  it('flags low sample and not rated, and stays silent when ok', () => {
+    const { rerender } = render(<ConfidenceBadge confidence="low_sample" reason="few minutes" />);
+    expect(screen.getByTestId('confidence-badge')).toHaveTextContent('Low sample');
+    expect(screen.getByTestId('confidence-badge')).toHaveAttribute('title', 'few minutes');
+    rerender(<ConfidenceBadge confidence="not_rated" />);
+    expect(screen.getByTestId('confidence-badge')).toHaveTextContent('Not rated');
+    rerender(<ConfidenceBadge confidence="ok" />);
+    expect(screen.queryByTestId('confidence-badge')).toBeNull();
+  });
+
+  it('lists the considered figures and marks the cited ones', () => {
+    render(
+      <SourcesConsidered
+        considered={[
+          { id: 'f2', label: 'Finishing', display: '+3.2' },
+          { id: 'f3', label: 'Pressing', display: '-1.1' },
+        ]}
+        citedIds={new Set(['f2'])}
+      />,
+    );
+    expect(screen.getByText('Sources considered (2)')).toBeInTheDocument();
+    const items = screen.getAllByRole('listitem', { hidden: true });
+    expect(items[0]).toHaveTextContent('Finishing: +3.2 (cited)');
+    expect(items[1]).toHaveTextContent('Pressing: -1.1');
+    expect(items[1]).not.toHaveTextContent('cited');
+  });
+});
+
 describe('AiBadge', () => {
   it('labels the three provenances', () => {
     const { rerender } = render(<AiBadge kind="ai" />);
@@ -115,6 +175,33 @@ describe('DataCard commentary', () => {
     expect(screen.queryByText('Computed bridge insight.')).toBeNull();
     expect(screen.getByTestId('ai-badge')).toHaveAttribute('data-kind', 'ai');
     expect(fetchNarration).toHaveBeenCalledWith({ view: 'team', id: 901, comp: '9001_1' }, 'gd_bridge');
+  });
+
+  it('labels AI text as a draft, lists the sources considered and numbers the citations', async () => {
+    fetchNarration.mockResolvedValue(result());
+    renderCard();
+    await waitFor(() => expect(screen.getByTestId('ai-text')).toBeInTheDocument());
+    expect(screen.getByTestId('ai-draft-label')).toHaveTextContent('AI draft: check the numbers');
+    expect(screen.getByText('Sources considered (2)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Source 1: Alpha FC' })).toBeInTheDocument();
+    expect(screen.queryByTestId('confidence-badge')).toBeNull();
+  });
+
+  it('shows a Low sample badge when the API rates the text low sample', async () => {
+    fetchNarration.mockResolvedValue(result({ confidence: 'low_sample', confidence_reason: 'Too few minutes.' }));
+    renderCard();
+    const badge = await screen.findByTestId('confidence-badge');
+    expect(badge).toHaveTextContent('Low sample');
+    expect(badge).toHaveAttribute('title', 'Too few minutes.');
+  });
+
+  it('shows no AI draft label on computed text', async () => {
+    fetchNarration.mockResolvedValue(
+      result({ insight_source: 'deterministic', text: 'Computed bridge insight.', template: 'Computed bridge insight.', facts: [], sentences: [], available: false, reason: 'off' }),
+    );
+    renderCard();
+    await waitFor(() => expect(fetchNarration).toHaveBeenCalled());
+    expect(screen.queryByTestId('ai-draft-label')).toBeNull();
   });
 
   it('keeps the computed insight and explains why when AI is off', async () => {
