@@ -206,7 +206,7 @@ export class LlmClient {
     let skippedCircuit = false;
     const estimate = this.estimateTokens(req);
 
-    for (const provider of config.providers) {
+    for (const [index, provider] of config.providers.entries()) {
       const breaker = this.breakers.get(provider.id) as CircuitBreaker;
       try {
         ledger.checkBudget(provider.id, estimate);
@@ -222,7 +222,12 @@ export class LlmClient {
         continue;
       }
       try {
-        const result = await this.callProvider(provider, req);
+        // With another provider still usable, a rate limit hands over to it at once rather than
+        // holding the user while this one's per-minute window resets.
+        const canHandOver = config.providers
+          .slice(index + 1)
+          .some((p) => this.breakers.get(p.id)?.state() !== 'open' && ledger.hasBudget(p.id));
+        const result = await this.callProvider(provider, req, canHandOver ? 0 : undefined);
         breaker.onSuccess();
         return result;
       } catch (e) {
@@ -293,7 +298,11 @@ export class LlmClient {
     return t;
   }
 
-  private async callProvider(provider: ProviderConfig, req: CompleteRequest): Promise<LlmResult> {
+  private async callProvider(
+    provider: ProviderConfig,
+    req: CompleteRequest,
+    rateLimitWaitMaxMs?: number,
+  ): Promise<LlmResult> {
     const model = provider.models[req.role];
     const profile = modelProfile(provider.id, model);
     const request: TransportRequest = {
@@ -316,6 +325,7 @@ export class LlmClient {
     const { value, attempts } = await withRetry(() => transport.complete({ ...request }), {
       maxRetries: this.deps.config.maxRetries,
       sleep: this.sleep,
+      ...(rateLimitWaitMaxMs !== undefined ? { rateLimitWaitMaxMs } : {}),
       adapt: (err) => adaptRequest(err, request, fixed),
     });
     this.meter(provider.id, req, model, request, value);
