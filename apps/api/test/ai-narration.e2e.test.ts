@@ -30,6 +30,18 @@ describe('POST /ai/narrate with no provider configured', () => {
     expect(res.body.reason).toBe('No AI provider is configured.');
   });
 
+  it('carries sentences, considered sources and a confidence on the computed fallback too', async () => {
+    const res = await http().post('/ai/narrate').send({ view: 'team', id: 901, card_id: 'gd_bridge' }).expect(200);
+    expect(res.body.sentences.length).toBeGreaterThan(0);
+    expect(res.body.sentences.map((s: { text: string }) => s.text).join(' ')).toBe(res.body.text);
+    for (const s of res.body.sentences as { fact_ids: string[] }[]) expect(s.fact_ids).toEqual([]);
+    expect(res.body.considered.length).toBeGreaterThan(0);
+    expect(res.body.considered.length).toBeLessThanOrEqual(12);
+    expect(res.body.considered[0]).toEqual({ id: expect.any(String), label: expect.any(String), display: expect.any(String) });
+    expect(['ok', 'low_sample', 'not_rated']).toContain(res.body.confidence);
+    expect(res.body.confidence_reason).toEqual(expect.any(String));
+  });
+
   it('answers ask-why with the evidence-pack template and no model call', async () => {
     const res = await http().post('/ai/why').send({ view: 'team', id: 901, card_id: 'gd_bridge', question: 'why is it high?' }).expect(200);
     expect(res.body).toMatchObject({ card_id: 'gd_bridge', insight_source: 'deterministic', available: false });

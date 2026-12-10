@@ -444,6 +444,21 @@ export interface components {
                 /** @description Field within that card. */
                 field: string;
             }[];
+            sentences: {
+                /** @description One sentence of `template`, placeholders intact (plain text when the answer is computed). */
+                text: string;
+                /** @description Ids of the facts this sentence cites, in order of first mention. */
+                fact_ids: string[];
+            }[];
+            considered: {
+                id: string;
+                /** @description What the figure measures. */
+                label: string;
+                display: string;
+            }[];
+            /** @enum {string} */
+            confidence: "ok" | "low_sample" | "not_rated";
+            confidence_reason: string;
             caveats: string[];
             available: boolean;
             reason: string | null;

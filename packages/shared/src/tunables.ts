@@ -65,6 +65,11 @@ export const TUNABLES = {
       { excellent: 90, good: 70, average: 30, belowAverage: 10 },
       'Design choice (roadmap Q1): top decile, next fifth, the broad middle, then the bottom two bands; revisit when eval prose reads too generous or too harsh.',
     ),
+    /** Most figures listed under "Sources considered" on a narrated card. */
+    maxConsidered: tunable(
+      12,
+      'Design choice (roadmap Q3): a short list a reader will open; the prompt already caps facts at narrationMaxFacts, so this trims the display, not the evidence.',
+    ),
     /** A change smaller than this share of its earlier value reads as stable. */
     stableShare: tunable(
       0.05,

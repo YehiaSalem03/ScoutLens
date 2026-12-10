@@ -18,6 +18,7 @@ import { UnknownFactError, renderGrounded } from '../grounding/render';
 import { validate, type KnownName } from '../grounding/validator';
 import { LlmError, LlmOutputError, LlmUnavailableError, type LlmMessage } from '../llm/types';
 import type { LlmClient } from '../llm/llm-client';
+import type { FactLine } from './card-facts';
 import { repairMessage, systemPrompt, userMessage, type Feature, type PromptData } from './prompt';
 
 export type NarrationLlm = Pick<LlmClient, 'availability' | 'completeJson'>;
@@ -91,6 +92,64 @@ function publicFacts(template: string, registry: FactRegistry): PublicFact[] {
     });
   }
   return out;
+}
+
+/** One sentence of a narration and the facts it cites. */
+export interface NarratedSentence {
+  text: string;
+  fact_ids: string[];
+}
+
+/** Same boundary the validator counts sentences by (grounding/validator.ts `splitSentences`). */
+export function sentencesOf(text: string): NarratedSentence[] {
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0)
+    .map((s) => ({ text: s, fact_ids: [...new Set(placeholderIds(s))] }));
+}
+
+export interface ConsideredFact {
+  id: string;
+  label: string;
+  display: string;
+}
+
+/** The "Sources considered" list: cited figures first, then the rest in card order, capped. */
+export function consideredOf(lines: readonly FactLine[], citedIds: ReadonlySet<string>, subjectId: string): ConsideredFact[] {
+  const pool = lines.filter((l) => l.id !== subjectId);
+  const ordered = [...pool.filter((l) => citedIds.has(l.id)), ...pool.filter((l) => !citedIds.has(l.id))];
+  return ordered
+    .slice(0, TUNABLES.narration.maxConsidered.value)
+    .map((l) => ({ id: l.id, label: l.label, display: l.display }));
+}
+
+export interface Confidence {
+  confidence: 'ok' | 'low_sample' | 'not_rated';
+  confidence_reason: string;
+}
+
+/**
+ * How far to trust the text's figures, from the registry's own flags, never from the model.
+ * Judged on the cited figures when there are any, otherwise on everything the card offered.
+ */
+export function confidenceOf(lines: readonly FactLine[], citedIds: ReadonlySet<string>, subjectId: string): Confidence {
+  const pool = lines.filter((l) => l.id !== subjectId);
+  const cited = pool.filter((l) => citedIds.has(l.id));
+  const scope = cited.length > 0 ? cited : pool;
+  if (scope.some((l) => l.low_sample)) {
+    return {
+      confidence: 'low_sample',
+      confidence_reason: 'At least one figure rests on too few minutes to be a reliable read.',
+    };
+  }
+  if (!scope.some((l) => l.band)) {
+    return {
+      confidence: 'not_rated',
+      confidence_reason: 'These figures are not rated against other players in the same position.',
+    };
+  }
+  return { confidence: 'ok', confidence_reason: 'Rated against the position group on enough minutes.' };
 }
 
 function deterministic(
