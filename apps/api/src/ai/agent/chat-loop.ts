@@ -43,7 +43,8 @@ export interface PageContext {
   comp?: string | undefined;
 }
 
-export type ChatFallbackCause = 'unavailable' | 'provider' | 'output' | 'validation' | 'grounding' | 'refused';
+export type ChatFallbackCause =
+  'unavailable' | 'provider' | 'output' | 'validation' | 'grounding' | 'refused';
 
 export interface ChatResult {
   source: 'ai' | 'deterministic';
@@ -104,8 +105,14 @@ const ASSISTANT_HISTORY_MAX_CHARS = 1_500;
 export function prepareHistory(messages: readonly ChatMessage[]): ChatMessage[] {
   const cleaned = messages
     .filter((m) => m.role === 'user' || m.role === 'assistant')
-    // eslint-disable-next-line no-control-regex
-    .map((m): ChatMessage => ({ role: m.role, content: m.role === 'user' ? sanitiseUserText(m.content) : m.content.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, ASSISTANT_HISTORY_MAX_CHARS) }))
+    .map((m): ChatMessage => ({
+      role: m.role,
+      content:
+        m.role === 'user'
+          ? sanitiseUserText(m.content)
+          : // eslint-disable-next-line no-control-regex
+            m.content.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, ASSISTANT_HISTORY_MAX_CHARS),
+    }))
     .filter((m) => m.content.length > 0)
     .slice(-TUNABLES.ai.agentMaxTurns.value);
   // The window may start mid-conversation; a reply with no question before it is noise.
@@ -161,7 +168,8 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
   const question = history.filter((m) => m.role === 'user').at(-1)?.content ?? '';
 
   const finish = (
-    fields: Partial<ChatResult> & Pick<ChatResult, 'text' | 'source' | 'available' | 'reason' | 'fallbackCause'>,
+    fields: Partial<ChatResult> &
+      Pick<ChatResult, 'text' | 'source' | 'available' | 'reason' | 'fallbackCause'>,
     rounds: number,
   ): ChatResult => ({
     template: fields.text,
@@ -174,13 +182,21 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
     ...fields,
   });
 
-  const caveatsFromResults = (): string[] => [...new Set([...state.results.values()].flatMap((r) => r.outcome.caveats))].slice(0, 6);
+  const caveatsFromResults = (): string[] =>
+    [...new Set([...state.results.values()].flatMap((r) => r.outcome.caveats))].slice(0, 6);
 
-  const fallback = (cause: ChatFallbackCause, reason: string, available: boolean, rounds: number): ChatResult => {
+  const fallback = (
+    cause: ChatFallbackCause,
+    reason: string,
+    available: boolean,
+    rounds: number,
+  ): ChatResult => {
     const summary = input.mode?.summarise ? input.mode.summarise(state) : summariseResults(state);
     return finish(
       {
-        text: summary || 'I could not produce a grounded answer to that. Try a more specific question about a player or a team.',
+        text:
+          summary ||
+          'I could not produce a grounded answer to that. Try a more specific question about a player or a team.',
         source: 'deterministic',
         available,
         reason,
@@ -194,12 +210,27 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
   const screen = question ? screenQuestion(question) : null;
   if (screen) {
     return finish(
-      { text: screen.reply, source: 'deterministic', available: llm.availability().available, reason: null, fallbackCause: 'refused' },
+      {
+        text: screen.reply,
+        source: 'deterministic',
+        available: llm.availability().available,
+        reason: null,
+        fallbackCause: 'refused',
+      },
       0,
     );
   }
   if (!question) {
-    return finish({ text: 'Ask a question about a player or a team.', source: 'deterministic', available: llm.availability().available, reason: null, fallbackCause: 'refused' }, 0);
+    return finish(
+      {
+        text: 'Ask a question about a player or a team.',
+        source: 'deterministic',
+        available: llm.availability().available,
+        reason: null,
+        fallbackCause: 'refused',
+      },
+      0,
+    );
   }
 
   const availability = llm.availability();
@@ -218,7 +249,10 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
 
   const brief = buildBrief();
   const messages: LlmMessage[] = [
-    { role: 'system', content: brief.system + (input.mode?.systemSuffix ?? '') + contextLine(input.context) },
+    {
+      role: 'system',
+      content: brief.system + (input.mode?.systemSuffix ?? '') + contextLine(input.context),
+    },
     ...history.map((m): LlmMessage => ({ role: m.role, content: m.content })),
   ];
   const tools = toolSpecs(input.tools ?? DATA_TOOLS);
@@ -232,7 +266,8 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
   let repaired = false;
 
   for (;;) {
-    if (input.mode?.aborted?.()) return fallback('provider', 'The request was cancelled.', true, modelCalls);
+    if (input.mode?.aborted?.())
+      return fallback('provider', 'The request was cancelled.', true, modelCalls);
     noTools = noTools || toolRounds >= maxRounds;
     let result: LlmResult;
     try {
@@ -245,7 +280,8 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
         maxOutputTokens,
       });
     } catch (e) {
-      if (e instanceof LlmUnavailableError) return fallback('unavailable', e.reason, false, modelCalls - 1);
+      if (e instanceof LlmUnavailableError)
+        return fallback('unavailable', e.reason, false, modelCalls - 1);
       if (e instanceof LlmError) return fallback('provider', e.reason, false, modelCalls);
       throw e;
     }
@@ -258,9 +294,19 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
         input.logger?.log?.(`agent tool ${call.name} ${call.arguments.slice(0, 300)}`);
         const run =
           i < maxPerRound
-            ? await runTool(call.name, call.arguments, state, input.deps, (tool, error) =>
-                input.logger?.warn(`agent tool "${tool}" failed unexpectedly: ${String(error)}`), input.tools)
-            : { ok: false, content: `<data>\n${JSON.stringify({ error: `Too many tool calls in one round; at most ${maxPerRound} are run.` })}\n</data>` };
+            ? await runTool(
+                call.name,
+                call.arguments,
+                state,
+                input.deps,
+                (tool, error) =>
+                  input.logger?.warn(`agent tool "${tool}" failed unexpectedly: ${String(error)}`),
+                input.tools,
+              )
+            : {
+                ok: false,
+                content: `<data>\n${JSON.stringify({ error: `Too many tool calls in one round; at most ${maxPerRound} are run.` })}\n</data>`,
+              };
         messages.push({ role: 'tool', toolCallId: call.id, content: run.content });
         const step = state.trace.at(-1);
         if (step && state.trace.length > traced) input.mode?.onStep?.(step);
@@ -270,7 +316,13 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
     }
 
     const text = extractAnswer(result.content);
-    if (!text) return fallback('output', 'The AI returned no answer, so the computed summary is shown.', true, modelCalls);
+    if (!text)
+      return fallback(
+        'output',
+        'The AI returned no answer, so the computed summary is shown.',
+        true,
+        modelCalls,
+      );
 
     const verdict = validate(text, {
       registry: state.registry,
@@ -286,15 +338,27 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
         messages.push({ role: 'user', content: chatRepairMessage(verdict.violations) });
         continue;
       }
-      input.logger?.warn(`chat answer rejected by the validator (rules ${verdict.violations.map((v) => v.rule).join(',')}); served the computed summary`);
-      return fallback('validation', 'The AI text broke the grounding rules, so the computed summary is shown.', true, modelCalls);
+      input.logger?.warn(
+        `chat answer rejected by the validator (rules ${verdict.violations.map((v) => v.rule).join(',')}); served the computed summary`,
+      );
+      return fallback(
+        'validation',
+        'The AI text broke the grounding rules, so the computed summary is shown.',
+        true,
+        modelCalls,
+      );
     }
 
     try {
       const rendered = renderGrounded(text, state.registry, Corpus.of(...state.evidence()));
       if (!rendered.ok) {
         input.logger?.warn('chat answer rejected by the Corpus gate; served the computed summary');
-        return fallback('grounding', 'The AI text cited a figure the tool results do not support, so the computed summary is shown.', true, modelCalls);
+        return fallback(
+          'grounding',
+          'The AI text cited a figure the tool results do not support, so the computed summary is shown.',
+          true,
+          modelCalls,
+        );
       }
       return finish(
         {
@@ -311,7 +375,13 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
         modelCalls,
       );
     } catch (e) {
-      if (e instanceof UnknownFactError) return fallback('validation', 'The AI text broke the grounding rules, so the computed summary is shown.', true, modelCalls);
+      if (e instanceof UnknownFactError)
+        return fallback(
+          'validation',
+          'The AI text broke the grounding rules, so the computed summary is shown.',
+          true,
+          modelCalls,
+        );
       throw e;
     }
   }
