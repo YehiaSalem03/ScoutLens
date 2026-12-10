@@ -186,3 +186,50 @@ describe('text', () => {
     expect(A1.players.find((p) => p.player_id === 90102)?.nickname).toBeNull();
   });
 });
+
+describe('kept subtype fields', () => {
+  const passes = A1.events.filter((e) => e.type === 'Pass');
+  const filler = passes.filter((p) => p.pass_height !== null);
+
+  it('keeps pass type, height, technique and the cross, cut-back and switch flags', () => {
+    expect(passes.every((p) => p.pass_height !== null)).toBe(true);
+    expect(filler.filter((p) => p.pass_height === 'High Pass').length).toBeGreaterThan(0);
+    expect(passes.filter((p) => p.pass_type === 'Free Kick').length).toBeGreaterThan(0);
+    expect(passes.filter((p) => p.pass_type === 'Corner').length).toBeGreaterThan(0);
+    expect(passes.filter((p) => p.pass_technique === 'Through Ball').length).toBeGreaterThan(0);
+    expect(passes.filter((p) => p.pass_cross === true).length).toBeGreaterThan(0);
+    expect(passes.filter((p) => p.pass_cut_back === true).length).toBeGreaterThan(0);
+    expect(passes.filter((p) => p.pass_switch === true).length).toBeGreaterThan(0);
+  });
+
+  it('a present-only-when-true flag is false on a pass and NULL on every other event', () => {
+    expect(passes.every((p) => p.pass_cross === true || p.pass_cross === false)).toBe(true);
+    const nonPass = A1.events.filter((e) => e.type !== 'Pass');
+    expect(nonPass.every((e) => e.pass_cross === null && e.pass_type === null)).toBe(true);
+  });
+
+  it('keeps the duel type (tackle or aerial lost) and the goalkeeper action type', () => {
+    const duels = A1.events.filter((e) => e.type === 'Duel');
+    expect(duels.filter((d) => d.duel_type === 'Tackle').every((d) => d.outcome === 'Won')).toBe(
+      true,
+    );
+    expect(duels.filter((d) => d.duel_type === 'Aerial Lost').every((d) => d.outcome === null)).toBe(
+      true,
+    );
+    expect(duels.filter((d) => d.duel_type === 'Tackle')).toHaveLength(4);
+    expect(duels.filter((d) => d.duel_type === 'Aerial Lost')).toHaveLength(4);
+    const gk = A1.events.filter((e) => e.type === 'Goal Keeper');
+    expect(gk.length).toBeGreaterThan(0);
+    expect(gk.every((e) => e.gk_type === 'Collected')).toBe(true);
+  });
+
+  it('keeps the shot end height, NULL for a 2D end location', () => {
+    const blocked = A1.shots.filter((s) => s.outcome === 'Blocked');
+    expect(blocked.length).toBeGreaterThan(0);
+    expect(blocked.every((s) => s.end_z === null)).toBe(true);
+    const onTarget = A1.shots.filter((s) => s.outcome !== 'Blocked');
+    expect(onTarget.every((s) => s.end_z === 1.1)).toBe(true);
+    // A pass or carry end is 2D; its x and y are still kept.
+    expect(passes.some((p) => p.end_x !== null)).toBe(true);
+  });
+});

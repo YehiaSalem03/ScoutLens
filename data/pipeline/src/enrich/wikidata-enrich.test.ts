@@ -13,6 +13,7 @@ import {
   planBatches,
   renderReviewCsv,
   runEnrichAge,
+  writeState,
 } from './wikidata-enrich.ts';
 import type { AgeState, QueryClient } from './wikidata-enrich.ts';
 
@@ -30,13 +31,14 @@ async function makeDb(path: string): Promise<void> {
   try {
     await duck.conn.run(`
       CREATE TABLE players (player_id INT PRIMARY KEY, name TEXT, nickname TEXT, country TEXT,
-        birth_date DATE, birth_date_source TEXT, wikidata_qid TEXT);
+        birth_date DATE, birth_date_source TEXT, wikidata_qid TEXT,
+        height_cm INT, preferred_foot TEXT, nationality TEXT);
       CREATE TABLE teams (team_id INT, comp_season TEXT, name TEXT);
       CREATE TABLE matches (match_id INT, comp_season TEXT);
       CREATE TABLE player_match (match_id INT, player_id INT, team_id INT);
       INSERT INTO teams VALUES (1, '9_1', 'Northvale City'), (2, '9_1', 'Westfield Rovers'), (3, '9_1', 'Other Town');
       INSERT INTO matches VALUES (100, '9_1'), (101, '9_1');
-      INSERT INTO players VALUES
+      INSERT INTO players (player_id, name, nickname, country, birth_date, birth_date_source, wikidata_qid) VALUES
         (11, 'Tomas Brenner', NULL, 'England', NULL, NULL, NULL),
         (12, 'Ivo Marsh', NULL, 'England', NULL, NULL, NULL),
         (13, 'Nobody Atall', NULL, 'England', NULL, NULL, NULL),
@@ -227,21 +229,31 @@ describe('runEnrichAge (end to end on a synthetic database)', () => {
       birth_date: string | null;
       birth_date_source: string | null;
       wikidata_qid: string | null;
+      height_cm: number | null;
+      preferred_foot: string | null;
+      nationality: string | null;
     }>(
       duck.conn,
-      'SELECT player_id::INTEGER AS player_id, birth_date::VARCHAR AS birth_date, birth_date_source, wikidata_qid FROM players ORDER BY 1',
+      `SELECT player_id::INTEGER AS player_id, birth_date::VARCHAR AS birth_date, birth_date_source, wikidata_qid,
+              height_cm::INTEGER AS height_cm, preferred_foot, nationality FROM players ORDER BY 1`,
     );
     duck.close();
+    const none = { height_cm: null, preferred_foot: null, nationality: null };
+    const unmatched = { birth_date: null, birth_date_source: null, wikidata_qid: null, ...none };
+    // Height, foot and nationality are filled only for the player whose QID matched.
     expect(players).toEqual([
       {
         player_id: 11,
         birth_date: '1991-03-14',
         birth_date_source: 'wikidata',
         wikidata_qid: 'Q9000001',
+        height_cm: 185,
+        preferred_foot: 'right',
+        nationality: 'England',
       },
-      { player_id: 12, birth_date: null, birth_date_source: null, wikidata_qid: null },
-      { player_id: 13, birth_date: null, birth_date_source: null, wikidata_qid: null },
-      { player_id: 14, birth_date: null, birth_date_source: null, wikidata_qid: null },
+      { player_id: 12, ...unmatched },
+      { player_id: 13, ...unmatched },
+      { player_id: 14, ...unmatched },
     ]);
 
     const csv = parseCsv(await readFile(csvPath, 'utf8'));
@@ -274,12 +286,59 @@ describe('runEnrichAge (end to end on a synthetic database)', () => {
     expect(picked[0]?.birth_date).toBe('1999-12-30');
   });
 
+  it('looks up the profile once for a decided player written before profiles existed, and is idempotent', async () => {
+    const duckdbPath = join(dir, 'legacy.duckdb');
+    await makeDb(duckdbPath);
+    const statePath = join(dir, 'review', 'legacy-state.json');
+    const csvPath = join(dir, 'review', 'legacy.csv');
+    const client = recordingClient(SYNTHETIC_RESPONSE);
+    // A state file from before the profile existed: matched, but no `profile` key.
+    await writeState(statePath, {
+      version: 1,
+      scope: 'pl1516',
+      players: {
+        '11': {
+          name: 'Tomas Brenner',
+          country: 'England',
+          clubs: ['Northvale City'],
+          status: 'matched',
+          qid: 'Q9000001',
+          birthDate: '1991-03-14',
+          reason: 'name + country + club',
+          candidates: [],
+        },
+      },
+    });
+    const run = () =>
+      runEnrichAge({ duckdbPath, statePath, csvPath, scopeName: 'pl1516', client });
+    await run();
+    const queriesAfterFirst = client.queries.length;
+    expect(queriesAfterFirst).toBe(1);
+    const read = async () => {
+      const duck = await openDuck(duckdbPath, true);
+      try {
+        return await rows<Record<string, unknown>>(
+          duck.conn,
+          'SELECT height_cm::INTEGER AS h, preferred_foot AS f, nationality AS n FROM players WHERE player_id = 11',
+        );
+      } finally {
+        duck.close();
+      }
+    };
+    const first = await read();
+    expect(first).toEqual([{ h: 185, f: 'right', n: 'England' }]);
+    await run();
+    expect(client.queries).toHaveLength(queriesAfterFirst);
+    expect(await read()).toEqual(first);
+  });
+
   it('applyAges ignores entries that are not a clean decision or have unsafe shapes', async () => {
     const duck = await openDuck();
     try {
       await duck.conn.run(
-        `CREATE TABLE players (player_id INT, name TEXT, nickname TEXT, country TEXT, birth_date DATE, birth_date_source TEXT, wikidata_qid TEXT);
-         INSERT INTO players VALUES (1, 'A', NULL, NULL, NULL, NULL, NULL), (2, 'B', NULL, NULL, NULL, NULL, NULL)`,
+        `CREATE TABLE players (player_id INT, name TEXT, nickname TEXT, country TEXT, birth_date DATE, birth_date_source TEXT, wikidata_qid TEXT,
+        height_cm INT, preferred_foot TEXT, nationality TEXT);
+         INSERT INTO players (player_id, name, nickname, country, birth_date, birth_date_source, wikidata_qid) VALUES (1, 'A', NULL, NULL, NULL, NULL, NULL), (2, 'B', NULL, NULL, NULL, NULL, NULL)`,
       );
       const base = { name: 'x', country: null, clubs: [], reason: '', candidates: [] };
       const n = await applyAges(duck.conn, {

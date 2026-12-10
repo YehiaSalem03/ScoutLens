@@ -70,7 +70,7 @@ describe('fixture A build', () => {
       team_match: 4,
       team_season: 2,
     });
-    expect(counts['events']).toBe(325);
+    expect(counts['events']).toBe(349);
     for (const t of ['player_season', 'player_season_metric', 'heatmap_bins'])
       expect(counts[t], t).toBeGreaterThan(0);
     // Fixture players are well under the 900-minute bar: no vectors, but the tables exist and are queryable.

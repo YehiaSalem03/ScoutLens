@@ -8,7 +8,17 @@
  */
 import type { SparqlResponse } from './wikidata.ts';
 
-type Row = { label: string; qid: string; birth: string; country?: string; club?: string };
+type Row = {
+  label: string;
+  qid: string;
+  birth: string;
+  country?: string;
+  club?: string;
+  /** Normalised height in metres, as the endpoint returns it. */
+  heightM?: string;
+  foot?: string;
+  sportCountry?: string;
+};
 
 function response(rows: Row[]): SparqlResponse {
   return {
@@ -19,6 +29,11 @@ function response(rows: Row[]): SparqlResponse {
         birth: { type: 'literal', value: `${r.birth}T00:00:00Z` },
         ...(r.country ? { countryLabel: { type: 'literal', value: r.country } } : {}),
         ...(r.club ? { clubLabel: { type: 'literal', value: r.club } } : {}),
+        ...(r.heightM ? { heightM: { type: 'literal', value: r.heightM } } : {}),
+        ...(r.foot ? { footLabel: { type: 'literal', value: r.foot } } : {}),
+        ...(r.sportCountry
+          ? { sportCountryLabel: { type: 'literal', value: r.sportCountry } }
+          : {}),
       })),
     },
   };
@@ -33,6 +48,9 @@ export const SYNTHETIC_RESPONSE: SparqlResponse = response([
     birth: '1991-03-14',
     country: 'United Kingdom',
     club: 'Northvale City F.C.',
+    heightM: '1.85',
+    foot: 'right-handed',
+    sportCountry: 'England',
   },
   {
     label: 'Tomas Brenner',
@@ -63,6 +81,32 @@ export const SYNTHETIC_RESPONSE: SparqlResponse = response([
     birth: '1985-02-02',
     country: 'Norway',
     club: 'Fjord IL',
+  },
+  // Conflicting context on one item: two heights, and a height outside the plausible range.
+  {
+    label: 'Mina Vale',
+    qid: 'Q9000008',
+    birth: '1993-06-06',
+    country: 'Wales',
+    club: 'Westfield Rovers',
+    heightM: '1.7',
+    foot: 'left foot',
+  },
+  {
+    label: 'Mina Vale',
+    qid: 'Q9000008',
+    birth: '1993-06-06',
+    country: 'Wales',
+    club: 'Westfield Rovers',
+    heightM: '1.72',
+  },
+  {
+    label: 'Mina Vale',
+    qid: 'Q9000008',
+    birth: '1993-06-06',
+    country: 'Wales',
+    club: 'Westfield Rovers',
+    heightM: '17',
   },
   // Accented label; StatsBomb spelling has no accent.
   {

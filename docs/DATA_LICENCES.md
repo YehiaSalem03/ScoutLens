@@ -60,6 +60,7 @@ likelihood, high impact: a takedown), not a legal opinion. See ADR 0007.
 
 | Source | Licence | Use | Safeguard |
 |---|---|---|---|
-| Wikidata | **CC0** (public domain dedication) | Date of birth by player, matched on name, country and club | Ambiguous matches go to a review CSV; unknown stays NULL; coverage % shown in the UI |
+| Wikidata | **CC0** (public domain dedication) | Date of birth by player, matched on name, country and club; then height (P2048), preferred foot (P423) and nationality (P1532, else P27) for the same matched players | Ambiguous matches go to a review CSV; unknown stays NULL, as does any height, foot or nationality where Wikidata holds conflicting values; coverage % shown in the UI |
+| openfootball (`openfootball/football.json`) | Public domain (the repository's own dedication; no restrictions stated) | Premier League 2015/16 results (`2015-16/en.1.json`), read only by `data:check` to compare scores and the final table with the built data | Never feeds a metric or the app. Cached under `data/raw/openfootball/` (gitignored). A mismatch or an unreachable file is a `warn`, and the hard-coded final table stays the authoritative check |
 | Understat | No terms page found; `robots.txt` returns an error page | Optional adapter only | Off by default (`UNDERSTAT_ENABLED=1`), never in the public demo, never redistributed; "unverified" means "do not redistribute" |
 | `statsbombpy`, `kloppy`, `socceraction`, `mplsoccer` | Open-source libraries | Learned from or used in tests and the eval notebook only | No code copied into the product |

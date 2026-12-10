@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CoercionStats, flag, idOf, int, nameOf, num, opt, point } from './coerce.ts';
+import { CoercionStats, flag, idOf, int, nameOf, num, opt, point, point3 } from './coerce.ts';
 
 describe('num', () => {
   it('accepts finite numbers and numeric strings', () => {
@@ -75,5 +75,17 @@ describe('CoercionStats', () => {
       { field: 'event.x', total: 1, nulls: 0, nullRate: 0 },
       { field: 'pass.body_part', total: 2, nulls: 1, nullRate: 0.5 },
     ]);
+  });
+});
+
+describe('point3', () => {
+  it('keeps z when present and gives null (not 0) for a 2D point', () => {
+    expect(point3([120, 40, 1.1])).toEqual({ x: 120, y: 40, z: 1.1 });
+    expect(point3([60, 20])).toEqual({ x: 60, y: 20, z: null });
+  });
+  it('is null when x or y is malformed, and z is null when it is not a number', () => {
+    expect(point3([1])).toBeNull();
+    expect(point3(['a', 2, 3])).toBeNull();
+    expect(point3([1, 2, 'high'])).toEqual({ x: 1, y: 2, z: null });
   });
 });

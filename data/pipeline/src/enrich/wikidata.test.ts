@@ -7,8 +7,11 @@ import {
   clubMatches,
   countryMatches,
   foldName,
+  footOf,
+  heightCmOf,
   labelsFor,
   parseResponse,
+  profileOf,
   resolvePlayer,
   sparqlLabel,
 } from './wikidata.ts';
@@ -57,7 +60,19 @@ describe('parseResponse', () => {
       birthDates: ['1991-03-14'],
       countries: ['United Kingdom'],
       clubs: ['Northvale City F.C.', 'Eastmoor United'],
+      heightsCm: [185],
+      feet: ['right'],
+      sportCountries: ['England'],
     });
+  });
+
+  it('asks for height, preferred foot and country for sport as optional context', () => {
+    const q = buildQuery(['Tomas Brenner']);
+    expect(q).toContain('P2048');
+    expect(q).toContain('P423');
+    expect(q).toContain('P1532');
+    // OPTIONAL: an item without them must still be a candidate.
+    expect(q).toMatch(/OPTIONAL \{ \?p p:P2048/);
   });
 
   it('drops rows without an item, label or day-shaped date', () => {
@@ -227,5 +242,54 @@ describe('SparqlClient', () => {
     });
     await expect(down.query('q')).rejects.toBeInstanceOf(SparqlError);
     expect(calls).toBe(3);
+  });
+});
+
+describe('height, foot and nationality', () => {
+  it('reads the normalised height in metres and rejects implausible values', () => {
+    expect(heightCmOf('1.85')).toBe(185);
+    expect(heightCmOf('+1.8')).toBe(180);
+    expect(heightCmOf('185')).toBe(185);
+    expect(heightCmOf('17')).toBeNull();
+    expect(heightCmOf('0')).toBeNull();
+    expect(heightCmOf('tall')).toBeNull();
+  });
+
+  it('normalises the foot label', () => {
+    expect(footOf('right-handed')).toBe('right');
+    expect(footOf('Left foot')).toBe('left');
+    expect(footOf('both feet')).toBe('both');
+    expect(footOf('ambidextrous')).toBe('both');
+    expect(footOf('unknown')).toBeNull();
+  });
+
+  it('builds a profile from the matched candidate, taking the home nation from StatsBomb', () => {
+    const tomas = all.find((c) => c.qid === 'Q9000001') as (typeof all)[number];
+    expect(profileOf(tomas, 'England')).toEqual({
+      heightCm: 185,
+      preferredFoot: 'right',
+      nationality: 'England',
+    });
+    // StatsBomb's country is not among the Wikidata ones: keep Wikidata's single value.
+    expect(profileOf(tomas, 'Norway').nationality).toBe('England');
+  });
+
+  it('leaves a field NULL when Wikidata holds conflicting values', () => {
+    const mina = candidatesFor(player({ name: 'Mina Vale' }), all)[0] as (typeof all)[number];
+    expect(mina.heightsCm).toEqual([170, 172]);
+    expect(profileOf(mina, 'Wales')).toEqual({
+      heightCm: null,
+      preferredFoot: 'left',
+      nationality: 'Wales',
+    });
+  });
+
+  it('an item with no context gives an all-NULL profile, never zeros', () => {
+    const lars = all.find((c) => c.qid === 'Q9000004') as (typeof all)[number];
+    expect(profileOf(lars, null)).toEqual({
+      heightCm: null,
+      preferredFoot: null,
+      nationality: 'Norway',
+    });
   });
 });

@@ -105,7 +105,7 @@ export async function createSeededDb(comps: 1 | 2 = 2): Promise<string> {
     // Shots for the compare shot maps: Target has three (one truncated by nothing here), Twin one, Cousin none.
     await conn.run(`INSERT INTO matches VALUES (1, '9001_1', '2015-08-08', 'Regular Season', 10, 11, 1, 0, NULL)`);
     const shot = (n: number, player: number, team: number, xg: number, goal: boolean) =>
-      `('00000000-0000-0000-0000-${String(n).padStart(12, '0')}', 1, ${team}, ${player}, 108, 40, ${n * 10}, 'Right Foot', 'Normal', 'Open Play', NULL, FALSE, FALSE, NULL, NULL, NULL, FALSE, ${goal ? "'Goal'" : "'Saved'"}, ${goal}, ${xg}, ${xg}, NULL)`;
+      `('00000000-0000-0000-0000-${String(n).padStart(12, '0')}', 1, ${team}, ${player}, 108, 40, ${n * 10}, 'Right Foot', 'Normal', 'Open Play', NULL, FALSE, FALSE, NULL, NULL, NULL, FALSE, ${goal ? "'Goal'" : "'Saved'"}, ${goal}, ${xg}, ${xg}, NULL, NULL)`;
     await conn.run(
       `INSERT INTO shots VALUES ${[shot(1, 1, 10, 0.1, false), shot(2, 1, 10, 0.5, true), shot(3, 1, 10, 0.3, false), shot(4, 2, 11, 0.2, false)].join(',')}`,
     );

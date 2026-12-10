@@ -36,6 +36,14 @@ export const PARQUET_TABLES = {
     ['body_part', 'VARCHAR'],
     ['under_pressure', 'BOOLEAN'],
     ['recipient_id', 'INTEGER'],
+    ['pass_type', 'VARCHAR'],
+    ['pass_height', 'VARCHAR'],
+    ['pass_technique', 'VARCHAR'],
+    ['pass_cross', 'BOOLEAN'],
+    ['pass_cut_back', 'BOOLEAN'],
+    ['pass_switch', 'BOOLEAN'],
+    ['gk_type', 'VARCHAR'],
+    ['duel_type', 'VARCHAR'],
   ],
   shots: [
     ['event_id', 'VARCHAR'],
@@ -60,6 +68,7 @@ export const PARQUET_TABLES = {
     ['xg', 'DOUBLE'],
     ['xg_statsbomb', 'DOUBLE'],
     ['key_pass_id', 'VARCHAR'],
+    ['end_z', 'DOUBLE'],
   ],
   player_match: [
     ['match_id', 'INTEGER'],

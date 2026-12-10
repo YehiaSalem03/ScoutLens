@@ -17,7 +17,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { DuckDBConnection } from '@duckdb/node-api';
-import { openDuck, rows } from '../build/duck.ts';
+import { openDuck, rows, sqlString } from '../build/duck.ts';
 import type { ScopePaths } from '../paths.ts';
 import {
   NAMES_PER_QUERY,
@@ -25,9 +25,16 @@ import {
   candidatesFor,
   labelsFor,
   parseResponse,
+  profileOf,
   resolvePlayer,
 } from './wikidata.ts';
-import type { Candidate, MatchStatus, PlayerRef, SparqlResponse } from './wikidata.ts';
+import type {
+  Candidate,
+  MatchStatus,
+  PlayerProfile,
+  PlayerRef,
+  SparqlResponse,
+} from './wikidata.ts';
 
 export type EntryStatus = MatchStatus | 'reviewed';
 
@@ -41,6 +48,11 @@ export interface StateEntry {
   reason: string;
   /** Kept so a reviewer's pick resolves offline. */
   candidates: Candidate[];
+  /**
+   * Height, foot and nationality of the matched item. Absent on an entry written before
+   * these existed (the next run looks it up once); set, even if all-null, once looked up.
+   */
+  profile?: PlayerProfile;
 }
 
 export interface AgeState {
@@ -246,6 +258,7 @@ export function applyReview(state: AgeState, csvText: string): ReviewOutcome {
     entry.qid = candidate.qid;
     entry.birthDate = birthDate;
     entry.reason = 'chosen in review';
+    entry.profile = profileOf(candidate, entry.country);
     outcome.applied += 1;
   }
   return outcome;
@@ -283,13 +296,20 @@ export function planBatches(players: PlayerRef[]): PlayerRef[][] {
   return batches;
 }
 
+function emptyProfile(): PlayerProfile {
+  return { heightCm: null, preferredFoot: null, nationality: null };
+}
+
 export async function lookupAges(options: EnrichOptions): Promise<number> {
   const { state, client } = options;
   const log = options.log ?? (() => {});
   const todo = options.players.filter((p) => {
     const have = state.players[String(p.playerId)];
     if (!have) return labelsFor(p).length > 0;
-    return options.refresh === true && have.status !== 'reviewed';
+    // A decided player with no profile yet is looked up once more to fill height, foot and nationality.
+    const needsProfile =
+      (have.status === 'matched' || have.status === 'reviewed') && have.profile === undefined;
+    return needsProfile || (options.refresh === true && have.status !== 'reviewed');
   });
   const batches = planBatches(todo);
   let done = 0;
@@ -298,6 +318,14 @@ export async function lookupAges(options: EnrichOptions): Promise<number> {
     const all = parseResponse(await client.query(buildQuery(labels)));
     for (const p of batch) {
       const result = resolvePlayer(p, candidatesFor(p, all));
+      const have = state.players[String(p.playerId)];
+      if (have?.status === 'reviewed' && have.qid) {
+        // A reviewer's pick stands; only the candidates and the profile are refreshed.
+        const picked = result.candidates.find((c) => c.qid === have.qid);
+        if (result.candidates.length > 0) have.candidates = result.candidates;
+        have.profile = picked ? profileOf(picked, p.country) : emptyProfile();
+        continue;
+      }
       const entry: StateEntry = {
         name: p.name,
         country: p.country,
@@ -308,6 +336,8 @@ export async function lookupAges(options: EnrichOptions): Promise<number> {
       };
       if (result.qid) entry.qid = result.qid;
       if (result.birthDate) entry.birthDate = result.birthDate;
+      const matched = result.qid ? result.candidates.find((c) => c.qid === result.qid) : undefined;
+      if (matched) entry.profile = profileOf(matched, p.country);
       state.players[String(p.playerId)] = entry;
     }
     done += batch.length;
@@ -320,8 +350,9 @@ export async function lookupAges(options: EnrichOptions): Promise<number> {
 /* ------------------------------- apply ------------------------------- */
 
 /**
- * Writes matched/reviewed birth dates into `players`. Used both by the enrich command
- * and by the build (so a rebuild keeps ages). Returns the number of rows updated.
+ * Writes matched/reviewed birth dates into `players`, with height, foot and nationality for
+ * the same players where the state has them. Used both by the enrich command and by the
+ * build (so a rebuild keeps them), and safe to repeat. Returns the number of rows updated.
  */
 export async function applyAges(conn: DuckDBConnection, state: AgeState): Promise<number> {
   const values: string[] = [];
@@ -330,13 +361,26 @@ export async function applyAges(conn: DuckDBConnection, state: AgeState): Promis
     // Interpolated into SQL: both are validated shapes, never free text.
     if (!/^\d+$/.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(e.birthDate) || !/^Q\d+$/.test(e.qid))
       continue;
-    values.push(`(${id}, DATE '${e.birthDate}', '${e.qid}')`);
+    const profile = e.profile;
+    const height =
+      profile?.heightCm != null && Number.isInteger(profile.heightCm) ? profile.heightCm : null;
+    const foot =
+      profile?.preferredFoot === 'left' ||
+      profile?.preferredFoot === 'right' ||
+      profile?.preferredFoot === 'both'
+        ? `'${profile.preferredFoot}'`
+        : 'NULL';
+    const nationality = profile?.nationality ? sqlString(profile.nationality) : 'NULL';
+    values.push(
+      `(${id}, DATE '${e.birthDate}', '${e.qid}', ${height ?? 'NULL'}::INTEGER, ${foot}::VARCHAR, ${nationality}::VARCHAR)`,
+    );
   }
   const chunk = 500;
   for (let i = 0; i < values.length; i += chunk) {
     await conn.run(
-      `UPDATE players SET birth_date = v.birth_date, birth_date_source = 'wikidata', wikidata_qid = v.qid
-         FROM (VALUES ${values.slice(i, i + chunk).join(', ')}) AS v(player_id, birth_date, qid)
+      `UPDATE players SET birth_date = v.birth_date, birth_date_source = 'wikidata', wikidata_qid = v.qid,
+              height_cm = v.height_cm, preferred_foot = v.preferred_foot, nationality = v.nationality
+         FROM (VALUES ${values.slice(i, i + chunk).join(', ')}) AS v(player_id, birth_date, qid, height_cm, preferred_foot, nationality)
         WHERE players.player_id = v.player_id`,
     );
   }

@@ -45,6 +45,20 @@ export interface StdEvent {
   body_part: string | null;
   under_pressure: boolean;
   recipient_id: number | null;
+  /*
+   * Subtype fields StatsBomb nests under the type's detail object. They are optional so
+   * a provider without them (Understat) can leave them out: absent is written as NULL.
+   * NULL means "not recorded or not this kind of event", never a default.
+   */
+  pass_type?: string | null;
+  pass_height?: string | null;
+  pass_technique?: string | null;
+  pass_cross?: boolean | null;
+  pass_cut_back?: boolean | null;
+  pass_switch?: boolean | null;
+  gk_type?: string | null;
+  /** Duel subtype: 'Tackle' or 'Aerial Lost'. */
+  duel_type?: string | null;
 }
 
 export interface StdShot {
@@ -71,6 +85,8 @@ export interface StdShot {
   xg: number | null;
   xg_statsbomb: number | null;
   key_pass_id: string | null;
+  /** Height at which the shot crossed the goal line; NULL when the end location is 2D. */
+  end_z?: number | null;
 }
 
 export interface StdPlayerMatch {

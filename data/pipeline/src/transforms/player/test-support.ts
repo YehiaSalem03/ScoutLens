@@ -47,7 +47,8 @@ export async function addEvents(duck: Duck, events: Ev[]): Promise<void> {
     idx += 1;
     return `('${uuid(e.id)}', ${e.match ?? 1}, ${idx}, 1, 0, 0, ${idx * 1000}, ${e.team ?? 10}, ${e.player},
       ${e.possession ?? idx}, ${str(e.pattern)}, '${e.type}', ${str(e.outcome)}, ${num(e.x)}, ${num(e.y)},
-      ${num(e.endX)}, ${num(e.endY)}, NULL, FALSE, NULL, ${num(e.xt)}, NULL)`;
+      ${num(e.endX)}, ${num(e.endY)}, NULL, FALSE, NULL, ${num(e.xt)}, NULL,
+      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)`;
   });
   if (values.length === 0) return;
   await duck.conn.run(`INSERT INTO events VALUES ${values.join(',\n')}`);
@@ -68,7 +69,7 @@ export async function addShots(duck: Duck, shots: Shot[]): Promise<void> {
     (s) =>
       `('${uuid(s.id)}', ${s.match ?? 1}, 10, ${s.player}, 100, 40, 10, NULL, NULL, NULL, NULL, FALSE, FALSE,
       NULL, NULL, NULL, ${s.penalty ? 'TRUE' : 'FALSE'}, '${s.goal ? 'Goal' : 'Saved'}',
-      ${s.goal ? 'TRUE' : 'FALSE'}, ${num(s.xg)}, NULL, ${s.keyPass ? `'${uuid(s.keyPass)}'` : 'NULL'})`,
+      ${s.goal ? 'TRUE' : 'FALSE'}, ${num(s.xg)}, NULL, ${s.keyPass ? `'${uuid(s.keyPass)}'` : 'NULL'}, NULL)`,
   );
   if (values.length === 0) return;
   await duck.conn.run(`INSERT INTO shots VALUES ${values.join(',\n')}`);
@@ -104,7 +105,7 @@ export async function addCompetition(duck: Duck, f: Fixture): Promise<void> {
     if (!seen.has(a.player)) {
       seen.add(a.player);
       await c.run(
-        `INSERT INTO players VALUES (${a.player}, 'P${a.player}', NULL, NULL, ${str(a.birth ?? null)}, NULL, NULL)`,
+        `INSERT INTO players VALUES (${a.player}, 'P${a.player}', NULL, NULL, ${str(a.birth ?? null)}, NULL, NULL, NULL, NULL, NULL)`,
       );
     }
     const team = a.team ?? 10;
