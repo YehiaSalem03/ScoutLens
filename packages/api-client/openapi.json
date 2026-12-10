@@ -1867,10 +1867,10 @@
           },
           "follow_ups": {
             "type": "array",
+            "description": "Up to three questions about the players and teams the answer cited, built from templates; send one as the next user message.",
             "items": {
               "type": "string"
-            },
-            "description": "Up to three questions about the players and teams the answer cited, built from templates; send one as the next user message."
+            }
           }
         },
         "required": [
@@ -1885,8 +1885,7 @@
           "evidenced",
           "tools_used",
           "cards",
-          "rounds",
-          "follow_ups"
+          "rounds"
         ],
         "additionalProperties": false
       },

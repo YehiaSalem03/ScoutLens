@@ -577,7 +577,7 @@ export interface components {
             /** @description Model calls made for this turn. */
             rounds: number;
             /** @description Up to three questions about the players and teams the answer cited, built from templates; send one as the next user message. */
-            follow_ups: string[];
+            follow_ups?: string[];
         };
         InvestigateRequestDto: {
             /** @description The team to investigate. */

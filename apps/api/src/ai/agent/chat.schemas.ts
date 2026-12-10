@@ -71,6 +71,7 @@ export const chatResponseSchema = z.object({
   rounds: z.number().int().describe('Model calls made for this turn.'),
   follow_ups: z
     .array(z.string())
+    .optional()
     .describe('Up to three questions about the players and teams the answer cited, built from templates; send one as the next user message.'),
 });
 export class ChatResponseDto extends createZodDto(chatResponseSchema) {}
