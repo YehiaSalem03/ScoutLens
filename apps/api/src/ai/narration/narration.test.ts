@@ -119,6 +119,18 @@ describe('formatFigure', () => {
   });
 });
 
+describe('buildCardFacts: internal scores', () => {
+  it('never registers the impact ranking score', () => {
+    const card = new CardBuilder({
+      id: 'actions',
+      title: 'Actions',
+      type: 'table',
+      rows: [{ title: 'Scout a striker', impact: 4.2 }],
+    }).toCard();
+    expect(buildCardFacts(card, subject).noFigures).toBe(true);
+  });
+});
+
 describe('buildCardFacts: bands, trends and low samples', () => {
   const metricCard = () =>
     new CardBuilder({

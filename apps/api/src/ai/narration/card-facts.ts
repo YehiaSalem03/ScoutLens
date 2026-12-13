@@ -37,8 +37,8 @@ export const NON_NARRATABLE_TYPES: ReadonlySet<ChartType> = new Set<ChartType>([
 /** Row keys that name the thing a figure belongs to, in preference order. */
 const LABEL_KEYS = ['label', 'name', 'metric', 'metric_label', 'title', 'key'] as const;
 
-/** Keys that are identifiers or coordinates, never findings. */
-const SKIPPED_KEY = /(^|_)(id|x|y|idx|index|minute|rank_of|of)$/i;
+/** Keys that are identifiers, coordinates or internal ranking scores, never findings. */
+const SKIPPED_KEY = /(^|_)(id|x|y|idx|index|minute|rank_of|of)$|^impact$/i;
 
 export interface Subject {
   kind: 'player' | 'team';
