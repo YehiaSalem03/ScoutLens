@@ -563,7 +563,7 @@ export const strings = {
     actions: {
       risk: 'Address',
       opportunity: 'Opportunity',
-      positive: 'Protect',
+      positive: 'Good sign',
       evidence: 'Evidence',
       seeEvidence: 'See evidence',
       scout: 'Scout players',
