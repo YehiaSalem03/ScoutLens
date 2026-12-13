@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type { Card } from '@scoutlens/shared';
 import type { CardMenuItem } from '@/components/ui/CardMenu';
 import { useAskWhy, useNarration } from '@/hooks/useCard';
+import { useSeen } from '@/hooks/useSeen';
 import type { NarrationResult } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { AiBadge, type AiBadgeKind } from './AiBadge';
@@ -73,11 +74,17 @@ export function staticCommentary(card: Card): Commentary {
  *
  * Design position: the computed insight is shown the instant the card renders and is only
  * replaced if the narration arrives as AI text. A slow or absent model therefore never delays or
- * blanks the card (non-negotiable 2: degradation is the normal path).
+ * blanks the card (non-negotiable 2: degradation is the normal path). Narration is requested only
+ * once the card is near the viewport.
  */
 export function useCommentary(card: Card, scope: NarrationScope): Commentary {
   const { dataVersion, ...cardScope } = scope;
-  const narration = useNarration({ scope: cardScope, dataVersion, cardId: card.id, enabled: true });
+  const narration = useNarration({
+    scope: cardScope,
+    dataVersion,
+    cardId: card.id,
+    enabled: useSeen(`card-${card.id}`),
+  });
   const why = useAskWhy({ scope: cardScope, cardId: card.id });
   const result = narration.data;
   const ai = result?.insight_source === 'ai';
