@@ -87,7 +87,7 @@ describe('detectActions', () => {
       fingerprint: 'weak_position:12:9001_1:CB',
       cta: { kind: 'search', params: { pos: 'CB' } },
     });
-    expect(actions[0]!.detail).toContain('21.5th percentile');
+    expect(actions[0]!.detail).toContain('21st percentile');
     expect(actions[1]!.cta).toBeNull();
   });
 

@@ -167,7 +167,7 @@ export function positionActions(inputs: ActionInputs): Action[] {
         make(inputs, 'weak_position', 'risk', {
           subject: group,
           title: `Scout ${n} ${label} candidates`,
-          detail: `${label} is in the bottom third of the competition (${ordinal(round1(pct))} percentile on its key metrics).`,
+          detail: `${label} is in the bottom third of the competition (${ordinal(Math.round(pct))} percentile on its key metrics).`,
           why: `${label} sits ${round1(gap)} percentile points under the weak cut and holds ${sharePct}% of the squad's ranked minutes, so an upgrade here reaches the most playing time.`,
           impact: gap * share,
           evidence,
@@ -181,7 +181,7 @@ export function positionActions(inputs: ActionInputs): Action[] {
         make(inputs, 'strong_position', 'positive', {
           subject: group,
           title: `Protect the ${label} group`,
-          detail: `${label} is in the top third of the competition (${ordinal(round1(pct))} percentile on its key metrics); losing a starter here costs more than elsewhere.`,
+          detail: `${label} is in the top third of the competition (${ordinal(Math.round(pct))} percentile on its key metrics); losing a starter here costs more than elsewhere.`,
           why: `${label} sits ${round1(gap)} percentile points over the strong cut and holds ${sharePct}% of the squad's ranked minutes, so a departure here would be felt.`,
           impact: gap * share,
           evidence,
