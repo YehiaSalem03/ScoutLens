@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { buildDashboard } from '../cards/build-dashboard';
 import { TEAM_BUILDERS } from './builders';
 import {
-  ordinal,
   type PositionRow,
   type TargetRow,
   type TeamCtx,
@@ -327,19 +326,5 @@ describe('team dashboard', () => {
     expect(dash.failed_charts).toEqual(['weak_positions']);
     const actions = dash.charts.find((c) => c.id === 'actions')!;
     expect(actions.caveats.join(' ')).toContain('weak_positions');
-  });
-
-  it('ordinal reads ranks aloud', () => {
-    expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal)).toEqual([
-      '1st',
-      '2nd',
-      '3rd',
-      '4th',
-      '11th',
-      '12th',
-      '13th',
-      '21st',
-      '22nd',
-    ]);
   });
 });

@@ -93,10 +93,3 @@ export const POSITION_LABELS: Record<PositionGroupId, string> = {
   AM_W: 'Attacking midfield and wing',
   ST: 'Striker',
 };
-
-/** 1 -> "1st", 12 -> "12th": a rank read aloud, used in insight sentences. */
-export function ordinal(n: number): string {
-  const tail = n % 100;
-  if (tail >= 11 && tail <= 13) return `${n}th`;
-  return `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th'}`;
-}

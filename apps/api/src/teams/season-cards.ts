@@ -6,9 +6,9 @@
  * better team), so it is shown but never toned good or bad. A rank is only as meaningful as
  * the league is big: with fewer than two teams there is no percentile and the bars say so.
  */
-import { TUNABLES } from '@scoutlens/shared';
+import { ordinal, TUNABLES } from '@scoutlens/shared';
 import { CardBuilder } from '../cards/card';
-import { ordinal, type TeamCtx, type TeamSeasonRow } from './context';
+import { type TeamCtx, type TeamSeasonRow } from './context';
 
 type Polarity = 'higher' | 'lower' | 'neutral';
 

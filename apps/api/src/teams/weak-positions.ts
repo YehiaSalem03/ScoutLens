@@ -7,7 +7,7 @@
  * Weak/strong are cuts of that percentile from `TUNABLES.teamView`; `outlier` additionally marks
  * a group the categorical-anomaly check finds far from the squad's other groups.
  */
-import { TUNABLES } from '@scoutlens/shared';
+import { ordinal, TUNABLES } from '@scoutlens/shared';
 import { flagCategorical } from '../analytics/anomalies/anomalies';
 import { CardBuilder } from '../cards/card';
 import { POSITION_LABELS, type PositionRow, type TeamCtx } from './context';
@@ -84,8 +84,8 @@ export async function buildWeakPositions(ctx: TeamCtx): Promise<CardBuilder> {
       targets.has(r.position_group) ? { ...r, targets: targets.get(r.position_group) } : r,
     ),
     insight: weak.length
-      ? `Weakest: ${weak.map((r) => `${r.label} (${Math.round(r.weighted_percentile)}th percentile)`).join(', ')}.`
-      : `No group is in the bottom third; the lowest is ${scored[0]!.label} (${Math.round(scored[0]!.weighted_percentile)}th percentile).`,
+      ? `Weakest: ${weak.map((r) => `${r.label} (${ordinal(Math.round(r.weighted_percentile))} percentile)`).join(', ')}.`
+      : `No group is in the bottom third; the lowest is ${scored[0]!.label} (${ordinal(Math.round(scored[0]!.weighted_percentile))} percentile).`,
     meta: {
       unscored: unscored.map((r) => ({ position_group: r.position_group, minutes: r.minutes })),
     },

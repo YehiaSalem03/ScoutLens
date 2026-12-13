@@ -8,6 +8,7 @@
  */
 import {
   METRICS_CATALOG,
+  ordinal,
   TUNABLES,
   type MetricPolarity,
   type PositionGroupId,
@@ -121,7 +122,7 @@ export async function buildHighlights(ctx: PlayerCtx): Promise<CardBuilder> {
 function describe(p: HighlightSelection): string {
   const part = (label: string, rows: HighlightRow[]) =>
     rows.length
-      ? `${label}: ${rows.map((r) => `${r.label} (${Math.round(r.percentile)}th percentile)`).join(', ')}.`
+      ? `${label}: ${rows.map((r) => `${r.label} (${ordinal(Math.round(r.percentile))} percentile)`).join(', ')}.`
       : '';
   return [part('Strongest', p.strengths), part('Weakest', p.weaknesses)].filter(Boolean).join(' ');
 }

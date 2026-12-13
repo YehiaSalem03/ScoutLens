@@ -1,3 +1,4 @@
+import { ordinal } from '@scoutlens/shared';
 import { z } from 'zod';
 import { CardBuilder } from '../../../cards/card';
 import { foldName } from '../../grounding/validator';
@@ -72,7 +73,7 @@ export const teamSummaryTool = defineTool({
     });
     return {
       title: `Summary of ${header.name}`,
-      summary: `${header.name} are ${row.rank}${ordinal(row.rank)} with ${row.pts} points from ${row.matches} matches; expected points ${row.xpts.toFixed(1)}.`,
+      summary: `${header.name} are ${ordinal(row.rank)} with ${row.pts} points from ${row.matches} matches; expected points ${row.xpts.toFixed(1)}.`,
       entities: [{ kind: 'team', id: header.team_id, name: header.name }],
       cards: [league.toCard(), ...dashboard.charts],
       figureCardIds: ['team_league', 'points_left', 'hero_kpis'],
@@ -80,9 +81,3 @@ export const teamSummaryTool = defineTool({
     };
   },
 });
-
-function ordinal(n: number): string {
-  const mod100 = n % 100;
-  if (mod100 >= 11 && mod100 <= 13) return 'th';
-  return ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
-}
