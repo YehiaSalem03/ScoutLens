@@ -145,7 +145,6 @@ export const strings = {
     },
     confidence: {
       lowSample: 'Low sample',
-      notRated: 'Not rated',
     },
     unavailable: (reason: string) => `AI commentary is off: ${reason}${DEV_AI_HINT}`,
   },

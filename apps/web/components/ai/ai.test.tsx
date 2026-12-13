@@ -134,12 +134,12 @@ describe('FactText citations', () => {
 });
 
 describe('ConfidenceBadge and SourcesConsidered', () => {
-  it('flags low sample and not rated, and stays silent when ok', () => {
+  it('flags low sample only, and stays silent when ok or not rated', () => {
     const { rerender } = render(<ConfidenceBadge confidence="low_sample" reason="few minutes" />);
     expect(screen.getByTestId('confidence-badge')).toHaveTextContent('Low sample');
     expect(screen.getByTestId('confidence-badge')).toHaveAttribute('title', 'few minutes');
     rerender(<ConfidenceBadge confidence="not_rated" />);
-    expect(screen.getByTestId('confidence-badge')).toHaveTextContent('Not rated');
+    expect(screen.queryByTestId('confidence-badge')).toBeNull();
     rerender(<ConfidenceBadge confidence="ok" />);
     expect(screen.queryByTestId('confidence-badge')).toBeNull();
   });
