@@ -69,7 +69,7 @@ describe('parseResponse', () => {
   it('asks for height, preferred foot and country for sport as optional context', () => {
     const q = buildQuery(['Tomas Brenner']);
     expect(q).toContain('P2048');
-    expect(q).toContain('P423');
+    expect(q).toContain('P8006');
     expect(q).toContain('P1532');
     // OPTIONAL: an item without them must still be a candidate.
     expect(q).toMatch(/OPTIONAL \{ \?p p:P2048/);
@@ -267,6 +267,8 @@ describe('height, foot and nationality', () => {
     expect(footOf('Left foot')).toBe('left');
     expect(footOf('both feet')).toBe('both');
     expect(footOf('ambidextrous')).toBe('both');
+    expect(footOf('two-footedness')).toBe('both');
+    expect(footOf('left-footedness')).toBe('left');
     expect(footOf('unknown')).toBeNull();
   });
 

@@ -38,7 +38,7 @@ export interface Candidate {
    */
   /** Height in cm (P2048), plausible range only. */
   heightsCm?: number[];
-  /** Preferred foot (P423), normalised to left / right / both. */
+  /** Preferred foot (P8006), normalised to left / right / both. */
   feet?: string[];
   /** Country for sport (P1532): the national team a player plays for, not a citizenship. */
   sportCountries?: string[];
@@ -126,7 +126,7 @@ export function heightCmOf(amount: string): number | null {
 /** "left-footed", "Right foot", "both feet" and "ambidextrous" to left / right / both; anything else null. */
 export function footOf(label: string): 'left' | 'right' | 'both' | null {
   const f = label.toLowerCase();
-  if (/\b(both|ambi)/.test(f)) return 'both';
+  if (/\b(both|ambi|two)/.test(f)) return 'both';
   if (/\bleft\b|\bleft-/.test(f)) return 'left';
   if (/\bright\b|\bright-/.test(f)) return 'right';
   return null;
@@ -135,7 +135,7 @@ export function footOf(label: string): 'left' | 'right' | 'both' | null {
 /**
  * The batch query. Birth date must be day precision and not deprecated; country (P27)
  * and club (P54, which includes past clubs) are OPTIONAL so a sparse item is still a
- * candidate. Height (P2048, normalised to metres), preferred foot (P423) and country for
+ * candidate. Height (P2048, normalised to metres), preferred foot (P8006) and country for
  * sport (P1532) are OPTIONAL too: they are context, never a reason to reject a match.
  * Several rows per item (countries x clubs x ...) are folded by parseResponse.
  */
@@ -150,7 +150,7 @@ export function buildQuery(labels: string[]): string {
   OPTIONAL { ?p wdt:P27 ?c . ?c rdfs:label ?countryLabel . FILTER(lang(?countryLabel) = "en") }
   OPTIONAL { ?p wdt:P54 ?t . ?t rdfs:label ?clubLabel . FILTER(lang(?clubLabel) = "en") }
   OPTIONAL { ?p p:P2048 ?hs . ?hs psn:P2048 ?hn . ?hn wikibase:quantityAmount ?heightM }
-  OPTIONAL { ?p wdt:P423 ?f . ?f rdfs:label ?footLabel . FILTER(lang(?footLabel) = "en") }
+  OPTIONAL { ?p wdt:P8006 ?f . ?f rdfs:label ?footLabel . FILTER(lang(?footLabel) = "en") }
   OPTIONAL { ?p wdt:P1532 ?sc . ?sc rdfs:label ?sportCountryLabel . FILTER(lang(?sportCountryLabel) = "en") }
 }`;
 }
