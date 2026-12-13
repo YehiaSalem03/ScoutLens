@@ -75,6 +75,13 @@ describe('parseResponse', () => {
     expect(q).toMatch(/OPTIONAL \{ \?p p:P2048/);
   });
 
+  it('selects every variable the parser reads', () => {
+    const select = /SELECT (.*) WHERE/.exec(buildQuery(['Tomas Brenner']))?.[1] ?? '';
+    for (const v of ['heightM', 'footLabel', 'sportCountryLabel']) {
+      expect(select).toContain('?' + v);
+    }
+  });
+
   it('drops rows without an item, label or day-shaped date', () => {
     const out = parseResponse({
       results: {

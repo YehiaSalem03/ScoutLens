@@ -140,7 +140,7 @@ export function footOf(label: string): 'left' | 'right' | 'both' | null {
  * Several rows per item (countries x clubs x ...) are folded by parseResponse.
  */
 export function buildQuery(labels: string[]): string {
-  return `SELECT ?label ?p ?birth ?countryLabel ?clubLabel WHERE {
+  return `SELECT ?label ?p ?birth ?countryLabel ?clubLabel ?heightM ?footLabel ?sportCountryLabel WHERE {
   VALUES ?label { ${labels.map(sparqlLabel).join(' ')} }
   ?p rdfs:label|skos:altLabel ?label .
   ?p wdt:P31 wd:Q5 ; wdt:P106 wd:Q937857 .
