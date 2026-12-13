@@ -6,5 +6,6 @@ export * from './card';
 export * from './dashboard';
 export * from './facts';
 export * from './metrics-catalog';
+export * from './ordinal';
 export * from './tunables';
 export * from './windows';
