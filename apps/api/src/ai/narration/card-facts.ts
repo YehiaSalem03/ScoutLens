@@ -14,6 +14,7 @@ import {
   TUNABLES,
   bandOf,
   metricById,
+  ordinal,
   trendOf,
   type Band,
   type Card,
@@ -109,7 +110,9 @@ export interface CardFacts {
 
 /** Formats a figure the way prose would write it; the Corpus check tolerates the rounding. */
 export function formatFigure(value: number, key: string): string {
-  const rounded = Number.isInteger(value) ? String(value) : String(Number(value.toFixed(2)));
+  if (/percentile/i.test(key)) return `${ordinal(Math.round(value))} percentile`;
+  const whole = /minutes/i.test(key) || Math.abs(value) >= 100;
+  const rounded = String(whole ? Math.round(value) : Number(value.toFixed(2)));
   return /pct|percent|share/i.test(key) ? `${rounded}%` : rounded;
 }
 

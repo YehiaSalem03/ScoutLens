@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CardBuilder } from '../../cards/card';
 import { FactRegistry } from '../grounding/facts';
 import { LlmOutputError, LlmProviderError, LlmUnavailableError } from '../llm/types';
-import { buildCardFacts } from './card-facts';
+import { buildCardFacts, formatFigure } from './card-facts';
 import { Limiter } from './limiter';
 import { narrate, type NarrationLlm, type NarrateInput, type NarrationOutcome } from './narrate';
 import { NarrativeCache, isCacheable, narrationKey } from './narrative-cache';
@@ -100,6 +100,22 @@ describe('buildCardFacts', () => {
       emptyReason: 'none',
     }).toCard();
     expect(buildCardFacts(text, subject).noFigures).toBe(true);
+  });
+});
+
+describe('formatFigure', () => {
+  it('writes percentiles as ordinals and keeps the percent sign for shares', () => {
+    expect(formatFigure(96.6, 'percentile')).toBe('97th percentile');
+    expect(formatFigure(91, 'weighted_percentile')).toBe('91st percentile');
+    expect(formatFigure(31.256, 'share_pct')).toBe('31.26%');
+    expect(formatFigure(42, 'percent')).toBe('42%');
+  });
+
+  it('rounds minutes and large figures to whole numbers', () => {
+    expect(formatFigure(89.5, 'minutes')).toBe('90');
+    expect(formatFigure(1234.56, 'value')).toBe('1235');
+    expect(formatFigure(-100.4, 'delta')).toBe('-100');
+    expect(formatFigure(99.456, 'value')).toBe('99.46');
   });
 });
 
