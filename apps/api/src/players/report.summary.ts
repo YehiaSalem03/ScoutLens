@@ -7,7 +7,7 @@
  * each claim against the page itself. An absent figure leaves the sentence out; a missing
  * percentile is never replaced by a guess.
  */
-import type { Card } from '@scoutlens/shared';
+import { ordinal, type Card } from '@scoutlens/shared';
 import type { PlayerHeader } from './players.schemas';
 
 const POSITION_NAMES: Record<string, string> = {
@@ -35,7 +35,7 @@ function picks(card: Card | null, direction: 'strength' | 'weakness'): Pick[] {
 
 function list(items: Pick[]): string {
   return items
-    .map((p) => `${p.label.toLowerCase()} (${Math.round(p.percentile)}th percentile)`)
+    .map((p) => `${p.label.toLowerCase()} (${ordinal(Math.round(p.percentile))} percentile)`)
     .join(', ');
 }
 

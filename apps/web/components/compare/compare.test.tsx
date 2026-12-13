@@ -170,7 +170,7 @@ describe('MetricTable', () => {
     const [first, second] = screen.getAllByTestId('metric-row');
     expect(within(first!).getByText('best')).toBeInTheDocument();
     expect(within(first!).getByText('0.55')).toBeInTheDocument();
-    expect(within(first!).getByText('91th pct')).toBeInTheDocument();
+    expect(within(first!).getByText('91st pct')).toBeInTheDocument();
     expect(within(second!).queryByText('best')).toBeNull();
     expect(within(second!).getByText('78.3%')).toBeInTheDocument();
     expect(within(second!).getByText('n/a')).toBeInTheDocument();

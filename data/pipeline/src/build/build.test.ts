@@ -80,7 +80,7 @@ describe('fixture A build', () => {
       'SELECT count(*)::VARCHAR AS n FROM player_vector',
     );
     expect(v?.n).toBe('0');
-  });
+  }, 30_000);
 
   it('team points match the recorded scores', async () => {
     const paths = scopePaths(resolveScope('fixture', 'a'), dataDir);

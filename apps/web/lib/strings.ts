@@ -3,12 +3,7 @@
  * i18n layer would replace. Functions take the values they interpolate so call sites cannot
  * build a sentence by concatenation.
  */
-/** 1 -> 1st, 2 -> 2nd, 11 -> 11th. */
-function ordinal(n: number): string {
-  const mod100 = n % 100;
-  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
-  return `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th'}`;
-}
+import { ordinal } from '@scoutlens/shared';
 
 /** Shown to the owner running the app locally; the public demo keeps the neutral reason. */
 const DEV_AI_HINT =
@@ -150,7 +145,6 @@ export const strings = {
     },
     confidence: {
       lowSample: 'Low sample',
-      notRated: 'Not rated',
     },
     unavailable: (reason: string) => `AI commentary is off: ${reason}${DEV_AI_HINT}`,
   },
@@ -184,19 +178,19 @@ export const strings = {
         'Which young players have played the most minutes?',
       ],
       opposition: [
-        'How is the league leader doing?',
-        'Where is the league leader weakest?',
-        'Which team creates the most chances?',
+        'How are Leicester City doing?',
+        'Where are Leicester City weakest?',
+        'How are Arsenal creating their chances?',
       ],
       match: [
-        "Which stretch of matches changed the leader's season?",
-        'How did the league leader do in its last matches?',
-        'Which team had the biggest swing in results?',
+        "Which stretch of matches changed Leicester City's season?",
+        'How did Arsenal do in their last matches?',
+        'How did Tottenham Hotspur do in their last matches?',
       ],
       season: [
-        'How is the league leader doing this season?',
-        'Which team left the most points on the table?',
-        'Is the league leader over or under performing its chances?',
+        'How did Leicester City do this season?',
+        'How did Aston Villa do this season?',
+        'Did Arsenal over or under perform their chances?',
       ],
     },
     followUpLabel: 'Ask next',
@@ -238,7 +232,7 @@ export const strings = {
       `${p.minute}' ${p.kind}${p.outcome ? `, ${p.outcome.toLowerCase()}` : ''}`,
     binTooltip: (touches: number) => `${touches} ${touches === 1 ? 'touch' : 'touches'}`,
     radarTooltip: (series: string, axis: string, value: number | null) =>
-      `${series}: ${axis}, ${value === null ? 'not available' : `${Math.round(value)}th percentile`}`,
+      `${series}: ${axis}, ${value === null ? 'not available' : `${ordinal(Math.round(value))} percentile`}`,
     timelineTooltip: (p: {
       series: string;
       minute: number;
@@ -302,7 +296,7 @@ export const strings = {
     strengths: 'Strengths',
     weaknesses: 'Weaknesses',
     seeEvidence: 'See evidence',
-    percentile: (n: number) => `${Math.round(n)}th percentile`,
+    percentile: (n: number) => `${ordinal(Math.round(n))} percentile`,
     cardTitles: {
       radar: 'Season radar',
       form_trend: 'Form trend',
@@ -377,7 +371,7 @@ export const strings = {
     metric: 'Metric',
     leader: 'Best of these players on this metric',
     leaderMark: 'best',
-    percentileShort: (p: number) => `${Math.round(p)}th pct`,
+    percentileShort: (p: number) => `${ordinal(Math.round(p))} pct`,
     kicker: 'Head to head',
     takeawayPrompt: 'Pick two or three players to see who leads on each metric.',
     takeawayLeaders: (parts: { name: string; leads: number }[], total: number) =>
@@ -555,7 +549,7 @@ export const strings = {
     weak: {
       status: { weak: 'Weak', typical: 'Typical', strong: 'Strong' },
       outlier: 'Stands out from the squad',
-      percentile: (p: number) => `${Math.round(p)}th percentile`,
+      percentile: (p: number) => `${ordinal(Math.round(p))} percentile`,
       minutes: (m: number) => `${Math.round(m)} min`,
       find: (label: string) => `Find ${label.toLowerCase()} players`,
       findAria: (label: string) => `Search for ${label} players, pre-filtered to this position`,
@@ -563,12 +557,12 @@ export const strings = {
       targetsNote:
         'From other teams in this competition, ranked by the same key-metric percentiles as the group.',
       targetMeta: (percentile: number, minutes: number) =>
-        `${Math.round(percentile)}th percentile · ${Math.round(minutes)} min`,
+        `${ordinal(Math.round(percentile))} percentile · ${Math.round(minutes)} min`,
     },
     actions: {
       risk: 'Address',
       opportunity: 'Opportunity',
-      positive: 'Protect',
+      positive: 'Good sign',
       evidence: 'Evidence',
       seeEvidence: 'See evidence',
       scout: 'Scout players',

@@ -12,6 +12,7 @@
 import {
   keyMetricIds,
   METRICS_CATALOG,
+  ordinal,
   TUNABLES,
   type MetricDef,
   type PositionGroupId,
@@ -104,7 +105,7 @@ function radarInsight(players: readonly ComparedPlayer[], axes: readonly MetricD
     }
   }
   return widest && widest.hiPct > widest.loPct
-    ? `Widest gap: ${widest.label}, ${widest.hi.name} at the ${Math.round(widest.hiPct)}th percentile against ${widest.lo.name} at the ${Math.round(widest.loPct)}th.`
+    ? `Widest gap: ${widest.label}, ${widest.hi.name} at the ${ordinal(Math.round(widest.hiPct))} percentile against ${widest.lo.name} at the ${ordinal(Math.round(widest.loPct))}.`
     : '';
 }
 

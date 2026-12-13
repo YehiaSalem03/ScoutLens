@@ -194,7 +194,7 @@ describe('ChatDrawer personas and follow-ups', () => {
     );
     const starters = within(screen.getByTestId('chat-starters')).getAllByRole('button');
     expect(starters).toHaveLength(3);
-    expect(starters[0]?.textContent).toBe('How is the league leader doing?');
+    expect(starters[0]?.textContent).toBe('How are Leicester City doing?');
   });
 
   it('switching persona changes the starters and is sent with the question', async () => {
@@ -204,11 +204,11 @@ describe('ChatDrawer personas and follow-ups', () => {
     await user.click(screen.getByRole('button', { name: 'Ask Scout Desk' }));
     await user.click(screen.getByRole('button', { name: 'Season' }));
     const starters = within(screen.getByTestId('chat-starters')).getAllByRole('button');
-    expect(starters[1]?.textContent).toBe('Which team left the most points on the table?');
+    expect(starters[1]?.textContent).toBe('How did Aston Villa do this season?');
     await user.click(starters[1] as HTMLElement);
     await waitFor(() => expect(postChat).toHaveBeenCalledTimes(1));
     expect(postChat).toHaveBeenCalledWith(
-      [{ role: 'user', content: 'Which team left the most points on the table?' }],
+      [{ role: 'user', content: 'How did Aston Villa do this season?' }],
       { view: 'player', id: 7 },
       'season',
     );

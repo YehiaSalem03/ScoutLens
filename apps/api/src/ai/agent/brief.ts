@@ -149,5 +149,5 @@ export function contextLine(
     view: context.view,
     ...(context.id !== undefined ? { id: context.id } : {}),
     ...(context.comp ? { comp: context.comp } : {}),
-  })}</data>. A question about "this player" or "this team" refers to that id.`;
+  })}</data>. A question about "this player" or "this team" refers to that id. A question that names a team or player is about the one named, not the page: look it up by name.`;
 }

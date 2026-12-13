@@ -30,7 +30,7 @@ describe('buildReportSummary', () => {
     expect(s[0]).toBe(
       'Test Striker is a striker for Alpha FC in Synthetic League 2015/2016, with 1234 minutes in 15 matches.',
     );
-    expect(s[1]).toBe('Strengths against the position group: non-penalty xg (91th percentile).');
+    expect(s[1]).toBe('Strengths against the position group: non-penalty xg (91st percentile).');
     expect(s[2]).toBe('Weaknesses against the position group: pressures (12th percentile).');
   });
 

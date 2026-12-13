@@ -74,7 +74,7 @@ export async function buildActions(ctx: TeamCtx): Promise<CardBuilder> {
   return new CardBuilder({
     ...base,
     rows: actions as unknown as Record<string, unknown>[],
-    insight: `${actions.length} action${actions.length === 1 ? '' : 's'}: ${count('risk')} to address, ${count('opportunity')} to use, ${count('positive')} to protect.`,
+    insight: `${actions.length} action${actions.length === 1 ? '' : 's'}: ${count('risk')} to address, ${count('opportunity')} to use, ${count('positive')} good sign${count('positive') === 1 ? '' : 's'}.`,
     meta,
     caveats: note ? [note] : [],
   });
