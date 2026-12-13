@@ -213,7 +213,7 @@ describe('prompt', () => {
     for (const part of ['## Role', '## Facts', '## Rules', '## Examples'])
       expect(text).toContain(part);
     expect(text).toMatch(/\n10\. /);
-    expect(PROMPT_VERSION).toBe('narration-v2');
+    expect(PROMPT_VERSION).toBe('narration-v3');
   });
 
   it('shows two few-shot examples that pass the validator', () => {

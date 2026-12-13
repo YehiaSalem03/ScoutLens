@@ -12,7 +12,7 @@ import { TUNABLES } from '@scoutlens/shared';
 import type { Violation } from '../grounding/validator';
 import type { FactLine } from './card-facts';
 
-export const PROMPT_VERSION = 'narration-v2';
+export const PROMPT_VERSION = 'narration-v3';
 
 export type Feature = 'narration' | 'ask_why';
 
@@ -44,14 +44,15 @@ export const FEW_SHOT: ReadonlyArray<{ facts: FactLine[]; reply: string }> = [
       },
     ],
     reply:
-      '{f1} is a strong shooter on {f2}, though discipline is declining as fouls move to {f3}.',
+      '{f1} is a strong shooter, with {f2} for shots, though discipline is declining as fouls committed change by {f3}.',
   },
   {
     facts: [
       { id: 'f1', kind: 'player', label: 'the player this page is about', display: 'Pat Example' },
       { id: 'f2', kind: 'number', label: 'Tackles per 90', display: '1.9', low_sample: true },
     ],
-    reply: 'The sample is small, so treat {f2} as a rough guide for {f1} rather than a verdict.',
+    reply:
+      'The sample is small, so treat the tackles figure of {f2} as a rough guide for {f1} rather than a verdict.',
   },
 ];
 
@@ -78,6 +79,7 @@ export function systemPrompt(feature: Feature): string {
     '- trend: which way the figure moved (improving, declining, stable). It already accounts for which direction is good, so a rise in fouls arrives as declining.',
     '- low_sample: true means the player has too few minutes for this metric to be reliable. Say the sample is small and do not judge the figure.',
     'Only a band or a trend you were given may be turned into a word. Do not work either one out yourself.',
+    'A placeholder does not say what it measures, so always name the metric or position group from the fact\'s label next to it. Percentile displays already include the word "percentile", so do not repeat it.',
     '',
     '## Rules',
     ...RULES.map((r, i) => `${i + 1}. ${r}`),
