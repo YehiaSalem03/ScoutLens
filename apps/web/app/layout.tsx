@@ -8,7 +8,20 @@ import { strings } from '@/lib/strings';
 import { Providers } from './providers';
 import './globals.css';
 
-export const metadata: Metadata = { title: strings.appName, description: strings.tagline };
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env['SITE_URL'] ?? 'http://localhost:3000'),
+  title: strings.appName,
+  description: strings.tagline,
+  icons: { icon: '/favicon.svg' },
+  openGraph: {
+    title: strings.appName,
+    description: strings.tagline,
+    siteName: strings.appName,
+    type: 'website',
+    images: [{ url: '/og.png', width: 1200, height: 630, alt: strings.og.alt }],
+  },
+  twitter: { card: 'summary_large_image', images: ['/og.png'] },
+};
 
 /**
  * Archivo (SIL OFL), self-hosted from app/fonts so builds never depend on a font CDN. One variable
