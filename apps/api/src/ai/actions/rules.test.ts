@@ -132,6 +132,26 @@ describe('detectActions', () => {
     expect(detectActions(inputs({ weak_positions: empty }))).toEqual([]);
   });
 
+  it('gives every rule a plain-language explain and next, with no jargon', () => {
+    const all = [
+      ...detectActions(
+        inputs({
+          weak_positions: weak,
+          gd_bridge: bridge(6),
+          points_left: points(-9),
+          team_style: style(0.5),
+        }),
+      ),
+      ...detectActions(inputs({ gd_bridge: bridge(-6), points_left: points(8) })),
+    ];
+    expect(new Set(all.map((a) => a.rule)).size).toBeGreaterThanOrEqual(6);
+    for (const a of all) {
+      expect(a.explain.length).toBeGreaterThan(20);
+      expect(a.next.length).toBeGreaterThan(20);
+      expect(`${a.explain} ${a.next}`).not.toMatch(/\bx(G|T|Pts)\b|percentile|PPDA/i);
+    }
+  });
+
   it('every action validates, and each evidence item names a card', () => {
     const all = detectActions(
       inputs({
