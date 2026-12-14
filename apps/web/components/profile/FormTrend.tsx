@@ -55,7 +55,7 @@ export function FormTrendVisual({ card }: { card: Card }) {
         <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
           {card.kpis.map((k) => (
             <div key={String(k.id)}>
-              <dt className="text-xs text-ink-muted">{String(k.label)}</dt>
+              <dt className="text-sm text-chalk-2">{String(k.label)}</dt>
               <dd className="tabular-nums">
                 {typeof k.value === 'number' ? t.value(k.value) : strings.profile.notAvailable}
                 {typeof k.unit === 'string' ? ` ${k.unit}` : ''}

@@ -69,7 +69,7 @@ export function SimilarList({ result }: { result: SimilarResult }) {
             <div className="min-w-0 space-y-1">
               <Link
                 href={`/players/${row.player_id}?comp=${encodeURIComponent(row.comp_season)}`}
-                className="block truncate text-xl font-bold after:absolute after:inset-0 after:content-['']"
+                className="block truncate text-lg font-bold after:absolute after:inset-0 after:content-['']"
               >
                 {displayName(row)}
               </Link>
@@ -104,7 +104,7 @@ export function SimilarList({ result }: { result: SimilarResult }) {
                 </Link>
               </p>
             </div>
-            <p className="type-display num text-right text-xl">
+            <p className="type-display num text-right text-lg">
               <span className="sr-only">{strings.similar.scoreLabel}: </span>
               {strings.similar.score(row.score)}
             </p>

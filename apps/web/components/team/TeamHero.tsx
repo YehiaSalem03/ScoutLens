@@ -43,7 +43,7 @@ export function TeamHero({
         <div className="min-w-0 space-y-5">
           <div className="space-y-3">
             <p className="text-base text-chalk-2">{compName}</p>
-            <h1 className="text-4xl font-extrabold leading-none tracking-tight md:text-5xl">
+            <h1 className="text-3xl font-extrabold leading-none tracking-tight md:text-5xl">
               {header.name}
             </h1>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-chalk-2">

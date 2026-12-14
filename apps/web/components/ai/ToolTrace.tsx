@@ -9,7 +9,7 @@ import { strings } from '@/lib/strings';
 export function ToolTrace({ tools }: { tools: readonly ChatToolTrace[] }) {
   if (tools.length === 0) return null;
   return (
-    <details className="mt-2 text-xs text-ink-muted" data-testid="tool-trace">
+    <details className="mt-2 text-sm text-chalk-2" data-testid="tool-trace">
       <summary className="cursor-pointer">{strings.chat.toolsUsed(tools.length)}</summary>
       <ol className="mt-1 list-decimal space-y-0.5 pl-5">
         {tools.map((t, i) => (

@@ -47,23 +47,3 @@ export const chartTooltipProps = {
 export function seriesColor(index: number): string {
   return CHART_COLORS[index % CHART_COLORS.length] ?? CHART_COLORS[0];
 }
-
-/** Sequential percentile ramp (low = muted chalk, high = good green), the same five steps as the legend. */
-export const PERCENTILE_RAMP = [
-  'var(--pct-1)',
-  'var(--pct-2)',
-  'var(--pct-3)',
-  'var(--pct-4)',
-  'var(--pct-5)',
-] as const;
-
-/**
- * Percentile (0-100, high = good after direction adjustment) to a step on the sequential ramp.
- * The step only chooses a shade: the number is always shown beside the bar, so colour never
- * carries the value alone. `null` (pool too small) gets the neutral line colour.
- */
-export function percentileColor(percentile: number | null): string {
-  if (percentile === null) return 'var(--line-strong)';
-  const step = Math.min(PERCENTILE_RAMP.length - 1, Math.max(0, Math.floor(percentile / 20)));
-  return PERCENTILE_RAMP[step] ?? PERCENTILE_RAMP[0];
-}

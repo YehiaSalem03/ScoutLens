@@ -33,8 +33,8 @@ export function ThemeToggle({ className }: { className?: string }) {
           title={label}
           onClick={() => setChoice(value)}
           className={cn(
-            'inline-flex size-7 items-center justify-center rounded text-ink-muted hover:text-ink',
-            choice === value && 'bg-surface-raised text-ink',
+            'inline-flex size-7 items-center justify-center rounded text-chalk-2 hover:text-chalk',
+            choice === value && 'bg-slate-2 text-chalk',
           )}
         >
           <Icon aria-hidden="true" className="size-4" />

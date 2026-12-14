@@ -108,7 +108,7 @@ export function CompareView({
     <div className="space-y-6">
       <header className="space-y-2 border-b-2 border-line pb-5">
         <h1 className="text-3xl">{C.title}</h1>
-        <p className="max-w-prose text-xl leading-snug text-chalk">{takeaway}</p>
+        <p className="max-w-prose text-lg leading-snug text-chalk">{takeaway}</p>
       </header>
       <PlayerPicker
         comp={comp}

@@ -18,8 +18,8 @@ export function SectionHeader({
   return (
     <div className={cn('flex flex-wrap items-end justify-between gap-2', className)}>
       <div>
-        <Heading className="text-xl font-semibold text-ink">{title}</Heading>
-        {description && <p className="text-sm text-ink-muted">{description}</p>}
+        <Heading className="text-lg font-semibold text-chalk">{title}</Heading>
+        {description && <p className="text-sm text-chalk-2">{description}</p>}
       </div>
       {actions}
     </div>

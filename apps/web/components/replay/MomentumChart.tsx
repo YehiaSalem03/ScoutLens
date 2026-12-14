@@ -41,7 +41,7 @@ export function MomentumChart({
   return (
     <figure className="space-y-2">
       <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${H}`} className="h-auto w-full">
-        <g aria-hidden="true" fontSize={11} fill="var(--ink-muted)">
+        <g aria-hidden="true" fontSize={11} fill="var(--chalk-2)">
           {y.ticks(4).map((t) => (
             <g key={t}>
               <line

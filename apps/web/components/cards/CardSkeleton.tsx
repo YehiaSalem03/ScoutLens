@@ -8,7 +8,7 @@ export function CardSkeleton({ height = 220 }: { height?: number }) {
       role="status"
       aria-busy="true"
       aria-label={strings.card.loading}
-      className="rounded-lg border border-line bg-surface p-4"
+      className="rounded-lg border border-line bg-slate p-4"
       style={{ minHeight: height }}
     >
       <Skeleton className="mb-3 h-4 w-1/3" />

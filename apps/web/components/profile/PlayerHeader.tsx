@@ -89,7 +89,7 @@ export function PlayerHeader({
               className="flex items-end gap-5 border-y-2 border-line py-4"
             >
               <p className="grid">
-                <span className="type-display num text-4xl leading-none md:text-5xl">
+                <span className="type-display num text-3xl leading-none md:text-5xl">
                   {tally.goals}
                 </span>
                 <span className="text-sm text-chalk-2">
@@ -101,14 +101,14 @@ export function PlayerHeader({
               </p>
               <span className="pb-6 font-semibold text-chalk-2">{B.from}</span>
               <p className="grid">
-                <span className="type-display num text-4xl leading-none md:text-5xl">
+                <span className="type-display num text-3xl leading-none md:text-5xl">
                   {tally.npxg.toFixed(1)}
                 </span>
                 <span className="text-sm text-chalk-2">{B.expected}</span>
               </p>
             </div>
           )}
-          {finding && <p className="max-w-prose text-xl leading-snug">{finding}</p>}
+          {finding && <p className="max-w-prose text-lg leading-snug">{finding}</p>}
           <div className="flex flex-wrap gap-2">
             <AddToShortlist player={shortlistEntry(header)} />
             <Link href={compareHref} className={buttonClass('secondary', 'md')}>

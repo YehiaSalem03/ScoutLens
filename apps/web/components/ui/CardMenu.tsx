@@ -64,7 +64,7 @@ export function CardMenu({ items, label }: { items: readonly CardMenuItem[]; lab
           id={menuId}
           role="menu"
           aria-label={label}
-          className="absolute right-0 z-20 mt-1 w-64 rounded-md border border-line-strong bg-surface p-1 shadow-lg"
+          className="absolute right-0 z-20 mt-1 w-64 rounded-md border border-line-strong bg-slate p-1 shadow-lg"
         >
           {items.map((item) =>
             item.onSelect ? (
@@ -78,7 +78,7 @@ export function CardMenu({ items, label }: { items: readonly CardMenuItem[]; lab
                   setOpen(false);
                 }}
                 className={cn(
-                  'flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-ink hover:bg-surface-raised disabled:opacity-60',
+                  'flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-chalk hover:bg-slate-2 disabled:opacity-60',
                 )}
               >
                 {item.icon}
@@ -86,8 +86,8 @@ export function CardMenu({ items, label }: { items: readonly CardMenuItem[]; lab
               </button>
             ) : (
               <div key={item.key} role="presentation" className="px-2 py-1.5 text-sm">
-                <p className="font-medium text-ink">{item.label}</p>
-                {item.description && <p className="text-xs text-ink-muted">{item.description}</p>}
+                <p className="font-medium text-chalk">{item.label}</p>
+                {item.description && <p className="text-sm text-chalk-2">{item.description}</p>}
               </div>
             ),
           )}

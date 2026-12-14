@@ -15,13 +15,13 @@ const HIT_WIDTH = 3;
 function lineStyle(p: PassPoint) {
   if (p.progressive)
     return {
-      stroke: 'var(--positive)',
+      stroke: 'var(--success)',
       width: LINE_WIDTH.progressive,
       dash: undefined,
       opacity: 1,
     };
   if (!p.complete)
-    return { stroke: 'var(--negative)', width: LINE_WIDTH.normal, dash: '1.2 0.9', opacity: 0.8 };
+    return { stroke: 'var(--danger)', width: LINE_WIDTH.normal, dash: '1.2 0.9', opacity: 0.8 };
   return { stroke: 'var(--chart-1)', width: LINE_WIDTH.normal, dash: undefined, opacity: 0.55 };
 }
 
@@ -119,10 +119,10 @@ export function PassMap({
       <Pitch label={label} orientation={orientation} tip={tip} svgProps={svgProps}>
         <Marks passes={passes} markerId={markerId} markProps={markProps} />
       </Pitch>
-      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
-        <span style={{ color: 'var(--positive)' }}>━ {strings.pitch.legendPasses.progressive}</span>
+      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-chalk-2">
+        <span style={{ color: 'var(--success)' }}>━ {strings.pitch.legendPasses.progressive}</span>
         <span style={{ color: 'var(--chart-1)' }}>─ {strings.pitch.legendPasses.complete}</span>
-        <span style={{ color: 'var(--negative)' }}>╌ {strings.pitch.legendPasses.incomplete}</span>
+        <span style={{ color: 'var(--danger)' }}>╌ {strings.pitch.legendPasses.incomplete}</span>
         <span>{strings.pitch.attackDirection}: →</span>
       </figcaption>
       <div className="sr-only">

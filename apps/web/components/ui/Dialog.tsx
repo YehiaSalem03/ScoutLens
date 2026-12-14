@@ -83,7 +83,7 @@ export function Dialog({
       className={cn(CONTENT[variant], className)}
     >
       {ownTitle ? null : (
-        <RadixDialog.Title className={hideTitle ? 'sr-only' : 'px-4 pt-3 text-xl'}>
+        <RadixDialog.Title className={hideTitle ? 'sr-only' : 'px-4 pt-3 text-lg'}>
           {title}
         </RadixDialog.Title>
       )}

@@ -26,12 +26,10 @@ export function PageHeader({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           {kicker && (
-            <p className="text-xs font-semibold uppercase tracking-wider text-brand-500">
-              {kicker}
-            </p>
+            <p className="text-sm font-semibold uppercase tracking-wider text-marker">{kicker}</p>
           )}
-          <h1 className="text-3xl font-semibold text-ink">{title}</h1>
-          {takeaway && <p className="max-w-prose text-base text-ink-muted">{takeaway}</p>}
+          <h1 className="text-3xl font-semibold text-chalk">{title}</h1>
+          {takeaway && <p className="max-w-prose text-base text-chalk-2">{takeaway}</p>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>

@@ -112,7 +112,7 @@ describe('ChatPanel', () => {
     const value = within(answer).getByText('1200');
     expect(value.getAttribute('data-fact-id')).toBe('f2');
     expect(value.getAttribute('title')).toContain('rows[0].minutes');
-    expect(within(answer).getByTestId('ai-text').className).toContain('text-ai-accent');
+    expect(within(answer).getByTestId('ai-text').className).toContain('text-chalk-2');
     expect(within(answer).getByTestId('ai-badge').getAttribute('data-kind')).toBe('evidenced');
     expect(
       within(answer).getByText('Showing the first 5 of 9 rows of search_players.'),

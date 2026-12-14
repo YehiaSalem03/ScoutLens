@@ -14,12 +14,12 @@ export function SourcesConsidered({
 }) {
   if (considered.length === 0) return null;
   return (
-    <details className="mt-1 text-xs text-ink-muted" data-testid="sources-considered">
+    <details className="mt-1 text-sm text-chalk-2" data-testid="sources-considered">
       <summary className="cursor-pointer">{strings.ai.sources.summary(considered.length)}</summary>
       <ul className="mt-1 space-y-0.5">
         {considered.map((c) => (
           <li key={c.id} data-cited={citedIds.has(c.id) ? 'true' : undefined}>
-            {c.label}: <span className="text-ink">{c.display}</span>
+            {c.label}: <span className="text-chalk">{c.display}</span>
             {citedIds.has(c.id) && <span> ({strings.ai.sources.cited})</span>}
           </li>
         ))}

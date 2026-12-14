@@ -37,7 +37,7 @@ function Cells({
             fill="var(--chart-1)"
             fillOpacity={opacity(b.touches)}
             className="outline-none focus-visible:stroke-[0.8]"
-            stroke="var(--ink)"
+            stroke="var(--chalk)"
             strokeWidth={0}
             {...markProps(i, anchor, strings.pitch.binTooltip(b.touches))}
           />
@@ -67,7 +67,7 @@ export function Heatmap({
       <Pitch label={label} orientation={orientation} tip={tip} svgProps={svgProps}>
         <Cells bins={bins} grid={grid} orientation={orientation} markProps={markProps} />
       </Pitch>
-      <figcaption className="text-xs text-ink-muted">
+      <figcaption className="text-sm text-chalk-2">
         {strings.pitch.heatmapNote} {strings.pitch.attackDirection}: →
       </figcaption>
       <div className="sr-only">

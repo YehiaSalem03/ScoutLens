@@ -38,7 +38,7 @@ export function XptsTable({ card }: { card: Card }) {
     {
       key: 'number',
       header: '#',
-      cell: (r) => <span className="text-ink-muted">{num(r.number) ?? ''}</span>,
+      cell: (r) => <span className="text-chalk-2">{num(r.number) ?? ''}</span>,
       className: 'w-10',
     },
     {
@@ -47,7 +47,7 @@ export function XptsTable({ card }: { card: Card }) {
       cell: (r) => (
         <>
           {str(r.opponent)}{' '}
-          <span className="text-xs text-ink-muted">({r.home === true ? T.home : T.away})</span>
+          <span className="text-sm text-chalk-2">({r.home === true ? T.home : T.away})</span>
         </>
       ),
     },
@@ -57,7 +57,7 @@ export function XptsTable({ card }: { card: Card }) {
       cell: (r) => (
         <>
           {num(r.gf) ?? '-'}-{num(r.ga) ?? '-'}{' '}
-          <span className="text-xs text-ink-muted">({str(r.result)})</span>
+          <span className="text-sm text-chalk-2">({str(r.result)})</span>
         </>
       ),
     },
@@ -92,7 +92,7 @@ export function XptsTable({ card }: { card: Card }) {
   return (
     <div className="space-y-2">
       {windowKpi && (
-        <p className="text-xs text-ink-muted">
+        <p className="text-sm text-chalk-2">
           {T.windowLine(
             /\(([^)]*)\)/.exec(str(windowKpi.label))?.[1] ?? '',
             -(num(windowKpi.value) ?? 0),

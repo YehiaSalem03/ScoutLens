@@ -42,7 +42,7 @@ function TeamBoard({
   const placed = layoutXi(players);
   return (
     <section data-testid="prematch-team" aria-label={P.xiLabel(teamName)} className="space-y-3">
-      <h2 className="flex items-center gap-2 text-xl">
+      <h2 className="flex items-center gap-2 text-lg">
         <span
           aria-hidden="true"
           className={`size-3 rounded-token ${tone === 'red' ? 'bg-magnet-red' : 'bg-magnet-blue'}`}
@@ -94,7 +94,7 @@ export function FinalScore({ match }: { match: MatchDetail }) {
       className="rounded-board border border-line bg-slate p-4"
     >
       <div aria-hidden="true" className="flex items-center justify-between gap-4">
-        <p className="min-w-0 flex-1 text-end text-xl font-semibold leading-tight">{home.name}</p>
+        <p className="min-w-0 flex-1 text-end text-lg font-semibold leading-tight">{home.name}</p>
         {scored ? (
           <p
             data-testid="prematch-score"
@@ -110,7 +110,7 @@ export function FinalScore({ match }: { match: MatchDetail }) {
         ) : (
           <p className="w-32 text-center text-base text-chalk-2">{P.noScore}</p>
         )}
-        <p className="min-w-0 flex-1 text-xl font-semibold leading-tight">{away.name}</p>
+        <p className="min-w-0 flex-1 text-lg font-semibold leading-tight">{away.name}</p>
       </div>
       {scored && (
         <p aria-hidden="true" className="mt-2 text-center text-base text-chalk-2">
