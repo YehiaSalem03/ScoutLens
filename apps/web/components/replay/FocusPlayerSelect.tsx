@@ -21,7 +21,7 @@ export function FocusPlayerSelect({
 }) {
   return (
     <label className="flex items-center gap-2 text-sm">
-      <span className="text-ink-muted">{R.focusLabel}</span>
+      <span className="text-chalk-2">{R.focusLabel}</span>
       <Select
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
@@ -47,10 +47,10 @@ export function FocusTotals({ focus, name }: { focus: ReplayFrame['focus']; name
   if (!focus) {
     return (
       <section aria-labelledby="focus-title" className="space-y-1">
-        <h2 id="focus-title" className="text-sm font-semibold">
+        <h2 id="focus-title" className="text-lg">
           {R.focusTitle}
         </h2>
-        <p className="text-sm text-ink-muted">{R.focusIdle}</p>
+        <p className="text-sm text-chalk-2">{R.focusIdle}</p>
       </section>
     );
   }
@@ -65,14 +65,14 @@ export function FocusTotals({ focus, name }: { focus: ReplayFrame['focus']; name
   ];
   return (
     <section aria-labelledby="focus-title" className="space-y-2" data-testid="focus-totals">
-      <h2 id="focus-title" className="text-sm font-semibold">
+      <h2 id="focus-title" className="text-lg">
         {R.focusTitle}
         {name ? `: ${name}` : ''}
       </h2>
       <dl className="grid grid-cols-5 gap-2 text-center text-sm tabular-nums">
         {cells.map(([label, value]) => (
           <div key={label}>
-            <dt className="text-xs text-ink-muted">{label}</dt>
+            <dt className="text-sm text-chalk-2">{label}</dt>
             <dd>{value}</dd>
           </div>
         ))}

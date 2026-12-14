@@ -32,19 +32,37 @@ function frame(idx: number, over: Record<string, unknown> = {}) {
   };
 }
 
-async function openFirstReplay(page: Page) {
+/** Opens the first match's replay, past the pre-kick-off board unless `start` is false. */
+async function openFirstReplay(page: Page, start = true) {
   await page.goto('/matches');
   const rows = page.getByTestId('match-row');
   await expect(rows.first()).toBeVisible();
   await rows.first().getByRole('link').click();
   await expect(page).toHaveURL(/\/matches\/\d+\/replay/);
+  if (start) await page.getByRole('button', { name: 'Play from kick-off' }).click();
 }
 
 test.describe('Match replay', () => {
-  test('streams the real fixture match through the proxy, then pauses', async ({ page }) => {
-    await openFirstReplay(page);
+  test('opens on the pre-kick-off board and streams nothing until play', async ({ page }) => {
+    let streams = 0;
+    await page.route(/\/api\/matches\/\d+\/replay/, (route) => {
+      streams += 1;
+      return route.continue();
+    });
+    await openFirstReplay(page, false);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(' v ');
-    await page.getByLabel('Speed').selectOption('20');
+    await expect(page.getByTestId('pre-kickoff')).toBeVisible();
+    await expect(page.getByTestId('prematch-team')).toHaveCount(2);
+    await expect(page.getByRole('region', { name: /final score/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Play from kick-off' })).toBeVisible();
+    expect(streams).toBe(0);
+  });
+
+  test('streams the real fixture match through the proxy, then pauses', async ({ page }) => {
+    await openFirstReplay(page, false);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(' v ');
+    await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '20×' }).click();
+    await page.getByRole('button', { name: 'Play from kick-off' }).click();
     // Frames must arrive as they are sent: a buffering proxy would leave the status on "Connecting".
     await expect(page.getByTestId('replay-status')).toHaveAttribute('data-status', 'live', {
       timeout: 20_000,

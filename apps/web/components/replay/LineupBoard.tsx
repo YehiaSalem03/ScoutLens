@@ -1,0 +1,147 @@
+import { surname } from '@/components/team/XiBoard';
+import { MagnetToken, type MagnetTone } from '@/components/ui/MagnetToken';
+import type { MatchDetail } from '@/lib/api';
+import { displayName } from '@/lib/format';
+import { strings } from '@/lib/strings';
+import { layoutXi } from './xi-layout';
+
+const P = strings.replay.preKickoff;
+
+/** The pitch in portrait on a 68 x 100 grid, the attacking end at the top. */
+function PitchLines() {
+  const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 0.5 } as const;
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 68 100"
+      preserveAspectRatio="none"
+      className="absolute inset-0 size-full text-line-strong"
+    >
+      <rect x="0.5" y="0.5" width="67" height="99" rx="1" {...line} />
+      <path d="M0.5 50h67" {...line} />
+      <circle cx="34" cy="50" r="9.15" {...line} />
+      <rect x="13.8" y="0.5" width="40.4" height="16" {...line} />
+      <rect x="24.8" y="0.5" width="18.4" height="5.5" {...line} />
+      <rect x="13.8" y="83.5" width="40.4" height="16" {...line} />
+      <rect x="24.8" y="94" width="18.4" height="5.5" {...line} />
+    </svg>
+  );
+}
+
+function TeamBoard({
+  teamName,
+  players,
+  tone,
+  comp,
+}: {
+  teamName: string;
+  players: MatchDetail['lineups']['home'];
+  tone: MagnetTone;
+  comp: string;
+}) {
+  const placed = layoutXi(players);
+  return (
+    <section data-testid="prematch-team" aria-label={P.xiLabel(teamName)} className="space-y-3">
+      <h2 className="flex items-center gap-2 text-xl">
+        <span
+          aria-hidden="true"
+          className={`size-3 rounded-token ${tone === 'red' ? 'bg-magnet-red' : 'bg-magnet-blue'}`}
+        />
+        {teamName}
+      </h2>
+      {placed.length === 0 ? (
+        <p className="text-base text-chalk-2">{P.noLineup}</p>
+      ) : (
+        <div className="relative mx-auto aspect-[68/100] w-full max-w-80 rounded-board bg-slate-2">
+          <PitchLines />
+          {placed.map(({ player, x, y }) => {
+            const name = displayName(player);
+            return (
+              <div
+                key={player.player_id}
+                className="absolute flex w-16 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
+                style={{ left: `${x}%`, top: `${y}%` }}
+              >
+                <MagnetToken
+                  name={name}
+                  tone={tone}
+                  size="md"
+                  href={`/players/${player.player_id}?comp=${encodeURIComponent(comp)}`}
+                  label={P.openProfile(name)}
+                />
+                <span
+                  aria-hidden="true"
+                  className="break-words text-center text-sm font-medium leading-tight [-webkit-text-stroke:6px_var(--slate-2)] [paint-order:stroke_fill]"
+                >
+                  {surname(name)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The final score as two magnets between the team names (home red, away blue). */
+export function FinalScore({ match }: { match: MatchDetail }) {
+  const { home, away, home_score: hs, away_score: as } = match;
+  const scored = hs !== null && as !== null;
+  return (
+    <section
+      aria-label={scored ? P.finalScoreLabel(home.name, hs, as, away.name) : P.noScore}
+      className="rounded-board border border-line bg-slate p-4"
+    >
+      <div aria-hidden="true" className="flex items-center justify-between gap-4">
+        <p className="min-w-0 flex-1 text-end text-xl font-semibold leading-tight">{home.name}</p>
+        {scored ? (
+          <p
+            data-testid="prematch-score"
+            className="num flex items-center gap-2 text-3xl font-bold"
+          >
+            <span className="inline-flex size-14 items-center justify-center rounded-token bg-magnet-red text-magnet-ink shadow-magnet">
+              {hs}
+            </span>
+            <span className="inline-flex size-14 items-center justify-center rounded-token bg-magnet-blue text-magnet-ink shadow-magnet">
+              {as}
+            </span>
+          </p>
+        ) : (
+          <p className="w-32 text-center text-base text-chalk-2">{P.noScore}</p>
+        )}
+        <p className="min-w-0 flex-1 text-xl font-semibold leading-tight">{away.name}</p>
+      </div>
+      {scored && (
+        <p aria-hidden="true" className="mt-2 text-center text-base text-chalk-2">
+          {P.finalScore}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** Both starting line-ups, side by side on desktop and stacked on a phone. */
+export function LineupBoards({ match }: { match: MatchDetail }) {
+  const { home, away } = match;
+  return (
+    <div
+      aria-label={P.boardLabel(home.name, away.name)}
+      role="group"
+      className="grid gap-8 md:grid-cols-2"
+    >
+      <TeamBoard
+        teamName={home.name}
+        players={match.lineups.home}
+        tone="red"
+        comp={match.comp_season}
+      />
+      <TeamBoard
+        teamName={away.name}
+        players={match.lineups.away}
+        tone="blue"
+        comp={match.comp_season}
+      />
+    </div>
+  );
+}

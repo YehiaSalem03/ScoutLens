@@ -18,17 +18,23 @@ export function Scoreboard({
     <section
       data-testid="scoreboard"
       aria-label={strings.replay.scoreboardLabel(home, score.home, score.away, away, clock)}
-      className="rounded-lg border border-line bg-surface p-4"
+      className="rounded-board border border-line bg-slate p-4"
     >
       <div className="flex items-center justify-between gap-4" aria-hidden="true">
-        <p className="min-w-0 flex-1 truncate text-right text-lg font-semibold">{home}</p>
-        <p className="text-3xl font-bold tabular-nums" data-testid="scoreline">
+        <p className="flex min-w-0 flex-1 items-center justify-end gap-2 text-end text-lg font-semibold leading-tight">
+          {home}
+          <span className="size-3 shrink-0 rounded-token bg-magnet-red" />
+        </p>
+        <p className="num text-3xl font-bold" data-testid="scoreline">
           {score.home} - {score.away}
         </p>
-        <p className="min-w-0 flex-1 truncate text-lg font-semibold">{away}</p>
+        <p className="flex min-w-0 flex-1 items-center gap-2 text-lg font-semibold leading-tight">
+          <span className="size-3 shrink-0 rounded-token bg-magnet-blue" />
+          {away}
+        </p>
       </div>
-      <p className="mt-1 text-center text-sm text-ink-muted tabular-nums" aria-hidden="true">
-        <span data-testid="clock">{clock}</span>
+      <p className="num mt-1 text-center text-base text-chalk-2" aria-hidden="true">
+        {strings.replay.clockLabel} <span data-testid="clock">{clock}</span>
         {frame && (
           <span>
             {' '}

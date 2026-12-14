@@ -50,7 +50,8 @@ test('a profile, a team page and a replay have no scrollable empty space', async
   await page.getByTestId('match-row').first().getByRole('link').click();
   await expect(page).toHaveURL(/\/replay/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByLabel('Speed')).toHaveValue('5');
+  await expect(page.getByRole('button', { name: 'Play from kick-off' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '5×' })).toHaveAttribute('aria-pressed', 'true');
   await expectNoEmptyScroll(page);
 });
 
