@@ -7,6 +7,8 @@ import { CardSkeleton } from '@/components/cards/CardSkeleton';
 import type { SlotCopy } from '@/components/cards/CardSlot';
 import { strings } from '@/lib/strings';
 import { KeyMetricsVisual } from './KeyMetrics';
+import { BoardShotMap } from '@/components/pitch/BoardShotMap';
+import { readShots } from '@/components/pitch/parse';
 import { SimilarBench } from './SimilarBench';
 
 /** Recharts is the heaviest dependency and only this card needs it here, so it loads on demand. */
@@ -18,8 +20,15 @@ const FormTrendVisual = dynamic(
   },
 );
 
+/** The Pitch maps shots tab: the same chalk map as the hero (non-penalty shots, size is xG). */
+function PitchShots({ card, playerName }: { card: Card; playerName: string | undefined }) {
+  const shots = readShots(card.rows).filter((s) => !s.penalty);
+  return <BoardShotMap shots={shots} playerName={playerName} />;
+}
+
 /** Cards whose row shape only the profile understands get a bespoke visual; the rest use the generic one. */
-export function profileVisual(card: Card): ReactNode {
+export function profileVisual(card: Card, playerName?: string): ReactNode {
+  if (card.id === 'shot_map') return <PitchShots card={card} playerName={playerName} />;
   if (card.id === 'form_trend') return <FormTrendVisual card={card} />;
   if (card.id === 'key_metrics_table') return <KeyMetricsVisual card={card} />;
   if (card.id === 'similar_preview') return <SimilarBench card={card} />;

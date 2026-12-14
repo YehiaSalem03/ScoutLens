@@ -12,6 +12,7 @@ import {
   fetchPlayerHeader,
   type PlayerHeader as Header,
 } from '@/lib/api';
+import { displayName } from '@/lib/format';
 import { strings } from '@/lib/strings';
 
 /**
@@ -61,6 +62,7 @@ export default async function PlayerPage({
       />
       <ProfileCards
         playerId={playerId}
+        playerName={displayName(header)}
         comp={header.comp_season}
         dataVersion={meta?.data_version ?? 'unknown'}
         initialDashboard={dashboard}

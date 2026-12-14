@@ -423,6 +423,7 @@ export const strings = {
       legendGoal: 'Goal',
       legendMiss: 'No goal',
       caption: 'Circle size is xG. The magnet sits at the average shot position.',
+      captionPlain: 'Circle size is xG.',
       noShots: 'No shots to draw for this season.',
     },
     ask: {

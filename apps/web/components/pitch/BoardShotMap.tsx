@@ -66,12 +66,13 @@ export function BoardShotMap({
   playerName,
 }: {
   shots: readonly ShotPoint[];
-  playerName: string;
+  /** Names the magnet; without it no magnet is drawn (a map with no one to stand for). */
+  playerName?: string | undefined;
 }) {
   const { tip, markProps, svgProps } = useMarks();
   const box = viewBoxFor('vertical', 'third');
   const avg = averageShotPosition(shots);
-  const at = avg ? toSvg(avg.x, avg.y, 'vertical') : null;
+  const at = avg && playerName ? toSvg(avg.x, avg.y, 'vertical') : null;
   const label = strings.profile.board.shotMapLabel(shots.length);
   const d = strings.pitch.dataTable;
   return (
@@ -88,7 +89,7 @@ export function BoardShotMap({
         >
           <Marks shots={shots} markProps={markProps} />
         </Pitch>
-        {at && (
+        {at && playerName && (
           <span
             data-testid="board-magnet"
             className="board-magnet pointer-events-none absolute"
@@ -116,7 +117,9 @@ export function BoardShotMap({
         <span>
           <span aria-hidden="true">○</span> {strings.profile.board.legendMiss}
         </span>
-        <span>{strings.profile.board.caption}</span>
+        <span>
+          {playerName ? strings.profile.board.caption : strings.profile.board.captionPlain}
+        </span>
       </figcaption>
       <div className="sr-only">
         <table>

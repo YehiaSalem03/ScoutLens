@@ -23,10 +23,12 @@ export function PitchTabs({
   playerId,
   comp,
   dataVersion,
+  playerName,
 }: {
   playerId: number;
   comp: string;
   dataVersion: string;
+  playerName?: string;
 }) {
   const [active, setActive] = useState<PitchKind>('shots');
   const query = usePitchCard({ playerId, kind: active, comp, dataVersion, enabled: true });
@@ -89,7 +91,7 @@ export function PitchTabs({
           title={strings.profile.cardTitles[id] ?? id}
           state={state}
           onRetry={() => void query.refetch()}
-          visual={profileVisual}
+          visual={(card) => profileVisual(card, playerName)}
           copy={profileSlotCopy}
         />
       </div>

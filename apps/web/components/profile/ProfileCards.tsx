@@ -41,12 +41,14 @@ export function ProfileCards({
   dataVersion,
   initialDashboard,
   highlights,
+  playerName,
 }: {
   playerId: number;
   comp: string;
   dataVersion: string;
   initialDashboard: Dashboard | null;
   highlights?: ReactNode;
+  playerName?: string;
 }) {
   const query = useDashboard({ playerId, comp, dataVersion, initial: initialDashboard });
   const stateOf = (id: string): CardState =>
@@ -61,7 +63,7 @@ export function ProfileCards({
       title={strings.profile.cardTitles[id] ?? id}
       state={stateOf(id)}
       onRetry={() => void query.refetch()}
-      visual={profileVisual}
+      visual={(card) => profileVisual(card, playerName)}
       copy={profileSlotCopy}
     />
   );
@@ -91,7 +93,12 @@ export function ProfileCards({
           </BoardSection>
         </TabsContent>
         <TabsContent value="pitch">
-          <PitchTabs playerId={playerId} comp={comp} dataVersion={dataVersion} />
+          <PitchTabs
+            playerId={playerId}
+            comp={comp}
+            dataVersion={dataVersion}
+            {...(playerName ? { playerName } : {})}
+          />
         </TabsContent>
         <TabsContent value="similar" className="space-y-3">
           <p className="text-base text-chalk-2">{strings.profile.similarIntro}</p>
