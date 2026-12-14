@@ -66,4 +66,22 @@ test.describe('Shortlist', () => {
     await expect(page.getByTestId('storage-banner')).toContainText('kept in memory only');
     await expect(page.getByTestId('shortlist-card')).toHaveCount(1);
   });
+
+  test('removes a card with a quiet icon and brings it back with Undo', async ({ page }) => {
+    const name = await addFirstPlayer(page);
+    await page.goto('/shortlist');
+    await expect(page.getByTestId('column-watching').getByText(name)).toBeVisible();
+    await page.getByRole('button', { name: `Remove ${name} from the shortlist` }).click();
+    await expect(page.getByTestId('shortlist-card')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByTestId('column-watching').getByText(name)).toBeVisible();
+  });
+
+  test('opens the inline editor and moves the stage from it', async ({ page }) => {
+    const name = await addFirstPlayer(page);
+    await page.goto('/shortlist');
+    await page.getByRole('button', { name: `Edit ${name}` }).click();
+    await page.getByLabel('Stage').selectOption('analysing');
+    await expect(page.getByTestId('column-analysing').getByText(name)).toBeVisible();
+  });
 });
