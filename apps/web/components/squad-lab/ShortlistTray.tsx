@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input, Select } from '@/components/ui/Input';
-import { MagnetToken, initialsOf } from '@/components/ui/MagnetToken';
+import { GripMagnet } from '@/components/ui/GripMagnet';
 import { cn } from '@/components/ui/cn';
 import type { LineupSlot } from '@/lib/api';
 import { entryKey, type ShortlistEntry } from '@/lib/storage/shortlist-schema';
@@ -47,7 +47,7 @@ function TrayItem({
         {...attributes}
         {...listeners}
       >
-        <MagnetToken name="" initials={initialsOf(entry.name)} tone="blue" size="md" />
+        <GripMagnet tone="blue" size="md" />
       </button>
       <span className="min-w-0 flex-1 space-y-1">
         <span className="block">

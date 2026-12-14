@@ -30,15 +30,11 @@ export function FixtureStrip({ match }: { match: MatchSummary }) {
     <li data-testid="match-row">
       <Link
         href={`/matches/${match.match_id}/replay?comp=${encodeURIComponent(match.comp_season)}`}
-        aria-label={T.stripLabel(
-          match.home.name,
-          match.home_score,
-          match.away_score,
-          match.away.name,
-          day,
-        )}
         className="group flex flex-col gap-2 rounded-board border border-line bg-slate px-4 py-3 transition-colors duration-(--dur-1) hover:bg-slate-2 sm:flex-row sm:items-center sm:gap-4"
       >
+        <span className="sr-only">
+          {T.stripLabel(match.home.name, match.home_score, match.away_score, match.away.name, day)}
+        </span>
         <span aria-hidden="true" className="w-24 shrink-0 text-sm text-chalk-2">
           {day}
         </span>

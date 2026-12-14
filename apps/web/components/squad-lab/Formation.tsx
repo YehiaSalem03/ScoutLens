@@ -32,12 +32,6 @@ function Slot({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      aria-label={T.slotLabel(
-        [slotCode, name ?? T.slotEmpty, incomingName ? T.slotAssigned(incomingName) : null]
-          .filter(Boolean)
-          .join(' '),
-        slot.label,
-      )}
       title={slot.player && slot.player.name !== name ? slot.player.name : undefined}
       data-testid={`slot-${slot.slot_id}`}
       style={{ left: `${slot.x}%`, top: `${slot.y}%` }}
@@ -47,6 +41,7 @@ function Slot({
         (isOver || selected) && 'ring-2 ring-chalk ring-offset-2 ring-offset-slate-2',
       )}
     >
+      <span className="sr-only">{slotCode}</span>
       <span className="relative">
         {slot.player && name ? (
           <MagnetToken name="" initials={initialsOf(name)} tone="red" size="md" />

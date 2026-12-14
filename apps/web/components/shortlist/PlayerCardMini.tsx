@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useId, useState } from 'react';
 import { IconButton } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Input';
-import { MagnetToken, initialsOf } from '@/components/ui/MagnetToken';
+import { GripMagnet } from '@/components/ui/GripMagnet';
 import { cn } from '@/components/ui/cn';
 import {
   SHORTLIST_COLUMNS,
@@ -65,7 +65,7 @@ export function PlayerCardMini({
           {...attributes}
           {...listeners}
         >
-          <MagnetToken name="" initials={initialsOf(entry.name)} tone="red" size="sm" />
+          <GripMagnet tone="red" size="sm" />
         </button>
         <div className="min-w-0 flex-1">
           <Link
