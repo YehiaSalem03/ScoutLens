@@ -59,6 +59,8 @@ export const strings = {
   footer: {
     logoAlt: 'StatsBomb',
     logoCaption: 'StatsBomb',
+    attribution: 'Data provided by StatsBomb',
+    attributionUrl: 'https://github.com/statsbomb/open-data',
     modelNote: 'xG and xT are ScoutLens models, not StatsBomb figures.',
   },
   home: {

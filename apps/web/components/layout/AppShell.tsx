@@ -52,13 +52,9 @@ export function AppShell({ meta, children }: { meta: Meta | null; children: Reac
         <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-4 py-4 text-xs text-ink-muted md:px-6 md:pb-16">
           <StatsBombLogo />
           <p>
-            {meta ? (
-              <a href={meta.attribution.url} className="underline" rel="noreferrer">
-                {meta.attribution.text}
-              </a>
-            ) : (
-              strings.footer.logoCaption
-            )}
+            <a href={strings.footer.attributionUrl} className="underline" rel="noreferrer">
+              {strings.footer.attribution}
+            </a>
             . {strings.footer.modelNote}
           </p>
           {meta && (

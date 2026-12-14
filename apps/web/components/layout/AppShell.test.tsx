@@ -43,7 +43,7 @@ describe('AppShell', () => {
     const switcher = screen.getByRole('combobox', { name: 'Competition and season' });
     expect(within(switcher).getAllByRole('option')).toHaveLength(3);
     expect(screen.getByRole('img', { name: 'StatsBomb' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'StatsBomb Open Data' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Data provided by StatsBomb' })).toHaveAttribute(
       'href',
       'https://github.com/statsbomb/open-data',
     );
