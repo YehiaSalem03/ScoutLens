@@ -105,32 +105,6 @@ export function latestSubImpact(frames: readonly ReplayFrame[]): SubImpact[] {
   return [];
 }
 
-/**
- * The server no longer sends focus totals (the browser will compute them from the frames); this
- * is the shape the interim UI still reads, and it is always absent on a real stream.
- */
-export interface LegacyFocus {
-  player_id: number;
-  involved: boolean;
-  totals: {
-    events: number;
-    shots: number;
-    goals: number;
-    xg: number | null;
-    xt_added: number | null;
-  };
-}
-export type FrameWithFocus = ReplayFrame & { focus?: LegacyFocus | null };
-
-/** The newest focus block (running totals of the followed player), or null when none was asked for. */
-export function latestFocus(frames: readonly ReplayFrame[]): LegacyFocus | null {
-  for (let i = frames.length - 1; i >= 0; i--) {
-    const focus = (frames[i] as FrameWithFocus | undefined)?.focus;
-    if (focus) return focus;
-  }
-  return null;
-}
-
 const COMPLETE = new Set([null, 'Complete']);
 
 /**

@@ -15,6 +15,7 @@ function frame(idx: number, over: Record<string, unknown> = {}) {
       side: 'home',
       player_id: 1,
       player_name: 'Mock Player',
+      key_pass_player_id: null,
       x: 50,
       y: 40,
       end_x: 60,
@@ -26,7 +27,6 @@ function frame(idx: number, over: Record<string, unknown> = {}) {
     xg: { home: 0.12, away: 0 },
     momentum: { home: 0.1, away: 0.05 },
     sub_impact: [],
-    focus: null,
     final: false,
     ...over,
   };
@@ -56,6 +56,43 @@ test.describe('Match replay', () => {
     await expect(page.getByRole('region', { name: /final score/i })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Play from kick-off' })).toBeVisible();
     expect(streams).toBe(0);
+  });
+
+  test('shows the full-time stats and links every line-up name to a profile', async ({ page }) => {
+    await openFirstReplay(page, false);
+    const panel = page.getByTestId('fulltime-stats');
+    await expect(panel.getByRole('heading', { name: 'Full-time stats' })).toBeVisible();
+    expect(await panel.getByTestId('fulltime-row').count()).toBeGreaterThanOrEqual(12);
+    await expect(panel.getByTestId('fulltime-cards')).toBeVisible();
+    // One link per player: the disc and the name label are the same link.
+    const home = page.getByTestId('prematch-team').first();
+    const links = home.getByRole('link');
+    expect(await links.count()).toBeGreaterThanOrEqual(11);
+    await links.first().click();
+    await expect(page).toHaveURL(/\/players\/\d+/);
+  });
+
+  test('follows a player while paused and keeps the totals, in the URL', async ({ page }) => {
+    await openFirstReplay(page, false);
+    await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '20×' }).click();
+    await page.getByRole('button', { name: 'Play from kick-off' }).click();
+    await expect(page.getByTestId('event-feed').getByRole('listitem').first()).not.toHaveText(
+      'Waiting for the first event.',
+      { timeout: 20_000 },
+    );
+    await page.getByRole('button', { name: 'Pause' }).click();
+    const select = page.getByLabel('Follow a player');
+    await select.selectOption({ index: 1 });
+    await select.selectOption({ index: 1 });
+    await expect(page.getByTestId('follow-card')).toHaveCount(2);
+    await expect(page).toHaveURL(/follow=\d+(%2C|,)\d+/);
+    const table = page.getByTestId('player-stats');
+    await expect(table.getByRole('columnheader', { name: /Rating/ })).toBeVisible();
+    await table
+      .getByRole('button', { name: /^Stop following / })
+      .first()
+      .click();
+    await expect(page.getByTestId('follow-card')).toHaveCount(1);
   });
 
   test('streams the real fixture match through the proxy, then pauses', async ({ page }) => {

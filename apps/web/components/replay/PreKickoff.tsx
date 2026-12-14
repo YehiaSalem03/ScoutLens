@@ -25,12 +25,15 @@ function PlayGlyph() {
  */
 export function PreKickoff({
   score,
+  stats,
   boards,
   speed,
   onSpeed,
   onStart,
 }: {
   score: ReactNode;
+  /** The full-time stats panel, drawn on the server, under the score. */
+  stats?: ReactNode;
   boards: ReactNode;
   speed: ReplaySpeed;
   onSpeed: (s: ReplaySpeed) => void;
@@ -39,6 +42,7 @@ export function PreKickoff({
   return (
     <div data-testid="pre-kickoff" className="space-y-6">
       {score}
+      {stats}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <Button variant="primary" onClick={onStart} icon={<PlayGlyph />}>
           {P.play}

@@ -9,14 +9,13 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps, ReactElement } from 'react';
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { describe, expect, it, vi } from 'vitest';
-import type { MatchDetail, ReplayFrame } from '@/lib/api';
+import type { MatchDetail, MatchStats, ReplayFrame } from '@/lib/api';
 import { ReplayView as ReplayViewBase } from './ReplayView';
 import { FinalScore, LineupBoards } from './LineupBoard';
 import {
   formatClock,
-  latestFocus,
-  type LegacyFocus,
   latestSubImpact,
   momentumSeries,
   passesOf,
@@ -31,7 +30,7 @@ import { parseReplaySpeed, replayUrl, useReplay, type ReplaySource } from './use
 type Event = ReplayFrame['event'];
 function frame(
   idx: number,
-  over: Omit<Partial<ReplayFrame>, 'event'> & { event?: Partial<Event>; focus?: LegacyFocus } = {},
+  over: Omit<Partial<ReplayFrame>, 'event'> & { event?: Partial<Event> } = {},
 ): ReplayFrame {
   const { event, ...rest } = over;
   return {
@@ -60,7 +59,6 @@ function frame(
     xg: { home: 0, away: 0 },
     momentum: { home: 0, away: 0 },
     sub_impact: null,
-    focus: null,
     final: false,
     ...rest,
   };
@@ -157,7 +155,7 @@ describe('replay-model', () => {
     expect(recent.map((f) => f.idx)).toEqual([30, 29, 28]);
   });
 
-  it('carries the substitution list and focus forward from the newest frame that had one', () => {
+  it('carries the substitution list forward from the newest frame that had one', () => {
     const sub = {
       team_id: 1,
       side: 'home' as const,
@@ -172,16 +170,9 @@ describe('replay-model', () => {
       after: null,
       delta: null,
     };
-    const focus = {
-      player_id: 10,
-      involved: true,
-      totals: { events: 4, shots: 1, goals: 0, xg: 0.1, xt_added: null },
-    };
-    const frames = [frame(1, { sub_impact: [sub], focus }), frame(2), frame(3)];
+    const frames = [frame(1, { sub_impact: [sub] }), frame(2), frame(3)];
     expect(latestSubImpact(frames)).toEqual([sub]);
-    expect(latestFocus(frames)).toBe(focus);
     expect(latestSubImpact([frame(1)])).toEqual([]);
-    expect(latestFocus([frame(1)])).toBeNull();
   });
 
   it('takes the receiver from the very next event of the same team', () => {
@@ -215,10 +206,8 @@ describe('replay-model', () => {
 describe('useReplay', () => {
   it('collects frames, resumes after the last received idx, and closes on pause and unmount', () => {
     reset();
-    const { result, unmount } = renderHook(() =>
-      useReplay({ matchId: 7, speed: 5, focusPlayer: 3, factory }),
-    );
-    expect(FakeSource.all[0]?.url).toBe('/api/matches/7/replay?from=0&speed=5&focusPlayer=3');
+    const { result, unmount } = renderHook(() => useReplay({ matchId: 7, speed: 5, factory }));
+    expect(FakeSource.all[0]?.url).toBe('/api/matches/7/replay?from=0&speed=5');
     act(() => FakeSource.all[0]?.emit(frame(1)));
     act(() => FakeSource.all[0]?.emit(frame(2)));
     expect(result.current.frames.map((f) => f.idx)).toEqual([1, 2]);
@@ -229,7 +218,7 @@ describe('useReplay', () => {
     expect(result.current.status).toBe('paused');
 
     act(() => result.current.play());
-    expect(FakeSource.all[1]?.url).toBe('/api/matches/7/replay?from=3&speed=5&focusPlayer=3');
+    expect(FakeSource.all[1]?.url).toBe('/api/matches/7/replay?from=3&speed=5');
     unmount();
     expect(FakeSource.all[1]?.closed).toBe(true);
   });
@@ -237,7 +226,7 @@ describe('useReplay', () => {
   it('reconnects from the next event when the speed changes', () => {
     reset();
     const { result, rerender } = renderHook(
-      ({ speed }) => useReplay({ matchId: 1, speed, focusPlayer: null, factory }),
+      ({ speed }) => useReplay({ matchId: 1, speed, factory }),
       { initialProps: { speed: 1 as 1 | 20 } },
     );
     act(() => FakeSource.all[0]?.emit(frame(1)));
@@ -249,9 +238,7 @@ describe('useReplay', () => {
 
   it('says reconnecting while the browser retries and error once the source is dead', () => {
     reset();
-    const { result } = renderHook(() =>
-      useReplay({ matchId: 1, speed: 1, focusPlayer: null, factory }),
-    );
+    const { result } = renderHook(() => useReplay({ matchId: 1, speed: 1, factory }));
     act(() => FakeSource.all[0]?.drop(false));
     expect(result.current.status).toBe('reconnecting');
     act(() => FakeSource.all[0]?.emit(frame(1)));
@@ -262,9 +249,7 @@ describe('useReplay', () => {
 
   it('closes the source on the end event and does not reconnect', () => {
     reset();
-    const { result } = renderHook(() =>
-      useReplay({ matchId: 1, speed: 1, focusPlayer: null, factory }),
-    );
+    const { result } = renderHook(() => useReplay({ matchId: 1, speed: 1, factory }));
     act(() => FakeSource.all[0]?.emit(frame(1, { final: true })));
     act(() => FakeSource.all[0]?.end());
     expect(FakeSource.all[0]?.closed).toBe(true);
@@ -277,16 +262,14 @@ describe('useReplay', () => {
 
   it('treats an unreadable frame as a stream error', () => {
     reset();
-    const { result } = renderHook(() =>
-      useReplay({ matchId: 1, speed: 1, focusPlayer: null, factory }),
-    );
+    const { result } = renderHook(() => useReplay({ matchId: 1, speed: 1, factory }));
     act(() => FakeSource.all[0]?.onmessage?.({ data: 'not json' } as MessageEvent<string>));
     expect(result.current.status).toBe('error');
     expect(FakeSource.all[0]?.closed).toBe(true);
   });
 
-  it('builds the URL without a focus player by default', () => {
-    expect(replayUrl(5, 0, 1, null)).toBe('/api/matches/5/replay?from=0&speed=1');
+  it('builds the stream URL from the resume point and speed only', () => {
+    expect(replayUrl(5, 0, 1)).toBe('/api/matches/5/replay?from=0&speed=1');
   });
 });
 
@@ -384,13 +367,20 @@ const match: MatchDetail = {
 };
 
 /** The replay screen as the page composes it: the server-drawn board is passed in. */
-function ReplayView(props: Omit<ComponentProps<typeof ReplayViewBase>, 'score' | 'boards'>) {
+function ReplayView(
+  props: Omit<ComponentProps<typeof ReplayViewBase>, 'score' | 'boards'> & {
+    searchParams?: string;
+  },
+) {
+  const { searchParams, ...rest } = props;
   return (
-    <ReplayViewBase
-      {...props}
-      score={<FinalScore match={props.match} />}
-      boards={<LineupBoards match={props.match} />}
-    />
+    <NuqsTestingAdapter searchParams={searchParams ?? ''} hasMemory>
+      <ReplayViewBase
+        {...rest}
+        score={<FinalScore match={props.match} />}
+        boards={<LineupBoards match={props.match} />}
+      />
+    </NuqsTestingAdapter>
   );
 }
 
@@ -420,9 +410,10 @@ describe('ReplayView', () => {
     expect(screen.getByTestId('replay-status')).toHaveAttribute('data-status', 'live');
     expect(screen.getByTestId('scoreline')).toHaveTextContent('1 - 0');
     expect(screen.getByTestId('clock')).toHaveTextContent('12:03');
-    expect(
-      within(screen.getByTestId('event-feed')).getByText(/12:03 Alpha: Shot, Ann \(Goal\)/),
-    ).toBeInTheDocument();
+    const feed = within(screen.getByTestId('event-feed'));
+    expect(feed.getByText(/12:03 Alpha: Shot,/)).toHaveTextContent('12:03 Alpha: Shot, Ann (Goal)');
+    // The player's name in the feed is a link to their profile.
+    expect(feed.getByRole('link', { name: 'Ann' })).toHaveAttribute('href', '/players/10?comp=c_1');
     expect(screen.getByRole('img', { name: /Shot map: 1 shot, 1 goal/ })).toBeInTheDocument();
   });
 
@@ -470,29 +461,113 @@ describe('ReplayView', () => {
     await waitFor(() => expect(screen.getByTestId('scoreline')).toHaveTextContent('1 - 0'));
   });
 
-  it('follows a player and shows their totals', async () => {
+  it('follows players from the frames, so the totals are right while paused and after full time', async () => {
     reset();
     const user = userEvent.setup();
     await startReplay(<ReplayView match={match} factory={factory} />);
-    expect(screen.getByText('Choose a player to follow their running totals.')).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText('Focus player'), 'Ann');
-    expect(FakeSource.all.at(-1)?.url).toContain('focusPlayer=10');
-    act(() =>
-      FakeSource.all.at(-1)?.emit(
-        frame(1, {
-          focus: {
-            player_id: 10,
-            involved: true,
-            totals: { events: 3, shots: 1, goals: 0, xg: 0.25, xt_added: null },
-          },
-        }),
-      ),
+    expect(screen.getByText('Nobody followed yet.')).toBeInTheDocument();
+    act(() => {
+      FakeSource.all[0]?.emit(frame(1, { event: { type: 'Pass' } }));
+      FakeSource.all[0]?.emit(
+        frame(2, { event: { type: 'Shot', outcome: 'Goal', xg: 0.25, x: 110 } }),
+      );
+    });
+    // Pause first, then pick the player: the stream is not asked for anything.
+    await user.click(screen.getByRole('button', { name: 'Pause' }));
+    const streams = FakeSource.all.length;
+    await user.selectOptions(screen.getByLabelText('Follow a player'), 'Ann');
+    expect(FakeSource.all).toHaveLength(streams);
+    const card = await screen.findByTestId('follow-card');
+    expect(within(card).getByRole('link', { name: 'Ann' })).toHaveAttribute(
+      'href',
+      '/players/10?comp=c_1',
     );
-    const totals = screen.getByTestId('focus-totals');
-    expect(totals).toHaveTextContent('Followed player: Ann');
-    expect(totals).toHaveTextContent('0.25');
-    expect(totals).toHaveTextContent('n/a');
-    expect(within(screen.getByTestId('event-feed')).getByText('involved')).toBeInTheDocument();
+    expect(card).toHaveTextContent('Goals1');
+    expect(card).toHaveTextContent('xG0.25');
+    expect(card).toHaveTextContent('Passes1/1');
+    // Add a second player, then reach full time: both cards keep their figures.
+    await user.selectOptions(screen.getByLabelText('Follow a player'), 'Bob');
+    expect(screen.getAllByTestId('follow-card')).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Play' }));
+    act(() => FakeSource.all.at(-1)?.emit(frame(3, { final: true })));
+    act(() => FakeSource.all.at(-1)?.end());
+    expect(screen.getByTestId('replay-status')).toHaveAttribute('data-status', 'ended');
+    expect(screen.getAllByTestId('follow-card')[0]).toHaveTextContent('Goals1');
+    await user.click(
+      within(screen.getAllByTestId('follow-card')[1]!).getByRole('button', {
+        name: 'Stop following Bob',
+      }),
+    );
+    expect(screen.getAllByTestId('follow-card')).toHaveLength(1);
+  });
+
+  it('reads ?follow= from the URL and stops at 5 followed players', async () => {
+    reset();
+    await startReplay(<ReplayView match={match} factory={factory} searchParams="?follow=10,20" />);
+    expect(screen.getAllByTestId('follow-card')).toHaveLength(2);
+    expect(screen.getByLabelText('Follow a player')).not.toBeDisabled();
+  });
+
+  it('lists both teams in a sortable table with profile links and a follow toggle', async () => {
+    reset();
+    const user = userEvent.setup();
+    await startReplay(<ReplayView match={match} factory={factory} />);
+    act(() => FakeSource.all[0]?.emit(frame(1, { minute: 30, event: { type: 'Pass' } })));
+    const table = screen.getByTestId('player-stats');
+    expect(within(table).getAllByTestId('player-stats-row')).toHaveLength(2);
+    expect(within(table).getByRole('link', { name: 'Bob' })).toHaveAttribute(
+      'href',
+      '/players/20?comp=c_1',
+    );
+    expect(within(table).getByRole('columnheader', { name: /Rating/ })).toBeInTheDocument();
+    await user.click(within(table).getByRole('button', { name: 'Follow Ann' }));
+    expect(screen.getAllByTestId('follow-card')).toHaveLength(1);
+    expect(within(table).getByRole('button', { name: 'Stop following Ann' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('shows the final match figures in the table at full time', async () => {
+    reset();
+    const stats = {
+      teams: {},
+      players: [
+        {
+          player_id: 10,
+          name: 'Ann',
+          nickname: null,
+          team_id: 1,
+          position_group: 'CB',
+          minutes: 90,
+          started: true,
+          goals: 0,
+          assists: 0,
+          shots: 0,
+          xg: 0,
+          xa: 0,
+          key_passes: 0,
+          passes: 40,
+          pass_pct: 90,
+          progressive_passes: 3,
+          touches: 60,
+          dribbles: 0,
+          tackles_interceptions: 4,
+          xt: 0.2,
+          yellow_cards: 1,
+          red_cards: 0,
+          rating: 7.3,
+          rating_parts: [{ label: 'Starting point', value: 6 }],
+        },
+      ],
+    } as unknown as MatchStats;
+    await startReplay(<ReplayView match={match} factory={factory} stats={stats} />);
+    act(() => FakeSource.all[0]?.emit(frame(1, { final: true })));
+    act(() => FakeSource.all[0]?.end());
+    const table = screen.getByTestId('player-stats');
+    expect(within(table).getByText('Final match figures.')).toBeInTheDocument();
+    expect(within(table).getByRole('button', { name: 'Ann, rating 7.3' })).toBeInTheDocument();
+    expect(within(table).getByText('1 yellow')).toBeInTheDocument();
   });
 
   it('closes the stream when the screen unmounts', async () => {

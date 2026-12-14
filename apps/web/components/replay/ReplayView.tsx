@@ -1,22 +1,25 @@
 'use client';
 
 import { TUNABLES } from '@scoutlens/shared';
-import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { parseAsArrayOf, parseAsInteger, useQueryState } from 'nuqs';
+import { useCallback, useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import { buildPassNetwork, PassNetwork } from '@/components/pitch/PassNetwork';
 import { ShotMap } from '@/components/pitch/ShotMap';
 import { XgTimeline } from '@/components/pitch/XgTimeline';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Input';
-import type { MatchDetail } from '@/lib/api';
+import type { MatchDetail, MatchStats } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { EventFeed } from './EventFeed';
-import { FocusPlayerSelect, FocusTotals } from './FocusPlayerSelect';
+import { FollowPanel } from './FollowPanel';
+import { finalRows, liveRows, playerHref, sanitiseFollow } from './follow-model';
 import { MomentumChart } from './MomentumChart';
+import { PlayerStatsPanel } from './PlayerStatsPanel';
 import { PreKickoff } from './PreKickoff';
 import { ReplayControls } from './ReplayControls';
 import {
   formatClock,
-  latestFocus,
   latestSubImpact,
   momentumSeries,
   nameIndex,
@@ -47,22 +50,28 @@ export function ReplayView({
   factory,
   initialSpeed = DEFAULT_REPLAY_SPEED,
   score,
+  fullTime,
   boards,
+  stats = null,
 }: {
   match: MatchDetail;
   factory?: ReplaySourceFactory;
   initialSpeed?: ReplaySpeed;
-  /** The pre-kick-off final score and line-ups, drawn on the server. */
+  /** The pre-kick-off final score, full-time stats panel and line-ups, drawn on the server. */
   score: ReactNode;
+  fullTime?: ReactNode;
   boards: ReactNode;
+  /** Final figures of the match: the player table switches to them at full time. */
+  stats?: MatchStats | null;
 }) {
   const [speed, setSpeed] = useState<ReplaySpeed>(initialSpeed);
   const [started, setStarted] = useState(false);
   return started ? (
-    <ReplayStage match={match} factory={factory} speed={speed} onSpeed={setSpeed} />
+    <ReplayStage match={match} factory={factory} speed={speed} onSpeed={setSpeed} stats={stats} />
   ) : (
     <PreKickoff
       score={score}
+      stats={fullTime}
       boards={boards}
       speed={speed}
       onSpeed={setSpeed}
@@ -82,16 +91,19 @@ function ReplayStage({
   factory,
   speed,
   onSpeed,
+  stats,
 }: {
   match: MatchDetail;
   factory?: ReplaySourceFactory | undefined;
   speed: ReplaySpeed;
   onSpeed: (s: ReplaySpeed) => void;
+  stats: MatchStats | null;
 }) {
-  const [focusPlayer, setFocusPlayer] = useState<number | null>(null);
+  // Followed players are kept in `?follow=` (a comma list); the figures are counted from the frames.
+  const [followParam, setFollowParam] = useQueryState('follow', parseAsArrayOf(parseAsInteger));
   const [cursor, setCursor] = useState<number | null>(null);
   const [networkSide, setNetworkSide] = useState<Side>('home');
-  const replay = useReplay({ matchId: match.match_id, speed, focusPlayer, factory });
+  const replay = useReplay({ matchId: match.match_id, speed, factory });
 
   const teamNames = useMemo<Record<Side, string>>(
     () => ({ home: match.home.name, away: match.away.name }),
@@ -124,8 +136,36 @@ function ReplayStage({
       ),
     [view, networkSide, names],
   );
-  const focus = latestFocus(view);
-  const focusName = focusPlayer !== null ? (names.get(focusPlayer) ?? null) : null;
+  const inMatch = useMemo(
+    () => new Set([...match.lineups.home, ...match.lineups.away].map((p) => p.player_id)),
+    [match],
+  );
+  const followed = useMemo(() => sanitiseFollow(followParam, inMatch), [followParam, inMatch]);
+  const setFollowed = useCallback(
+    (ids: number[]) => void setFollowParam(ids.length === 0 ? null : ids),
+    [setFollowParam],
+  );
+  const toggleFollow = useCallback(
+    (id: number) =>
+      setFollowed(followed.includes(id) ? followed.filter((x) => x !== id) : [...followed, id]),
+    [followed, setFollowed],
+  );
+  // Rows follow the cursor: scrubbing back rewinds the table and the cards with the other panels.
+  // At the live edge after full time they are the API's final figures.
+  const clockMinute = current?.minute ?? 0;
+  const atFullTime = replay.status === 'ended' && cursor === null;
+  const rows = useMemo(
+    () =>
+      atFullTime && stats !== null && stats.players.length > 0
+        ? finalRows(match, stats.players)
+        : liveRows(match, view, clockMinute),
+    [atFullTime, stats, match, view, clockMinute],
+  );
+  // Followed cards are always live counts so that they have the same shape before and after full time.
+  const followedRows = useMemo(() => {
+    const live = liveRows(match, view, clockMinute);
+    return followed.flatMap((id) => live.filter((r) => r.playerId === id));
+  }, [followed, match, view, clockMinute]);
 
   return (
     <div className="space-y-4">
@@ -163,7 +203,7 @@ function ReplayStage({
         </p>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section
           aria-labelledby="shots-title"
           className="space-y-2 rounded-board border border-line bg-slate p-4"
@@ -201,12 +241,7 @@ function ReplayStage({
           )}
         </section>
         <div className="space-y-4 rounded-board border border-line bg-slate p-4">
-          <EventFeed
-            frames={view}
-            teamNames={teamNames}
-            focusActive={focusPlayer !== null}
-            names={names}
-          />
+          <EventFeed frames={view} teamNames={teamNames} names={names} comp={match.comp_season} />
         </div>
         <section
           aria-labelledby="network-title"
@@ -229,18 +264,43 @@ function ReplayStage({
           ) : (
             <PassNetwork data={network} />
           )}
+          {network.nodes.length > 0 && (
+            <ul aria-label={R.networkPlayers} className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              {network.nodes.map((n) => (
+                <li key={n.id}>
+                  <Link
+                    href={playerHref(n.id, match.comp_season)}
+                    aria-label={R.networkPlayerLink(n.name, n.touches)}
+                    className="underline decoration-chalk-2 decoration-dotted underline-offset-2 hover:decoration-solid"
+                  >
+                    {n.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="text-sm text-chalk-2">
             {R.networkNote(TUNABLES.replay.passNetworkMinPasses.value)}
           </p>
         </section>
         <div className="space-y-4 rounded-board border border-line bg-slate p-4">
-          <FocusPlayerSelect
+          <FollowPanel
             lineups={match.lineups}
-            value={focusPlayer}
-            onChange={setFocusPlayer}
             teamNames={teamNames}
+            rows={followedRows}
+            followed={followed}
+            onChange={setFollowed}
+            comp={match.comp_season}
           />
-          <FocusTotals focus={focus} name={focusName} />
+        </div>
+        <div className="min-w-0 rounded-board border border-line bg-slate p-4 lg:col-span-2">
+          <PlayerStatsPanel
+            rows={rows}
+            followed={followed}
+            onToggle={toggleFollow}
+            comp={match.comp_season}
+            clock={clock}
+          />
         </div>
         <div className="rounded-board border border-line bg-slate p-4 lg:col-span-2">
           <SubImpactPanel subs={latestSubImpact(view)} names={names} teamNames={teamNames} />
