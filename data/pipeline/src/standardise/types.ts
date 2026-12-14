@@ -21,6 +21,8 @@ export interface StdMatchInfo {
   awayScore: number | null;
   /** ISO-ish string as the source gave it; the incremental re-ingest key. */
   lastUpdated: string | null;
+  /** Gameweek from the source's `match_week`; NULL when absent. */
+  matchWeek?: number | null;
 }
 
 export interface StdEvent {
@@ -59,6 +61,8 @@ export interface StdEvent {
   gk_type?: string | null;
   /** Duel subtype: 'Tackle' or 'Aerial Lost'. */
   duel_type?: string | null;
+  /** Booking on a Foul Committed or Bad Behaviour: 'Yellow Card', 'Second Yellow' or 'Red Card'. */
+  card?: string | null;
 }
 
 export interface StdShot {

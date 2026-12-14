@@ -27,7 +27,9 @@ CREATE TABLE players (
 
 CREATE TABLE matches (
   match_id INT PRIMARY KEY, comp_season TEXT, match_date DATE, stage TEXT, home_team_id INT, away_team_id INT,
-  home_score INT, away_score INT, source_last_updated TIMESTAMP
+  home_score INT, away_score INT, source_last_updated TIMESTAMP,
+  -- Gameweek as the source numbers it (new columns go last: positional inserts).
+  match_week INT NULL
 );
 
 CREATE TABLE player_match (
@@ -48,7 +50,9 @@ CREATE TABLE events (
   under_pressure BOOLEAN, is_progressive BOOLEAN NULL, xt_added DOUBLE NULL, recipient_id INT NULL,
   -- Subtype fields StatsBomb nests under the type's detail; NULL where not applicable.
   pass_type TEXT NULL, pass_height TEXT NULL, pass_technique TEXT NULL, pass_cross BOOLEAN NULL,
-  pass_cut_back BOOLEAN NULL, pass_switch BOOLEAN NULL, gk_type TEXT NULL, duel_type TEXT NULL
+  pass_cut_back BOOLEAN NULL, pass_switch BOOLEAN NULL, gk_type TEXT NULL, duel_type TEXT NULL,
+  -- Booking shown on a Foul Committed or Bad Behaviour: 'Yellow Card', 'Second Yellow' or 'Red Card'.
+  card TEXT NULL
 );
 
 CREATE TABLE shots (

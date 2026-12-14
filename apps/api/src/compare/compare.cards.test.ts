@@ -12,6 +12,8 @@ import {
 const player = (group: ComparedPlayer['positionGroup']): ComparedPlayer => ({
   playerId: 1,
   name: 'P',
+  shortName: 'P',
+  ageAtStart: null,
   teamName: null,
   compSeason: 'c',
   positionGroup: group,

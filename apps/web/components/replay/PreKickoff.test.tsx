@@ -46,6 +46,7 @@ const match: MatchDetail = {
   comp_season: '2/27',
   match_date: '2016-01-02',
   stage: null,
+  match_week: null,
   home: { team_id: 1, name: 'Alpha' },
   away: { team_id: 2, name: 'Beta' },
   home_score: 3,

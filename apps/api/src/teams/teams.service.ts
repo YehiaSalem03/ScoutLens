@@ -285,7 +285,7 @@ export class TeamsService {
                     arg_max(role_label, minutes) AS role_label
              FROM player_season WHERE comp_season = ? GROUP BY player_id
            )
-           SELECT ps.player_id::INTEGER AS player_id, p.name, t.name AS team,
+           SELECT ps.player_id::INTEGER AS player_id, COALESCE(NULLIF(trim(p.nickname), ''), p.name) AS name, t.name AS team,
                   avg(psm.percentile) AS weighted_percentile, ps.minutes, ps.role_label
            FROM ps
            JOIN players p ON p.player_id = ps.player_id
@@ -293,7 +293,7 @@ export class TeamsService {
            JOIN player_season_metric psm ON psm.comp_season = ? AND psm.player_id = ps.player_id AND psm.metric_id IN (${marks})
            WHERE ps.position_group = ? AND ps.minutes >= ?
              AND NOT EXISTS (SELECT 1 FROM player_season own WHERE own.player_id = ps.player_id AND own.comp_season = ? AND own.team_id = ?)
-           GROUP BY ps.player_id, p.name, t.name, ps.minutes, ps.role_label
+           GROUP BY ps.player_id, p.name, p.nickname, t.name, ps.minutes, ps.role_label
            HAVING avg(psm.percentile) IS NOT NULL
            ORDER BY weighted_percentile DESC, ps.minutes DESC, ps.player_id
            LIMIT ${Math.trunc(limit)}`,

@@ -1,5 +1,5 @@
 /**
- * SSE replay: `GET /matches/:id/replay?from&speed&focusPlayer`.
+ * SSE replay: `GET /matches/:id/replay?from&speed`.
  *
  * Design position (PLAN.md D5, section 7): the stream is stateless and ends with its connection.
  * Three things can end it, and each must clear the clock: the client closing the socket
@@ -63,11 +63,7 @@ export class ReplayController {
     // A reconnecting EventSource resends the original URL, so the header must win over `from`.
     const from =
       lastEventId && LAST_EVENT_ID.test(lastEventId) ? Number(lastEventId) + 1 : query.from;
-    const frames = await this.replay.frames({
-      matchId: params.id,
-      from,
-      focusPlayer: query.focusPlayer,
-    });
+    const frames = await this.replay.frames({ matchId: params.id, from });
 
     const lease = this.streams.acquire(
       'replay',

@@ -78,6 +78,11 @@ export const playerSearchRowSchema = z.object({
   key_metrics: z
     .array(keyMetricSchema)
     .describe("The key metrics of the player's position group, in catalog order."),
+  sort_metric: keyMetricSchema
+    .optional()
+    .describe(
+      'Present only when the list is sorted by a metric that is not one of `key_metrics`, so the sorted value is always visible.',
+    ),
 });
 
 export const playerSearchPageSchema = z.object({

@@ -54,6 +54,10 @@ export const ActionSchema = z.object({
   impact: z.number().min(0),
   /** One deterministic sentence on why the action matters, built from the evidence figures. */
   why: z.string().min(1),
+  /** What the finding means, in plain words with no jargon. */
+  explain: z.string().min(1),
+  /** What to look at next, in plain words. */
+  next: z.string().min(1),
   /** At least `TUNABLES.actions.minEvidence` items, each from a different metric (distinct labels). */
   evidence: z
     .array(EvidenceItemSchema)

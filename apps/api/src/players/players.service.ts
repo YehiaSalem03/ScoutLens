@@ -8,7 +8,13 @@
  * collapses to one row (team with most minutes, summed minutes), as in search.
  */
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { MatchWindow, type Card, type Dashboard, type PositionGroupId } from '@scoutlens/shared';
+import {
+  displayName,
+  MatchWindow,
+  type Card,
+  type Dashboard,
+  type PositionGroupId,
+} from '@scoutlens/shared';
 import { DuckDbService, type Db } from '../data/duckdb.service';
 import { buildDashboard } from '../cards/build-dashboard';
 import { SimilarityService } from '../similarity/similarity.service';
@@ -79,7 +85,7 @@ export class PlayersService {
   dashboard(playerId: number, comp?: string, preset?: string): Promise<Dashboard> {
     return this.duck.withConnection(async (db) => {
       const { player, season } = await this.resolve(db, playerId, comp);
-      const ctx = this.context(db, playerId, player.name, season);
+      const ctx = this.context(db, playerId, displayName(player), season);
       const matches = await ctx.teamMatches();
       return buildDashboard(PLAYER_BUILDERS, ctx, {
         view: 'player',
@@ -92,7 +98,10 @@ export class PlayersService {
   pitch(playerId: number, kind: PitchKind, comp?: string): Promise<Card> {
     return this.duck.withConnection(async (db) => {
       const { player, season } = await this.resolve(db, playerId, comp);
-      const builder = await buildPitchCard(this.context(db, playerId, player.name, season), kind);
+      const builder = await buildPitchCard(
+        this.context(db, playerId, displayName(player), season),
+        kind,
+      );
       return builder.asSnapshot().toCard();
     });
   }

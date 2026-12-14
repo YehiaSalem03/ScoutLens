@@ -115,7 +115,7 @@ export class SearchService {
 
     const metrics = await this.loadMetrics(db, rows);
     return {
-      items: rows.map((r) => toRow(r, metrics)),
+      items: rows.map((r) => toRow(r, metrics, sortMetric)),
       page: query.page,
       page_size: query.pageSize,
       total,
@@ -182,24 +182,35 @@ function escapeLike(s: string): string {
   return s.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
-function toRow(r: BaseRow, metrics: Map<string, MetricRow>): PlayerSearchPage['items'][number] {
-  const keyMetrics = (r.position_group ? keyMetricIds(r.position_group) : []).flatMap((id) => {
-    const def = metricById(id);
-    const m = metrics.get(`${r.comp_season}|${r.player_id}|${id}`);
-    if (!def || !m) return [];
-    return [
-      {
-        metric_id: id,
-        label: def.label,
-        unit: def.unit,
-        kind: def.kind,
-        polarity: def.polarity,
-        total: m.total,
-        per90: m.per90,
-        percentile: m.percentile,
-      },
-    ];
-  });
+type KeyMetricRow = PlayerSearchPage['items'][number]['key_metrics'][number];
+
+function toKeyMetric(r: BaseRow, metrics: Map<string, MetricRow>, id: string): KeyMetricRow[] {
+  const def = metricById(id);
+  const m = metrics.get(`${r.comp_season}|${r.player_id}|${id}`);
+  if (!def || !m) return [];
+  return [
+    {
+      metric_id: id,
+      label: def.label,
+      unit: def.unit,
+      kind: def.kind,
+      polarity: def.polarity,
+      total: m.total,
+      per90: m.per90,
+      percentile: m.percentile,
+    },
+  ];
+}
+
+function toRow(
+  r: BaseRow,
+  metrics: Map<string, MetricRow>,
+  sortMetric: string | null,
+): PlayerSearchPage['items'][number] {
+  const keyIds = r.position_group ? keyMetricIds(r.position_group) : [];
+  const keyMetrics = keyIds.flatMap((id) => toKeyMetric(r, metrics, id));
+  const [sorted] =
+    sortMetric && !keyIds.includes(sortMetric) ? toKeyMetric(r, metrics, sortMetric) : [];
   return {
     player_id: r.player_id,
     name: r.name,
@@ -213,5 +224,6 @@ function toRow(r: BaseRow, metrics: Map<string, MetricRow>): PlayerSearchPage['i
     matches: r.matches,
     age: r.age,
     key_metrics: keyMetrics,
+    ...(sorted ? { sort_metric: sorted } : {}),
   };
 }

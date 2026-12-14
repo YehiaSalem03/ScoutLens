@@ -9,7 +9,8 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { APP_CONFIG } from '../config/config.module';
 import type { Env } from '../config/env';
 import { DuckDbService, type Db } from '../data/duckdb.service';
-import type { MatchDetail, MatchSummary } from './matches.schemas';
+import type { MatchDetail, MatchStats, MatchSummary } from './matches.schemas';
+import { buildMatchStats } from './match-stats';
 
 /** The list is a picker, not an export (PLAN.md section 11: no bulk endpoints); a league season is 380 matches. */
 const MAX_MATCHES = 400;
@@ -19,6 +20,7 @@ interface SummaryRow {
   comp_season: string;
   match_date: string;
   stage: string | null;
+  match_week: number | null;
   home_team_id: number;
   home_name: string | null;
   away_team_id: number;
@@ -28,7 +30,7 @@ interface SummaryRow {
 }
 
 const SUMMARY_SQL = `
-  SELECT m.match_id, m.comp_season, CAST(m.match_date AS VARCHAR) AS match_date, m.stage,
+  SELECT m.match_id, m.comp_season, CAST(m.match_date AS VARCHAR) AS match_date, m.stage, m.match_week::INTEGER AS match_week,
     m.home_team_id, th.name AS home_name, m.away_team_id, ta.name AS away_name, m.home_score, m.away_score
   FROM matches m
   LEFT JOIN teams th ON th.team_id = m.home_team_id AND th.comp_season = m.comp_season
@@ -40,6 +42,7 @@ function toSummary(r: SummaryRow): MatchSummary {
     comp_season: r.comp_season,
     match_date: r.match_date,
     stage: r.stage,
+    match_week: r.match_week,
     home: { team_id: r.home_team_id, name: r.home_name ?? `Team ${r.home_team_id}` },
     away: { team_id: r.away_team_id, name: r.away_name ?? `Team ${r.away_team_id}` },
     home_score: r.home_score,
@@ -144,6 +147,11 @@ export class MatchesService {
         replay_enabled: this.env.REPLAY_ENABLED,
       };
     });
+  }
+
+  /** Full-time team and player figures, computed from the whole match. */
+  stats(matchId: number): Promise<MatchStats> {
+    return this.duck.withConnection((db) => buildMatchStats(db, matchId));
   }
 
   private async resolveComp(db: Db, comp?: string): Promise<string | undefined> {

@@ -41,6 +41,8 @@ export interface TimelineEvent {
   xt_added: number | null;
   /** Joined from `shots`; null for non-shots and for shots the model was not applied to. */
   xg: number | null;
+  /** Joined from `shots.key_pass_id`: the player whose pass created the shot, else null. */
+  key_pass_player_id?: number | null;
 }
 
 export interface TimelineSub {
@@ -57,7 +59,6 @@ export interface TimelineInput {
   /** Ordered by idx. */
   events: readonly TimelineEvent[];
   subs: readonly TimelineSub[];
-  focusPlayerId?: number | null;
   /** First event index to emit; earlier events still build the running state. */
   from?: number;
 }
@@ -106,7 +107,6 @@ function xgAvailable(events: readonly TimelineEvent[]): boolean {
 export function buildFrames(input: TimelineInput): ReplayFrame[] {
   const { homeTeamId, events, subs } = input;
   const from = input.from ?? 0;
-  const focusId = input.focusPlayerId ?? null;
   const played = events.filter((e) => e.period <= LAST_PLAYED_PERIOD);
   const hasXg = xgAvailable(events);
   const hasXt = played.some((e) => e.xt_added !== null);
@@ -183,7 +183,6 @@ export function buildFrames(input: TimelineInput): ReplayFrame[] {
 
   const score = { home: 0, away: 0 };
   const xgTotal = { home: 0, away: 0 };
-  const focus = { events: 0, shots: 0, goals: 0, xg: 0, xt: 0 };
   let emittedFirst = false;
   let prevSubCount = 0;
   let prevRefreshBucket = -1;
@@ -197,17 +196,6 @@ export function buildFrames(input: TimelineInput): ReplayFrame[] {
       counts && ((e.type === 'Shot' && e.outcome === 'Goal') || e.type === 'Own Goal For');
     if (isGoal) score[side]++;
     if (counts && e.xg !== null) xgTotal[side] += e.xg;
-
-    const byFocus = focusId !== null && e.player_id === focusId;
-    if (counts && byFocus) {
-      focus.events++;
-      if (e.type === 'Shot') {
-        focus.shots++;
-        if (e.outcome === 'Goal') focus.goals++;
-        focus.xg += e.xg ?? 0;
-      }
-      focus.xt += e.xt_added ?? 0;
-    }
 
     // Past the end of play (shoot-out) the clock stays where regulation left it.
     const now = Math.min(e.t_ms, playEnd);
@@ -238,6 +226,7 @@ export function buildFrames(input: TimelineInput): ReplayFrame[] {
         side,
         player_id: e.player_id,
         player_name: e.player_name,
+        key_pass_player_id: e.key_pass_player_id ?? null,
         x: e.x,
         y: e.y,
         end_x: e.end_x,
@@ -254,20 +243,6 @@ export function buildFrames(input: TimelineInput): ReplayFrame[] {
           }
         : null,
       sub_impact: refresh ? subImpactAt(now) : null,
-      focus:
-        focusId === null
-          ? null
-          : {
-              player_id: focusId,
-              involved: byFocus || e.recipient_id === focusId,
-              totals: {
-                events: focus.events,
-                shots: focus.shots,
-                goals: focus.goals,
-                xg: hasXg ? round3(focus.xg) : null,
-                xt_added: hasXt ? round4(focus.xt) : null,
-              },
-            },
       final: e.idx === lastIdx,
     };
     frames.push(frame);

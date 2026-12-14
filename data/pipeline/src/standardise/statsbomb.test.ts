@@ -19,7 +19,26 @@ describe('match info', () => {
       homeScore: 2,
       awayScore: 1,
       lastUpdated: '2099-09-01T12:00:00.000000',
+      matchWeek: 1,
     });
+    expect(A2.match.matchWeek).toBe(2);
+  });
+});
+
+describe('cards', () => {
+  const booked = (d: typeof A1) =>
+    d.events.filter((e) => e.card).map((e) => [e.type, e.team_id, e.period, e.card]);
+  it('reads the card from a foul committed or bad behaviour, and nothing else', () => {
+    expect(booked(A1)).toEqual([
+      ['Foul Committed', 901, 1, 'Yellow Card'],
+      ['Foul Committed', 901, 2, 'Second Yellow'],
+      ['Bad Behaviour', 902, 2, 'Red Card'],
+    ]);
+  });
+  it('leaves card NULL on a foul without a booking', () => {
+    const fouls = A1.events.filter((e) => e.type === 'Foul Committed');
+    expect(fouls).toHaveLength(3);
+    expect(fouls.filter((e) => e.card === null)).toHaveLength(1);
   });
 });
 

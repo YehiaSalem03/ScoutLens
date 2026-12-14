@@ -44,6 +44,7 @@ export const PARQUET_TABLES = {
     ['pass_switch', 'BOOLEAN'],
     ['gk_type', 'VARCHAR'],
     ['duel_type', 'VARCHAR'],
+    ['card', 'VARCHAR'],
   ],
   shots: [
     ['event_id', 'VARCHAR'],
@@ -104,6 +105,7 @@ export const PARQUET_TABLES = {
     ['home_score', 'INTEGER'],
     ['away_score', 'INTEGER'],
     ['source_last_updated', 'VARCHAR'],
+    ['match_week', 'INTEGER'],
   ],
   teams: [
     ['team_id', 'INTEGER'],
@@ -191,6 +193,7 @@ export class ParquetSink {
       home_score: m.homeScore,
       away_score: m.awayScore,
       source_last_updated: m.lastUpdated,
+      match_week: m.matchWeek ?? null,
     });
     this.teams.set(`${m.homeTeamId}|${cs}`, {
       team_id: m.homeTeamId,

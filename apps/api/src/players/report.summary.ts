@@ -7,7 +7,7 @@
  * each claim against the page itself. An absent figure leaves the sentence out; a missing
  * percentile is never replaced by a guess.
  */
-import { ordinal, type Card } from '@scoutlens/shared';
+import { displayName, ordinal, type Card } from '@scoutlens/shared';
 import type { PlayerHeader } from './players.schemas';
 
 const POSITION_NAMES: Record<string, string> = {
@@ -58,7 +58,7 @@ export function buildReportSummary(header: PlayerHeader, highlights: Card | null
   const role = header.position_group ? POSITION_NAMES[header.position_group] : null;
   const team = header.team_name ? ` for ${header.team_name}` : '';
   const sentences = [
-    `${header.name}${role ? ` is ${withArticle(role)}` : ' has no position group'}${team} in ${where}, with ${Math.round(header.minutes)} minutes in ${header.matches} matches.`,
+    `${displayName(header)}${role ? ` is ${withArticle(role)}` : ' has no position group'}${team} in ${where}, with ${Math.round(header.minutes)} minutes in ${header.matches} matches.`,
   ];
   const strengths = picks(highlights, 'strength');
   const weaknesses = picks(highlights, 'weakness');

@@ -28,7 +28,7 @@ export const playerDashboardQuerySchema = z.object({
 });
 export class PlayerDashboardQueryDto extends createZodDto(playerDashboardQuerySchema) {}
 
-export const PITCH_KINDS = ['shots', 'touches', 'passes', 'defensive'] as const;
+export const PITCH_KINDS = ['shots', 'touches', 'passes', 'creation', 'defensive'] as const;
 export type PitchKind = (typeof PITCH_KINDS)[number];
 
 export const pitchParamsSchema = z.object({

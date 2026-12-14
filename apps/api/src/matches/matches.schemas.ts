@@ -23,6 +23,13 @@ export const matchSummarySchema = z.object({
   comp_season: z.string(),
   match_date: z.string().describe('ISO date, YYYY-MM-DD.'),
   stage: z.string().nullable(),
+  match_week: z
+    .number()
+    .int()
+    .nullable()
+    .describe(
+      'Gameweek as the source numbers it (a postponed game sits in its official gameweek); null when the source gave none.',
+    ),
   home: teamRefSchema,
   away: teamRefSchema,
   home_score: z.number().int().nullable(),
@@ -73,5 +80,75 @@ export const matchDetailSchema = matchSummarySchema.extend({
 });
 export class MatchDetailDto extends createZodDto(matchDetailSchema) {}
 
+const teamMatchStatsSchema = z.object({
+  goals: z.number().int(),
+  xg: z.number().nullable().describe('Null when the xG model was not applied to this match.'),
+  npxg: z.number().nullable(),
+  shots: z.number().int(),
+  shots_on_target: z.number().int(),
+  big_chances: z
+    .number()
+    .int()
+    .describe('Shots with xG at or above the big-chance threshold (TUNABLES.match.bigChanceXg).'),
+  possession_pct: z
+    .number()
+    .nullable()
+    .describe("Share of the two sides' passes, not timed possession; the screen labels it so."),
+  passes: z.number().int(),
+  pass_pct: z.number().nullable().describe('Completed passes as a percentage of passes.'),
+  final_third_passes: z.number().int(),
+  corners: z.number().int(),
+  fouls: z.number().int(),
+  yellow_cards: z.number().int().describe('A second yellow counts here as well as in red cards.'),
+  red_cards: z.number().int(),
+  offsides: z.number().int(),
+  saves: z.number().int(),
+  tackles_interceptions: z.number().int().describe('Won tackles plus won interceptions.'),
+  xt: z.number().nullable().describe('Expected threat added by passes and carries.'),
+});
+
+const ratingPartSchema = z.object({ label: z.string(), value: z.number() });
+
+const playerMatchStatsSchema = z.object({
+  player_id: z.number().int(),
+  name: z.string(),
+  nickname: z.string().nullable(),
+  team_id: z.number().int(),
+  position_group: z.enum(POSITION_GROUPS).nullable(),
+  minutes: z.number(),
+  started: z.boolean(),
+  goals: z.number().int(),
+  assists: z.number().int(),
+  shots: z.number().int(),
+  xg: z.number().nullable(),
+  xa: z.number().nullable(),
+  key_passes: z.number().int(),
+  passes: z.number().int(),
+  pass_pct: z.number().nullable(),
+  progressive_passes: z.number().int(),
+  touches: z.number().int(),
+  dribbles: z.number().int().describe('Completed dribbles.'),
+  tackles_interceptions: z.number().int(),
+  xt: z.number().nullable(),
+  yellow_cards: z.number().int(),
+  red_cards: z.number().int(),
+  rating: z
+    .number()
+    .nullable()
+    .describe('ScoutLens match rating, 3 to 10; null under 10 minutes played.'),
+  rating_parts: z
+    .array(ratingPartSchema)
+    .describe('What the rating was built from; the values add up to the rating.'),
+});
+
+export const matchStatsSchema = z.object({
+  teams: z.object({ home: teamMatchStatsSchema, away: teamMatchStatsSchema }),
+  players: z.array(playerMatchStatsSchema),
+});
+export class MatchStatsDto extends createZodDto(matchStatsSchema) {}
+
+export type TeamMatchStats = z.infer<typeof teamMatchStatsSchema>;
+export type PlayerMatchStats = z.infer<typeof playerMatchStatsSchema>;
+export type MatchStats = z.infer<typeof matchStatsSchema>;
 export type MatchSummary = z.infer<typeof matchSummarySchema>;
 export type MatchDetail = z.infer<typeof matchDetailSchema>;

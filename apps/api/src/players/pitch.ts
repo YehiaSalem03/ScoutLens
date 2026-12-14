@@ -61,6 +61,20 @@ const SPECS: Record<Exclude<PitchKind, 'touches'>, PitchSpec> = {
     selection: 'progressive passes first, then by threat added (xT)',
     noneReason: 'The player made no passes in this competition-season.',
   },
+  creation: {
+    id: 'chances_created',
+    title: 'Chances created',
+    type: 'pass_map',
+    subtitle: 'Passes that led to a shot; filled arrows are assists, size is the shot xG',
+    sql: `SELECT p.event_id::VARCHAR AS event_id, p.match_id::INTEGER AS match_id, p.minute, p.x, p.y, p.end_x, p.end_y,
+                 s.xg AS shot_xg, s.is_goal AS is_assist, coalesce(s.xg >= ${TUNABLES.match.bigChanceXg.value}, FALSE) AS is_big_chance,
+                 (count(*) OVER ())::INTEGER AS total
+          FROM shots s JOIN events p ON p.event_id = s.key_pass_id
+          WHERE p.player_id = ? AND p.match_id IN (SELECT m.match_id FROM matches m WHERE m.comp_season = ?)
+          ORDER BY s.is_goal DESC, s.xg DESC NULLS LAST, p.match_id, p.idx LIMIT ${LIMIT_PLACEHOLDER}`,
+    selection: 'assists first, then by the xG of the shot',
+    noneReason: 'No pass of the player led to a shot in this competition-season.',
+  },
   defensive: {
     id: 'defensive_map',
     title: 'Defensive actions',

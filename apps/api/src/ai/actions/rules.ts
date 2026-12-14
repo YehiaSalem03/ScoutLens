@@ -15,6 +15,9 @@
  * - `weak_positions` rows `{ position_group, label, weighted_percentile, minutes, status, targets? }`
  * - `team_style`    kpis `{ id: 'set_piece_xg_share', value: 0..1, set_piece_xg, total_xg }`
  *
+ * Each action also carries two plain-language fields: `explain` (what the finding means) and
+ * `next` (what to look at next); they use no jargon, so a reader needs no glossary for them.
+ *
  * Each action carries an `impact` in the rule's own unit, used only to order actions of the same
  * tone, and a deterministic `why`. An action needs at least `TUNABLES.actions.minEvidence`
  * figures from different metrics; a rule that can find only one stays silent rather than
@@ -76,6 +79,8 @@ function make(
     title: string;
     detail: string;
     why: string;
+    explain: string;
+    next: string;
     impact: number;
     evidence: EvidenceItem[];
     extra?: EvidenceItem[];
@@ -97,6 +102,8 @@ function make(
     detail: parts.detail,
     impact: round2(Math.max(0, parts.impact)),
     why: parts.why,
+    explain: parts.explain,
+    next: parts.next,
     evidence: all,
     cta: parts.cta ?? null,
   };
@@ -167,8 +174,10 @@ export function positionActions(inputs: ActionInputs): Action[] {
         make(inputs, 'weak_position', 'risk', {
           subject: group,
           title: `Scout ${n} ${label} candidates`,
-          detail: `${label} is in the bottom third of the competition (${ordinal(Math.round(pct))} percentile on its key metrics).`,
-          why: `${label} sits ${round1(gap)} percentile points under the weak cut and holds ${sharePct}% of the squad's ranked minutes, so an upgrade here reaches the most playing time.`,
+          detail: `${label} is in the bottom third of the competition: ${ordinal(Math.round(pct))} percentile on its key metrics, from ${Math.round(minutes)} minutes of ranked players.`,
+          why: `${label} sits ${round1(gap)} percentile points under the weak cut of ${T.weakPositionPercentile.value} and holds ${sharePct}% of the squad's ranked minutes, so an upgrade here reaches the most playing time.`,
+          explain: `The players who cover ${label.toLowerCase()} are doing worse than most players in the same job elsewhere in the league. It is the area where the team is weakest.`,
+          next: `Open the suggested players below and compare them with the current ${label.toLowerCase()} group, or run the search for this position.`,
           impact: gap * share,
           evidence,
           extra: targetEvidence(row),
@@ -181,8 +190,10 @@ export function positionActions(inputs: ActionInputs): Action[] {
         make(inputs, 'strong_position', 'positive', {
           subject: group,
           title: `Protect the ${label} group`,
-          detail: `${label} is in the top third of the competition (${ordinal(Math.round(pct))} percentile on its key metrics); losing a starter here costs more than elsewhere.`,
-          why: `${label} sits ${round1(gap)} percentile points over the strong cut and holds ${sharePct}% of the squad's ranked minutes, so a departure here would be felt.`,
+          detail: `${label} is in the top third of the competition: ${ordinal(Math.round(pct))} percentile on its key metrics, from ${Math.round(minutes)} minutes of ranked players. Losing a starter here costs more than elsewhere.`,
+          why: `${label} sits ${round1(gap)} percentile points over the strong cut of ${T.strongPositionPercentile.value} and holds ${sharePct}% of the squad's ranked minutes, so a departure here would be felt.`,
+          explain: `The players who cover ${label.toLowerCase()} are doing better than most players in the same job elsewhere in the league. It is one of the team's strengths.`,
+          next: `Check the contracts and ages of the main ${label.toLowerCase()} players, and who could step in if one left.`,
           impact: gap * share,
           evidence,
         }),
@@ -210,6 +221,8 @@ export function finishingActions(inputs: ActionInputs): Action[] {
         title: 'Finishing is above what the chances justify',
         detail: `The team scored ${round1(goals)} more non-own goals than its shots were worth. Finishing at this level is unlikely to hold, so do not read the goal tally as the whole story.`,
         why: `${round1(goals)} goals of the goal difference come from finishing rather than chance quality (xG difference ${round1(xgDifference)}), and finishing tends to fall back.`,
+        explain: `The team has scored more goals than the quality of its chances would normally give. Hot streaks like this usually cool off.`,
+        next: `Look at which players are scoring above their chances, and whether the team is creating enough good chances to keep winning without that run.`,
         impact,
         evidence,
       }),
@@ -221,6 +234,8 @@ export function finishingActions(inputs: ActionInputs): Action[] {
         title: 'Chances are better than the goals show',
         detail: `The team scored ${round1(-goals)} fewer goals than its shots were worth. The chance creation is sound; finishing is the part most likely to recover.`,
         why: `Finishing cost ${round1(-goals)} goals against an xG difference of ${round1(xgDifference)}, so the shortfall is in the last action, not in the chances.`,
+        explain: `The team has scored fewer goals than the quality of its chances would normally give. That is often bad luck, and it tends to even out.`,
+        next: `Look at which shooters are underperforming their chances, and whether the misses come from a few players or from shot quality across the squad.`,
         impact,
         evidence,
       }),
@@ -247,6 +262,8 @@ export function pointsActions(inputs: ActionInputs): Action[] {
         title: 'Results are ahead of the performances',
         detail: `The team collected ${round1(-left)} more points than its chances were worth. Expect some of that to come back.`,
         why: `${round1(pts)} points against ${round1(xpts)} expected: ${round1(-left)} points rest on results the chances did not earn.`,
+        explain: `The team has won more points than its play deserved: it has been winning close games or scoring from few chances. That is hard to keep up.`,
+        next: `Look at the match-by-match points chart for games won despite weaker chances, and check how much of the results came from one-goal margins.`,
         impact: Math.abs(left),
         evidence,
       }),
@@ -258,6 +275,8 @@ export function pointsActions(inputs: ActionInputs): Action[] {
         title: 'Results lag the performances',
         detail: `The team collected ${round1(left)} fewer points than its chances were worth. The underlying play is better than the table shows.`,
         why: `${round1(pts)} points against ${round1(xpts)} expected: ${round1(left)} points the chances were worth did not arrive.`,
+        explain: `The team has won fewer points than its play deserved: it has created good chances but not turned them into results. That often improves with time.`,
+        next: `Look at the match-by-match points chart for games where the team created more than the opponent but still lost points, and at what went wrong in those.`,
         impact: Math.abs(left),
         evidence,
       }),
@@ -280,6 +299,8 @@ export function setPieceActions(inputs: ActionInputs): Action[] {
       title: 'Chance creation leans on set pieces',
       detail: `${pct}% of the team's non-penalty xG comes from corner and free-kick sequences. A signing who delivers or wins dead balls is worth more here than elsewhere.`,
       why: `${round1(setPieceXg)} of ${round1(totalXg)} non-penalty xG comes from dead balls, ${round1(setPieceXg - T.setPieceXgShare.value * totalXg)} above the ${Math.round(T.setPieceXgShare.value * 100)}% reliance cut.`,
+      explain: `A big share of the team's good chances comes from corners and free kicks rather than open play. If the player who takes them leaves or gets hurt, that source dries up.`,
+      next: `Find out who takes and who scores from set pieces, and look at how many open-play chances the team makes without them.`,
       impact: setPieceXg - T.setPieceXgShare.value * totalXg,
       evidence: [
         { card_id: 'team_style', label: 'Set-piece share of xG', value: pct, unit: '%' },

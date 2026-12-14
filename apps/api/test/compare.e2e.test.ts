@@ -14,6 +14,7 @@ interface Card {
   labels: string[];
   series: Rec[];
   rows: Rec[];
+  meta: Rec;
   period_scope: string;
 }
 interface Dashboard {
@@ -35,14 +36,72 @@ const get = (url: string) => request(app.getHttpServer()).get(url);
 const card = (d: Dashboard, id: string) => d.charts.find((c) => c.id === id) as Card;
 
 describe('GET /compare', () => {
-  it('builds radar_overlay, metric_table and shot_maps with nothing failed and every card a snapshot', async () => {
+  it('builds the radar, table, shot maps, verdict and context with nothing failed and every card a snapshot', async () => {
     const { body } = (await get('/compare?ids=1,2&comp=9001_1').expect(200)) as { body: Dashboard };
     expect(body.view).toBe('compare');
-    expect(body.charts.map((c) => c.id)).toEqual(['radar_overlay', 'metric_table', 'shot_maps']);
+    expect(body.charts.map((c) => c.id)).toEqual([
+      'radar_overlay',
+      'metric_table',
+      'shot_maps',
+      'compare_verdict',
+      'compare_context',
+    ]);
     expect(body.failed_charts).toEqual([]);
     expect(body.period).toBeNull();
     expect(body.period_applied_to).toBe(0);
     expect(body.charts.every((c) => c.period_scope === 'snapshot')).toBe(true);
+  });
+
+  it('names players by their known name and carries a short name, never the legal name', async () => {
+    const { body } = (await get('/compare?ids=1,2&comp=9001_1').expect(200)) as { body: Dashboard };
+    const players = card(body, 'metric_table').meta['players'] as {
+      name: string;
+      short_name: string;
+    }[];
+    expect(players.map((p) => [p.name, p.short_name])).toEqual([
+      ['Target', 'Target'],
+      ['Twin Twain', 'Twain'],
+    ]);
+    expect(JSON.stringify(card(body, 'radar_overlay').series)).not.toContain('"Twin"');
+  });
+
+  it('returns a verdict with one entry per player and lines in words', async () => {
+    const { body } = (await get('/compare?ids=1,2&comp=9001_1').expect(200)) as { body: Dashboard };
+    const verdict = card(body, 'compare_verdict').meta['verdict'] as {
+      lines: string[];
+      per_player: { player_id: number; best: string[]; weakest: string[] }[];
+    };
+    expect(verdict.per_player.map((v) => v.player_id)).toEqual([1, 2]);
+    expect(verdict.lines.length).toBeGreaterThan(0);
+    expect(verdict.per_player[0]?.best.length).toBeGreaterThan(0);
+  });
+
+  it('returns availability, shares and reliability context per player', async () => {
+    const { body } = (await get('/compare?ids=1,2&comp=9001_1').expect(200)) as { body: Dashboard };
+    const players = card(body, 'compare_context').meta['players'] as {
+      player_id: number;
+      context: Record<string, unknown> | null;
+    }[];
+    expect(players).toHaveLength(2);
+    const target = players[0]!.context!;
+    expect(target).toMatchObject({ team_matches: 1, apps: 0, missed: 1, penalties: 0 });
+    expect(Object.keys(target)).toEqual(
+      expect.arrayContaining([
+        'apps',
+        'starts',
+        'team_matches',
+        'missed',
+        'injury_subs',
+        'minutes_share',
+        'age_at_start',
+        'penalties',
+        'npxg_share',
+        'state',
+        'small_sample',
+      ]),
+    );
+    expect(target['npxg_share']).toBe(1);
+    expect(target['age_at_start']).toBe(24);
   });
 
   it("echoes each player's role label in meta.players", async () => {
@@ -64,7 +123,7 @@ describe('GET /compare', () => {
     ]);
     expect(radar.series.map((s) => [s['name'], s['values']])).toEqual([
       ['Target', [90, 90, 90, 90, 90]],
-      ['Twin', [70, 70, 70, 70, 70]],
+      ['Twin Twain', [70, 70, 70, 70, 70]],
     ]);
     expect(radar.caveats).toEqual([]);
   });
@@ -98,7 +157,7 @@ describe('GET /compare', () => {
       goals: 1,
     });
     expect(maps.series[0]?.['xg'] as number).toBeCloseTo(0.9, 9);
-    expect(maps.series[1]).toMatchObject({ name: 'Twin', shots: 1, goals: 0 });
+    expect(maps.series[1]).toMatchObject({ name: 'Twin Twain', shots: 1, goals: 0 });
   });
 
   it('states when players come from different competition-seasons', async () => {

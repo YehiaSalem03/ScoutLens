@@ -25,10 +25,12 @@ describe('POST /ai/narrate on the compare view', () => {
       card_id: 'metric_table',
     }).expect(200);
     expect(res.body.insight_source).toBe('deterministic');
-    expect(res.body.text).toBe('Twin leads 1; Target leads 0 of 1 metric with a clear leader.');
+    expect(res.body.text).toBe(
+      'Twin Twain leads 1; Target leads 0 of 1 metric with a clear leader.',
+    );
     const labels = (res.body.considered as { label: string }[]).map((c) => c.label);
     expect(labels).toContain('Non-penalty goals, Target');
-    expect(labels).toContain('Non-penalty goals, Twin');
+    expect(labels).toContain('Non-penalty goals, Twin Twain');
   });
 
   it('narrates the radar from its series', async () => {

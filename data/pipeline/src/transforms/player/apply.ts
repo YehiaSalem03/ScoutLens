@@ -108,6 +108,11 @@ export async function applyPlayerMetrics(
 
   try {
     await conn.run(createEvSql(config));
+    // One progressive definition for the season metric and the pitch map: stamp it on events.
+    await conn.run(
+      `UPDATE events SET is_progressive = COALESCE((SELECT e.is_prog_pass OR e.is_prog_carry FROM _ev e WHERE e.event_id = events.event_id), FALSE)
+       WHERE type IN ('Pass', 'Carry')`,
+    );
     await conn.run(CREATE_SHOTS_SQL);
     await conn.run(INSERT_PLAYER_SEASON_SQL);
     await conn.run(createSeasonSql(config));

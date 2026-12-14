@@ -138,3 +138,29 @@ describe('progressive passes and carries (Wyscout, yards)', () => {
     expect(by['progressive_carries']).toBe(c.carries);
   });
 });
+
+describe('events.is_progressive', () => {
+  it.each(CASES.map((c, i) => [c.name, i + 1, c] as const))(
+    'matches the season metric: %s',
+    async (_name, player, c) => {
+      const [r] = await q<{ passes: number; carries: number }>(
+        duck,
+        `SELECT count(*) FILTER (WHERE type = 'Pass' AND is_progressive)::INTEGER AS passes,
+                count(*) FILTER (WHERE type = 'Carry' AND is_progressive)::INTEGER AS carries
+         FROM events WHERE player_id = ${player}`,
+      );
+      expect(Number(r?.passes)).toBe(c.passes);
+      expect(Number(r?.carries)).toBe(c.carries);
+    },
+  );
+  it('is FALSE, not NULL, on a Pass or Carry that is not progressive, and NULL on other types', async () => {
+    const [r] = await q<{ unset: number; other: number }>(
+      duck,
+      `SELECT count(*) FILTER (WHERE type IN ('Pass', 'Carry') AND is_progressive IS NULL)::INTEGER AS unset,
+              count(*) FILTER (WHERE type NOT IN ('Pass', 'Carry') AND is_progressive IS NOT NULL)::INTEGER AS other
+       FROM events`,
+    );
+    expect(Number(r?.unset)).toBe(0);
+    expect(Number(r?.other)).toBe(0);
+  });
+});

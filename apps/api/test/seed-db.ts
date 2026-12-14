@@ -24,6 +24,8 @@ export function vec(dims: readonly string[], values: Record<string, number>): nu
 interface Seed {
   id: number;
   name: string;
+  /** The known name when it differs from the legal one. */
+  nickname?: string;
   comp: string;
   team: number;
   group: 'ST' | 'GK';
@@ -59,6 +61,7 @@ export const SEEDS: Seed[] = [
   {
     id: 2,
     name: 'Twin',
+    nickname: 'Twin Twain',
     comp: '9001_1',
     team: 11,
     group: 'ST',
@@ -172,7 +175,9 @@ export async function createSeededDb(comps: 1 | 2 = 2): Promise<string> {
       );
     }
     for (const s of seeds) {
-      await conn.run(`INSERT INTO players (player_id, name) VALUES (${s.id}, ${q(s.name)})`);
+      await conn.run(
+        `INSERT INTO players (player_id, name, nickname) VALUES (${s.id}, ${q(s.name)}, ${s.nickname ? q(s.nickname) : 'NULL'})`,
+      );
       await conn.run(
         `INSERT INTO player_season VALUES (${q(s.comp)}, ${s.id}, ${s.team}, ${s.minutes}, 20, ${q(s.group)}, ${s.age ?? 'NULL'}, ${s.role ? s.role[0] : 'NULL'}, ${s.role ? q(s.role[1]) : 'NULL'})`,
       );
@@ -188,7 +193,7 @@ export async function createSeededDb(comps: 1 | 2 = 2): Promise<string> {
     }
     // Shots for the compare shot maps: Target has three (one truncated by nothing here), Twin one, Cousin none.
     await conn.run(
-      `INSERT INTO matches VALUES (1, '9001_1', '2015-08-08', 'Regular Season', 10, 11, 1, 0, NULL)`,
+      `INSERT INTO matches VALUES (1, '9001_1', '2015-08-08', 'Regular Season', 10, 11, 1, 0, NULL, NULL)`,
     );
     const shot = (n: number, player: number, team: number, xg: number, goal: boolean) =>
       `('00000000-0000-0000-0000-${String(n).padStart(12, '0')}', 1, ${team}, ${player}, 108, 40, ${n * 10}, 'Right Foot', 'Normal', 'Open Play', NULL, FALSE, FALSE, NULL, NULL, NULL, FALSE, ${goal ? "'Goal'" : "'Saved'"}, ${goal}, ${xg}, ${xg}, NULL, NULL)`;

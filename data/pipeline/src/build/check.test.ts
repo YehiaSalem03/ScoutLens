@@ -170,8 +170,8 @@ describe('checkOpenFootball', () => {
     await duck.conn.run(`
       INSERT INTO teams VALUES (1, '2_27', 'Northvale City'), (2, '2_27', 'Westfield Rovers');
       INSERT INTO matches VALUES
-        (1, '2_27', '2099-08-10', NULL, 1, 2, 2, 1, NULL),
-        (2, '2_27', '2099-08-17', NULL, 2, 1, 1, 1, NULL);
+        (1, '2_27', '2099-08-10', NULL, 1, 2, 2, 1, NULL, 1),
+        (2, '2_27', '2099-08-17', NULL, 2, 1, 1, 1, NULL, 2);
       INSERT INTO team_season (comp_season, team_id, pts) VALUES ('2_27', 1, 4), ('2_27', 2, 1);
     `);
   });

@@ -178,6 +178,11 @@ export const TUNABLES = {
     ),
   },
   compare: {
+    /** Percentile points a player must lead the runner-up by to "win" a family in the verdict. */
+    verdictMarginPercentile: tunable(
+      10,
+      'Design choice (round 3): a lead under ten percentile points is too small to call, so no winner is named; revisit after reading real comparisons.',
+    ),
     minPlayers: tunable(2, 'PLAN §7: /compare ids (2-3).'),
     maxPlayers: tunable(
       3,
@@ -459,6 +464,103 @@ export const TUNABLES = {
     ),
     /** Concurrent replay streams one IP may hold. */
     maxStreamsPerIp: tunable(4, 'PLAN section 7: replay allows 4 concurrent streams per IP.'),
+  },
+  /** Match page: the stats panel, the ScoutLens match rating and the replay's followed players. */
+  match: {
+    /** A shot at or above this xG is a "big chance" (match stats and the Chances created map). */
+    bigChanceXg: tunable(
+      0.3,
+      'Design choice (round 3): StatsBomb-style big chance starts around 0.3 xG; revisit if the pl1516 share of big chances looks off.',
+    ),
+    /** Followed players on the replay page (also the URL `?follow=` limit). */
+    maxFollowedPlayers: tunable(
+      5,
+      'Design choice (round 3): five cards fit beside the pitch on a laptop without scrolling past the pitch.',
+    ),
+    rating: {
+      /** Starting point of every rating; a quiet, error-free game stays near it. */
+      base: tunable(6, 'Design choice (round 3): 6.0 reads as "did the job" on a 0-10 scale.'),
+      /** Fewer minutes than this and the player gets no rating at all. */
+      minMinutes: tunable(
+        10,
+        'Round 3 plan: under 10 minutes there is too little play to rate, so the rating is null.',
+      ),
+      /** The rating never leaves this range. */
+      min: tunable(3, 'Round 3 plan: clamp floor.'),
+      max: tunable(10, 'Round 3 plan: clamp ceiling.'),
+      /** Points per yellow card and per red card (a second yellow counts as a red). */
+      yellowCard: tunable(-0.5, 'Design choice (round 3): a booking costs half a point.'),
+      redCard: tunable(-2, 'Design choice (round 3): a sending-off costs two points.'),
+      /**
+       * Points per unit of each component, by position group. Goals and assists are rewarded
+       * above their expected values (xG, xA) so a finisher is rewarded for the quality of the
+       * chance as well as the result; defensive actions weigh more for defenders.
+       */
+      weights: tunable(
+        {
+          GK: { goal: 1.5, xg: 0.5, assist: 1.0, xa: 0.8, xt: 2, defensive: 0.15, turnover: -0.1 },
+          CB: {
+            goal: 1.5,
+            xg: 0.8,
+            assist: 1.0,
+            xa: 1.0,
+            xt: 2.5,
+            defensive: 0.2,
+            turnover: -0.15,
+          },
+          FB: {
+            goal: 1.4,
+            xg: 0.8,
+            assist: 1.0,
+            xa: 1.2,
+            xt: 2.5,
+            defensive: 0.18,
+            turnover: -0.12,
+          },
+          DM_CM: {
+            goal: 1.3,
+            xg: 0.9,
+            assist: 1.0,
+            xa: 1.2,
+            xt: 2.5,
+            defensive: 0.15,
+            turnover: -0.12,
+          },
+          AM_W: {
+            goal: 1.1,
+            xg: 1.0,
+            assist: 0.9,
+            xa: 1.3,
+            xt: 2.5,
+            defensive: 0.12,
+            turnover: -0.08,
+          },
+          ST: {
+            goal: 1.0,
+            xg: 1.1,
+            assist: 0.8,
+            xa: 1.2,
+            xt: 2.5,
+            defensive: 0.1,
+            turnover: -0.08,
+          },
+        } as Readonly<
+          Record<
+            'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST',
+            {
+              goal: number;
+              xg: number;
+              assist: number;
+              xa: number;
+              xt: number;
+              defensive: number;
+              turnover: number;
+            }
+          >
+        >,
+        'Design choice (round 3), not fitted to any data: attackers earn most from goals and chance quality, defenders from defensive actions and moving the ball forward. Revisit after reading real match ratings.',
+      ),
+    },
   },
   ai: {
     /** Share of a provider's free daily limits at which calls stop (PLAN D13: 80%), leaving headroom for other users of the same org key. */
