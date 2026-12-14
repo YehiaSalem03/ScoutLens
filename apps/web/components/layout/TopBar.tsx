@@ -1,72 +1,71 @@
 'use client';
 
 import { MessageCircle, Search } from 'lucide-react';
-import { Suspense, useState } from 'react';
+import { Suspense } from 'react';
 import { CHAT_TOGGLE_EVENT } from '@/components/ai/chat-events';
 import { Button, IconButton } from '@/components/ui/Button';
+import { Kbd } from '@/components/ui/Kbd';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
-import { CommandPalette } from '@/components/search/CommandPalette';
 import type { Meta } from '@/lib/api';
+import { useModLabel } from '@/lib/shortcuts';
 import { strings } from '@/lib/strings';
 import { AiStatusPill } from './AiStatusPill';
 import { CompSwitcher } from './CompSwitcher';
 import { MobileNav } from './MobileNav';
+import { NavLinks } from './NavLinks';
 import { ShortlistLink } from './ShortlistLink';
+import { useShell } from './ShellProvider';
+import { Wordmark } from './Wordmark';
 
 /**
- * The top bar: menu button (phones), player search (Cmd/Ctrl+K), the competition label or
- * switcher, the shortlist count, the AI status pill and the theme toggle. The data version lives
- * in the footer, not here.
+ * The top bar. From `lg` it carries the wordmark and the six screens; below that the menu button
+ * opens them in a sheet. Search, the shortlist and Scout Desk are always here, because the chat has
+ * no floating button. The data version lives in the footer, not here.
  */
 export function TopBar({ meta }: { meta: Meta | null }) {
-  const [searchOpen, setSearchOpen] = useState(false);
+  const { openSearch } = useShell();
+  const mod = useModLabel();
   return (
-    <header className="flex items-center gap-2 border-b border-line px-4 py-2 md:px-6 print:hidden">
-      <MobileNav />
-      <p className="text-base font-semibold text-brand-500 md:hidden">{strings.appName}</p>
-      <div className="hidden min-w-0 sm:block">
-        <Suspense fallback={null}>
-          {meta ? <CompSwitcher competitions={meta.competitions} /> : null}
-        </Suspense>
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-board px-4 md:px-6 print:hidden">
+      <MobileNav meta={meta} />
+      <Wordmark />
+      <div className="ml-4 hidden lg:block">
+        <NavLinks />
       </div>
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
-        <div className="hidden md:block">
-          <Button
-            variant="secondary"
-            size="sm"
-            className="text-ink-muted"
-            icon={<Search aria-hidden="true" className="size-4" />}
-            onClick={() => setSearchOpen(true)}
-            aria-haspopup="dialog"
-          >
-            {strings.shell.searchButton}
-            <kbd className="ml-2 rounded border border-line px-1 text-xs">⌘K</kbd>
-          </Button>
+        <div className="hidden min-w-0 max-w-48 lg:block">
+          <Suspense fallback={null}>
+            {meta ? <CompSwitcher competitions={meta.competitions} /> : null}
+          </Suspense>
         </div>
-        <IconButton
-          label={strings.shell.searchButton}
-          className="md:hidden"
-          onClick={() => setSearchOpen(true)}
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<Search aria-hidden="true" className="size-4" />}
+          onClick={openSearch}
           aria-haspopup="dialog"
+          className="text-chalk-2"
         >
-          <Search aria-hidden="true" className="size-5" />
-        </IconButton>
-        <span className="hidden sm:inline-flex">
+          <span className="sr-only xl:not-sr-only">{strings.shell.searchButton}</span>
+          <Kbd aria-hidden="true" className="hidden xl:inline-flex">
+            {mod} K
+          </Kbd>
+        </Button>
+        <span className="hidden xl:inline-flex">
           <AiStatusPill />
         </span>
         <ShortlistLink />
-        <div className="hidden sm:block">
+        <div className="hidden lg:block">
           <ThemeToggle />
         </div>
         <IconButton
-          label={strings.chat.openFromMenu}
-          className="md:hidden"
+          label={strings.shell.askButton}
+          aria-haspopup="dialog"
           onClick={() => window.dispatchEvent(new Event(CHAT_TOGGLE_EVENT))}
         >
           <MessageCircle aria-hidden="true" className="size-5" />
         </IconButton>
       </div>
-      <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
     </header>
   );
 }

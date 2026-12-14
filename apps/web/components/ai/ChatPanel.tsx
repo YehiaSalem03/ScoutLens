@@ -1,0 +1,346 @@
+'use client';
+
+import { X } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { DataCard } from '@/components/cards/DataCard';
+import { Button, IconButton } from '@/components/ui/Button';
+import { Dialog, DialogClose, DialogTitle } from '@/components/ui/Dialog';
+import { Textarea } from '@/components/ui/Input';
+import {
+  postChat,
+  type ChatContext,
+  type ChatMessage,
+  type ChatPersona,
+  type ChatResponse,
+} from '@/lib/api';
+import { strings } from '@/lib/strings';
+import { AiBadge, type AiBadgeKind } from './AiBadge';
+import { CHAT_TOGGLE_EVENT } from './chat-events';
+import { FactText } from './FactText';
+import { ToolTrace } from './ToolTrace';
+
+/** Mirrors the API: a question is at most 500 characters and the conversation at most 6 messages. */
+const MAX_QUESTION_CHARS = 500;
+const MAX_HISTORY = 6;
+/** From this width the panel docks beside the content; narrower, it is a sheet over it. */
+const DOCK_QUERY = '(min-width: 80rem)';
+
+interface Turn {
+  role: 'user' | 'assistant';
+  content: string;
+  response?: ChatResponse;
+}
+
+/** Which page the panel is open on, so "this player" resolves; ids only, never names. */
+export function contextFromPath(path: string | null): ChatContext | undefined {
+  if (!path) return undefined;
+  const parts = path.split('?')[0]?.split('/').filter(Boolean) ?? [];
+  const id = Number(parts[1]);
+  const hasId = Number.isInteger(id) && id > 0;
+  const [section, , sub] = parts;
+  if (parts.length === 0) return { view: 'home' };
+  if (section === 'players' && hasId)
+    return { view: sub === 'similar' ? 'similar' : sub === 'report' ? 'report' : 'player', id };
+  if (section === 'teams' && hasId) return { view: 'team', id };
+  if (section === 'compare') return { view: 'compare' };
+  if (section === 'shortlist') return { view: 'shortlist' };
+  if (section === 'squad-lab') return { view: 'squad_lab' };
+  if (section === 'matches') return { view: 'replay' };
+  return undefined;
+}
+
+const PERSONAS: readonly ChatPersona[] = ['scouting', 'opposition', 'match', 'season'];
+
+/** The framing a page suggests until the user picks one: a team page is about an opponent, a match page about matches. */
+export function defaultPersona(context: ChatContext | undefined): ChatPersona {
+  if (context?.view === 'team') return 'opposition';
+  if (context?.view === 'replay') return 'match';
+  return 'scouting';
+}
+
+/**
+ * Starter questions: on a player or team page they are about "this player" or "this team" (the
+ * request carries the page's id, so that resolves); anywhere else, or once a persona is picked,
+ * they come from the persona.
+ */
+export function startersFor(
+  context: ChatContext | undefined,
+  persona: ChatPersona,
+  picked: boolean,
+): readonly string[] {
+  if (!picked) {
+    if (context?.view === 'player' || context?.view === 'similar' || context?.view === 'report')
+      return strings.chat.pageStarters.player;
+    if (context?.view === 'team') return strings.chat.pageStarters.team;
+  }
+  return strings.chat.starters[persona];
+}
+
+function badgeKind(r: ChatResponse): AiBadgeKind {
+  if (r.insight_source !== 'ai') return 'computed';
+  return r.evidenced ? 'evidenced' : 'ai';
+}
+
+function subscribeDock(cb: () => void): () => void {
+  if (typeof window.matchMedia !== 'function') return () => undefined;
+  const media = window.matchMedia(DOCK_QUERY);
+  media.addEventListener('change', cb);
+  return () => media.removeEventListener('change', cb);
+}
+function dockedNow(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia(DOCK_QUERY).matches;
+}
+
+/**
+ * Scout Desk, the analyst panel. It has no floating button: the top bar, the palette or a page's
+ * Ask block fire `CHAT_TOGGLE_EVENT`. At 1280px and up it docks beside the content and pushes it
+ * aside (no overlay, the page stays usable); narrower it is a bottom sheet. Both are the shared
+ * Dialog, so Escape closes and focus returns to where it was.
+ *
+ * Stateless on the server: the conversation lives here and the last six messages are resent each
+ * turn (PLAN section 4). AI text renders with each placeholder as a hoverable evidence value; when
+ * the model is off, rejected or over budget the reply is a computed notice with a `Computed`
+ * badge, so the panel never shows model text that failed the grounding gates.
+ */
+export function ChatPanel() {
+  const [open, setOpen] = useState(false);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [draft, setDraft] = useState('');
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [chosen, setChosen] = useState<ChatPersona | null>(null);
+  const docked = useSyncExternalStore(subscribeDock, dockedNow, () => false);
+  const pathname = usePathname();
+  const panelId = useId();
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const toggle = () => setOpen((v) => !v);
+    window.addEventListener(CHAT_TOGGLE_EVENT, toggle);
+    return () => window.removeEventListener(CHAT_TOGGLE_EVENT, toggle);
+  }, []);
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: 'end' });
+  }, [turns, pending]);
+
+  const context = contextFromPath(pathname);
+  const persona = chosen ?? defaultPersona(context);
+
+  async function ask(question: string): Promise<void> {
+    const text = question.trim();
+    if (!text || pending) return;
+    const next: Turn[] = [...turns, { role: 'user', content: text }];
+    setTurns(next);
+    setDraft('');
+    setFailed(false);
+    setPending(true);
+    try {
+      const history: ChatMessage[] = next
+        .slice(-MAX_HISTORY)
+        .map((t) => ({ role: t.role, content: t.content }));
+      const response = await postChat(history, context, persona);
+      setTurns([...next, { role: 'assistant', content: response.text, response }]);
+    } catch {
+      setFailed(true);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function onSubmit(e: FormEvent): void {
+    e.preventDefault();
+    void ask(draft);
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      title={strings.chat.title}
+      ownTitle
+      variant={docked ? 'dock' : 'sheet'}
+      initialFocus={inputRef}
+      className={
+        docked
+          ? 'sticky top-14 h-[calc(100dvh-3.5rem)] w-96 shrink-0 self-start border-l border-line print:hidden'
+          : 'h-[85dvh] print:hidden'
+      }
+    >
+      <header className="flex items-start justify-between gap-2 border-b border-line p-3">
+        <div>
+          <DialogTitle className="type-display text-lg">{strings.chat.title}</DialogTitle>
+          <p className="text-sm text-chalk-2">{strings.chat.subtitle}</p>
+        </div>
+        <div className="flex items-center gap-1">
+          {turns.length > 0 && (
+            <Button variant="ghost" size="sm" onClick={() => setTurns([])}>
+              {strings.chat.clear}
+            </Button>
+          )}
+          <DialogClose asChild>
+            <IconButton label={strings.chat.close}>
+              <X aria-hidden="true" className="size-5" />
+            </IconButton>
+          </DialogClose>
+        </div>
+      </header>
+      <div
+        role="group"
+        aria-label={strings.chat.personaLabel}
+        className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-2"
+      >
+        <span className="text-sm text-chalk-2">{strings.chat.personaLabel}</span>
+        {PERSONAS.map((p) => (
+          <Button
+            key={p}
+            size="sm"
+            variant={p === persona ? 'primary' : 'secondary'}
+            aria-pressed={p === persona}
+            onClick={() => setChosen(p)}
+          >
+            {strings.chat.personas[p]}
+          </Button>
+        ))}
+      </div>
+      <div
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 text-base"
+        aria-live="polite"
+        data-testid="chat-log"
+      >
+        {turns.length === 0 && (
+          <ul className="space-y-1" data-testid="chat-starters">
+            {startersFor(context, persona, chosen !== null).map((s) => (
+              <li key={s}>
+                <Button
+                  size="sm"
+                  onClick={() => void ask(s)}
+                  className="w-full justify-start text-left"
+                >
+                  {s}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {turns.map((t, i) => (
+          <Message
+            key={i}
+            turn={t}
+            onFollowUp={i === turns.length - 1 && !pending ? (q) => void ask(q) : undefined}
+          />
+        ))}
+        {pending && <p className="text-sm text-chalk-2">{strings.chat.sending}</p>}
+        {failed && (
+          <p role="alert" className="text-sm text-warn">
+            {strings.chat.failed}
+          </p>
+        )}
+        <div ref={endRef} />
+      </div>
+      <form onSubmit={onSubmit} className="border-t border-line p-3">
+        <label htmlFor={`${panelId}-q`} className="sr-only">
+          {strings.chat.inputLabel}
+        </label>
+        <Textarea
+          id={`${panelId}-q`}
+          ref={inputRef}
+          value={draft}
+          maxLength={MAX_QUESTION_CHARS}
+          rows={2}
+          placeholder={strings.chat.placeholder}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              void ask(draft);
+            }
+          }}
+          className="resize-none bg-board"
+        />
+        <div className="mt-2 flex items-center justify-between">
+          <span className="text-sm text-chalk-2">{strings.chat.maxLength}</span>
+          <Button
+            type="submit"
+            variant="primary"
+            size="sm"
+            disabled={pending || draft.trim().length === 0}
+          >
+            {strings.chat.send}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function Message({
+  turn,
+  onFollowUp,
+}: {
+  turn: Turn;
+  onFollowUp?: ((question: string) => void) | undefined;
+}) {
+  if (turn.role === 'user') {
+    return (
+      <div>
+        <p className="text-sm font-medium text-chalk-2">{strings.chat.you}</p>
+        <p>{turn.content}</p>
+      </div>
+    );
+  }
+  const r = turn.response;
+  const ai = r?.insight_source === 'ai';
+  return (
+    <div data-testid="chat-answer">
+      <p className="text-sm font-medium text-chalk-2">{strings.chat.analyst}</p>
+      <p>
+        {ai && r ? <FactText template={r.template} facts={r.facts} /> : turn.content}{' '}
+        {r && (
+          <AiBadge
+            kind={badgeKind(r)}
+            {...(ai
+              ? { hint: r.insight_basis }
+              : r.reason
+                ? { hint: strings.chat.unavailable(r.reason) }
+                : {})}
+          />
+        )}
+      </p>
+      {r && r.caveats.length > 0 && (
+        <ul aria-label={strings.chat.caveatLabel} className="mt-1 text-sm text-chalk-2">
+          {r.caveats.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ul>
+      )}
+      {r && r.cards.length > 0 && (
+        <div className="mt-2 space-y-2">
+          {r.cards.map((c, i) => (
+            <DataCard key={`${c.id}-${i}`} card={c} />
+          ))}
+        </div>
+      )}
+      {r && <ToolTrace tools={r.tools_used} />}
+      {r && onFollowUp && (r.follow_ups?.length ?? 0) > 0 && (
+        <div className="mt-2" data-testid="chat-follow-ups">
+          <p className="text-sm text-chalk-2">{strings.chat.followUpLabel}</p>
+          <ul className="mt-1 space-y-1">
+            {(r.follow_ups ?? []).map((q) => (
+              <li key={q}>
+                <Button
+                  size="sm"
+                  onClick={() => onFollowUp(q)}
+                  className="w-full justify-start text-left"
+                >
+                  {q}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
