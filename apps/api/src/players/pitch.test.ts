@@ -54,10 +54,39 @@ describe('pitch cards', () => {
   });
 
   it('gives an empty card a reason for every row-based kind', async () => {
-    for (const kind of ['shots', 'passes', 'defensive'] as const) {
+    for (const kind of ['shots', 'passes', 'creation', 'defensive'] as const) {
       const card = (await buildPitchCard(ctxWith([]), kind)).toCard();
       expect(card.has_data).toBe(false);
       expect(card.empty_reason).toBeTruthy();
     }
+  });
+
+  it('reads the progressive flag from events for the pass map', async () => {
+    const seen: string[] = [];
+    await buildPitchCard(ctxWith([], seen), 'passes');
+    expect(seen[0]).toContain('is_progressive');
+  });
+
+  it('draws chances created from passes that led to a shot, marking assists and big chances', async () => {
+    const seen: string[] = [];
+    const rows = [
+      {
+        event_id: 'a',
+        x: 90,
+        y: 30,
+        end_x: 108,
+        end_y: 40,
+        shot_xg: 0.5,
+        is_assist: true,
+        is_big_chance: true,
+        total: 1,
+      },
+    ];
+    const card = (await buildPitchCard(ctxWith(rows, seen), 'creation')).toCard();
+    expect(seen[0]).toContain('s.key_pass_id');
+    expect(seen[0]).toContain(String(TUNABLES.match.bigChanceXg.value));
+    expect(card.id).toBe('chances_created');
+    expect(card.type).toBe('pass_map');
+    expect(card.rows[0]).toMatchObject({ is_assist: true, is_big_chance: true, shot_xg: 0.5 });
   });
 });
