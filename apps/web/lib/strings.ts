@@ -111,7 +111,58 @@ export const strings = {
     kicker: 'Summer 2016 transfer window',
     kickerDefault: 'Player search',
     takeaway: 'Filter by position, age and minutes, then compare the best fits and shortlist them.',
+    /** The h1 when the league table is not available, so the page still opens on a sentence. */
+    fallbackTitle: 'Open football data, read like a scout',
+    fallbackBody: 'Search players, compare them, and see which teams beat their chances.',
     stats: { players: 'Players', teams: 'Teams', matches: 'Matches' },
+    story: {
+      headline: (team: string, pts: number) =>
+        `${team} beat their chances by ${pts.toFixed(1)} points`,
+      detail: (pts: number, xpts: number) =>
+        `They won ${pts} points from chances worth ${xpts.toFixed(1)} expected points (xPts).`,
+      won: 'Points won',
+      worth: 'Chances were worth',
+      open: (team: string) => `See how ${team} did it`,
+      figureLabel: (team: string, pts: number, xpts: number) =>
+        `${team}: ${pts} points won, ${xpts.toFixed(1)} expected points`,
+    },
+    spotlight: {
+      label: 'Most non-penalty goals',
+      goals: (n: number) => `${n} non-penalty ${n === 1 ? 'goal' : 'goals'}`,
+      noGoals: 'Top of the non-penalty goals ranking',
+    },
+    entries: {
+      label: 'Start here',
+      compare: {
+        title: 'Compare the top three',
+        body: (names: string) => `${names}, side by side.`,
+        cta: 'Open the comparison',
+      },
+      match: {
+        title: 'Relive a match',
+        body: (home: string, away: string, score: string) =>
+          `${home} ${score} ${away}, replayed from kick-off.`,
+        cta: 'Play the match',
+      },
+      ask: {
+        title: 'Ask a question',
+        question: (team: string) => `Did ${team} over or under perform their chances?`,
+        cta: 'Show the answer',
+        pending: 'Looking it up',
+        failed: 'The analyst could not be reached. Your question was not answered; try again.',
+        openDesk: 'Continue in Scout Desk',
+        answerLabel: 'Answer',
+      },
+    },
+    searchTitle: 'Find your next signing',
+    updating: 'Updating…',
+    moreFilters: 'More filters',
+    fewerFilters: 'Fewer filters',
+    clearFilters: 'Clear filters',
+    searchAllPositions: 'Search all positions',
+    /** One line per result on phones, where the table columns are hidden. */
+    rowMeta: (position: string, age: string, minutes: number, matches: number) =>
+      `${position}, age ${age}, ${minutes.toLocaleString('en-GB')} minutes, ${matches} appearances`,
     positionChips: 'Position',
     anyChip: 'All positions',
     ageRange: 'Age range',
@@ -140,7 +191,6 @@ export const strings = {
     competition: 'Competition',
     resultCount: (total: number) => `${total} ${total === 1 ? 'player' : 'players'}`,
     ageUnknownExcluded: (n: number) => `Unknown age excluded: ${n}`,
-    loading: 'Loading players',
     errorTitle: 'Could not load players',
     errorBody: 'The search did not go through. Try again.',
     retry: 'Retry',
@@ -544,6 +594,26 @@ export const strings = {
     leagueTitle: 'Teams',
     leagueIntro:
       'Table by points, with how far each team is above or below the points its chances were worth (xPts).',
+    finding: (
+      over: { name: string; points: number },
+      under: { name: string; points: number } | null,
+    ) =>
+      `${over.name} beat their chances by ${over.points.toFixed(1)} points${
+        under ? `; ${under.name} fell short of theirs by ${under.points.toFixed(1)}` : ''
+      }.`,
+    findingLevel: 'No team is far from the points its chances were worth.',
+    divergeLabel: (value: number) =>
+      value > 0.05
+        ? `${value.toFixed(1)} points above expected`
+        : value < -0.05
+          ? `${Math.abs(value).toFixed(1)} points below expected`
+          : 'In line with expected',
+    xi: {
+      label: (team: string) => `${team}: the players with the most minutes in each position`,
+      caption: (formation: string) =>
+        `Most-used player in each position, drawn as a ${formation}. The shape is a display convention, not read from the data.`,
+      open: (name: string) => `Open ${name}'s profile`,
+    },
     leagueErrorTitle: 'The league table could not be loaded',
     leagueErrorBody: 'The league table did not load. Try again.',
     unknownComp: 'No such competition-season.',
@@ -574,7 +644,7 @@ export const strings = {
       whatif: 'What-if',
       investigate: 'Investigate',
     },
-    windowLabel: 'Match-by-match window (xPts table)',
+    windowLabel: 'Matches in this table',
     windows: { last_5: 'Last 5', last_10: 'Last 10', season: 'Season' },
     cardTitles: {
       points_left: 'Points versus expected',
@@ -976,10 +1046,7 @@ export const strings = {
     termHint: (term: string) => `What is ${term}?`,
     sortBy: (label: string) => `Sort by ${label}`,
     percentileLegend: {
-      label: 'Percentile colour scale',
-      low: 'Low',
-      high: 'High',
-      note: 'Darker and greener means a higher percentile among comparable players. The number is always shown.',
+      note: 'Each bar is a percentile among players in the same position. The number is always shown.',
     },
     pageLoading: 'Loading page',
     retry: 'Try again',
