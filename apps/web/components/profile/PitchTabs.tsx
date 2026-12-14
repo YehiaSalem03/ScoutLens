@@ -11,6 +11,7 @@ const CARD_ID: Record<PitchKind, string> = {
   shots: 'shot_map',
   touches: 'heatmap',
   passes: 'pass_map',
+  creation: 'chances_created',
   defensive: 'defensive_map',
 };
 

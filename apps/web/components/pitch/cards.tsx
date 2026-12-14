@@ -5,6 +5,7 @@
  * and geometry in `meta` (PLAN section 1); these narrow them so `CardVisual` stays a plain switch.
  */
 import type { Card } from '@scoutlens/shared';
+import { ChancesMap } from './ChancesMap';
 import { DefensiveMap } from './DefensiveMap';
 import { Heatmap } from './Heatmap';
 import { PassMap } from './PassMap';
@@ -30,6 +31,7 @@ export function HeatmapCard({ card }: { card: Card }) {
   return <Heatmap rows={card.rows} grid={readGrid(card.meta)} />;
 }
 export function PassMapCard({ card }: { card: Card }) {
+  if (card.id === 'chances_created') return <ChancesMap rows={card.rows} />;
   return <PassMap rows={card.rows} />;
 }
 export function DefensiveMapCard({ card }: { card: Card }) {

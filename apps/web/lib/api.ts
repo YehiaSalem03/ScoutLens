@@ -63,7 +63,7 @@ export interface SimilarFilters {
 }
 
 /** The four pitch views of the profile (GET /players/:id/pitch/:kind). */
-export const PITCH_KINDS = ['shots', 'touches', 'passes', 'defensive'] as const;
+export const PITCH_KINDS = ['shots', 'touches', 'passes', 'creation', 'defensive'] as const;
 export type PitchKind = (typeof PITCH_KINDS)[number];
 
 /** Query accepted by GET /players/search (the generated contract is the source of truth). */
