@@ -1,9 +1,10 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import Link from 'next/link';
 import { fetchRoles, type RoleSummary } from '@/lib/api';
 import type { PositionGroupId } from '@scoutlens/shared';
+import { MagnetToken } from '@/components/ui/MagnetToken';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { displayName } from '@/lib/format';
 import { strings } from '@/lib/strings';
 
@@ -19,8 +20,9 @@ export function topMetrics(role: RoleSummary): string[] {
 
 /**
  * Roles of the player's position group in their competition-season, with the player's own role
- * marked. Labels are hand-written from the centroids, so this panel also shows the evidence
- * (defining metrics, closest players) a reader needs to judge them.
+ * marked, drawn as lanes: the role, its defining metrics and its closest players as magnets that
+ * link to them. Labels are hand-written from the centroids, so each lane shows the evidence a
+ * reader needs to judge it.
  */
 export function RoleExplorer({
   comp,
@@ -44,61 +46,70 @@ export function RoleExplorer({
   return (
     <section
       aria-labelledby="role-explorer-title"
-      className="rounded-lg border border-line bg-surface p-4"
       data-testid="role-explorer"
+      className="space-y-3"
     >
-      <h2 id="role-explorer-title" className="font-medium">
+      <h2 id="role-explorer-title" className="text-xl">
         {strings.similar.explorerTitle}
       </h2>
       {position === null || query.data?.roles.length === 0 ? (
-        <p className="mt-2 text-sm text-ink-muted">
+        <p className="text-base text-chalk-2">
           {query.data?.empty_reason ?? strings.similar.explorerUnavailable}
         </p>
       ) : query.isError ? (
-        <p role="alert" className="mt-2 text-sm text-negative">
+        <p role="alert" className="text-base text-danger">
           {strings.similar.explorerError}
         </p>
       ) : !query.data ? (
-        <p className="mt-2 text-sm text-ink-muted">{strings.home.loading}</p>
+        <div aria-busy="true" className="space-y-3">
+          <span className="sr-only">{strings.similar.explorerLoading}</span>
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+          <Skeleton className="h-24" />
+        </div>
       ) : (
-        <ul className="mt-3 space-y-3">
-          {query.data.roles.map((role) => (
-            <li
-              key={`${role.position_group}-${role.role_id}`}
-              data-testid="role-item"
-              data-own={role.role_id === ownRoleId || undefined}
-              className="text-sm"
-            >
-              <p className="font-medium">
-                {role.role_label}
-                <span className="ml-2 text-xs font-normal text-ink-muted">
-                  {strings.similar.explorerSize(role.size)}
-                </span>
-                {role.role_id === ownRoleId && (
-                  <span className="ml-2 rounded-full border border-line px-2 text-xs">
-                    {strings.similar.explorerThis}
+        <ul className="grid gap-3">
+          {query.data.roles.map((role) => {
+            const own = role.role_id === ownRoleId;
+            return (
+              <li
+                key={`${role.position_group}-${role.role_id}`}
+                data-testid="role-item"
+                data-own={own || undefined}
+                className={`space-y-2 rounded-board border-l-4 bg-slate p-4 ${own ? 'border-magnet-red' : 'border-line'}`}
+              >
+                <p className="text-base font-semibold">
+                  {role.role_label}
+                  <span className="ml-2 text-sm font-normal text-chalk-2">
+                    {strings.similar.explorerSize(role.size)}
                   </span>
-                )}
-              </p>
-              <p className="text-xs text-ink-muted">
-                {strings.similar.explorerTop}: {topMetrics(role).join(', ')}
-              </p>
-              <p className="text-xs text-ink-muted">
-                {strings.similar.explorerExemplars}:{' '}
-                {role.exemplars.map((e, i) => (
-                  <span key={e.player_id}>
-                    {i > 0 && ', '}
-                    <Link
-                      href={`/players/${e.player_id}?comp=${encodeURIComponent(comp)}`}
-                      className="text-brand-500 hover:underline"
-                    >
-                      {displayName(e)}
-                    </Link>
-                  </span>
-                ))}
-              </p>
-            </li>
-          ))}
+                  {own && (
+                    <span className="ml-2 rounded-token border border-line-strong px-2 text-sm font-normal">
+                      {strings.similar.explorerThis}
+                    </span>
+                  )}
+                </p>
+                <p className="text-sm text-chalk-2">
+                  {strings.similar.explorerTop}: {topMetrics(role).join(', ')}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm text-chalk-2">{strings.similar.explorerExemplars}:</span>
+                  <ul className="flex flex-wrap gap-2">
+                    {role.exemplars.map((e) => (
+                      <li key={e.player_id}>
+                        <MagnetToken
+                          name={displayName(e)}
+                          tone={own ? 'red' : 'neutral'}
+                          size="md"
+                          href={`/players/${e.player_id}?comp=${encodeURIComponent(comp)}`}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

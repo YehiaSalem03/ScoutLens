@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { SimilarResult, SimilarRow } from '@/lib/api';
 import { displayName } from '@/lib/format';
 import { strings } from '@/lib/strings';
+import { MagnetToken } from '@/components/ui/MagnetToken';
 import { RoleBadge } from './RoleBadge';
 
 type Dimension = SimilarRow['shared_strengths'][number];
@@ -47,65 +48,65 @@ function compareHref(targetId: number, other: SimilarRow, comp: string): string 
   return `/compare?${query.toString().replace(/%2C/g, ',')}`;
 }
 
-/** Ranked neighbours, each with its score, three shared strengths and the biggest difference. */
+/**
+ * Ranked neighbours as a bench of magnets: each row is a link to that player (the name is the
+ * stretched link), with its score, the strengths it shares and the biggest difference. Comparing
+ * sits above the stretched link so both stay clickable.
+ */
 export function SimilarList({ result }: { result: SimilarResult }) {
   return (
-    <ol className="space-y-3" aria-label={strings.similar.title(displayName(result))}>
+    <ol className="grid gap-2" aria-label={strings.similar.title(displayName(result))}>
       {result.results.map((row) => {
         const difference = explainDifference(row, displayName(result));
+        const shared = rankShared(row.shared_strengths);
         return (
           <li
             key={`${row.player_id}-${row.comp_season}`}
             data-testid="similar-row"
-            className="rounded-lg border border-line bg-surface p-4"
+            className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4 rounded-board px-3 py-3 transition-colors duration-(--dur-1) hover:bg-slate"
           >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="space-y-1">
-                <Link
-                  href={`/players/${row.player_id}?comp=${encodeURIComponent(row.comp_season)}`}
-                  className="font-medium text-brand-500 hover:underline"
-                >
-                  {displayName(row)}
-                </Link>
-                <p className="text-xs text-ink-muted">
-                  {strings.similar.meta(row.team_name, row.age_at_start, row.minutes)}
-                </p>
-                <RoleBadge label={row.role_label} />
-              </div>
-              <p
-                className="text-right text-sm tabular-nums"
-                aria-label={`${strings.similar.scoreLabel}: ${strings.similar.score(row.score)}`}
+            <MagnetToken name={displayName(row)} tone="blue" size="lg" label="" />
+            <div className="min-w-0 space-y-1">
+              <Link
+                href={`/players/${row.player_id}?comp=${encodeURIComponent(row.comp_season)}`}
+                className="block truncate text-xl font-bold after:absolute after:inset-0 after:content-['']"
               >
-                <span className="font-semibold">{strings.similar.score(row.score)}</span>
+                {displayName(row)}
+              </Link>
+              <p className="text-sm text-chalk-2">
+                {strings.similar.meta(row.team_name, row.age_at_start, row.minutes)}
+              </p>
+              <RoleBadge label={row.role_label} />
+              {shared.length === 0 ? (
+                <p className="text-base text-chalk-2">{strings.similar.noShared}</p>
+              ) : (
+                <div className="flex flex-wrap items-baseline gap-x-2 text-base">
+                  <span className="text-chalk-2">{strings.similar.shared}:</span>
+                  <ul className="flex flex-wrap gap-x-3">
+                    {shared.map((d) => (
+                      <li key={d.metric_id}>{d.label}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {difference && (
+                <p className="text-sm text-chalk-2">
+                  <span>{strings.similar.difference}: </span>
+                  <span>{difference}</span>
+                </p>
+              )}
+              <p className="text-sm">
+                <Link
+                  href={compareHref(result.player_id, row, result.comp_season)}
+                  className="relative z-10 underline hover:no-underline"
+                >
+                  {strings.similar.compareWith(displayName(row))}
+                </Link>
               </p>
             </div>
-            <dl className="mt-3 grid gap-3 text-sm md:grid-cols-2">
-              <div>
-                <dt className="text-xs text-ink-muted">{strings.similar.shared}</dt>
-                <dd>
-                  {row.shared_strengths.length === 0 ? (
-                    <span className="text-ink-muted">{strings.similar.noShared}</span>
-                  ) : (
-                    <ul className="list-inside list-disc">
-                      {rankShared(row.shared_strengths).map((d) => (
-                        <li key={d.metric_id}>{d.label}</li>
-                      ))}
-                    </ul>
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-ink-muted">{strings.similar.difference}</dt>
-                <dd>{difference ?? <span className="text-ink-muted">–</span>}</dd>
-              </div>
-            </dl>
-            <p className="mt-3 text-xs">
-              <Link
-                href={compareHref(result.player_id, row, result.comp_season)}
-                className="text-brand-500 hover:underline"
-              >
-                {strings.similar.compareWith(displayName(row))}
-              </Link>
+            <p className="type-display num text-right text-xl">
+              <span className="sr-only">{strings.similar.scoreLabel}: </span>
+              {strings.similar.score(row.score)}
             </p>
           </li>
         );

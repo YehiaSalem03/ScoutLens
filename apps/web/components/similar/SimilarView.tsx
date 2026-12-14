@@ -6,6 +6,7 @@ import { useState } from 'react';
 import type { PositionGroupId } from '@scoutlens/shared';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { fetchSimilar, type SimilarResult } from '@/lib/api';
 import { similarKey, similarParsers, toSimilarFilters } from '@/lib/similar-params';
 import { strings } from '@/lib/strings';
@@ -64,7 +65,7 @@ export function SimilarView({
         aria-label={strings.similar.filtersLabel}
         onSubmit={(e) => e.preventDefault()}
       >
-        <label className="flex flex-col gap-1 text-xs text-ink-muted">
+        <label className="flex flex-col gap-1 text-sm text-chalk-2">
           {strings.similar.maxAge}
           <Input
             type="number"
@@ -76,7 +77,7 @@ export function SimilarView({
             onChange={(e) => void setParams({ maxAge: toNumber(e.target.value) })}
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs text-ink-muted">
+        <label className="flex flex-col gap-1 text-sm text-chalk-2">
           {strings.similar.maxMinutes}
           <Input
             type="number"
@@ -101,14 +102,14 @@ export function SimilarView({
             {strings.similar.otherComps}
           </label>
           {otherDisabled && (
-            <p id="other-comps-reason" className="max-w-md text-xs text-ink-muted">
+            <p id="other-comps-reason" className="max-w-md text-sm text-chalk-2">
               {strings.similar.otherCompsUnavailable}: {other?.reason}
             </p>
           )}
         </div>
       </form>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8">
         <div className="space-y-3" aria-busy={query.isFetching}>
           {query.isError && !result ? (
             <ErrorState
@@ -119,7 +120,12 @@ export function SimilarView({
               {strings.similar.errorBody}
             </ErrorState>
           ) : !result ? (
-            <p className="text-sm text-ink-muted">{strings.home.loading}</p>
+            <div aria-busy="true" className="space-y-2">
+              <span className="sr-only">{strings.similar.loading}</span>
+              {[0, 1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-28" />
+              ))}
+            </div>
           ) : !result.available ? (
             <EmptyState title={strings.similar.unavailableTitle}>
               {result.reason ?? strings.similar.unavailableTitle}
@@ -130,7 +136,7 @@ export function SimilarView({
             </EmptyState>
           ) : (
             <>
-              <p className="text-sm text-ink-muted" aria-live="polite">
+              <p className="text-base text-chalk-2" aria-live="polite">
                 {strings.similar.poolLine(
                   result.pool_size,
                   result.results.length,
@@ -141,7 +147,7 @@ export function SimilarView({
             </>
           )}
           {result && result.caveats.length > 0 && (
-            <ul className="text-xs text-ink-muted">
+            <ul className="text-sm text-chalk-2">
               {result.caveats.map((c) => (
                 <li key={c}>{c}</li>
               ))}
