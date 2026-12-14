@@ -29,10 +29,15 @@ table {
   font-variant-numeric: tabular-nums;
 }
 
-/* One focus ring on every interactive element: 2px magnet-blue, 3px offset. */
-:focus-visible {
-  outline: 2px solid var(--magnet-blue);
-  outline-offset: 3px;
+/*
+ * One focus ring on every interactive element: 2px magnet-blue, 3px offset. In the base layer so a
+ * component can swap it for another visible cue (the tabs use an underline) with a utility class.
+ */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--magnet-blue);
+    outline-offset: 3px;
+  }
 }
 
 /*

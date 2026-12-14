@@ -31,6 +31,7 @@ export function TabsTrigger({
         'transition-colors duration-[var(--dur-1)] hover:text-chalk',
         'data-[state=active]:border-chalk data-[state=active]:text-chalk',
         'focus-visible:bg-slate-2 focus-visible:text-chalk focus-visible:outline-none focus-visible:border-magnet-blue',
+        'data-[state=active]:focus-visible:border-magnet-blue',
         className,
       )}
       {...rest}
