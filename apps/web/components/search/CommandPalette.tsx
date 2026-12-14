@@ -148,7 +148,7 @@ function PaletteBody({
   let index = -1;
   return (
     <div onKeyDown={onKeyDown}>
-      <div className="flex items-center gap-2 border-b border-line px-3">
+      <div className="flex items-center gap-2 border-b-2 border-line px-3 focus-within:border-magnet-blue">
         <Search aria-hidden="true" className="size-4 shrink-0 text-chalk-2" />
         <input
           ref={inputRef}
@@ -162,7 +162,7 @@ function PaletteBody({
           value={text}
           placeholder={S.placeholder}
           onChange={(e) => setText(e.target.value)}
-          className="w-full bg-transparent py-3 text-base text-chalk placeholder:text-chalk-2 focus-visible:outline-offset-[-2px]"
+          className="w-full bg-transparent py-3 text-base text-chalk placeholder:text-chalk-2 focus-visible:outline-none"
         />
       </div>
       <div
