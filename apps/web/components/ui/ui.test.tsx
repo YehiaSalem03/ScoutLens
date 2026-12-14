@@ -167,7 +167,7 @@ describe('TermHint and ErrorState', () => {
   it('announces a failure and offers a retry', async () => {
     const retry = vi.fn();
     render(<ErrorState onRetry={retry} />);
-    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(screen.getByRole('alert')).toHaveTextContent('This did not load. Try again.');
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalled();
   });
