@@ -661,34 +661,12 @@ export const strings = {
     cardRetry: 'Retry',
     headline: {
       unit: 'pts',
-      leftOnTable: (v: number) => `${v.toFixed(1)} points below expectation`,
-      ahead: (v: number) => `${v.toFixed(1)} points above expectation`,
-      inLine: 'Points in line with expectation',
-      season: (matches: number) =>
-        `Season to date, all ${matches} ${matches === 1 ? 'match' : 'matches'}`,
-      detail: (pts: number, xpts: number, matches: number) =>
-        `${pts} points from chances worth ${xpts.toFixed(1)} xPts over ${matches} ${matches === 1 ? 'match' : 'matches'}`,
-      rank: (rank: number | null, of: number) =>
-        rank === null ? '' : `Table position by xPts: ${ordinal(rank)} of ${of}`,
+      summary: (pts: number, xpts: number, rank: number | null, of: number) =>
+        `${pts} points from chances worth ${xpts.toFixed(1)} xPts${
+          rank === null ? '' : `; ${ordinal(rank)} of ${of} by xPts`
+        }.`,
     },
-    /** Rank 1 is the best end for every metric except directness (the API's season-cards rule); the words say what that end means. */
-    polarity: {
-      ppda: {
-        note: 'low PPDA = more pressing',
-        top: 'presses most intensely',
-        bottom: 'presses least',
-      },
-      xg_against: {
-        note: 'low xG against = fewer chances conceded',
-        top: 'concedes the fewest chances',
-        bottom: 'concedes the most chances',
-      },
-      directness: { note: 'neither end is better: it describes style', top: null, bottom: null },
-    } as Record<string, { note: string; top: string | null; bottom: string | null }>,
     hero: {
-      top: 'top of the league',
-      bottom: 'bottom of the league',
-      middle: 'mid-table',
       rank: (rank: number, of: number) => `${ordinal(rank)} of ${of}`,
     },
     waterfall: {

@@ -11,7 +11,7 @@ import { XiBoard } from './XiBoard';
 
 /**
  * The team page's hero, the board (server component): the team, the points-versus-expected tally
- * with the deterministic one-sentence takeaway from the points card, and the team's most-used
+ * with one sentence of evidence from the points card, and the team's most-used
  * eleven as magnets. Beneath it, the metrics where the team stands furthest from mid-table. All of
  * it comes from the same dashboard the cards below share, so nothing here is a second source; the
  * lineup is optional and the hero stands without it.
@@ -52,12 +52,7 @@ export function TeamHero({
             </p>
           </div>
           {pointsCard ? (
-            <>
-              <HeadlineFigure card={pointsCard} />
-              {pointsCard.insight && (
-                <p className="max-w-prose text-xl leading-snug">{pointsCard.insight}</p>
-              )}
-            </>
+            <HeadlineFigure card={pointsCard} />
           ) : (
             <p className="text-base text-chalk-2">{strings.teams.heroNoData}</p>
           )}
