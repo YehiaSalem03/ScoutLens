@@ -23,7 +23,7 @@ export function MomentumChart({
 }) {
   const R = strings.replay;
   if (points.length === 0) {
-    return <p className="text-sm text-ink-muted">{R.momentumWaiting}</p>;
+    return <p className="text-sm text-chalk-2">{R.momentumWaiting}</p>;
   }
   const last = points.at(-1);
   const lastMinute = Math.max(REGULATION_MINUTES, last?.minute ?? 0);
@@ -72,7 +72,7 @@ export function MomentumChart({
           />
         </g>
       </svg>
-      <figcaption className="space-y-1 text-xs text-ink-muted">
+      <figcaption className="space-y-1 text-sm text-chalk-2">
         <p className="flex flex-wrap gap-x-4">
           <span>
             <span aria-hidden="true" style={{ color: seriesColor(0) }}>

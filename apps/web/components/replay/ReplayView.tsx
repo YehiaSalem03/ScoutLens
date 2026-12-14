@@ -1,7 +1,7 @@
 'use client';
 
 import { TUNABLES } from '@scoutlens/shared';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import { buildPassNetwork, PassNetwork } from '@/components/pitch/PassNetwork';
 import { ShotMap } from '@/components/pitch/ShotMap';
 import { XgTimeline } from '@/components/pitch/XgTimeline';
@@ -12,6 +12,7 @@ import { strings } from '@/lib/strings';
 import { EventFeed } from './EventFeed';
 import { FocusPlayerSelect, FocusTotals } from './FocusPlayerSelect';
 import { MomentumChart } from './MomentumChart';
+import { PreKickoff } from './PreKickoff';
 import { ReplayControls } from './ReplayControls';
 import {
   formatClock,
@@ -37,21 +38,56 @@ import {
 const R = strings.replay;
 
 /**
- * The replay screen (client): one stream, many panels. The panels read `view`, the frames up to
- * the scrub cursor, so dragging the slider back rewinds every panel at once while the stream
- * keeps filling the list behind it. Panels are fed a deferred copy so a 20x stream cannot make
- * the pause button wait for a re-render of 3,000 frames.
+ * The replay screen (client). It opens on the pre-kick-off board and mounts the stream only once
+ * "Play from kick-off" is pressed: the stream is `ReplayStage`, which owns `useReplay`, so a
+ * visit that only looks at the line-ups never opens a replay connection.
  */
 export function ReplayView({
   match,
   factory,
   initialSpeed = DEFAULT_REPLAY_SPEED,
+  score,
+  boards,
 }: {
   match: MatchDetail;
   factory?: ReplaySourceFactory;
   initialSpeed?: ReplaySpeed;
+  /** The pre-kick-off final score and line-ups, drawn on the server. */
+  score: ReactNode;
+  boards: ReactNode;
 }) {
   const [speed, setSpeed] = useState<ReplaySpeed>(initialSpeed);
+  const [started, setStarted] = useState(false);
+  return started ? (
+    <ReplayStage match={match} factory={factory} speed={speed} onSpeed={setSpeed} />
+  ) : (
+    <PreKickoff
+      score={score}
+      boards={boards}
+      speed={speed}
+      onSpeed={setSpeed}
+      onStart={() => setStarted(true)}
+    />
+  );
+}
+
+/**
+ * The running replay: one stream, many panels. The panels read `view`, the frames up to the
+ * scrub cursor, so dragging the slider back rewinds every panel at once while the stream keeps
+ * filling the list behind it. Panels are fed a deferred copy so a 20x stream cannot make the
+ * pause button wait for a re-render of 3,000 frames.
+ */
+function ReplayStage({
+  match,
+  factory,
+  speed,
+  onSpeed,
+}: {
+  match: MatchDetail;
+  factory?: ReplaySourceFactory | undefined;
+  speed: ReplaySpeed;
+  onSpeed: (s: ReplaySpeed) => void;
+}) {
   const [focusPlayer, setFocusPlayer] = useState<number | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
   const [networkSide, setNetworkSide] = useState<Side>('home');
@@ -98,7 +134,7 @@ export function ReplayView({
         status={replay.status}
         paused={replay.paused}
         speed={speed}
-        onSpeed={setSpeed}
+        onSpeed={onSpeed}
         onPlay={replay.play}
         onPause={replay.pause}
         onRestart={() => {
@@ -114,12 +150,12 @@ export function ReplayView({
         }}
       />
       {replay.status === 'error' && (
-        <p role="alert" className="text-sm text-negative">
+        <p role="alert" className="text-sm text-danger">
           {R.streamError}
         </p>
       )}
       {cursor !== null && (
-        <p className="flex items-center gap-3 text-sm text-ink-muted">
+        <p className="flex items-center gap-3 text-sm text-chalk-2">
           <span>{R.viewingEarlier(clock)}</span>
           <Button size="sm" onClick={() => setCursor(null)}>
             {R.backToLive}
@@ -130,41 +166,41 @@ export function ReplayView({
       <div className="grid gap-4 lg:grid-cols-2">
         <section
           aria-labelledby="shots-title"
-          className="space-y-2 rounded-lg border border-line bg-surface p-4"
+          className="space-y-2 rounded-board border border-line bg-slate p-4"
         >
-          <h2 id="shots-title" className="text-sm font-semibold">
+          <h2 id="shots-title" className="text-lg">
             {R.shotsTitle}
           </h2>
           <ShotMap rows={shots} crop="full" />
-          <p className="text-xs text-ink-muted">{R.shotsCaveat}</p>
+          <p className="text-sm text-chalk-2">{R.shotsCaveat}</p>
         </section>
         <section
           aria-labelledby="xg-title"
-          className="space-y-2 rounded-lg border border-line bg-surface p-4"
+          className="space-y-2 rounded-board border border-line bg-slate p-4"
         >
-          <h2 id="xg-title" className="text-sm font-semibold">
+          <h2 id="xg-title" className="text-lg">
             {R.xgTitle}
           </h2>
           {hasXg ? (
             <XgTimeline series={series} />
           ) : (
-            <p className="text-sm text-ink-muted">{R.xgUnavailable}</p>
+            <p className="text-sm text-chalk-2">{R.xgUnavailable}</p>
           )}
         </section>
         <section
           aria-labelledby="momentum-title"
-          className="space-y-2 rounded-lg border border-line bg-surface p-4"
+          className="space-y-2 rounded-board border border-line bg-slate p-4"
         >
-          <h2 id="momentum-title" className="text-sm font-semibold">
+          <h2 id="momentum-title" className="text-lg">
             {R.momentumTitle}
           </h2>
           {view.some((f) => f.momentum !== null) || view.length === 0 ? (
             <MomentumChart points={momentum} names={teamNames} />
           ) : (
-            <p className="text-sm text-ink-muted">{R.momentumUnavailable}</p>
+            <p className="text-sm text-chalk-2">{R.momentumUnavailable}</p>
           )}
         </section>
-        <div className="space-y-4 rounded-lg border border-line bg-surface p-4">
+        <div className="space-y-4 rounded-board border border-line bg-slate p-4">
           <EventFeed
             frames={view}
             teamNames={teamNames}
@@ -174,14 +210,14 @@ export function ReplayView({
         </div>
         <section
           aria-labelledby="network-title"
-          className="space-y-2 rounded-lg border border-line bg-surface p-4"
+          className="space-y-2 rounded-board border border-line bg-slate p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="network-title" className="text-sm font-semibold">
+            <h2 id="network-title" className="text-lg">
               {R.networkTitle}
             </h2>
             <label className="flex items-center gap-2 text-sm">
-              <span className="text-ink-muted">{R.networkTeam}</span>
+              <span className="text-chalk-2">{R.networkTeam}</span>
               <Select value={networkSide} onChange={(e) => setNetworkSide(e.target.value as Side)}>
                 <option value="home">{teamNames.home}</option>
                 <option value="away">{teamNames.away}</option>
@@ -189,15 +225,15 @@ export function ReplayView({
             </label>
           </div>
           {network.nodes.length === 0 ? (
-            <p className="text-sm text-ink-muted">{R.networkEmpty}</p>
+            <p className="text-sm text-chalk-2">{R.networkEmpty}</p>
           ) : (
             <PassNetwork data={network} />
           )}
-          <p className="text-xs text-ink-muted">
+          <p className="text-sm text-chalk-2">
             {R.networkNote(TUNABLES.replay.passNetworkMinPasses.value)}
           </p>
         </section>
-        <div className="space-y-4 rounded-lg border border-line bg-surface p-4">
+        <div className="space-y-4 rounded-board border border-line bg-slate p-4">
           <FocusPlayerSelect
             lineups={match.lineups}
             value={focusPlayer}
@@ -206,7 +242,7 @@ export function ReplayView({
           />
           <FocusTotals focus={focus} name={focusName} />
         </div>
-        <div className="rounded-lg border border-line bg-surface p-4 lg:col-span-2">
+        <div className="rounded-board border border-line bg-slate p-4 lg:col-span-2">
           <SubImpactPanel subs={latestSubImpact(view)} names={names} teamNames={teamNames} />
         </div>
       </div>

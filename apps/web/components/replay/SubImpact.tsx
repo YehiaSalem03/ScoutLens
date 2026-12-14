@@ -20,18 +20,18 @@ export function SubImpactPanel({
   return (
     <section aria-labelledby="sub-title" className="space-y-2">
       <div>
-        <h2 id="sub-title" className="text-sm font-semibold">
+        <h2 id="sub-title" className="text-lg">
           {R.subTitle}
         </h2>
-        <p className="text-xs text-ink-muted">{R.subIntro}</p>
+        <p className="text-sm text-chalk-2">{R.subIntro}</p>
       </div>
       {subs.length === 0 ? (
-        <p className="text-sm text-ink-muted">{R.subNone}</p>
+        <p className="text-sm text-chalk-2">{R.subNone}</p>
       ) : (
         <div className="overflow-x-auto">
           <table data-testid="sub-impact" className="w-full text-left text-sm tabular-nums">
             <caption className="sr-only">{R.subTitle}</caption>
-            <thead className="text-xs text-ink-muted">
+            <thead className="text-sm text-chalk-2">
               <tr>
                 <th scope="col" className="py-1 pr-3">
                   {R.subColumns.minute}
@@ -83,7 +83,7 @@ export function SubImpactPanel({
                         </td>
                       </>
                     ) : (
-                      <td colSpan={4} className="py-1 text-ink-muted">
+                      <td colSpan={4} className="py-1 text-chalk-2">
                         {R.subUnavailable}
                         {s.reason ? `: ${s.reason}` : ''}
                       </td>

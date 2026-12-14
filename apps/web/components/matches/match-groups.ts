@@ -51,3 +51,21 @@ export function formatWeek(iso: string): string {
     timeZone: 'UTC',
   });
 }
+
+/** "Sat 15 Aug" from an ISO date: the day a fixture strip leads with. */
+export function formatDay(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+}
+
+/** Who won: the side with more goals, or null for a draw or a match with no recorded score. */
+export function winnerOf(
+  m: Pick<MatchSummary, 'home_score' | 'away_score'>,
+): 'home' | 'away' | null {
+  if (m.home_score === null || m.away_score === null || m.home_score === m.away_score) return null;
+  return m.home_score > m.away_score ? 'home' : 'away';
+}

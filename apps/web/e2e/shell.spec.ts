@@ -81,10 +81,16 @@ test.describe('desktop shell', () => {
     const select = page.getByLabel('Team');
     const first = (await select.locator('option').nth(1).textContent()) ?? '';
     await select.selectOption({ label: first });
+    // The list is drawn on the server, so wait for it to catch up with the URL.
+    await expect(page).toHaveURL(/team=\d+/);
     const rows = page.getByTestId('match-row');
+    await expect
+      .poll(async () => {
+        const texts = await rows.allInnerTexts();
+        return texts.length > 0 && texts.every((t) => t.includes(first));
+      })
+      .toBe(true);
     expect(await rows.count()).toBeGreaterThan(0);
-    expect(await rows.count()).toBeLessThanOrEqual(all);
-    for (const text of await rows.allInnerTexts()) expect(text).toContain(first);
   });
 });
 

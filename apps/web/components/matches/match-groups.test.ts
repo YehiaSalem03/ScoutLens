@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchSummary } from '@/lib/api';
-import { groupByWeek, teamsOf, weekStart } from './match-groups';
+import { formatDay, groupByWeek, teamsOf, weekStart, winnerOf } from './match-groups';
 
 const m = (id: number, date: string, h: number, a: number): MatchSummary =>
   ({
@@ -29,5 +29,18 @@ describe('match groups', () => {
     ]);
     expect(groupByWeek(all, 2).flatMap((g) => g.matches.map((x) => x.match_id))).toEqual([3, 1]);
     expect(teamsOf(all).map((t) => t.team_id)).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe('fixture strip helpers', () => {
+  it('names the day the way a fixture list does', () => {
+    expect(formatDay('2015-08-08')).toBe('Sat 8 Aug');
+  });
+
+  it('finds the winner, and none for a draw or an unrecorded score', () => {
+    expect(winnerOf({ home_score: 2, away_score: 1 })).toBe('home');
+    expect(winnerOf({ home_score: 0, away_score: 3 })).toBe('away');
+    expect(winnerOf({ home_score: 1, away_score: 1 })).toBeNull();
+    expect(winnerOf({ home_score: null, away_score: null })).toBeNull();
   });
 });

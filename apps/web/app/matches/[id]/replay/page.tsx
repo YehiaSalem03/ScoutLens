@@ -1,6 +1,7 @@
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { notFound } from 'next/navigation';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { FinalScore, LineupBoards } from '@/components/replay/LineupBoard';
 import { ReplayView } from '@/components/replay/ReplayView';
 import { parseReplaySpeed } from '@/components/replay/replay-speed';
 import { fetchMatch } from '@/lib/api';
@@ -21,8 +22,8 @@ export default async function ReplayPage({
   const match = await fetchMatch(matchId);
   if (!match) notFound();
   return (
-    <div className="mx-auto max-w-6xl space-y-4">
-      <div>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <header className="space-y-2 border-b-2 border-line pb-5">
         <Breadcrumbs
           items={[
             {
@@ -32,15 +33,18 @@ export default async function ReplayPage({
             { label: strings.replay.title(match.home.name, match.away.name) },
           ]}
         />
-        <h1 className="text-2xl font-semibold">
-          {strings.replay.title(match.home.name, match.away.name)}
-        </h1>
-        <p className="text-sm text-ink-muted">
+        <h1 className="text-3xl">{strings.replay.title(match.home.name, match.away.name)}</h1>
+        <p className="text-base text-chalk-2">
           {strings.replay.subtitle(match.match_date, match.stage)}
         </p>
-      </div>
+      </header>
       {match.replay_enabled ? (
-        <ReplayView match={match} initialSpeed={speed} />
+        <ReplayView
+          match={match}
+          initialSpeed={speed}
+          score={<FinalScore match={match} />}
+          boards={<LineupBoards match={match} />}
+        />
       ) : (
         <EmptyState title={strings.matches.disabledTitle}>
           {strings.matches.disabledBody}

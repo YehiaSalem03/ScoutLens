@@ -8,9 +8,11 @@ import {
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ComponentProps, ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { MatchDetail, ReplayFrame } from '@/lib/api';
-import { ReplayView } from './ReplayView';
+import { ReplayView as ReplayViewBase } from './ReplayView';
+import { FinalScore, LineupBoards } from './LineupBoard';
 import {
   formatClock,
   latestFocus,
@@ -378,10 +380,28 @@ const match: MatchDetail = {
   replay_enabled: true,
 };
 
+/** The replay screen as the page composes it: the server-drawn board is passed in. */
+function ReplayView(props: Omit<ComponentProps<typeof ReplayViewBase>, 'score' | 'boards'>) {
+  return (
+    <ReplayViewBase
+      {...props}
+      score={<FinalScore match={props.match} />}
+      boards={<LineupBoards match={props.match} />}
+    />
+  );
+}
+
+/** Opens the replay past the pre-kick-off board, the way a visitor does. */
+async function startReplay(ui: ReactElement) {
+  const result = render(ui);
+  await userEvent.click(screen.getByRole('button', { name: 'Play from kick-off' }));
+  return result;
+}
+
 describe('ReplayView', () => {
   it('shows connecting, then the running score, feed and controls', async () => {
     reset();
-    render(<ReplayView match={match} factory={factory} />);
+    await startReplay(<ReplayView match={match} factory={factory} />);
     expect(screen.getByTestId('replay-status')).toHaveAttribute('data-status', 'connecting');
     expect(screen.getByTestId('scoreline')).toHaveTextContent('0 - 0');
     act(() =>
@@ -406,7 +426,7 @@ describe('ReplayView', () => {
   it('pauses and resumes, and offers a restart at full time', async () => {
     reset();
     const user = userEvent.setup();
-    render(<ReplayView match={match} factory={factory} />);
+    await startReplay(<ReplayView match={match} factory={factory} />);
     act(() => FakeSource.all[0]?.emit(frame(1)));
     await user.click(screen.getByRole('button', { name: 'Pause' }));
     expect(screen.getByTestId('replay-status')).toHaveAttribute('data-status', 'paused');
@@ -421,8 +441,8 @@ describe('ReplayView', () => {
   it('changes speed and reconnects, and shows the reconnecting and error states', async () => {
     reset();
     const user = userEvent.setup();
-    render(<ReplayView match={match} factory={factory} />);
-    await user.selectOptions(screen.getByLabelText('Speed'), '20');
+    await startReplay(<ReplayView match={match} factory={factory} />);
+    await user.click(screen.getByRole('button', { name: '20×' }));
     expect(FakeSource.all.at(-1)?.url).toContain('speed=20');
     act(() => FakeSource.all.at(-1)?.drop(false));
     expect(screen.getByTestId('replay-status')).toHaveTextContent('Connection lost, reconnecting');
@@ -434,7 +454,7 @@ describe('ReplayView', () => {
   it('rewinds every panel when scrubbing back, and returns to the live edge', async () => {
     reset();
     const user = userEvent.setup();
-    render(<ReplayView match={match} factory={factory} />);
+    await startReplay(<ReplayView match={match} factory={factory} />);
     act(() => FakeSource.all[0]?.emit(frame(1, { minute: 10, score: { home: 0, away: 0 } })));
     act(() => FakeSource.all[0]?.emit(frame(2, { minute: 20, score: { home: 1, away: 0 } })));
     expect(screen.getByTestId('scoreline')).toHaveTextContent('1 - 0');
@@ -450,7 +470,7 @@ describe('ReplayView', () => {
   it('follows a player and shows their totals', async () => {
     reset();
     const user = userEvent.setup();
-    render(<ReplayView match={match} factory={factory} />);
+    await startReplay(<ReplayView match={match} factory={factory} />);
     expect(screen.getByText('Choose a player to follow their running totals.')).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Focus player'), 'Ann');
     expect(FakeSource.all.at(-1)?.url).toContain('focusPlayer=10');
@@ -472,9 +492,9 @@ describe('ReplayView', () => {
     expect(within(screen.getByTestId('event-feed')).getByText('involved')).toBeInTheDocument();
   });
 
-  it('closes the stream when the screen unmounts', () => {
+  it('closes the stream when the screen unmounts', async () => {
     reset();
-    const { unmount } = render(<ReplayView match={match} factory={factory} />);
+    const { unmount } = await startReplay(<ReplayView match={match} factory={factory} />);
     unmount();
     expect(FakeSource.all.every((s) => s.closed)).toBe(true);
     vi.restoreAllMocks();
@@ -482,15 +502,19 @@ describe('ReplayView', () => {
 });
 
 describe('ReplayView defaults and the URL speed', () => {
-  it('opens at 5x and honours an initial speed from the URL', () => {
+  it('opens at 5x and honours an initial speed from the URL, streaming only after play', async () => {
     reset();
+    const user = userEvent.setup();
     const { unmount } = render(<ReplayView match={match} factory={factory} />);
-    expect(screen.getByLabelText('Speed')).toHaveValue('5');
+    expect(screen.getByRole('button', { name: '5×' })).toHaveAttribute('aria-pressed', 'true');
+    expect(FakeSource.all).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Play from kick-off' }));
     expect(FakeSource.all[0]?.url).toContain('speed=5');
     unmount();
     reset();
     render(<ReplayView match={match} factory={factory} initialSpeed={20} />);
-    expect(screen.getByLabelText('Speed')).toHaveValue('20');
+    expect(screen.getByRole('button', { name: '20×' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Play from kick-off' }));
     expect(FakeSource.all[0]?.url).toContain('speed=20');
   });
 
@@ -501,9 +525,9 @@ describe('ReplayView defaults and the URL speed', () => {
     expect(parseReplaySpeed(undefined)).toBe(5);
   });
 
-  it('keeps the slider thumb and its clock on the newest frame while the stream runs', () => {
+  it('keeps the slider thumb and its clock on the newest frame while the stream runs', async () => {
     reset();
-    render(<ReplayView match={match} factory={factory} />);
+    await startReplay(<ReplayView match={match} factory={factory} />);
     act(() => FakeSource.all[0]?.emit(frame(1, { minute: 1, second: 0 })));
     act(() => FakeSource.all[0]?.emit(frame(2, { minute: 30, second: 5 })));
     const slider = screen.getByRole('slider');
@@ -511,9 +535,9 @@ describe('ReplayView defaults and the URL speed', () => {
     expect(slider).toHaveAttribute('aria-valuetext', 'at 30:05');
   });
 
-  it('shows readable event labels without the StatsBomb asterisk', () => {
+  it('shows readable event labels without the StatsBomb asterisk', async () => {
     reset();
-    render(<ReplayView match={match} factory={factory} />);
+    await startReplay(<ReplayView match={match} factory={factory} />);
     act(() =>
       FakeSource.all[0]?.emit(frame(1, { event: { type: 'Ball Receipt*', outcome: null } })),
     );
