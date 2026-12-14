@@ -70,7 +70,7 @@ function Column({
       ref={setNodeRef}
       aria-labelledby={`col-${id}`}
       data-testid={`column-${id}`}
-      className={`min-h-48 space-y-2 rounded-board bg-slate-2 p-3 ${isOver ? 'ring-2 ring-chalk' : ''}`}
+      className={`min-h-16 space-y-2 md:min-h-48 rounded-board bg-slate-2 p-3 ${isOver ? 'ring-2 ring-chalk' : ''}`}
     >
       <h2 id={`col-${id}`} className="flex items-center justify-between text-lg">
         {T.columns[id]}
