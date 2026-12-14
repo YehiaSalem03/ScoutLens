@@ -511,6 +511,11 @@ export const strings = {
     } as Record<string, string>,
     tableNote:
       "Figures are per 90 (rates in %). Percentile is within the player's own position group. On lower-is-better rows the bar shows the percentile, so the longest bar is always the best.",
+    shotLegend: {
+      goal: 'Goal, filled in the player’s colour',
+      miss: 'No goal',
+      size: 'Size shows xG',
+    },
     shotsSummary: (name: string, shots: number, goals: number, xg: number | null) =>
       `${name}: ${shots} non-penalty ${shots === 1 ? 'shot' : 'shots'}, ${goals} ${goals === 1 ? 'goal' : 'goals'}${xg === null ? '' : `, ${xg.toFixed(2)} xG`}`,
     suggestions: {
@@ -902,6 +907,8 @@ export const strings = {
         ? `Replay ${home} v ${away}, ${date}`
         : `Replay ${home} ${hs}, ${away} ${as}, ${date}`,
     versus: 'v',
+    showing: (shown: number, total: number) => `Showing ${shown} of ${total} matches`,
+    showEarlier: 'Show earlier weeks',
     listLabel: (week: string) => `Matches, ${week}`,
     count: (shown: number) => `${shown} ${shown === 1 ? 'match' : 'matches'}`,
   },

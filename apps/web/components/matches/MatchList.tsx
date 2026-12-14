@@ -2,6 +2,7 @@
 
 import { parseAsInteger, useQueryState } from 'nuqs';
 import { useMemo } from 'react';
+import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Select } from '@/components/ui/Input';
 import type { MatchSummary } from '@/lib/api';
@@ -11,6 +12,10 @@ import { formatWeek, groupByWeek, teamsOf } from './match-groups';
 
 const T = strings.matches;
 
+/** Weeks shown on first load, and how many more each press of "Show earlier weeks" adds. */
+export const FIRST_WEEKS = 2;
+export const WEEK_STEP = 4;
+
 /**
  * The match picker: a team filter (kept in `?team=`) and one list of fixture strips per calendar
  * week, newest week first. Each strip is the link to its replay.
@@ -18,8 +23,12 @@ const T = strings.matches;
 export function MatchList({ matches }: { matches: readonly MatchSummary[] }) {
   const [team, setTeam] = useQueryState('team', parseAsInteger);
   const teams = useMemo(() => teamsOf(matches), [matches]);
+  const [weeks, setWeeks] = useQueryState('weeks', parseAsInteger.withDefault(FIRST_WEEKS));
   const groups = useMemo(() => groupByWeek(matches, team), [matches, team]);
-  const shown = groups.reduce((n, g) => n + g.matches.length, 0);
+  // One team's season is at most 38 matches, so it shows in full; the whole league does not.
+  const visible = team === null ? groups.slice(0, Math.max(FIRST_WEEKS, weeks)) : groups;
+  const total = groups.reduce((n, g) => n + g.matches.length, 0);
+  const shown = visible.reduce((n, g) => n + g.matches.length, 0);
 
   return (
     <div className="space-y-6">
@@ -39,13 +48,13 @@ export function MatchList({ matches }: { matches: readonly MatchSummary[] }) {
           </Select>
         </label>
         <p role="status" className="text-base text-chalk-2">
-          {T.count(shown)}
+          {shown < total ? T.showing(shown, total) : T.count(total)}
         </p>
       </div>
       {groups.length === 0 ? (
         <EmptyState>{T.filterEmpty}</EmptyState>
       ) : (
-        groups.map((g) => {
+        visible.map((g) => {
           const label = T.weekOf(formatWeek(g.week));
           return (
             <section key={g.week} aria-label={label} className="space-y-2">
@@ -60,6 +69,11 @@ export function MatchList({ matches }: { matches: readonly MatchSummary[] }) {
             </section>
           );
         })
+      )}
+      {visible.length < groups.length && (
+        <Button onClick={() => void setWeeks(Math.max(FIRST_WEEKS, weeks) + WEEK_STEP)}>
+          {T.showEarlier}
+        </Button>
       )}
     </div>
   );
