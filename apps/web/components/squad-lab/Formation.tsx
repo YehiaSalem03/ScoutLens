@@ -8,7 +8,7 @@ import type { LineupSlot, SquadLineup } from '@/lib/api';
 import { displayName, slotName } from '@/lib/format';
 import { strings } from '@/lib/strings';
 
-/** Keeps a name readable where it crosses pitch lines, in both themes. */
+/** Keeps a name readable where it crosses pitch lines: a stroke in the pitch colour under the fill. The padding on the name keeps the clamp from clipping the stroke. */
 const HALO = '[-webkit-text-stroke:6px_var(--slate-2)] [paint-order:stroke_fill]';
 
 function Slot({
@@ -59,7 +59,7 @@ function Slot({
       </span>
       <span
         className={cn(
-          'line-clamp-2 break-words text-center text-sm font-medium leading-tight',
+          '-my-1 line-clamp-2 break-words p-1 text-center text-sm font-medium leading-tight',
           HALO,
         )}
       >
@@ -68,7 +68,7 @@ function Slot({
       {incomingName && (
         <span
           className={cn(
-            'line-clamp-2 break-words text-center text-sm font-medium leading-tight text-magnet-blue',
+            '-my-1 line-clamp-2 break-words p-1 text-center text-sm font-medium leading-tight text-magnet-blue',
             HALO,
           )}
           data-testid={`incoming-${slot.slot_id}`}
