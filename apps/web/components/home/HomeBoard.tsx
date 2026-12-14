@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 import { buttonClass } from '@/components/ui/Button';
 import { displayName } from '@/lib/format';
 import { strings } from '@/lib/strings';
@@ -73,7 +72,6 @@ export function HomeBoard({
                   className={buttonClass('secondary', 'md')}
                 >
                   {H.story.open(team.name)}
-                  <ArrowRight aria-hidden="true" className="size-4" />
                 </Link>
               </>
             ) : (

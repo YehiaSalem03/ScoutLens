@@ -89,10 +89,9 @@ describe('HomeBoard', () => {
     expect(
       screen.getByRole('img', { name: 'Leicester City: 81 points won, 65.8 expected points' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /See how Leicester City did it/ })).toHaveAttribute(
-      'href',
-      '/teams/4?comp=2%2F27',
-    );
+    const how = screen.getByRole('link', { name: 'See how Leicester City did it' });
+    expect(how.querySelector('svg')).toBeNull();
+    expect(how).toHaveAttribute('href', '/teams/4?comp=2%2F27');
     expect(screen.getByRole('link', { name: 'Open the comparison' })).toHaveAttribute(
       'href',
       '/compare?ids=7,8,9&comp=2%2F27',
