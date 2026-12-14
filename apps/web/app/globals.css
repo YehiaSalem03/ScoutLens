@@ -2,21 +2,50 @@
 @import './theme.css';
 
 body {
-  background: var(--color-canvas);
-  color: var(--color-ink);
+  background: var(--color-board);
+  color: var(--color-chalk);
   font-family: var(--font-sans);
+  font-size: var(--step-0);
+  line-height: 1.5;
+}
+
+/*
+ * Display voice: Archivo's width axis does the talking. Names, hero numbers and the page and
+ * section titles run wide and heavy; body and tables stay at the normal width.
+ */
+h1,
+h2,
+.type-display {
+  font-variation-settings: 'wdth' 125;
+  font-weight: 700;
 }
 
 /*
  * Tabular figures for numeric UI only (stat values, table cells, percentile figures, the
- * scoreboard). On body they widen Inter's hyphens and minus signs in running text.
+ * scoreboard). On body they would change the hyphens and minus signs in running text.
  */
 .num,
 table {
   font-variant-numeric: tabular-nums;
 }
 
+/* One focus ring on every interactive element: 2px magnet-blue, 3px offset. */
 :focus-visible {
-  outline: 2px solid var(--color-brand-500);
-  outline-offset: 2px;
+  outline: 2px solid var(--magnet-blue);
+  outline-offset: 3px;
+}
+
+/*
+ * Reduced motion: every animation and transition collapses to instant, and a looping animation
+ * (the skeleton pulse) runs once and lands on its resting frame, so nothing moves.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

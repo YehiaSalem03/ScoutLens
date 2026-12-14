@@ -1,127 +1,175 @@
 /*
- * Design tokens, defined once. Light is the base (`:root`); dark overrides it under
- * `:root.dark` on screen only. Print therefore always gets the light tokens (the report route
- * also adds `.print` so the on-screen preview matches the PDF), with no second palette copy.
+ * Design tokens for the Tactics board, defined once. Light (the whiteboard) is the base (`:root`);
+ * dark (the slate board, the default for visitors) overrides it under `:root.dark` on screen only.
+ * Print therefore always gets the light tokens (the report route also adds `.print` so the on-screen
+ * preview matches the PDF), with no second palette copy.
  *
- * Contrast (WCAG 2.x, computed from the hex values below; text needs 4.5:1, marks 3:1):
- *   light : ink 17:1 and muted 6.6:1 on every surface; brand, positive, negative, warning, info
- *           and ai-accent >= 4.5:1 on canvas, surface and raised, and still >= 4.5:1 on their own
- *           12% soft background (badges); chart, percentile and line-strong colours >= 3:1.
- *   dark  : the same checks pass with wider margins (ink 12.8:1, muted 6.8:1 on raised).
- *   line  : decorative separators only (about 1.5 to 2:1 by design). Controls (inputs, buttons)
- *           use line-strong, which is >= 3:1.
+ * Contrast (WCAG 2.x, computed from the hex values below and enforced by lib/theme-contrast.test.ts;
+ * text needs 4.5:1, marks and control borders 3:1):
+ *   text    : chalk and chalk-2 on board, slate and slate-2; the status colours (success, warn,
+ *             danger, neutral) on the same surfaces and on their own 12% soft pill background.
+ *   magnets : magnet-ink on the red, blue and neutral fills, magnet-yellow-ink on the yellow fill;
+ *             the fills themselves are 3:1 marks on slate and slate-2.
+ *   marks   : chart series and the percentile ramp are 3:1 on slate and slate-2.
+ *   line    : decorative separators only (the halfway line, pitch outlines). Controls (inputs,
+ *             buttons) use line-strong, which is 3:1.
  *
- * Colour never carries meaning alone: green/red/amber always sit beside a sign, icon or word.
- * `--ai-accent` is reserved for text written by a model; never use it for chrome.
+ * Colour never carries meaning alone: status colours always sit beside a sign, icon or word, and a
+ * magnet always carries the player's name.
+ *
+ * Old token names (canvas, surface, ink, brand-500, positive ...) stay as aliases at the bottom of
+ * each block until the last redesign phase removes them.
  */
 :root {
-  --canvas: #f6f8fb;
-  --surface: #ffffff;
-  --surface-raised: #eceff5;
-  --ink: #0f172a;
-  --ink-muted: #475569;
-  --line: #d3d9e6;
-  --line-strong: #7b879c;
+  /* Surfaces and text: board (page) < slate (raised) < slate-2 (hover, inset). */
+  --board: #f4f6f3;
+  --slate: #ffffff;
+  --slate-2: #eef2ee;
+  --chalk: #17241f;
+  --chalk-2: #4e5f57;
+  --line: #c9d3cd;
+  --line-strong: #6e8379;
 
-  /* Brand ramp. 500/600 are the themed accent (text, marks, active); the rest are fixed. */
-  --brand-50: #ecfbf4;
-  --brand-100: #d0f5e3;
-  --brand-200: #a3ebc8;
-  --brand-300: #6fe0aa;
-  --brand-400: #3ddc97;
-  --brand-500: #0a6e43;
-  --brand-600: #07573a;
-  --brand-700: #064a31;
-  --brand-800: #064230;
-  --brand-900: #052e22;
-  --on-brand: #ffffff;
+  /* Magnets: red is the subject, blue the comparison. Ink is the text drawn on a fill. */
+  --magnet-red: #d23f3b;
+  --magnet-blue: #2f6fe0;
+  --magnet-yellow: #af8400;
+  --magnet-neutral: #4e5f57;
+  --magnet-ink: #ffffff;
+  --magnet-yellow-ink: #10201a;
 
-  --positive: #11702f;
-  --negative: #a31f1f;
-  --warning: #7a4f00;
-  --info: #1d4ed8;
-  --ai-accent: #5b3fc4;
+  /* The one primary action colour (the marker pen). */
+  --marker: #17241f;
+  --marker-hover: #2a3b34;
+  --marker-ink: #ffffff;
 
-  --chart-1: #0a79a1;
-  --chart-2: #8a6a00;
-  --chart-3: #b4501a;
-  --chart-4: #3f7a1f;
-  --chart-5: #7a2fc0;
-  --chart-6: #b3225f;
+  /* Status: success is for "good" only. Soft pills are the colour at 12% over the surface. */
+  --success: #16703a;
+  --warn: #8a4b00;
+  --danger: #b3213f;
+  --neutral: #4e5f57;
 
-  /* Percentile ramp: low = muted, high = brand. Always printed beside the number. */
-  --pct-1: #7b879c;
-  --pct-2: #5a7f9a;
-  --pct-3: #2f8077;
-  --pct-4: #12805a;
-  --pct-5: #0a6e43;
+  /* Chart series 1-3 are the magnet hues (subject, comparison, third); 4-6 are the overflow. */
+  --chart-1: #d23f3b;
+  --chart-2: #2f6fe0;
+  --chart-3: #af8400;
+  --chart-4: #2e8f85;
+  --chart-5: #7a4fc4;
+  --chart-6: #b0407f;
+
+  /* Percentile ramp: low = muted, high = good. Always printed beside the number. */
+  --pct-1: #6e8379;
+  --pct-2: #4f7f72;
+  --pct-3: #2f7f66;
+  --pct-4: #1e7a4f;
+  --pct-5: #16703a;
+
+  /* Type scale, ratio 1.25, one name per step. */
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.6rem;
+  --step-3: 2.2rem;
+  --step-4: 3.4rem;
+
+  /* Space: 4 / 8 / 12 / 16 / 24 / 40 / 64 px. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.5rem;
+  --space-7: 4rem;
+
+  /* Motion durations: transform and opacity only; the reduced-motion guard in globals.css makes it instant. */
+  --dur-1: 140ms;
+  --dur-2: 240ms;
+  --dur-3: 480ms;
+
+  /* Aliases of the old names. */
+  --canvas: var(--board);
+  --surface: var(--slate);
+  --surface-raised: var(--slate-2);
+  --ink: var(--chalk);
+  --ink-muted: var(--chalk-2);
+  --brand-500: var(--marker);
+  --brand-600: var(--marker-hover);
+  --on-brand: var(--marker-ink);
+  --positive: var(--success);
+  --negative: var(--danger);
+  --warning: var(--warn);
+  --info: var(--neutral);
+  --ai-accent: var(--chalk-2);
 
   color-scheme: light;
 }
 
 @media screen {
   :root.dark:not(.print) {
-    --canvas: #0b1020;
-    --surface: #131a2e;
-    --surface-raised: #1b2540;
-    --ink: #e8ecf6;
-    --ink-muted: #a3aecb;
-    --line: #2a3556;
-    --line-strong: #6a7aa5;
+    --board: #16211d;
+    --slate: #1c2a25;
+    --slate-2: #23332d;
+    --chalk: #e9eee8;
+    --chalk-2: #a8b6ae;
+    --line: #3a4e46;
+    --line-strong: #6e8379;
 
-    --brand-500: #3ddc97;
-    --brand-600: #2bb37b;
-    --brand-700: #1f8a5d;
-    --on-brand: #06281a;
+    --magnet-red: #e95a57;
+    --magnet-blue: #4d8ff5;
+    --magnet-yellow: #be941c;
+    --magnet-neutral: #a8b6ae;
+    --magnet-ink: #10201a;
+    --magnet-yellow-ink: #10201a;
 
-    --positive: #4ade80;
-    --negative: #ff7b7b;
-    --warning: #fbbf24;
-    --info: #7cb4ff;
-    --ai-accent: #b79cff;
+    --marker: #f2c94c;
+    --marker-hover: #e0b93b;
+    --marker-ink: #1a1400;
 
-    --chart-1: #4cc9f0;
-    --chart-2: #f9c74f;
-    --chart-3: #f9844a;
-    --chart-4: #90be6d;
-    --chart-5: #c77dff;
-    --chart-6: #ff6b9d;
+    --success: #62d08c;
+    --warn: #f2a65a;
+    --danger: #ff8fa3;
+    --neutral: #a8b6ae;
 
-    --pct-1: #6a7aa5;
-    --pct-2: #5a93b0;
-    --pct-3: #46aa9a;
-    --pct-4: #3fc795;
-    --pct-5: #3ddc97;
+    --chart-1: #e95a57;
+    --chart-2: #4d8ff5;
+    --chart-3: #be941c;
+    --chart-4: #4db6ac;
+    --chart-5: #b48cf2;
+    --chart-6: #e07bb5;
+
+    --pct-1: #7a9185;
+    --pct-2: #6a9e8e;
+    --pct-3: #53ad94;
+    --pct-4: #3dbe8f;
+    --pct-5: #35d08a;
 
     color-scheme: dark;
   }
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 
-  --color-canvas: var(--canvas);
-  --color-surface: var(--surface);
-  --color-surface-raised: var(--surface-raised);
-  --color-ink: var(--ink);
-  --color-ink-muted: var(--ink-muted);
+  --color-board: var(--board);
+  --color-slate: var(--slate);
+  --color-slate-2: var(--slate-2);
+  --color-chalk: var(--chalk);
+  --color-chalk-2: var(--chalk-2);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
-  --color-brand-50: var(--brand-50);
-  --color-brand-100: var(--brand-100);
-  --color-brand-200: var(--brand-200);
-  --color-brand-300: var(--brand-300);
-  --color-brand-400: var(--brand-400);
-  --color-brand-500: var(--brand-500);
-  --color-brand-600: var(--brand-600);
-  --color-brand-700: var(--brand-700);
-  --color-brand-800: var(--brand-800);
-  --color-brand-900: var(--brand-900);
-  --color-on-brand: var(--on-brand);
-  --color-positive: var(--positive);
-  --color-negative: var(--negative);
-  --color-warning: var(--warning);
-  --color-info: var(--info);
+  --color-magnet-red: var(--magnet-red);
+  --color-magnet-blue: var(--magnet-blue);
+  --color-magnet-yellow: var(--magnet-yellow);
+  --color-magnet-neutral: var(--magnet-neutral);
+  --color-magnet-ink: var(--magnet-ink);
+  --color-magnet-yellow-ink: var(--magnet-yellow-ink);
+  --color-marker: var(--marker);
+  --color-marker-hover: var(--marker-hover);
+  --color-marker-ink: var(--marker-ink);
+  --color-success: var(--success);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-neutral: var(--neutral);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -133,18 +181,50 @@
   --color-pct-3: var(--pct-3);
   --color-pct-4: var(--pct-4);
   --color-pct-5: var(--pct-5);
+
+  /* Old names, kept until the final phase. */
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-on-brand: var(--on-brand);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
   --color-ai-accent: var(--ai-accent);
 }
 
-/* Type scale: 12 / 14 / 16 (body) / 20 / 24 / 32 / 48. Body copy never goes below 14px. */
+/* Three radii by role (a magnet, a board surface, a control), the magnet shadow and the easings. */
+@theme static {
+  --radius-token: 999px;
+  --radius-board: 14px;
+  --radius-ctl: 8px;
+
+  /* Only magnets cast a shadow: a hard "lift" plus an inset. Surfaces use colour steps. */
+  --shadow-magnet: 0 3px 0 rgb(0 0 0 / 0.35), inset 0 -3px 0 rgb(0 0 0 / 0.18);
+  --shadow-magnet-lifted: 0 6px 0 rgb(0 0 0 / 0.35), inset 0 -3px 0 rgb(0 0 0 / 0.18);
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-snap: cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+
+/*
+ * Type scale (Tailwind names mapped onto the six steps). `xs` and the doubled `xl`/`4xl` are the
+ * old names, aliased onto the nearest step until the last phase removes them; body copy never goes
+ * below 14px.
+ */
 @theme {
-  --text-xs: 0.75rem;
+  --text-xs: 0.875rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.25rem;
   --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
-  --text-3xl: 2rem;
-  --text-4xl: 2rem;
-  --text-5xl: 3rem;
+  --text-2xl: 1.6rem;
+  --text-3xl: 2.2rem;
+  --text-4xl: 2.2rem;
+  --text-5xl: 3.4rem;
 }
