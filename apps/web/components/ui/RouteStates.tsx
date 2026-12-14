@@ -40,6 +40,7 @@ export function RouteNotFound({
   return (
     <div className="mx-auto max-w-3xl">
       <EmptyState
+        art="board"
         title={title}
         action={
           <Link href={href} className={buttonClass('secondary', 'sm')}>

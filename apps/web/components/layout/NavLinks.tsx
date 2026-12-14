@@ -2,43 +2,44 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { strings } from '@/lib/strings';
 import { cn } from '@/components/ui/cn';
+import { strings } from '@/lib/strings';
 import { NAV, isActive } from './nav-items';
 
 /**
- * The primary navigation list, shared by the desktop sidebar and the mobile drawer. The active
- * item carries `aria-current="page"` and a filled style; in `rail` mode (narrow desktops) the
- * label is visually hidden but stays the link's accessible name.
+ * The primary navigation list. `top` is the desktop bar: text links with a chalk underline under
+ * the current one. `sheet` is the phone menu: large rows with an icon. The current item carries
+ * `aria-current="page"` in both.
  */
 export function NavLinks({
-  rail = false,
+  variant = 'top',
   onNavigate,
 }: {
-  rail?: boolean;
+  variant?: 'top' | 'sheet';
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  const top = variant === 'top';
   return (
     <nav aria-label={strings.shell.primaryNav}>
-      <ul className="space-y-1">
+      <ul className={top ? 'flex items-stretch gap-1' : 'grid gap-1'}>
         {NAV.map((item) => {
           const active = isActive(item, pathname);
           return (
-            <li key={item.href}>
+            <li key={item.href} className="flex">
               <Link
                 href={item.href}
-                title={item.label}
                 aria-current={active ? 'page' : undefined}
                 onClick={onNavigate}
                 className={cn(
-                  'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                  rail && 'justify-center lg:justify-start',
-                  active ? 'bg-brand-500/12 text-brand-500' : 'text-ink hover:bg-surface-raised',
+                  'relative flex items-center font-medium transition-colors duration-(--dur-1)',
+                  top
+                    ? 'h-14 px-3 text-base text-chalk-2 hover:text-chalk aria-[current=page]:text-chalk after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-chalk after:transition-transform after:duration-(--dur-2) aria-[current=page]:after:scale-x-100'
+                    : 'w-full gap-3 rounded-ctl px-3 py-3 text-lg text-chalk hover:bg-slate-2 aria-[current=page]:bg-slate-2',
                 )}
               >
-                <item.Icon aria-hidden="true" className="size-5 shrink-0" />
-                <span className={rail ? 'sr-only lg:not-sr-only' : undefined}>{item.label}</span>
+                {!top && <item.Icon aria-hidden="true" className="size-5 shrink-0 text-chalk-2" />}
+                {item.label}
               </Link>
             </li>
           );

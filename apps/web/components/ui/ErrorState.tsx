@@ -1,17 +1,32 @@
+'use client';
+
 import { AlertTriangle } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { strings } from '@/lib/strings';
 import { Button } from './Button';
 import { cn } from './cn';
 
+/** Retry for a server-rendered page: asks Next to render the route again. */
+function RefreshButton({ label }: { label: string }) {
+  const router = useRouter();
+  return (
+    <Button size="sm" variant="primary" onClick={() => router.refresh()}>
+      {label}
+    </Button>
+  );
+}
+
 /**
- * The one failure block: what failed, what is still fine, and a retry. Replaces the error box
- * that used to be copy-pasted per page and per card. `role="alert"` so it is announced.
+ * The one failure block: one message that says what happened and what to do, and a retry.
+ * `onRetry` re-runs a client fetch; `refresh` re-renders a server page. Announced with
+ * `role="alert"`. Never mentions how the service is deployed.
  */
 export function ErrorState({
   title = strings.ui.errorState.title,
-  children = strings.ui.errorState.body,
+  children,
   onRetry,
+  refresh = false,
   retryLabel = strings.ui.retry,
   action,
   className,
@@ -19,6 +34,7 @@ export function ErrorState({
   title?: string;
   children?: ReactNode;
   onRetry?: () => void;
+  refresh?: boolean;
   retryLabel?: string;
   action?: ReactNode;
   className?: string;
@@ -26,23 +42,25 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className={cn('rounded-lg border border-negative/50 bg-surface p-4', className)}
+      className={cn('rounded-board border border-danger/50 bg-slate p-4', className)}
     >
-      <p className="flex items-center gap-2 font-medium text-negative">
+      <p className="flex items-center gap-2 font-semibold text-danger">
         <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
         {title}
       </p>
-      <div className="mt-1 text-sm text-ink-muted">{children}</div>
-      {(onRetry || action) && (
+      {children ? <div className="mt-1 text-base text-chalk-2">{children}</div> : null}
+      {onRetry || refresh || action ? (
         <div className="mt-3 flex flex-wrap gap-2">
-          {onRetry && (
-            <Button size="sm" onClick={onRetry}>
+          {onRetry ? (
+            <Button size="sm" variant="primary" onClick={onRetry}>
               {retryLabel}
             </Button>
-          )}
+          ) : refresh ? (
+            <RefreshButton label={retryLabel} />
+          ) : null}
           {action}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

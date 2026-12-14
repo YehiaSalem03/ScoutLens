@@ -1,9 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatResponse } from '@/lib/api';
 import { makeCard } from '@/test/factories';
-import { ChatDrawer, contextFromPath, defaultPersona } from './ChatDrawer';
+import { CHAT_TOGGLE_EVENT } from './chat-events';
+import { ChatPanel, contextFromPath, defaultPersona, startersFor } from './ChatPanel';
 import { ToolTrace } from './ToolTrace';
 
 const postChat = vi.fn();
@@ -48,6 +49,12 @@ function reply(over: Partial<ChatResponse> = {}): ChatResponse {
   };
 }
 
+function openChat() {
+  act(() => {
+    window.dispatchEvent(new Event(CHAT_TOGGLE_EVENT));
+  });
+}
+
 beforeEach(() => {
   postChat.mockReset();
   pathname = '/players/7';
@@ -55,8 +62,8 @@ beforeEach(() => {
 
 async function openAndAsk(question = 'How much has Alex played?') {
   const user = userEvent.setup();
-  render(<ChatDrawer />);
-  await user.click(screen.getByRole('button', { name: 'Ask Scout Desk' }));
+  render(<ChatPanel />);
+  openChat();
   await user.type(screen.getByLabelText('Your question'), question);
   await user.click(screen.getByRole('button', { name: 'Send' }));
   return user;
@@ -81,12 +88,12 @@ describe('contextFromPath', () => {
   });
 });
 
-describe('ChatDrawer', () => {
+describe('ChatPanel', () => {
   it('opens on demand and closes with Escape', async () => {
     const user = userEvent.setup();
-    render(<ChatDrawer />);
+    render(<ChatPanel />);
     expect(screen.queryByRole('dialog')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Ask Scout Desk' }));
+    openChat();
     expect(screen.getByRole('dialog', { name: 'Scout Desk' })).toBeTruthy();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -164,9 +171,8 @@ describe('ChatDrawer', () => {
   });
 
   it('limits a question to 500 characters in the input', async () => {
-    const user = userEvent.setup();
-    render(<ChatDrawer />);
-    await user.click(screen.getByRole('button', { name: 'Ask Scout Desk' }));
+    render(<ChatPanel />);
+    openChat();
     expect(screen.getByLabelText('Your question').getAttribute('maxlength')).toBe('500');
   });
 });
@@ -180,12 +186,75 @@ describe('defaultPersona', () => {
   });
 });
 
-describe('ChatDrawer personas and follow-ups', () => {
+describe('ChatPanel placement and focus', () => {
+  it('has no floating button, and gives focus back to what opened it', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Opener</button>
+        <ChatPanel />
+      </>,
+    );
+    expect(screen.queryByRole('button', { name: 'Ask Scout Desk' })).toBeNull();
+    const opener = screen.getByRole('button', { name: 'Opener' });
+    opener.focus();
+    openChat();
+    await waitFor(() => expect(screen.getByLabelText('Your question')).toHaveFocus());
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(opener).toHaveFocus();
+  });
+
+  it('docks in place at 1280px and up, and is a sheet over the page below that', () => {
+    const match = (matches: boolean) =>
+      vi.fn().mockReturnValue({
+        matches,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      });
+    vi.stubGlobal('matchMedia', match(true));
+    window.matchMedia = match(true) as unknown as typeof window.matchMedia;
+    const { container, unmount } = render(<ChatPanel />);
+    openChat();
+    const docked = screen.getByRole('dialog', { name: 'Scout Desk' });
+    expect(docked.getAttribute('data-variant')).toBe('dock');
+    expect(container.contains(docked)).toBe(true);
+    expect(docked.hasAttribute('data-scoutlens-modal')).toBe(false);
+    unmount();
+    window.matchMedia = match(false) as unknown as typeof window.matchMedia;
+    const sheet = render(<ChatPanel />);
+    openChat();
+    const over = screen.getByRole('dialog', { name: 'Scout Desk' });
+    expect(over.getAttribute('data-variant')).toBe('sheet');
+    expect(sheet.container.contains(over)).toBe(false);
+    vi.unstubAllGlobals();
+    // @ts-expect-error jsdom has no matchMedia; remove the stub again
+    delete window.matchMedia;
+  });
+});
+
+describe('startersFor', () => {
+  it('asks about this player or this team on those pages, and uses the persona otherwise', () => {
+    expect(startersFor({ view: 'player', id: 7 }, 'scouting', false)[0]).toBe(
+      'How is this player doing this season?',
+    );
+    expect(startersFor({ view: 'team', id: 9 }, 'opposition', false)[0]).toBe(
+      'How are this team doing this season?',
+    );
+    expect(startersFor({ view: 'team', id: 9 }, 'season', true)[0]).toBe(
+      'How did Leicester City do this season?',
+    );
+    expect(startersFor({ view: 'home' }, 'scouting', false)[0]).toBe(
+      'Who are the best strikers by goals per 90?',
+    );
+  });
+});
+
+describe('ChatPanel personas and follow-ups', () => {
   it('shows persona chips with the page default pressed, and starter questions for that persona', async () => {
     pathname = '/teams/901';
-    const user = userEvent.setup();
-    render(<ChatDrawer />);
-    await user.click(screen.getByRole('button', { name: 'Ask Scout Desk' }));
+    render(<ChatPanel />);
+    openChat();
     expect(screen.getByRole('button', { name: 'Opposition' }).getAttribute('aria-pressed')).toBe(
       'true',
     );
@@ -194,14 +263,14 @@ describe('ChatDrawer personas and follow-ups', () => {
     );
     const starters = within(screen.getByTestId('chat-starters')).getAllByRole('button');
     expect(starters).toHaveLength(3);
-    expect(starters[0]?.textContent).toBe('How are Leicester City doing?');
+    expect(starters[0]?.textContent).toBe('How are this team doing this season?');
   });
 
   it('switching persona changes the starters and is sent with the question', async () => {
     postChat.mockResolvedValue(reply());
     const user = userEvent.setup();
-    render(<ChatDrawer />);
-    await user.click(screen.getByRole('button', { name: 'Ask Scout Desk' }));
+    render(<ChatPanel />);
+    openChat();
     await user.click(screen.getByRole('button', { name: 'Season' }));
     const starters = within(screen.getByTestId('chat-starters')).getAllByRole('button');
     expect(starters[1]?.textContent).toBe('How did Aston Villa do this season?');

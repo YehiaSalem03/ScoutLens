@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('desktop shell', () => {
-  test('marks the current screen in the sidebar and keeps the data version in the footer', async ({
+  test('marks the current screen in the top nav and keeps the data version in the footer', async ({
     page,
   }) => {
     await page.goto('/teams');
@@ -23,15 +23,54 @@ test.describe('desktop shell', () => {
     const surname = firstName.slice(0, 5);
     await page.getByRole('heading', { level: 1 }).waitFor();
     await page.keyboard.press('Control+k');
-    const box = page.getByRole('combobox', { name: 'Player name' });
+    const box = page.getByRole('combobox', { name: /Search players/ });
     await expect(box).toBeFocused();
     await box.fill(surname);
+    await expect(page.getByRole('group', { name: 'Players' })).toBeVisible();
     await expect(
-      page.getByRole('dialog', { name: 'Search players' }).getByRole('option').first(),
+      page.getByRole('dialog', { name: 'Search ScoutLens' }).getByRole('option').first(),
     ).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/players\/\d+/);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+
+  test('shortcuts: g then t goes to Teams, ? lists them, and letters typed in a field are ignored', async ({
+    page,
+  }) => {
+    await page.goto('/matches');
+    await page.keyboard.press('g');
+    await page.keyboard.press('t');
+    await expect(page).toHaveURL(/\/teams/);
+    await page.keyboard.press('?');
+    await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('/');
+    const box = page.getByRole('combobox', { name: /Search players/ });
+    await box.pressSequentially('gc');
+    await expect(page).toHaveURL(/\/teams/);
+  });
+
+  test('the chat docks beside the content at 1440px and pushes it aside', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/teams');
+    const main = page.getByRole('main');
+    const before = (await main.boundingBox())?.width ?? 0;
+    await page.getByRole('button', { name: 'Ask Scout Desk' }).click();
+    const panel = page.getByRole('dialog', { name: 'Scout Desk' });
+    await expect(panel).toBeVisible();
+    await expect
+      .poll(async () => (await main.boundingBox())?.width ?? 0)
+      .toBeLessThan(before - 300);
+    // The page behind it is still usable.
+    await page
+      .getByRole('navigation', { name: 'Primary' })
+      .getByRole('link', { name: 'Matches' })
+      .click();
+    await expect(page).toHaveURL(/\/matches/);
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
   });
 
   test('the match list filters by team and groups by week', async ({ page }) => {
@@ -52,12 +91,16 @@ test.describe('desktop shell', () => {
 test.describe('phone shell (390 px)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('the drawer opens from the menu button and navigates', async ({ page }) => {
+  test('the menu sheet opens from the menu button, slides up from the bottom and navigates', async ({
+    page,
+  }) => {
     await page.goto('/');
     await expect(page.getByRole('navigation', { name: 'Primary' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Open menu' }).click();
     const drawer = page.getByRole('dialog', { name: 'Menu' });
     await expect(drawer).toBeVisible();
+    const box = await drawer.boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThanOrEqual(844 - 1);
     await drawer.getByRole('link', { name: 'Teams' }).click();
     await expect(page).toHaveURL(/\/teams/);
     await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);

@@ -1,0 +1,84 @@
+/*
+ * Motion for dialogs, sheets and the progress bar. Transform and opacity only; the global
+ * reduced-motion guard in globals.css collapses every duration here to instant.
+ */
+@keyframes sl-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sl-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes sl-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem) scale(0.98);
+  }
+}
+@keyframes sl-pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(-0.5rem) scale(0.98);
+  }
+}
+@keyframes sl-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sl-sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes sl-dock-in {
+  from {
+    opacity: 0;
+    transform: translateX(1rem);
+  }
+}
+@keyframes sl-dock-out {
+  to {
+    opacity: 0;
+    transform: translateX(1rem);
+  }
+}
+@keyframes sl-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+.sl-overlay[data-state='open'] {
+  animation: sl-fade-in var(--dur-2) var(--ease-out);
+}
+.sl-overlay[data-state='closed'] {
+  animation: sl-fade-out var(--dur-1) var(--ease-out) forwards;
+}
+.sl-center[data-state='open'] {
+  animation: sl-pop-in var(--dur-2) var(--ease-out);
+}
+.sl-center[data-state='closed'] {
+  animation: sl-pop-out var(--dur-1) var(--ease-out) forwards;
+}
+.sl-sheet[data-state='open'] {
+  animation: sl-sheet-in var(--dur-2) var(--ease-out);
+}
+.sl-sheet[data-state='closed'] {
+  animation: sl-sheet-out var(--dur-1) var(--ease-out) forwards;
+}
+.sl-dock[data-state='open'] {
+  animation: sl-dock-in var(--dur-2) var(--ease-out);
+}
+.sl-dock[data-state='closed'] {
+  animation: sl-dock-out var(--dur-1) var(--ease-out) forwards;
+}
+.sl-progress-run {
+  animation: sl-progress var(--dur-3) linear infinite;
+}

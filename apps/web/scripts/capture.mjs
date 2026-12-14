@@ -263,7 +263,7 @@ const INTERACTIONS = [
     390,
     '/',
     async (p) => {
-      await p.getByRole('button', { name: 'Search players' }).first().click();
+      await p.getByRole('button', { name: 'Search', exact: true }).first().click();
       await p.keyboard.type('Mahrez');
       await p.waitForTimeout(1500);
     },

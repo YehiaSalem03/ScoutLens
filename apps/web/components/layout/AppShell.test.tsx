@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { describe, expect, it, vi } from 'vitest';
@@ -11,6 +12,8 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: ()
 vi.mock('@/lib/api', async (orig: () => Promise<Record<string, unknown>>) => ({
   ...(await orig()),
   fetchPlayerSearch: searchSpy,
+  fetchLeagueTable: () => Promise.resolve(null),
+  fetchMatches: () => Promise.resolve([]),
   fetchAiStatus: () => Promise.reject(new Error('offline')),
 }));
 
@@ -29,11 +32,13 @@ const meta = {
 
 function renderShell(m: Meta | null) {
   return render(
-    <NuqsTestingAdapter>
-      <AppShell meta={m}>
-        <p>page body</p>
-      </AppShell>
-    </NuqsTestingAdapter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <NuqsTestingAdapter>
+        <AppShell meta={m}>
+          <p>page body</p>
+        </AppShell>
+      </NuqsTestingAdapter>
+    </QueryClientProvider>,
   );
 }
 
@@ -74,27 +79,31 @@ describe('AppShell polish', () => {
 });
 
 describe('AppShell navigation', () => {
-  it('lists every screen in the sidebar and keeps the data version in the footer', () => {
+  it('lists every screen in the top bar and keeps the data version in the footer', () => {
     renderShell(meta);
     const nav = screen.getByRole('navigation', { name: 'Primary' });
     expect(
       within(nav)
         .getAllByRole('link')
         .map((a) => a.textContent),
-    ).toEqual(['Players', 'Teams', 'Compare', 'Shortlist', 'Squad lab', 'Replay']);
+    ).toEqual(['Players', 'Teams', 'Matches', 'Compare', 'Shortlist', 'Squad lab']);
     expect(within(screen.getByRole('contentinfo')).getByText('Data abc123')).toBeInTheDocument();
     expect(within(screen.getByRole('banner')).queryByText('Data abc123')).not.toBeInTheDocument();
   });
 
-  it('opens the menu drawer, then closes it with Escape', async () => {
+  it('opens the menu sheet, gives focus back, then closes it with Escape', async () => {
     const user = userEvent.setup();
     renderShell(meta);
     expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    const button = screen.getByRole('button', { name: 'Open menu' });
+    await user.click(button);
     const drawer = screen.getByRole('dialog', { name: 'Menu' });
     expect(within(drawer).getByRole('link', { name: 'Teams' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument(),
+    );
+    expect(button).toHaveFocus();
   });
 
   it('opens player search with Ctrl+K and finds a player', async () => {
@@ -113,9 +122,49 @@ describe('AppShell navigation', () => {
     const user = userEvent.setup();
     renderShell(meta);
     await user.keyboard('{Control>}k{/Control}');
-    await user.type(screen.getByRole('combobox', { name: 'Player name' }), 'Var');
+    await user.type(
+      screen.getByRole('combobox', { name: 'Search players, teams, matches and pages' }),
+      'Var',
+    );
     expect(await screen.findByRole('option', { name: /Jamie Vardy/ })).toBeInTheDocument();
     await user.keyboard('{Enter}');
     expect(push).toHaveBeenCalledWith('/players/7?comp=2%2F27');
+  });
+
+  it('opens the same search from the top-bar button and from the slash key', async () => {
+    const user = userEvent.setup();
+    renderShell(meta);
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(screen.getByRole('dialog', { name: 'Search ScoutLens' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await user.keyboard('/');
+    expect(screen.getByRole('dialog', { name: 'Search ScoutLens' })).toBeInTheDocument();
+  });
+});
+
+describe('AppShell shortcuts', () => {
+  it('goes to a screen with g then a letter, and shows every shortcut on ?', async () => {
+    push.mockClear();
+    const user = userEvent.setup();
+    renderShell(meta);
+    await user.keyboard('gt');
+    expect(push).toHaveBeenCalledWith('/teams');
+    await user.keyboard('?');
+    const sheet = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    expect(within(sheet).getByText('Go to Squad lab')).toBeInTheDocument();
+    expect(within(sheet).getAllByText('Search', { selector: 'span' })).toHaveLength(2);
+  });
+
+  it('ignores shortcut letters typed into the search field', async () => {
+    push.mockClear();
+    const user = userEvent.setup();
+    renderShell(meta);
+    await user.keyboard('/');
+    await user.type(
+      screen.getByRole('combobox', { name: 'Search players, teams, matches and pages' }),
+      'gt',
+    );
+    expect(push).not.toHaveBeenCalled();
   });
 });

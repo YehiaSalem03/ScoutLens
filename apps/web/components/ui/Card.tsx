@@ -38,14 +38,14 @@ export function Card({
   return (
     <section
       aria-labelledby={titleId}
-      className={cn('rounded-lg border border-line bg-surface p-4', className)}
+      className={cn('rounded-board border border-line bg-slate p-4', className)}
     >
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 id={titleId} className="text-base font-semibold text-ink">
+          <h2 id={titleId} className="text-lg text-chalk">
             {term ? <TermHint term={term}>{title}</TermHint> : title}
           </h2>
-          {subtitle && <p className="text-sm text-ink-muted">{subtitle}</p>}
+          {subtitle && <p className="text-sm text-chalk-2">{subtitle}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {actions}
@@ -55,7 +55,7 @@ export function Card({
         </div>
       </header>
       <div className={cn('mt-3', bodyClassName)}>{children}</div>
-      {footer && <footer className="mt-3 text-xs text-ink-muted">{footer}</footer>}
+      {footer && <footer className="mt-3 text-sm text-chalk-2">{footer}</footer>}
     </section>
   );
 }

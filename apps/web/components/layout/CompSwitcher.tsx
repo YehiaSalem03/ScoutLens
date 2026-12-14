@@ -17,13 +17,13 @@ export function CompSwitcher({ competitions }: { competitions: Meta['competition
   const only = competitions.length === 1 ? competitions[0] : undefined;
   if (only) {
     return (
-      <p className="truncate text-sm text-ink-muted" title={strings.shell.competitionStatic}>
+      <p className="truncate text-sm text-chalk-2" title={strings.shell.competitionStatic}>
         {compLabel(only.comp_season, competitions)}
       </p>
     );
   }
   return (
-    <label className="flex items-center gap-2 text-sm text-ink-muted">
+    <label className="flex items-center gap-2 text-sm text-chalk-2">
       <span className="sr-only">{strings.shell.compSwitcherLabel}</span>
       <Select
         aria-label={strings.shell.compSwitcherLabel}
