@@ -206,6 +206,8 @@ export const strings = {
       keyMetrics: 'Key metrics (percentile in position)',
     },
     noPercentile: 'n/a',
+    sortedBy: 'Sorted by',
+    sortedByAria: (label: string) => `Sorted by ${label}`,
   },
   ai: {
     badgeAi: 'AI',
@@ -349,6 +351,24 @@ export const strings = {
       incomplete: 'Incomplete',
     },
     progressiveOnly: 'Progressive passes only',
+    chances: {
+      label: (n: number, assists: number, xa: number) =>
+        `Chances created: ${n} ${n === 1 ? 'pass' : 'passes'} led to a shot, ${assists} ${assists === 1 ? 'assist' : 'assists'}, ${xa.toFixed(2)} expected assists`,
+      assistsOnly: 'Assists only',
+      bigOnly: 'Big chances only',
+      legendAssist: 'Assist (filled)',
+      legendKeyPass: 'Key pass (outline)',
+      sizeNote: 'Marker size shows the xG of the shot that followed.',
+      totalsLabel: 'Totals',
+      keyPasses: 'Key passes',
+      assists: 'Assists',
+      xa: 'xA',
+      bigChances: 'Big chances created',
+      bigNote: (xg: number) => `A big chance is a shot worth ${xg} xG or more.`,
+      tooltip: (p: { minute: number; xg: number | null; assist: boolean; big: boolean }) =>
+        `${p.minute}' ${p.assist ? 'assist' : 'key pass'}${p.big ? ', big chance' : ''}, shot ${p.xg === null ? 'xG n/a' : `${p.xg.toFixed(2)} xG`}`,
+      empty: 'None of the passes shown match these filters.',
+    },
     defensiveKinds: {
       Duel: 'Tackle or duel',
       Interception: 'Interception',
@@ -401,6 +421,7 @@ export const strings = {
       shot_map: 'Shot map',
       heatmap: 'Touch heatmap',
       pass_map: 'Pass map',
+      chances_created: 'Chances created',
       defensive_map: 'Defensive actions',
     } as Record<string, string>,
     cardFailedTitle: 'This card could not be built',
@@ -408,7 +429,13 @@ export const strings = {
     cardMissing: 'The server did not return this card.',
     cardRetry: 'Retry',
     pitchTabsLabel: 'Pitch views',
-    pitchTabs: { shots: 'Shots', touches: 'Touches', passes: 'Passes', defensive: 'Defensive' },
+    pitchTabs: {
+      shots: 'Shots',
+      touches: 'Touches',
+      passes: 'Passes',
+      creation: 'Chances created',
+      defensive: 'Defensive',
+    },
     addToShortlist: 'Add to shortlist',
     onShortlist: 'On your shortlist',
     addedToShortlist: (name: string) => `${name} added to your shortlist.`,
@@ -644,6 +671,27 @@ export const strings = {
       team_style: 'Style of play',
       actions: 'Recommended actions',
     } as Record<string, string>,
+    cardIntro: {
+      gd_bridge:
+        'Starts from the goal difference the chances were worth, then shows what finishing and goalkeeping added or took away.',
+      xpts_by_match:
+        'Points the team would typically win from the chances in each match, next to the points it won. A gap means luck or finishing, not just form.',
+      weak_positions:
+        "Each position group scored from its players' key-metric percentiles, weighted by minutes. A low score marks where the squad is thinnest.",
+      team_style:
+        'How the team plays, ranked against the rest of the league. Read each bar as a position in the table, not as good or bad.',
+      actions:
+        'Each action is a rule applied to the figures on this page, written in plain words, with what to check next.',
+    } as Record<string, string>,
+    style: {
+      field_tilt:
+        'Share of final-third passes made by this team. Above 50% means it attacks more than it defends.',
+      directness: 'How fast the team goes forward. Higher means longer, more direct passing.',
+      ppda: 'Passes the opponent makes before this team tries to win the ball. Lower means harder pressing.',
+      npxg_per_shot:
+        "Average quality of the team's shots, from open play. Higher means better chances.",
+      xt_for: "How much danger the team's passes and runs create. Higher means more threat.",
+    } as Record<string, string>,
     cardFailedTitle: 'This card could not be built',
     cardFailedBody: 'The other cards are unaffected.',
     cardMissing: 'The server did not return this card.',
@@ -685,6 +733,10 @@ export const strings = {
         `${window ? `${window[0]?.toUpperCase()}${window.slice(1)}: ` : ''}${ptsVsExp >= 0 ? '+' : '-'}${Math.abs(ptsVsExp).toFixed(1)} pts vs expected (positive = over-performance)`,
     },
     weak: {
+      explain:
+        'The score is a minutes-weighted percentile: each player counts in proportion to the minutes played, ranked against players in the same position.',
+      statusKey:
+        'Strong means clearly above the league norm, Typical means around it, Weak means clearly below it.',
       status: { weak: 'Weak', typical: 'Typical', strong: 'Strong' },
       outlier: 'Stands out from the squad',
       percentile: (p: number) => `${ordinal(Math.round(p))} percentile`,
@@ -714,6 +766,9 @@ export const strings = {
       stateDismissed: 'Dismissed',
       evidenceChanged: 'The figures behind this action have changed since you handled it.',
       why: 'Why it matters',
+      explain: 'What this means',
+      next: 'What to look at next',
+      terms: 'Terms used',
       useful: 'Useful',
       notUseful: 'Not useful',
       usefulAria: (title: string) => `Mark "${title}" as useful`,
@@ -1122,6 +1177,8 @@ export const strings = {
     sortBy: (label: string) => `Sort by ${label}`,
     percentileLegend: {
       note: 'Each bar is a percentile among players in the same position. The number is always shown.',
+      teamNote: (of: number) =>
+        `Bar = league rank. A full bar is 1st of ${of}, an empty bar is last.`,
     },
     pageLoading: 'Loading page',
     retry: 'Try again',
