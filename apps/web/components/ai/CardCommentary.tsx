@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { Card } from '@scoutlens/shared';
 import type { CardMenuItem } from '@/components/ui/CardMenu';
 import { useAskWhy, useNarration } from '@/hooks/useCard';
@@ -44,18 +44,60 @@ function TrustNotes({ result }: { result: NarrationResult }) {
 export interface Commentary {
   /** The insight line (computed or AI), shown under the visual. */
   insight: ReactNode;
-  /** The "Ask why" answer region, once asked. */
+  /** The "Ask why" loading line, answer or failure; rendered directly under the card header. */
   why: ReactNode;
-  /** Header-menu rows: Ask why, and where the text came from. */
+  /** Header-menu rows: Ask why, and the computed-text note. */
   menu: CardMenuItem[];
 }
 
-/** What the header menu says about the text's source, so "Computed" is one click away, not on every card. */
-function sourceItem(kind: AiBadgeKind, hint?: string): CardMenuItem {
+/**
+ * What the header menu says about the text's source. Only the computed case lives here ("no model
+ * wrote this", one click away so it is not on every card); the "written by AI" note sits under the
+ * AI text it describes, never in the menu.
+ */
+function sourceItems(kind: AiBadgeKind, hint?: string): CardMenuItem[] {
   const M = strings.ui.cardMenu;
   return kind === 'computed'
-    ? { key: 'source', label: M.computedTitle, description: hint ?? M.computedBody }
-    : { key: 'source', label: M.aiTitle, description: hint ?? M.aiBody };
+    ? [{ key: 'source', label: M.computedTitle, description: hint ?? M.computedBody }]
+    : [];
+}
+
+/** The note under an Ask why answer: who wrote it, and why it is computed text when it is. */
+function WhySource({ result }: { result: NarrationResult }) {
+  const M = strings.ui.cardMenu;
+  const ai = result.insight_source === 'ai';
+  return (
+    <p className="mt-2 text-sm text-chalk-2" data-testid="why-source">
+      {ai ? M.aiBody : M.computedBody}
+      {!ai && ` ${result.available ? strings.ai.whyRejected : strings.ai.whyAiOff}`}
+    </p>
+  );
+}
+
+/**
+ * The Ask why answer. It mounts only when the answer exists, so moving focus on mount is the
+ * whole job: the region takes focus (tabIndex -1) and scrolls into view, because the button that
+ * asked can be far above the answer on a long card.
+ */
+function WhyAnswer({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView?.({ block: 'nearest' });
+  }, []);
+  return (
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="region"
+      aria-label={strings.ai.whyLabel}
+      className="mb-3 rounded-md border border-line p-2 text-sm"
+    >
+      {children}
+    </div>
+  );
 }
 
 /** The insight of a card outside a NarrationScope (screens that do not narrate): computed text only. */
@@ -63,7 +105,7 @@ export function staticCommentary(card: Card): Commentary {
   return {
     insight: card.insight ? <p className="mt-3 text-sm">{card.insight}</p> : null,
     why: null,
-    menu: card.insight ? [sourceItem('computed')] : [],
+    menu: card.insight ? sourceItems('computed') : [],
   };
 }
 
@@ -119,12 +161,8 @@ export function useCommentary(card: Card, scope: NarrationScope): Commentary {
       </div>
     ) : null;
 
-  const answer = why.data && (
-    <div
-      role="region"
-      aria-label={strings.ai.whyLabel}
-      className="mt-3 rounded-md border border-line p-2 text-sm"
-    >
+  const answer = !why.isPending && why.data && (
+    <WhyAnswer>
       <p>
         {why.data.insight_source === 'ai' ? (
           <FactText
@@ -146,6 +184,7 @@ export function useCommentary(card: Card, scope: NarrationScope): Commentary {
         )}
       </p>
       {why.data.insight_source === 'ai' && <TrustNotes result={why.data} />}
+      <WhySource result={why.data} />
       {why.data.caveats.some((c) => !card.caveats.includes(c)) && (
         <ul className="mt-1 text-sm text-chalk-2">
           {why.data.caveats
@@ -155,15 +194,20 @@ export function useCommentary(card: Card, scope: NarrationScope): Commentary {
             ))}
         </ul>
       )}
-    </div>
+    </WhyAnswer>
   );
 
   return {
     insight,
     why: (
       <>
+        {why.isPending && (
+          <p role="status" className="mb-3 text-sm text-chalk-2">
+            {strings.ai.askWhyLoading}
+          </p>
+        )}
         {why.isError && (
-          <p role="alert" className="mt-2 text-sm text-chalk-2">
+          <p role="alert" className="mb-3 text-sm text-chalk-2">
             {strings.ai.askWhyFailed}
           </p>
         )}
@@ -177,7 +221,7 @@ export function useCommentary(card: Card, scope: NarrationScope): Commentary {
         disabled: why.isPending,
         onSelect: () => why.mutate(undefined),
       },
-      sourceItem(kind, ai && result ? result.insight_basis : hint),
+      ...sourceItems(kind, ai && result ? result.insight_basis : hint),
     ],
   };
 }

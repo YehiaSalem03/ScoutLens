@@ -218,6 +218,10 @@ export const strings = {
     badgeComputedHint: 'Computed by ScoutLens from the card figures; no model wrote this.',
     askWhy: 'Ask why',
     askWhyBusy: 'Working out why',
+    askWhyLoading: 'Working out why…',
+    whyRejected:
+      'The AI draft did not pass the evidence check, so this is the computed answer instead.',
+    whyAiOff: 'AI commentary is off, so this is the computed answer.',
     askWhyFailed: 'Could not load an explanation. The figures above are unaffected.',
     whyLabel: 'Why this card looks this way',
     factFrom: (field: string, card: string) => `From the ${card} card, field ${field}`,
@@ -519,12 +523,55 @@ export const strings = {
       radar_overlay: 'Radar comparison',
       metric_table: 'Metric comparison',
       shot_maps: 'Shot maps',
+      compare_verdict: 'Who to pick',
+      compare_context: "Context the stats don't show",
     } as Record<string, string>,
+    verdict: {
+      label: 'Who to pick',
+      strongest: 'Strongest at',
+      weakest: 'Weakest at',
+      none: 'Not enough ranked metrics to say.',
+    },
+    context: {
+      missing: 'No availability or team context could be read for this player.',
+      availability: (apps: number, of: number, starts: number, missed: number, injured: number) =>
+        [
+          `Played ${apps} of ${of} league matches (${starts} ${starts === 1 ? 'start' : 'starts'}).`,
+          missed > 0 ? `Missed ${missed}, reason not in the data.` : 'Missed none.',
+          injured > 0
+            ? `Taken off injured ${injured === 1 ? 'once' : `${injured} times`}.`
+            : 'Never taken off injured.',
+        ].join(' '),
+      minutesShare: (pct: number) => `Played ${pct}% of his team's league minutes.`,
+      teamShare: (npxg: number | null, shots: number | null) =>
+        `Took ${[
+          npxg === null ? null : `${npxg}% of his team's non-penalty xG`,
+          shots === null ? null : `${shots}% of its non-penalty shots`,
+        ]
+          .filter(Boolean)
+          .join(' and ')}.`,
+      age: (age: number) => `Aged ${Math.floor(age)} at the start of the season.`,
+      penalties: (n: number) =>
+        n === 0 ? 'Took no penalties.' : `Took ${n} ${n === 1 ? 'penalty' : 'penalties'}.`,
+      smallSample: (labels: string[]) =>
+        `Small sample: ${labels.join(', ')} rest on few minutes, so they can swing.`,
+      enoughSample: 'Every metric shown rests on enough minutes.',
+      stateTitle: 'Per 90 by game state',
+      stateNote:
+        'Per 90 while his team was winning, drawing or losing. Few minutes means a noisy figure.',
+      stateMetric: 'Metric',
+      stateHead: (state: string, minutes: number) => `${state} (${minutes} min)`,
+      states: { winning: 'Winning', drawing: 'Drawing', losing: 'Losing' } as Record<
+        string,
+        string
+      >,
+    },
     metric: 'Metric',
     leader: 'Best of these players on this metric',
     leaderMark: 'best',
     percentileShort: (p: number) => `${ordinal(Math.round(p))} pct`,
     takeawayPrompt: 'Pick two or three players to see who leads on each metric.',
+    verdictFootnote: 'Read from percentiles within each position group.',
     takeawayLeaders: (parts: { name: string; leads: number }[], total: number) =>
       `${parts.map((p) => `${p.name} leads on ${p.leads} of ${total}`).join(', ')} metrics.`,
     leads: (n: number, total: number) => `Leads ${n} of ${total} metrics`,

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NarrationResult } from '@/lib/api';
@@ -295,6 +295,41 @@ describe('DataCard commentary', () => {
       { view: 'team', id: 901, comp: '9001_1' },
       'gd_bridge',
       undefined,
+    );
+  });
+
+  it('shows a loading line, then the answer under the header with focus on it and the AI note beneath', async () => {
+    fetchNarration.mockRejectedValue(new Error('x'));
+    let resolve: (v: NarrationResult) => void = () => undefined;
+    fetchWhy.mockReturnValue(new Promise<NarrationResult>((r) => (resolve = r)));
+    renderCard();
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Ask why' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Working out why…');
+    resolve(result({ evidenced: true }));
+    const region = await screen.findByRole('region', { name: 'Why this card looks this way' });
+    await waitFor(() => expect(region).toHaveFocus());
+    expect(screen.queryByText('Working out why…')).toBeNull();
+    // Directly under the header, ahead of the card's visual.
+    const visual = screen.getByText('Chart stand-in');
+    expect(region.compareDocumentPosition(visual) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(region).getByTestId('why-source')).toHaveTextContent('A model wrote this text');
+    // The AI note is not in the menu.
+    await openMenu();
+    expect(within(screen.getByRole('menu')).queryByText('Written by AI')).toBeNull();
+  });
+
+  it('says plainly that rejected AI text was replaced by the computed answer', async () => {
+    fetchNarration.mockRejectedValue(new Error('x'));
+    fetchWhy.mockResolvedValue(
+      result({ insight_source: 'deterministic', text: 'Alpha FC leads 9 of 16.', available: true }),
+    );
+    renderCard();
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Ask why' }));
+    const region = await screen.findByRole('region', { name: 'Why this card looks this way' });
+    expect(within(region).getByTestId('why-source')).toHaveTextContent(
+      'did not pass the evidence check',
     );
   });
 

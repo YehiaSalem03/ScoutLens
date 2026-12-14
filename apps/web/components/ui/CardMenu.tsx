@@ -18,14 +18,25 @@ export interface CardMenuItem {
 
 /**
  * The small "..." menu in a card header. Holds the controls that used to sit under every card
- * (Ask why, the computed/AI source note) so the card body stays quiet. Closes on Escape, on an
- * outside click and after an action; Escape returns focus to the button.
+ * (Ask why, the computed source note) so the card body stays quiet. Focus moves to the first
+ * action on open; arrow keys, Home and End move between actions. It closes on Escape and after an
+ * action (focus returns to the button), on Tab and on an outside click (focus stays where it went).
  */
 export function CardMenu({ items, label }: { items: readonly CardMenuItem[]; label: string }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const menuId = useId();
+
+  const actions = () =>
+    Array.from(
+      list.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [],
+    );
+
+  useEffect(() => {
+    if (open) actions()[0]?.focus();
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -36,6 +47,22 @@ export function CardMenu({ items, label }: { items: readonly CardMenuItem[]; lab
       if (e.key === 'Escape') {
         setOpen(false);
         button.current?.focus();
+      } else if (e.key === 'Tab') {
+        setOpen(false);
+      } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+        const items = actions();
+        if (items.length === 0) return;
+        e.preventDefault();
+        const at = items.indexOf(document.activeElement as HTMLButtonElement);
+        const next =
+          e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? items.length - 1
+              : e.key === 'ArrowDown'
+                ? (at + 1) % items.length
+                : (at <= 0 ? items.length : at) - 1;
+        items[next]?.focus();
       }
     };
     document.addEventListener('mousedown', onDown);
@@ -61,6 +88,7 @@ export function CardMenu({ items, label }: { items: readonly CardMenuItem[]; lab
       </IconButton>
       {open && (
         <div
+          ref={list}
           id={menuId}
           role="menu"
           aria-label={label}
@@ -73,9 +101,11 @@ export function CardMenu({ items, label }: { items: readonly CardMenuItem[]; lab
                 type="button"
                 role="menuitem"
                 disabled={item.disabled}
+                tabIndex={-1}
                 onClick={() => {
                   item.onSelect?.();
                   setOpen(false);
+                  button.current?.focus();
                 }}
                 className={cn(
                   'flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-chalk hover:bg-slate-2 disabled:opacity-60',

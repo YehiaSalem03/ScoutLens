@@ -182,3 +182,42 @@ describe('wrapAxisLabel', () => {
     ).toContain('here');
   });
 });
+
+describe('CardMenu keyboard', () => {
+  const items = [
+    { key: 'a', label: 'First', onSelect: () => undefined },
+    { key: 'b', label: 'Second', onSelect: () => undefined },
+    { key: 'c', label: 'Third', onSelect: () => undefined },
+  ];
+
+  it('moves focus to the first action on open and cycles with the arrow keys', async () => {
+    render(
+      <Card title="Bridge" menu={items}>
+        body
+      </Card>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Options for Bridge' }));
+    expect(screen.getByRole('menuitem', { name: 'First' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Second' })).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    expect(screen.getByRole('menuitem', { name: 'Third' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'First' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(screen.getByRole('menuitem', { name: 'Third' })).toHaveFocus();
+  });
+
+  it('returns focus to the button after an action is chosen', async () => {
+    render(
+      <Card title="Bridge" menu={items}>
+        body
+      </Card>,
+    );
+    const button = screen.getByRole('button', { name: 'Options for Bridge' });
+    await userEvent.click(button);
+    await userEvent.keyboard('{Enter}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(button).toHaveFocus();
+  });
+});
