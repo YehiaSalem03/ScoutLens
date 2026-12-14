@@ -7,16 +7,7 @@
  * across it would make an injury look like consecutive form.
  */
 import type { Card } from '@scoutlens/shared';
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { CHART_NEUTRAL, seriesColor } from '@/lib/chart-theme';
+import { ChalkChart } from '@/components/cards/ChalkChart';
 import { strings } from '@/lib/strings';
 
 interface TrendPoint {
@@ -44,8 +35,6 @@ export function readTrend(card: Card): { name: string; points: TrendPoint[] } {
   };
 }
 
-const INITIAL_SIZE = { width: 520, height: 240 } as const;
-
 export function FormTrendVisual({ card }: { card: Card }) {
   const { name, points } = readTrend(card);
   const t = strings.profile.formTrend;
@@ -65,27 +54,14 @@ export function FormTrendVisual({ card }: { card: Card }) {
         </dl>
       )}
       <figure role="img" aria-label={`${card.title}. ${name}`}>
-        <div aria-hidden="true" className="h-60">
-          <ResponsiveContainer width="100%" height="100%" initialDimension={INITIAL_SIZE}>
-            <LineChart data={points} accessibilityLayer={false}>
-              <CartesianGrid stroke={CHART_NEUTRAL.grid} strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="match" stroke={CHART_NEUTRAL.axis} fontSize={12} />
-              <YAxis stroke={CHART_NEUTRAL.axis} fontSize={12} />
-              <Tooltip
-                contentStyle={{ background: CHART_NEUTRAL.surface, border: 'none' }}
-                labelFormatter={(m) => `${t.axisLabel} ${String(m)}`}
-              />
-              <Line
-                dataKey="value"
-                name={name}
-                stroke={seriesColor(0)}
-                strokeWidth={2}
-                dot={{ r: 2 }}
-                connectNulls={false}
-                isAnimationActive={false}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+        <div aria-hidden="true">
+          <ChalkChart
+            kind="line"
+            labels={points.map((p) => String(p.match))}
+            series={[{ name, data: points.map((p) => p.value) }]}
+            dotRadius={2}
+            labelOf={(m) => `${t.axisLabel} ${m}`}
+          />
         </div>
         <div className="sr-only">
           <table>
