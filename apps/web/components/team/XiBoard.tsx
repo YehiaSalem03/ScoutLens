@@ -62,7 +62,11 @@ export function XiBoard({ lineup, comp }: { lineup: SquadLineup; comp: string })
                 href={`/players/${player.player_id}?comp=${encodeURIComponent(comp)}`}
                 label={T.open(name)}
               />
-              <span aria-hidden="true" className="text-center text-sm font-medium leading-tight">
+              <span
+                aria-hidden="true"
+                className="text-center text-sm font-medium leading-tight [-webkit-text-stroke:6px_var(--slate-2)] [paint-order:stroke_fill]"
+                // The halo (a stroke in the pitch colour painted under the fill) keeps the name readable over pitch lines in both themes.
+              >
                 {surname(name)}
               </span>
             </div>

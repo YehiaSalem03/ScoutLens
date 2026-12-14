@@ -74,6 +74,8 @@ describe('XiBoard', () => {
     expect(slot.style.left).toBe('50%');
     expect(slot.style.top).toBe('92%');
     expect(screen.getByText('Schmeichel')).toBeInTheDocument();
+    // The name carries a halo in the pitch colour so it reads over the pitch lines.
+    expect(screen.getByText('Schmeichel').className).toContain('[paint-order:stroke_fill]');
     expect(screen.getByText(/drawn as a 4-3-3/)).toBeInTheDocument();
   });
 
