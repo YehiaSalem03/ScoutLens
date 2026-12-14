@@ -4,6 +4,7 @@ import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { HighlightCards } from '@/components/profile/HighlightCards';
 import { StatsBombLogo } from '@/components/layout/StatsBombLogo';
 import { RadarCard, ShotMapCard } from '@/components/pitch/cards';
+import { MagnetToken } from '@/components/ui/MagnetToken';
 import { EmptyState } from '@/components/ui/EmptyState';
 import type { ReportPayload } from '@/lib/api';
 import { displayName } from '@/lib/format';
@@ -11,8 +12,9 @@ import { strings } from '@/lib/strings';
 import { ForceLightTheme } from './ForceLightTheme';
 import { PrintButton } from './PrintButton';
 
+// The report carries its own attribution block, so the app's footer and padding stay out of the PDF.
 const A4_PAGE_CSS =
-  '@page { size: A4; margin: 12mm; } @media print { html, body { background: #fff !important; } }';
+  '@page { size: A4; margin: 12mm; } @media print { html, body { background: #fff !important; } #content { padding: 0 !important; } #content + footer { display: none !important; } }';
 
 /**
  * The printable player report (server component). Design position: it reads one payload and
@@ -34,7 +36,7 @@ export function ReportView({ report }: { report: ReportPayload }) {
 
   const body = (id: string, c: Card | null, render: (c: Card) => ReactNode) =>
     report.failed_cards.includes(id) || !c ? (
-      <p role="alert" className="text-sm text-negative">
+      <p role="alert" className="text-base text-danger">
         {T.cardFailed(id)}
       </p>
     ) : !c.has_data ? (
@@ -44,7 +46,7 @@ export function ReportView({ report }: { report: ReportPayload }) {
     );
 
   return (
-    <article data-testid="report" className="mx-auto max-w-[190mm] space-y-5 bg-canvas text-ink">
+    <article data-testid="report" className="mx-auto max-w-[190mm] space-y-6 bg-board text-chalk">
       <style>{A4_PAGE_CSS}</style>
       <ForceLightTheme />
       <div className="flex items-center justify-between print:hidden">
@@ -61,35 +63,40 @@ export function ReportView({ report }: { report: ReportPayload }) {
         <PrintButton />
       </div>
 
-      <header className="space-y-1 border-b border-line pb-3">
-        <p className="text-xs uppercase tracking-wide text-ink-muted">{T.title}</p>
-        <h1 className="text-3xl font-semibold">{displayName(header)}</h1>
-        <p className="text-sm text-ink-muted">
-          {[
-            header.team_name,
-            header.position_group ? strings.positions[header.position_group] : null,
-            windowName,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
+      <header className="flex items-center gap-4 border-b-2 border-line pb-4">
+        <MagnetToken name={displayName(header)} tone="red" size="lg" label="" />
+        <div className="min-w-0 space-y-1">
+          <p className="text-base text-chalk-2">{T.title}</p>
+          <h1 className="text-4xl font-extrabold leading-none tracking-tight">
+            {displayName(header)}
+          </h1>
+          <p className="text-base text-chalk-2">
+            {[
+              header.team_name,
+              header.position_group ? strings.positions[header.position_group] : null,
+              windowName,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        </div>
       </header>
 
       <section aria-labelledby="r-summary" className="break-inside-avoid space-y-1">
-        <h2 id="r-summary" className="font-medium">
+        <h2 id="r-summary" className="text-xl">
           {T.summary}
         </h2>
         {report.summary.sentences.map((s) => (
-          <p key={s} className="text-sm">
+          <p key={s} className="text-base">
             {s}
           </p>
         ))}
       </section>
 
-      <HighlightCards card={highlights} failed={report.failed_cards.includes('highlights')} />
+      <HighlightCards bare card={highlights} failed={report.failed_cards.includes('highlights')} />
 
       <section aria-labelledby="r-radar" className="break-inside-avoid space-y-2">
-        <h2 id="r-radar" className="font-medium">
+        <h2 id="r-radar" className="text-xl">
           {T.radar}
         </h2>
         {body('radar', radar, (c) => (
@@ -98,7 +105,7 @@ export function ReportView({ report }: { report: ReportPayload }) {
       </section>
 
       <section aria-labelledby="r-shots" className="break-inside-avoid space-y-2">
-        <h2 id="r-shots" className="font-medium">
+        <h2 id="r-shots" className="text-xl">
           {T.shots}
         </h2>
         {body('shot_map', shots, (c) => (
@@ -107,26 +114,26 @@ export function ReportView({ report }: { report: ReportPayload }) {
       </section>
 
       <section aria-labelledby="r-similar" className="break-inside-avoid space-y-2">
-        <h2 id="r-similar" className="font-medium">
+        <h2 id="r-similar" className="text-xl">
           {T.similar}
         </h2>
         {report.similar.rows.length === 0 ? (
           <EmptyState>{report.similar.reason ?? T.similarNone}</EmptyState>
         ) : (
-          <ol className="space-y-1 text-sm">
+          <ol className="space-y-1 text-base">
             {report.similar.rows.map((r) => (
               <li
                 key={`${r.player_id}-${r.comp_season}`}
-                className="flex justify-between gap-2 border-b border-line py-1"
+                className="flex justify-between gap-2 border-b border-line py-1.5"
               >
                 <span>
                   {displayName(r)}
-                  <span className="text-ink-muted">
+                  <span className="text-chalk-2">
                     {' '}
                     · {[r.team_name, r.role_label].filter(Boolean).join(' · ')}
                   </span>
                 </span>
-                <span className="tabular-nums text-ink-muted">{T.similarRow(r.score)}</span>
+                <span className="num text-chalk-2">{T.similarRow(r.score)}</span>
               </li>
             ))}
           </ol>
@@ -135,7 +142,7 @@ export function ReportView({ report }: { report: ReportPayload }) {
 
       <footer
         data-testid="report-attribution"
-        className="break-inside-avoid space-y-2 border-t border-line pt-3 text-xs text-ink-muted"
+        className="break-inside-avoid space-y-2 border-t-2 border-line pt-3 text-sm text-chalk-2"
       >
         <div className="flex items-center gap-3">
           <StatsBombLogo />

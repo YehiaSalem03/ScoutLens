@@ -25,6 +25,8 @@ test.describe('Player report', () => {
     await expect(footer).toContainText('Data provided by StatsBomb');
     await expect(footer).toContainText(/Data window/);
     await expect(footer).toContainText(/Generated \d{4}-\d{2}-\d{2}/);
+    // One attribution block in print: the app footer is dropped, the report's own stays.
+    await expect(page.locator('footer:visible')).toHaveCount(1);
     // App chrome (sidebar, header) is hidden in print; the report is the only content.
     await expect(page.getByRole('navigation', { name: 'Primary' })).toBeHidden();
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toMatch(
