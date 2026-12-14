@@ -39,7 +39,7 @@ export function Suggestions({ suggestions }: { suggestions: readonly Suggestion[
                 ))}
               </span>
               <span aria-hidden="true" className="mt-auto pt-1 text-sm font-medium text-chalk-2">
-                {s.players.length === 2 ? S.actionPair : S.action}
+                {S.action}
               </span>
             </Link>
           </li>

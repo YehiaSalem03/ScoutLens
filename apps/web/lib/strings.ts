@@ -528,8 +528,7 @@ export const strings = {
         DM_CM: 'Midfielders',
       } as Record<string, string>,
       open: (names: string[]) => `Compare ${names.join(', ')}`,
-      action: 'Compare these three',
-      actionPair: 'Compare these two',
+      action: 'Compare these players',
     },
     viewProfile: (name: string) => `Open profile of ${name}`,
   },
@@ -890,11 +889,8 @@ export const strings = {
     title: 'Matches',
     intro:
       'Pick a match to relive it event by event, with the score, expected goals and momentum building as it goes.',
-    caption: 'Matches, newest first',
-    columns: { date: 'Date', match: 'Match', score: 'Score', replay: 'Replay' },
     empty: 'No matches are loaded for this competition-season.',
     loadError: 'The match list could not be loaded.',
-    notFound: 'This match does not exist.',
     disabledTitle: 'Replay is switched off',
     disabledBody:
       'This deployment has the replay stream turned off, so the match cannot be played back.',
