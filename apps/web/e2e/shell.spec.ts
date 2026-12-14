@@ -73,11 +73,13 @@ test.describe('desktop shell', () => {
     await expect(panel).toHaveCount(0);
   });
 
-  test('the match list filters by team and groups by week', async ({ page }) => {
+  test('the match list filters by team and groups by gameweek', async ({ page }) => {
     await page.goto('/matches');
     const all = await page.getByTestId('match-row').count();
     expect(all).toBeGreaterThan(1);
-    await expect(page.getByRole('heading', { level: 2, name: /^Week of / }).first()).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 2, name: /^Gameweek \d+/ }).first(),
+    ).toBeVisible();
     const select = page.getByLabel('Team');
     const first = (await select.locator('option').nth(1).textContent()) ?? '';
     await select.selectOption({ label: first });

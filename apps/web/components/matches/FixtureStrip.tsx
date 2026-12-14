@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { MatchSummary } from '@/lib/api';
 import { strings } from '@/lib/strings';
-import { formatDay, winnerOf } from './match-groups';
+import { formatDay, formatDayYear, winnerOf } from './match-groups';
 
 const T = strings.matches;
 
@@ -22,8 +22,9 @@ function ScoreDisc({ score, side }: { score: number | null; side: 'home' | 'away
  * name set heavier. The whole strip is the link to the replay, named with the result so a list of
  * links reads as a list of matches.
  */
-export function FixtureStrip({ match }: { match: MatchSummary }) {
-  const day = formatDay(match.match_date);
+export function FixtureStrip({ match, late = false }: { match: MatchSummary; late?: boolean }) {
+  // A game played well outside its gameweek's dates shows its real date in full, year included.
+  const day = late ? formatDayYear(match.match_date) : formatDay(match.match_date);
   const winner = winnerOf(match);
   const scored = match.home_score !== null && match.away_score !== null;
   return (
@@ -35,7 +36,7 @@ export function FixtureStrip({ match }: { match: MatchSummary }) {
         <span className="sr-only">
           {T.stripLabel(match.home.name, match.home_score, match.away_score, match.away.name, day)}
         </span>
-        <span aria-hidden="true" className="w-24 shrink-0 text-sm text-chalk-2">
+        <span aria-hidden="true" className="w-28 shrink-0 text-sm text-chalk-2">
           {day}
         </span>
         <span aria-hidden="true" className="flex min-w-0 flex-1 items-center gap-3">

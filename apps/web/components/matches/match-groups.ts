@@ -1,33 +1,56 @@
 import type { MatchSummary } from '@/lib/api';
 
-/** Monday (UTC) of the week containing an ISO date, as YYYY-MM-DD. */
-export function weekStart(iso: string): string {
-  const d = new Date(`${iso}T00:00:00Z`);
-  const back = (d.getUTCDay() + 6) % 7;
-  d.setUTCDate(d.getUTCDate() - back);
-  return d.toISOString().slice(0, 10);
-}
-
 export interface MatchGroup {
-  /** Monday of the week, YYYY-MM-DD. */
-  week: string;
+  /** The official gameweek, or null for matches the source gave no gameweek. */
+  week: number | null;
   matches: MatchSummary[];
 }
 
 /**
- * Groups matches by calendar week, newest week first. The API carries no matchweek number, so a
- * week (Monday to Sunday) stands in for it; a league round played across a weekend lands in one group.
+ * Groups matches by the official gameweek, the latest gameweek first; matches with no gameweek
+ * come last in one group. A postponed game sits in its official gameweek, not where it was
+ * played, so a group can hold dates months apart (see `datesOf`).
  */
-export function groupByWeek(matches: readonly MatchSummary[], teamId: number | null): MatchGroup[] {
-  const byWeek = new Map<string, MatchSummary[]>();
+export function groupByGameweek(
+  matches: readonly MatchSummary[],
+  teamId: number | null,
+): MatchGroup[] {
+  const byWeek = new Map<number | null, MatchSummary[]>();
   for (const m of matches) {
     if (teamId !== null && m.home.team_id !== teamId && m.away.team_id !== teamId) continue;
-    const week = weekStart(m.match_date);
+    const week = m.match_week ?? null;
     byWeek.set(week, [...(byWeek.get(week) ?? []), m]);
   }
   return [...byWeek.entries()]
-    .sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0))
+    .sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : b - a))
     .map(([week, list]) => ({ week, matches: list }));
+}
+
+const DAY_MS = 86_400_000;
+/** A match this many days from the gameweek's middle date was played outside its normal slot. */
+export const OUTLIER_DAYS = 14;
+
+const dayNumber = (iso: string): number => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
+
+/**
+ * The dates of a gameweek's group: the span the games were played over, and which matches were
+ * played well away from it (postponed games), so the row can show their real date in full.
+ */
+export function datesOf(group: MatchGroup): {
+  from: string;
+  to: string;
+  late: ReadonlySet<number>;
+} {
+  const days = group.matches.map((m) => dayNumber(m.match_date)).sort((a, b) => a - b);
+  const middle = days[Math.floor(days.length / 2)] ?? 0;
+  const late = new Set<number>();
+  const normal: string[] = [];
+  for (const m of group.matches) {
+    if (Math.abs(dayNumber(m.match_date) - middle) > OUTLIER_DAYS) late.add(m.match_id);
+    else normal.push(m.match_date);
+  }
+  normal.sort();
+  return { from: normal[0] ?? '', to: normal.at(-1) ?? '', late };
 }
 
 /** Distinct teams across the matches, by name. */
@@ -43,7 +66,7 @@ export function teamsOf(matches: readonly MatchSummary[]): { team_id: number; na
 }
 
 /** "15 Aug 2015" from an ISO date. */
-export function formatWeek(iso: string): string {
+export function formatDate(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
@@ -60,6 +83,11 @@ export function formatDay(iso: string): string {
     month: 'short',
     timeZone: 'UTC',
   });
+}
+
+/** "Tue 12 Jan 2016" from an ISO date: a game played well outside its gameweek's dates. */
+export function formatDayYear(iso: string): string {
+  return `${formatDay(iso)} ${iso.slice(0, 4)}`;
 }
 
 /** Who won: the side with more goals, or null for a draw or a match with no recorded score. */
