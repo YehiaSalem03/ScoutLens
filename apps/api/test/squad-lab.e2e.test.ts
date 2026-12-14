@@ -22,7 +22,7 @@ async function seededDb(): Promise<string> {
     for (let n = 1; n <= 10; n++) {
       const id = 100 + n;
       await conn.run(
-        `INSERT INTO matches VALUES (${id}, '9001_1', '2015-09-${String(n).padStart(2, '0')}', 'Regular Season', 10, 11, 1, 0, NULL)`,
+        `INSERT INTO matches VALUES (${id}, '9001_1', '2015-09-${String(n).padStart(2, '0')}', 'Regular Season', 10, 11, 1, 0, NULL, NULL)`,
       );
       for (const [player, team] of [
         [5, 10],
