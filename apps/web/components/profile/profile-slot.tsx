@@ -1,30 +1,26 @@
+'use client';
+
+import dynamic from 'next/dynamic';
 import type { Card } from '@scoutlens/shared';
 import type { ReactNode } from 'react';
+import { CardSkeleton } from '@/components/cards/CardSkeleton';
 import type { SlotCopy } from '@/components/cards/CardSlot';
-import { TableVisual } from '@/components/cards/visuals';
-import { displayName } from '@/lib/format';
 import { strings } from '@/lib/strings';
-import { FormTrendVisual } from './FormTrend';
 import { KeyMetricsVisual } from './KeyMetrics';
+import { SimilarBench } from './SimilarBench';
+
+/** Recharts is the heaviest dependency and only this card needs it here, so it loads on demand. */
+const FormTrendVisual = dynamic(() => import('./FormTrend').then((m) => m.FormTrendVisual), {
+  ssr: false,
+  loading: () => <CardSkeleton height={240} />,
+});
 
 /** Cards whose row shape only the profile understands get a bespoke visual; the rest use the generic one. */
 export function profileVisual(card: Card): ReactNode {
   if (card.id === 'form_trend') return <FormTrendVisual card={card} />;
   if (card.id === 'key_metrics_table') return <KeyMetricsVisual card={card} />;
-  if (card.id === 'similar_preview') return <TableVisual card={withDisplayNames(card)} />;
+  if (card.id === 'similar_preview') return <SimilarBench card={card} />;
   return undefined;
-}
-
-/** The similar-players rows carry the legal name and a nullable nickname; show what people call them. */
-function withDisplayNames(card: Card): Card {
-  return {
-    ...card,
-    rows: card.rows.map((r) =>
-      typeof r.name === 'string'
-        ? { ...r, name: displayName({ name: r.name, nickname: r.nickname as string | null }) }
-        : r,
-    ),
-  };
 }
 
 export const profileSlotCopy: SlotCopy = {

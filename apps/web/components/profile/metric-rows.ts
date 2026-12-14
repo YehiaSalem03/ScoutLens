@@ -37,32 +37,3 @@ export function figure(r: MetricRow): string {
   if (r.total !== null) return `${r.total.toFixed(1)}${r.unit}`;
   return strings.profile.notAvailable;
 }
-
-export interface HeadlineStat {
-  id: string;
-  label: string;
-  /** The bare figure (no unit text): the label and hint carry the rest. */
-  value: string;
-  percentile: number | null;
-}
-
-/**
- * The (up to) four figures the hero strip leads with: the card's key metrics that have both a
- * figure and a percentile first, in the order the API listed them (position-specific).
- */
-export function headlineStats(card: Card | null, count = 4): HeadlineStat[] {
-  if (!card || !card.has_data) return [];
-  const rows = readMetricRows(card).flatMap((r) => {
-    const value =
-      r.per90 !== null
-        ? r.per90.toFixed(2)
-        : r.total !== null
-          ? `${r.total.toFixed(1)}${r.unit || '%'}`
-          : null;
-    return value === null ? [] : [{ id: r.id, label: r.label, value, percentile: r.percentile }];
-  });
-  const ranked = rows.filter((r) => r.percentile !== null);
-  return (
-    ranked.length >= count ? ranked : [...ranked, ...rows.filter((r) => r.percentile === null)]
-  ).slice(0, count);
-}

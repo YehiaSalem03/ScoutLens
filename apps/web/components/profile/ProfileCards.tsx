@@ -6,11 +6,14 @@ import type { ReactNode } from 'react';
 import type { Dashboard } from '@scoutlens/shared';
 import { NarrationScopeProvider } from '@/components/ai/narration-scope';
 import { CardSlot } from '@/components/cards/CardSlot';
+import { BoardSection } from '@/components/ui/BoardSection';
 import { buttonClass } from '@/components/ui/Button';
+import { HalfwayDivider } from '@/components/ui/HalfwayDivider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { resolveCard, type CardState } from '@/hooks/resolveCard';
 import { useDashboard } from '@/hooks/useCard';
 import { strings } from '@/lib/strings';
+import { AskBlock } from './AskBlock';
 import { PitchTabs } from './PitchTabs';
 import { profileSlotCopy, profileVisual } from './profile-slot';
 
@@ -75,18 +78,23 @@ export function ProfileCards({
         </TabsList>
         <TabsContent value="overview" className="space-y-4">
           {highlights}
+          <HalfwayDivider />
           <div className="grid gap-4 lg:grid-cols-2">
             {slot('radar')}
             {slot('form_trend')}
           </div>
           {slot('key_metrics_table')}
           {slot('game_state')}
+          <HalfwayDivider />
+          <BoardSection title={strings.profile.ask.title} id="ask">
+            <AskBlock playerId={playerId} />
+          </BoardSection>
         </TabsContent>
         <TabsContent value="pitch">
           <PitchTabs playerId={playerId} comp={comp} dataVersion={dataVersion} />
         </TabsContent>
         <TabsContent value="similar" className="space-y-3">
-          <p className="text-sm text-ink-muted">{strings.profile.similarIntro}</p>
+          <p className="text-base text-chalk-2">{strings.profile.similarIntro}</p>
           {slot('similar_preview')}
           <Link
             href={`/players/${playerId}/similar${q}`}
@@ -96,9 +104,9 @@ export function ProfileCards({
           </Link>
         </TabsContent>
         <TabsContent value="report">
-          <section className="flex flex-col items-start gap-3 rounded-lg border border-line bg-surface p-4">
-            <h2 className="text-base font-semibold">{strings.profile.reportTitle}</h2>
-            <p className="max-w-prose text-sm text-ink-muted">{strings.profile.reportBody}</p>
+          <section className="flex flex-col items-start gap-3 rounded-board bg-slate p-5">
+            <h2 className="text-xl">{strings.profile.reportTitle}</h2>
+            <p className="max-w-prose text-base text-chalk-2">{strings.profile.reportBody}</p>
             <Link href={`/players/${playerId}/report${q}`} className={buttonClass('primary', 'md')}>
               <FileText aria-hidden="true" className="size-4" />
               {strings.profile.reportLink}

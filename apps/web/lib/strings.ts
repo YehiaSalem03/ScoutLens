@@ -337,6 +337,7 @@ export const strings = {
       total: 'Total',
       goal: 'Goal',
     },
+    radarLegendLabel: 'Metrics in chart order',
     attackDirection: 'Attacking direction',
     noMarks: 'Nothing to draw.',
   },
@@ -401,6 +402,43 @@ export const strings = {
       'A one-page summary of this player: highlights, key metrics and the data attribution. Opens in a print view.',
     stickyLabel: 'Player summary',
     stickyFacts: (age: string, minutes: number) => `Age ${age} · ${minutes} min`,
+    removedFromShortlist: (name: string) => `${name} removed from your shortlist.`,
+    shortcutShortlist: 'Add to or remove from shortlist',
+    board: {
+      tallyLabel: 'Non-penalty goals against expected goals',
+      goals: 'Non-penalty goals',
+      from: 'from',
+      expected: 'Expected (npxG)',
+      finding: (goals: number, npxg: number): string => {
+        const gap = goals - npxg;
+        const scored = `${goals} non-penalty ${goals === 1 ? 'goal' : 'goals'} from ${npxg.toFixed(1)} expected`;
+        if (Math.abs(gap) < 0.75) return `${scored}: about what the chances suggest.`;
+        return gap > 0
+          ? `${scored}: ${gap.toFixed(1)} more than the chances suggest.`
+          : `${scored}: ${Math.abs(gap).toFixed(1)} fewer than the chances suggest.`;
+      },
+      shotMapLabel: (n: number) =>
+        `Shot map of ${n} non-penalty ${n === 1 ? 'shot' : 'shots'} in the attacking third`,
+      magnetLabel: (name: string) => `${name}, average shot position`,
+      legendGoal: 'Goal',
+      legendMiss: 'No goal',
+      caption: 'Circle size is xG. The magnet sits at the average shot position.',
+      noShots: 'No shots to draw for this season.',
+    },
+    ask: {
+      title: 'Ask about this player',
+      intro: 'Answers use only the loaded data, and every figure is checked.',
+      startersLabel: 'Starter questions',
+      pending: 'Looking it up',
+      failed: 'The analyst could not be reached. Your question was not answered; try again.',
+      openDesk: 'Continue in Scout Desk',
+      answerLabel: 'Answer',
+    },
+    similarBench: {
+      shares: (labels: string[]) =>
+        labels.length === 0 ? '' : `Shares ${labels.slice(0, 2).join(' and ')}`,
+      open: (name: string, score: string) => `${name}, ${score}`,
+    },
   },
   compare: {
     title: 'Compare players',
@@ -497,6 +535,9 @@ export const strings = {
     explorerExemplars: 'Closest to the role',
     explorerUnavailable: 'Roles are not available for this view.',
     explorerError: 'Roles could not be loaded.',
+    loading: 'Loading similar players',
+    explorerLoading: 'Loading roles',
+    explorerLane: (label: string) => `Role: ${label}`,
   },
   teams: {
     leagueTitle: 'Teams',

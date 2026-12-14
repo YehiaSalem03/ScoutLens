@@ -3,9 +3,11 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { HighlightCards } from '@/components/profile/HighlightCards';
 import { PlayerHeader } from '@/components/profile/PlayerHeader';
 import { ProfileCards } from '@/components/profile/ProfileCards';
+import { boardTally } from '@/components/profile/board-hero';
 import { resolveCard } from '@/hooks/resolveCard';
 import {
   fetchMeta,
+  fetchPitchCard,
   fetchPlayerDashboard,
   fetchPlayerHeader,
   type PlayerHeader as Header,
@@ -13,8 +15,8 @@ import {
 import { strings } from '@/lib/strings';
 
 /**
- * Player profile (server shell). The server renders the header and the deterministic highlight
- * cards; the cards that need interaction (radar, form trend, pitch tabs) are client components
+ * Player profile (server shell). The server renders the board hero (header plus the shot map
+ * fetched here) and the deterministic highlight cards; the cards that need interaction (radar, form trend, pitch tabs) are client components
  * seeded with the dashboard fetched here. If the API is down the page says so in an alert instead
  * of throwing, and an unknown id is a real 404.
  */
@@ -35,27 +37,27 @@ export default async function PlayerPage({
     header = await fetchPlayerHeader(playerId, comp);
   } catch {
     return (
-      <ErrorState title={strings.profile.headerErrorTitle} className="mx-auto max-w-3xl">
+      <ErrorState refresh title={strings.profile.headerErrorTitle} className="mx-auto max-w-3xl">
         {strings.profile.headerErrorBody}
       </ErrorState>
     );
   }
   if (!header) notFound();
 
-  const [dashboard, meta] = await Promise.all([
+  const [dashboard, meta, shots] = await Promise.all([
     fetchPlayerDashboard(playerId, header.comp_season).catch(() => null),
     fetchMeta().catch(() => null),
+    fetchPitchCard(playerId, 'shots', header.comp_season).catch(() => null),
   ]);
   const highlights = dashboard ? resolveCard(dashboard, 'highlights') : null;
-  const keyMetrics = dashboard ? resolveCard(dashboard, 'key_metrics_table') : null;
   const highlightsCard = highlights?.state === 'ready' ? highlights.card : null;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
+    <div className="mx-auto max-w-7xl space-y-6">
       <PlayerHeader
         header={header}
+        tally={boardTally(shots)}
         takeaway={highlightsCard?.has_data ? highlightsCard.insight : null}
-        keyMetrics={keyMetrics?.state === 'ready' ? keyMetrics.card : null}
       />
       <ProfileCards
         playerId={playerId}
