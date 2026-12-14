@@ -71,7 +71,7 @@ describe('fixture A build', () => {
       team_match: 4,
       team_season: 2,
     });
-    expect(counts['events']).toBe(349);
+    expect(counts['events']).toBe(357);
     for (const t of ['player_season', 'player_season_metric', 'heatmap_bins'])
       expect(counts[t], t).toBeGreaterThan(0);
     // Fixture players are well under the 900-minute bar: no vectors, but the tables exist and are queryable.
@@ -140,6 +140,27 @@ describe('fixture A build', () => {
     );
     expect(m).toMatchObject({ d: '2099-08-10', stage: 'Regular Season' });
     expect(m?.t.startsWith('2099-09-01 12:00:00')).toBe(true);
+    const weeks = await query<{ match_id: number; match_week: number }>(
+      paths.duckdbPath,
+      'SELECT match_id, match_week FROM matches ORDER BY match_id',
+    );
+    expect(weeks.map((w) => Number(w.match_week))).toEqual([1, 2]);
+    const cards = await query<{ card: string; n: number }>(
+      paths.duckdbPath,
+      'SELECT card, count(*)::INTEGER AS n FROM events WHERE card IS NOT NULL GROUP BY card ORDER BY card',
+    );
+    expect(cards.map((c) => [c.card, Number(c.n)])).toEqual([
+      ['Red Card', 2],
+      ['Second Yellow', 2],
+      ['Yellow Card', 2],
+    ]);
+    const [prog] = await query<{ unset: number; pass_prog: number }>(
+      paths.duckdbPath,
+      `SELECT count(*) FILTER (WHERE type IN ('Pass', 'Carry') AND is_progressive IS NULL)::INTEGER AS unset,
+              count(*) FILTER (WHERE type = 'Pass' AND is_progressive)::INTEGER AS pass_prog FROM events`,
+    );
+    expect(Number(prog?.unset)).toBe(0);
+    expect(Number(prog?.pass_prog)).toBeGreaterThan(0);
     const [c] = await query<Record<string, unknown>>(
       paths.duckdbPath,
       'SELECT * FROM competitions',

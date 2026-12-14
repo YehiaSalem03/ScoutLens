@@ -56,7 +56,7 @@ export async function addEvents(duck: Duck, events: Ev[]): Promise<void> {
     return `('${uuid(e.id)}', ${e.match ?? 1}, ${idx}, ${e.period ?? 1}, ${e.minute ?? 0}, ${e.second ?? 0}, ${e.tMs ?? idx * 1000}, ${e.team ?? 10}, ${e.player},
       ${e.possession ?? idx}, ${str(e.pattern)}, '${e.type}', ${str(e.outcome)}, ${num(e.x)}, ${num(e.y)},
       ${num(e.endX)}, ${num(e.endY)}, NULL, FALSE, NULL, ${num(e.xt)}, NULL,
-      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)`;
+      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)`;
   });
   if (values.length === 0) return;
   await duck.conn.run(`INSERT INTO events VALUES ${values.join(',\n')}`);
@@ -128,7 +128,7 @@ export async function addCompetition(duck: Duck, f: Fixture): Promise<void> {
   await c.run(`INSERT INTO teams VALUES (10, '1_1', 'Ten'), (20, '1_1', 'Twenty')`);
   for (const m of f.matches)
     await c.run(
-      `INSERT INTO matches VALUES (${m.id}, '1_1', '${m.date}', NULL, 10, 20, 0, 0, NULL)`,
+      `INSERT INTO matches VALUES (${m.id}, '1_1', '${m.date}', NULL, 10, 20, 0, 0, NULL, NULL)`,
     );
   const seen = new Set<number>();
   for (const a of f.appearances) {

@@ -383,6 +383,25 @@ function buildEvents(spec: MatchSpec): Json[] {
           clearance: { body_part: { id: 37, name: 'Head' } },
         }),
       );
+      // Bookings: a yellow (period 1 home), no card (period 1 away), a second yellow
+      // (period 2 home) and a red under Bad Behaviour (period 2 away).
+      const booking: Record<string, [string, number, string | null]> = {
+        '1-home': ['Foul Committed', 22, 'Yellow Card'],
+        '1-away': ['Foul Committed', 22, null],
+        '2-home': ['Foul Committed', 22, 'Second Yellow'],
+        '2-away': ['Bad Behaviour', 24, 'Red Card'],
+      };
+      const [bookType, bookId, card] = booking[`${period}-${side}`] as [string, number, string | null];
+      add(
+        period,
+        2400,
+        `foul-${period}-${side}`,
+        base(bookType, bookId, side, 4, [55, 30], {
+          [bookType === 'Foul Committed' ? 'foul_committed' : 'bad_behaviour']: card
+            ? { card: { id: card === 'Yellow Card' ? 7 : card === 'Second Yellow' ? 6 : 5, name: card } }
+            : {},
+        }),
+      );
     }
   }
 

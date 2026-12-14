@@ -157,6 +157,7 @@ function standardiseMatchInfo(match: Json, compSeason: string): StdMatchInfo {
     homeScore: int(match['home_score']),
     awayScore: int(match['away_score']),
     lastUpdated: opt(typeof match['last_updated'] === 'string' ? match['last_updated'] : null),
+    matchWeek: int(match['match_week']),
   };
 }
 
@@ -241,6 +242,8 @@ export function standardiseStatsBomb(
       pass_switch: isPass ? flag(detail?.['switch']) : null,
       gk_type: type === 'Goal Keeper' ? nameOf(detail?.['type']) : null,
       duel_type: type === 'Duel' ? nameOf(detail?.['type']) : null,
+      // A foul or bad behaviour carries the booking under its own detail object.
+      card: type === 'Foul Committed' || type === 'Bad Behaviour' ? nameOf(detail?.['card']) : null,
     });
 
     if (type === 'Substitution') {

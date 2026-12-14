@@ -40,7 +40,7 @@ export async function addTeamEvents(duck: Duck, events: TeamEv[]): Promise<strin
     return `('${id}', ${e.match ?? 1}, ${idx}, ${e.period ?? 1}, 0, 0, ${idx * 1000}, ${e.team}, 1, ${idx},
       ${str(e.pattern ?? 'Regular Play')}, '${e.type}', ${str(e.outcome)}, ${num(e.x)}, ${num(e.y)},
       ${num(e.endX)}, ${num(e.endY)}, NULL, FALSE, NULL, ${num(e.xt)}, NULL,
-      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)`;
+      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)`;
   });
   if (values.length > 0) await duck.conn.run(`INSERT INTO events VALUES ${values.join(',\n')}`);
   return ids;
@@ -97,6 +97,6 @@ export async function addLeague(duck: Duck, matches: MatchSpec[]): Promise<void>
   for (const t of teams) await c.run(`INSERT INTO teams VALUES (${t}, '1_1', 'T${t}')`);
   for (const m of matches)
     await c.run(
-      `INSERT INTO matches VALUES (${m.id}, '1_1', '${m.date ?? '2020-01-01'}', NULL, ${m.home}, ${m.away}, ${num(m.homeScore)}, ${num(m.awayScore)}, NULL)`,
+      `INSERT INTO matches VALUES (${m.id}, '1_1', '${m.date ?? '2020-01-01'}', NULL, ${m.home}, ${m.away}, ${num(m.homeScore)}, ${num(m.awayScore)}, NULL, NULL)`,
     );
 }
