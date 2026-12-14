@@ -1,7 +1,6 @@
 'use client';
 
-import type { Card } from '@scoutlens/shared';
-import { surname } from '@/components/team/XiBoard';
+import { shortName, type Card } from '@scoutlens/shared';
 import { seriesColor } from '@/lib/chart-theme';
 import { strings } from '@/lib/strings';
 import { CATEGORY_ORDER, categoryOf, type MetricCategory } from './metric-categories';
@@ -9,6 +8,8 @@ import { CATEGORY_ORDER, categoryOf, type MetricCategory } from './metric-catego
 export interface ComparedPlayerInfo {
   playerId: number;
   name: string;
+  /** Last word of the known name, for the narrow row labels. */
+  shortName: string;
   teamName?: string | null;
   positionGroup?: string | null;
   /** The player's role in his group, when the pipeline assigned one. */
@@ -46,6 +47,8 @@ export function readComparedPlayers(card: Card): ComparedPlayerInfo[] {
           {
             playerId: r.player_id,
             name: r.name,
+            shortName:
+              typeof r.short_name === 'string' ? r.short_name : shortName({ name: r.name }),
             teamName: typeof r.team_name === 'string' ? r.team_name : null,
             positionGroup: typeof r.position_group === 'string' ? r.position_group : null,
             roleLabel: typeof r.role_label === 'string' ? r.role_label : null,
@@ -171,6 +174,7 @@ export function MetricTable({ card }: { card: Card }) {
                   {row.cells.map((c, i) => {
                     const leader = row.leaderPlayerId === c.playerId;
                     const name = players[i]?.name ?? '';
+                    const short = players[i]?.shortName ?? name;
                     const showMeta = c.percentile !== null || leader;
                     return (
                       <li
@@ -185,7 +189,7 @@ export function MetricTable({ card }: { card: Card }) {
                             style={{ background: seriesColor(i) }}
                           />
                           <span className="min-w-0 break-words leading-tight" title={name}>
-                            {surname(name)}
+                            {short}
                           </span>
                         </span>
                         <span className="relative h-2.5 min-w-8 rounded-token bg-slate-2">

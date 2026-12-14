@@ -25,12 +25,6 @@ export function PitchLines() {
   );
 }
 
-/** Last word of a name. Kept for the compare table; the boards use `shortName` (nickname first). */
-export function surname(name: string): string {
-  const words = name.trim().split(/\s+/);
-  return words[words.length - 1] ?? name;
-}
-
 /**
  * The team's most-used eleven as magnets on a pitch, from the lineup the squad lab uses. Each
  * magnet links to the player; the shape is a display convention, and the caption says so. A slot

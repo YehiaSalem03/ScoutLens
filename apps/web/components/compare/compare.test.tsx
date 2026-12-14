@@ -21,6 +21,8 @@ import {
 import { PlayerPicker } from './PlayerPicker';
 import { ShotMaps } from './ShotMaps';
 import { Suggestions } from './Suggestions';
+import { ContextCard, contextFacts, readContexts } from './ContextCard';
+import { VerdictBlock } from './VerdictBlock';
 import { buildSuggestions } from './pairings';
 
 vi.mock('next/link', () => ({
@@ -537,5 +539,80 @@ describe('shot map headers', () => {
       screen.getByText('Ada Striker: 2 non-penalty shots, 1 goal, 0.40 xG'),
     ).toBeInTheDocument();
     expect(screen.getByText('Bo Winger: 0 non-penalty shots, 0 goals')).toBeInTheDocument();
+  });
+});
+
+describe('verdict and context', () => {
+  const verdict = makeCard({
+    id: 'compare_verdict',
+    type: 'table',
+    rows: [
+      {
+        player_id: 1,
+        name: 'Sergio Agüero',
+        best: ['Shooting (91st percentile)'],
+        weakest: ['Defending (12th percentile)'],
+      },
+      { player_id: 2, name: 'Jamie Vardy', best: [], weakest: [] },
+    ],
+    meta: {
+      verdict: {
+        lines: ['Pick Sergio Agüero if you need a threat in front of goal.'],
+        per_player: [],
+      },
+    },
+  });
+
+  it("renders the overall lines and each player's strongest and weakest areas", () => {
+    render(<VerdictBlock card={verdict} />);
+    const block = screen.getByTestId('compare-verdict');
+    expect(block).toHaveTextContent('Pick Sergio Agüero if you need a threat in front of goal.');
+    expect(block).toHaveTextContent('Strongest at: Shooting (91st percentile)');
+    expect(block).toHaveTextContent('Weakest at: Defending (12th percentile)');
+    expect(block).toHaveTextContent('Not enough ranked metrics to say.');
+  });
+
+  const context = (over: Record<string, unknown> = {}) => ({
+    apps: 15,
+    starts: 13,
+    team_matches: 38,
+    missed: 23,
+    injury_subs: 1,
+    minutes_share: 0.35,
+    age_at_start: 24.6,
+    penalties: 0,
+    npxg_share: 0.21,
+    shots_share: null,
+    small_sample: ['npxg'],
+    state: { winning: { npxg: 0.4 }, drawing: { npxg: null }, losing: { npxg: 0.2 } },
+    state_minutes: { winning: 300, drawing: 100, losing: 200 },
+    ...over,
+  });
+
+  it('says each fact in words, with the missing reason and the small-sample flag', () => {
+    const card = makeCard({
+      id: 'compare_context',
+      type: 'table',
+      meta: {
+        players: [
+          { player_id: 1, name: 'Sergio Agüero', context: context() },
+          { player_id: 2, name: 'Jamie Vardy', context: null },
+        ],
+      },
+    });
+    const [first] = readContexts(card);
+    const facts = contextFacts(first!);
+    expect(facts[0]).toBe(
+      'Played 15 of 38 league matches (13 starts). Missed 23, reason not in the data. Taken off injured once.',
+    );
+    expect(facts).toContain("Took 21% of his team's non-penalty xG.");
+    expect(facts).toContain('Aged 24 at the start of the season.');
+    expect(facts.at(-1)).toMatch(/^Small sample: .* rest on few minutes/);
+
+    render(<ContextCard card={card} />);
+    const blocks = screen.getAllByTestId('context-player');
+    expect(blocks).toHaveLength(2);
+    expect(within(blocks[0]!).getByText('Winning (300 min)')).toBeInTheDocument();
+    expect(blocks[1]).toHaveTextContent('No availability or team context could be read');
   });
 });

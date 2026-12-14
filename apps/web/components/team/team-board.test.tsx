@@ -6,7 +6,7 @@ import type { LeagueTable as League, SquadLineup } from '@/lib/api';
 import { DivergingBar } from './DivergingBar';
 import { HeroKpis } from './HeroKpis';
 import { LeagueTable } from './LeagueTable';
-import { surname, XiBoard } from './XiBoard';
+import { XiBoard } from './XiBoard';
 import { WindowSwitch } from './WindowSwitch';
 import { TeamTabs } from './TeamTabs';
 import { formatStat } from './read';
@@ -83,7 +83,6 @@ describe('XiBoard', () => {
     const empty = { ...lineup, slots: lineup.slots.map((s) => ({ ...s, player: null })) };
     const { container } = render(<XiBoard lineup={empty as SquadLineup} comp="2_27" />);
     expect(container).toBeEmptyDOMElement();
-    expect(surname('Jamie Vardy')).toBe('Vardy');
   });
 });
 
