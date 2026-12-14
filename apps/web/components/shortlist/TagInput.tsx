@@ -17,7 +17,7 @@ export function TagInput({
   const [draft, setDraft] = useState('');
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="text-xs text-ink-muted">
+      <label htmlFor={id} className="text-sm text-chalk-2">
         {strings.shortlist.tags}
       </label>
       {tags.length > 0 && (
@@ -25,14 +25,14 @@ export function TagInput({
           {tags.map((t) => (
             <li
               key={t}
-              className="flex items-center gap-1 rounded border border-line px-1.5 py-0.5 text-xs"
+              className="flex items-center gap-1 rounded-token border border-line-strong px-2 py-0.5 text-sm"
             >
               {t}
               <button
                 type="button"
                 aria-label={strings.shortlist.removeTag(t)}
                 onClick={() => onRemove(t)}
-                className="text-ink-muted hover:text-ink"
+                className="text-chalk-2 hover:text-chalk"
               >
                 ×
               </button>

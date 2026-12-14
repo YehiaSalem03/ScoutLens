@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * The shortlist board: four stages, cards move by drag, by keyboard, or by the Stage select.
+ * The shortlist lanes: four stages, cards move by drag, by keyboard, or by the Stage select.
  *
  * Keyboard design: dnd-kit's stock keyboard sensor moves a fixed number of pixels per arrow
  * press, which never lands in a column reliably. The coordinate getter below instead jumps the
@@ -70,16 +70,16 @@ function Column({
       ref={setNodeRef}
       aria-labelledby={`col-${id}`}
       data-testid={`column-${id}`}
-      className={`min-h-48 space-y-3 rounded-lg border bg-surface p-3 ${isOver ? 'border-brand-500' : 'border-line'}`}
+      className={`min-h-48 space-y-2 rounded-board bg-slate-2 p-3 ${isOver ? 'ring-2 ring-chalk' : ''}`}
     >
-      <h2 id={`col-${id}`} className="flex items-center justify-between font-medium">
+      <h2 id={`col-${id}`} className="flex items-center justify-between text-lg">
         {T.columns[id]}
-        <span className="text-xs text-ink-muted">{entries.length}</span>
+        <span className="num text-base font-normal text-chalk-2">{entries.length}</span>
       </h2>
       {entries.length === 0 ? (
-        <p className="text-sm text-ink-muted">{T.columnEmpty}</p>
+        <p className="text-base text-chalk-2">{T.columnEmpty}</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-2">
           {entries.map((e) => (
             <PlayerCardMini key={entryKey(e)} entry={e} actions={actions} />
           ))}

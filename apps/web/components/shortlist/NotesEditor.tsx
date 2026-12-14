@@ -10,7 +10,7 @@ export function NotesEditor({ value, onSave }: { value: string; onSave: (notes: 
   const [draft, setDraft] = useState(value);
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="text-xs text-ink-muted">
+      <label htmlFor={id} className="text-sm text-chalk-2">
         {strings.shortlist.notes}
       </label>
       <textarea
@@ -21,7 +21,7 @@ export function NotesEditor({ value, onSave }: { value: string; onSave: (notes: 
         placeholder={strings.shortlist.notesPlaceholder}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={() => draft !== value && onSave(draft)}
-        className="w-full rounded border border-line bg-canvas p-1.5 text-sm"
+        className="w-full rounded-ctl border border-line-strong bg-board p-2 text-base text-chalk"
       />
     </div>
   );

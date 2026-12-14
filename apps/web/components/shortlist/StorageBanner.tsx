@@ -13,7 +13,7 @@ export function StorageBanner({
     <div
       role="alert"
       data-testid="storage-banner"
-      className="space-y-1 rounded-md border border-warning/60 p-3 text-sm text-warning"
+      className="space-y-1 rounded-ctl border border-warn/60 p-3 text-sm text-warn"
     >
       {!persistent && <p>{strings.shortlist.storage.memoryOnly}</p>}
       {loadWarning && <p>{strings.shortlist.storage.unreadable}</p>}
