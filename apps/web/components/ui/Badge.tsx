@@ -5,24 +5,24 @@ export type Tone = 'positive' | 'negative' | 'warning' | 'neutral' | 'info' | 'b
 
 /** Soft tones: tinted background plus same-hue text, both checked for AA in theme.css. */
 const TONE: Record<Tone, string> = {
-  positive: 'bg-positive/12 text-positive',
-  negative: 'bg-negative/12 text-negative',
-  warning: 'bg-warning/12 text-warning',
-  info: 'bg-info/12 text-info',
-  brand: 'bg-brand-500/12 text-brand-500',
-  ai: 'bg-ai-accent/12 text-ai-accent',
-  neutral: 'bg-surface-raised text-ink-muted',
+  positive: 'bg-success/12 text-success',
+  negative: 'bg-danger/12 text-danger',
+  warning: 'bg-warn/12 text-warn',
+  info: 'bg-neutral/12 text-neutral',
+  brand: 'bg-chalk/10 text-chalk',
+  ai: 'bg-slate-2 text-chalk-2',
+  neutral: 'bg-slate-2 text-chalk-2',
 };
 
 /** Text colour for a tone, for figures and deltas that are not pills. */
 export const TONE_TEXT: Record<Tone, string> = {
-  positive: 'text-positive',
-  negative: 'text-negative',
-  warning: 'text-warning',
-  info: 'text-info',
-  brand: 'text-brand-500',
-  ai: 'text-ai-accent',
-  neutral: 'text-ink',
+  positive: 'text-success',
+  negative: 'text-danger',
+  warning: 'text-warn',
+  info: 'text-neutral',
+  brand: 'text-chalk',
+  ai: 'text-chalk-2',
+  neutral: 'text-chalk',
 };
 
 /**
@@ -44,7 +44,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-sm font-medium',
         TONE[tone],
         className,
       )}

@@ -5,10 +5,10 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md';
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: 'bg-brand-500 text-on-brand hover:bg-brand-600 border border-transparent',
-  secondary: 'border border-line-strong bg-surface text-ink hover:bg-surface-raised',
-  ghost: 'border border-transparent text-ink hover:bg-surface-raised',
-  danger: 'border border-negative text-negative hover:bg-negative/10',
+  primary: 'bg-marker text-marker-ink hover:bg-marker-hover border border-transparent',
+  secondary: 'border border-line-strong bg-slate text-chalk hover:bg-slate-2',
+  ghost: 'border border-transparent text-chalk hover:bg-slate-2',
+  danger: 'border border-danger text-danger hover:bg-danger/10',
 };
 const SIZE: Record<ButtonSize, string> = {
   sm: 'px-2.5 py-1 text-sm',
@@ -22,7 +22,7 @@ export function buttonClass(
   extra?: string,
 ): string {
   return cn(
-    'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+    'inline-flex items-center justify-center gap-1.5 rounded-ctl font-medium transition-colors duration-(--dur-1) active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60',
     VARIANT[variant],
     SIZE[size],
     extra,
@@ -67,7 +67,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        'inline-flex size-8 items-center justify-center rounded-md transition-colors disabled:opacity-60',
+        'inline-flex size-8 items-center justify-center rounded-ctl transition-colors duration-(--dur-1) disabled:opacity-60',
         VARIANT[variant],
         className,
       )}
