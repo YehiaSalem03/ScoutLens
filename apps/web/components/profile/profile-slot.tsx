@@ -10,10 +10,13 @@ import { KeyMetricsVisual } from './KeyMetrics';
 import { SimilarBench } from './SimilarBench';
 
 /** Recharts is the heaviest dependency and only this card needs it here, so it loads on demand. */
-const FormTrendVisual = dynamic(() => import('./FormTrend').then((m) => m.FormTrendVisual), {
-  ssr: false,
-  loading: () => <CardSkeleton height={240} />,
-});
+const FormTrendVisual = dynamic(
+  () => import('@/components/cards/charts').then((m) => m.FormTrendVisual),
+  {
+    ssr: false,
+    loading: () => <CardSkeleton height={240} />,
+  },
+);
 
 /** Cards whose row shape only the profile understands get a bespoke visual; the rest use the generic one. */
 export function profileVisual(card: Card): ReactNode {

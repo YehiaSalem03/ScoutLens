@@ -132,3 +132,7 @@ export function LineVisual({ card }: { card: Card }) {
     </figure>
   );
 }
+
+// The profile's form trend also draws with Recharts; it is re-exported here so every lazy chart
+// import points at this one module and Recharts is shipped once, not once per entry point.
+export { FormTrendVisual } from '@/components/profile/FormTrend';
