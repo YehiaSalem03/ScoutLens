@@ -1,8 +1,8 @@
 import type { Card } from '@scoutlens/shared';
-import { PercentileBar } from '@/components/ui/PercentileBar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { formatPer90 } from '@/lib/format';
 import { strings } from '@/lib/strings';
+import { MetricBar } from './MetricBar';
 
 interface Highlight {
   metricId: string;
@@ -42,7 +42,8 @@ function Column({ title, rows }: { title: string; rows: Highlight[] }) {
       <ul className="space-y-2">
         {rows.map((r) => (
           <li key={r.metricId}>
-            <PercentileBar
+            <MetricBar
+              tone={r.direction === 'weakness' ? 'weak' : 'normal'}
               label={r.label}
               percentile={r.percentile}
               display={r.per90 === null ? undefined : formatPer90(r.per90, r.unit)}
