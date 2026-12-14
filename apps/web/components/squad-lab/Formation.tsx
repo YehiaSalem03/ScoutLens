@@ -1,9 +1,15 @@
 'use client';
 
 import { useDroppable } from '@dnd-kit/core';
+import { PitchLines } from '@/components/team/XiBoard';
+import { MagnetToken, initialsOf } from '@/components/ui/MagnetToken';
+import { cn } from '@/components/ui/cn';
 import type { LineupSlot, SquadLineup } from '@/lib/api';
 import { displayName, slotName } from '@/lib/format';
 import { strings } from '@/lib/strings';
+
+/** Keeps a name readable where it crosses pitch lines, in both themes. */
+const HALO = '[-webkit-text-stroke:6px_var(--slate-2)] [paint-order:stroke_fill]';
 
 function Slot({
   slot,
@@ -19,6 +25,7 @@ function Slot({
   const { setNodeRef, isOver } = useDroppable({ id: slot.slot_id });
   const T = strings.squadLab;
   const slotCode = slotName(slot.slot_id);
+  const name = slot.player ? displayName(slot.player) : null;
   return (
     <button
       ref={setNodeRef}
@@ -26,29 +33,49 @@ function Slot({
       onClick={onSelect}
       aria-pressed={selected}
       aria-label={T.slotLabel(
-        [
-          slotCode,
-          slot.player ? displayName(slot.player) : T.slotEmpty,
-          incomingName ? T.slotAssigned(incomingName) : null,
-        ]
+        [slotCode, name ?? T.slotEmpty, incomingName ? T.slotAssigned(incomingName) : null]
           .filter(Boolean)
           .join(' '),
         slot.label,
       )}
+      title={slot.player && slot.player.name !== name ? slot.player.name : undefined}
       data-testid={`slot-${slot.slot_id}`}
       style={{ left: `${slot.x}%`, top: `${slot.y}%` }}
-      className={`absolute w-28 -translate-x-1/2 -translate-y-1/2 rounded-md border bg-surface p-1.5 text-center text-xs shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
-        isOver || selected ? 'border-brand-500' : 'border-line'
-      }`}
+      className={cn(
+        'absolute flex w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 rounded-ctl p-1 outline-none',
+        'focus-visible:ring-2 focus-visible:ring-magnet-blue focus-visible:ring-offset-2 focus-visible:ring-offset-slate-2',
+        (isOver || selected) && 'ring-2 ring-chalk ring-offset-2 ring-offset-slate-2',
+      )}
     >
-      <span className="block text-[10px] uppercase tracking-wide text-ink-muted">{slotCode}</span>{' '}
-      <span className="block truncate font-medium">
-        {slot.player ? displayName(slot.player) : T.slotEmpty}
+      <span className="relative">
+        {slot.player && name ? (
+          <MagnetToken name="" initials={initialsOf(name)} tone="red" size="md" />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="block size-11 rounded-token border-2 border-dashed border-line-strong"
+          />
+        )}
+        {incomingName && (
+          <span className="absolute -right-4 -top-3">
+            <MagnetToken name="" initials={initialsOf(incomingName)} tone="blue" size="sm" />
+          </span>
+        )}
       </span>
-      {incomingName && ' '}
+      <span
+        className={cn(
+          'line-clamp-2 break-words text-center text-sm font-medium leading-tight',
+          HALO,
+        )}
+      >
+        {name ?? T.slotEmpty}
+      </span>
       {incomingName && (
         <span
-          className="mt-0.5 block truncate rounded bg-brand-500/15 px-1 text-brand-500"
+          className={cn(
+            'line-clamp-2 break-words text-center text-sm font-medium leading-tight text-magnet-blue',
+            HALO,
+          )}
           data-testid={`incoming-${slot.slot_id}`}
         >
           {T.slotAssigned(incomingName)}
@@ -59,8 +86,9 @@ function Slot({
 }
 
 /**
- * The drawn formation: slots are drop targets and buttons. Layout comes from the API (the slot
- * x/y), so the screen never decides which shape a team plays; the API labels it a display layout.
+ * The drawn formation: magnets on a pitch, each slot a drop target and a button. Layout comes from
+ * the API (the slot x/y), so the screen never decides which shape a team plays; the API labels it
+ * a display layout. Red is the player in the slot, blue the one coming in.
  */
 export function Formation({
   lineup,
@@ -75,8 +103,9 @@ export function Formation({
 }) {
   return (
     <section aria-label={strings.squadLab.formationLabel(lineup.formation)} className="space-y-2">
-      <p className="text-sm text-ink-muted">{strings.squadLab.formationLabel(lineup.formation)}</p>
-      <div className="relative mx-auto aspect-[3/4] w-full max-w-xl rounded-lg border border-line bg-surface-raised">
+      <p className="text-base text-chalk-2">{strings.squadLab.formationLabel(lineup.formation)}</p>
+      <div className="relative mx-auto aspect-[68/100] w-full max-w-xl rounded-board bg-slate-2">
+        <PitchLines />
         {lineup.slots.map((slot) => (
           <Slot
             key={slot.slot_id}
@@ -88,7 +117,7 @@ export function Formation({
         ))}
       </div>
       {lineup.caveats.map((c) => (
-        <p key={c} className="text-xs text-ink-muted">
+        <p key={c} className="text-sm text-chalk-2">
           {c}
         </p>
       ))}

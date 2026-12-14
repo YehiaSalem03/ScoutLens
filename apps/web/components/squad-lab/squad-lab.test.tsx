@@ -10,7 +10,7 @@ import { buildWhatIfBody, DEFAULT_ASSUMPTIONS, signed } from '@/lib/squad-lab-pa
 import { EMPTY_SHORTLIST } from '@/lib/storage/shortlist-schema';
 import { addEntry, shortlistStore } from '@/lib/storage/shortlist-store';
 import { EstimatePanel } from './EstimatePanel';
-import { SquadLabView } from './SquadLabView';
+import { SquadLabView, type ExampleSwap } from './SquadLabView';
 import { WhatIfSliders } from './WhatIfSliders';
 
 vi.mock('next/link', () => ({
@@ -83,16 +83,17 @@ const RESULT: WhatIfResult = {
   badge: 'Estimate',
 };
 
-function renderView(competitionCount = 2) {
+function renderView(competitionCount = 2, example: ExampleSwap | null = null) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <NuqsTestingAdapter searchParams={{ team: '10' }}>
+    <NuqsTestingAdapter searchParams={example ? { team: '10', example: '1' } : { team: '10' }}>
       <QueryClientProvider client={client}>
         <SquadLabView
           dataVersion="dv1"
           teams={[{ team_id: 10, name: 'Alpha FC' }]}
           competitionCount={competitionCount}
           initialLineup={LINEUP}
+          example={example}
         />
       </QueryClientProvider>
     </NuqsTestingAdapter>,
@@ -230,6 +231,31 @@ describe('SquadLabView', () => {
     expect(
       screen.getByText('Assign a shortlisted player to a slot to see the estimate.'),
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Try an example swap' })).toHaveAttribute(
+      'href',
+      '/squad-lab?team=10&example=1&comp=9001_1',
+    );
+  });
+
+  it('draws the formation as magnets and shows a long name in full, not cut to initials', () => {
+    const long = 'Cristiano Ronaldo dos Santos Aveiro';
+    renderView(2, null);
+    const striker = screen.getByTestId('slot-ST1');
+    expect(striker).toHaveTextContent('Old Striker');
+    expect(within(striker).getByText('OS')).toBeInTheDocument();
+    expect(long.length).toBeGreaterThan(30);
+    act(() => shortlistStore.update((d) => addEntry(d, { ...newStriker, name: long })));
+    expect(screen.getByText(long)).toHaveAttribute('title', long);
+  });
+
+  it('opens an example swap already made, from outside the shortlist, and asks for its estimate', async () => {
+    const post = vi.spyOn(api, 'postWhatIf').mockResolvedValue(RESULT);
+    renderView(2, { slotId: 'ST1', entry: newStriker });
+    expect(screen.getByTestId('incoming-ST1')).toHaveTextContent('In: New Striker');
+    expect(screen.getByText('Example, Beta FC')).toBeInTheDocument();
+    await waitFor(() => expect(post).toHaveBeenCalledOnce());
+    expect(await screen.findByTestId('estimate-season-goals')).toBeInTheDocument();
+    expect(shortlistStore.getSnapshot().data.entries).toHaveLength(0);
   });
 
   it('assigns a shortlisted player with the select and requests the estimate, then re-requests on a slider change', async () => {

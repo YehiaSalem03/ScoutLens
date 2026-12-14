@@ -21,7 +21,7 @@ export function WhatIfSliders({
   const T = strings.squadLab;
   const id = useId();
   return (
-    <fieldset className="space-y-3 rounded-lg border border-line p-3">
+    <fieldset className="space-y-3 rounded-board border border-line p-3">
       <legend className="px-1 text-sm font-medium">{T.slidersTitle}</legend>
       <div>
         <label htmlFor={`${id}-share`} className="flex justify-between text-sm">
@@ -39,7 +39,7 @@ export function WhatIfSliders({
           aria-describedby={`${id}-share-hint`}
           onChange={(e) => onChange({ ...value, minutesShare: Number(e.target.value) })}
         />
-        <p id={`${id}-share-hint`} className="text-xs text-ink-muted">
+        <p id={`${id}-share-hint`} className="text-sm text-chalk-2">
           {T.minutesShareHint}
         </p>
       </div>
@@ -53,7 +53,7 @@ export function WhatIfSliders({
           />
           {T.finishing}
         </label>
-        <p id={`${id}-fin-hint`} className="text-xs text-ink-muted">
+        <p id={`${id}-fin-hint`} className="text-sm text-chalk-2">
           {T.finishingHint}
         </p>
       </div>
@@ -74,7 +74,7 @@ export function WhatIfSliders({
             aria-describedby={`${id}-adj-hint`}
             onChange={(e) => onChange({ ...value, adjustment: Number(e.target.value) })}
           />
-          <p id={`${id}-adj-hint`} className="text-xs text-ink-muted">
+          <p id={`${id}-adj-hint`} className="text-sm text-chalk-2">
             {T.adjustmentHint}
           </p>
         </div>

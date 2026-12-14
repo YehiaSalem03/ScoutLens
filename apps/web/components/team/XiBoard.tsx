@@ -4,7 +4,7 @@ import type { SquadLineup } from '@/lib/api';
 import { strings } from '@/lib/strings';
 
 /** The pitch in portrait on a 68 x 100 grid: own goal at the bottom, as the lineup coordinates are. */
-function PitchLines() {
+export function PitchLines() {
   const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 0.5 } as const;
   return (
     <svg
