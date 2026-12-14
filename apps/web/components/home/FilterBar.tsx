@@ -1,8 +1,10 @@
 'use client';
 
 import { POSITION_GROUPS, METRICS_CATALOG } from '@scoutlens/shared';
+import { useId, useState } from 'react';
 import type { Meta } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
+import { cn } from '@/components/ui/cn';
 import { Input, Select } from '@/components/ui/Input';
 import { resolveSort } from '@/lib/home-params';
 import { strings } from '@/lib/strings';
@@ -15,12 +17,13 @@ function toNumber(value: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-const LABEL = 'flex flex-col gap-1 text-xs font-medium text-ink-muted';
+const LABEL = 'flex flex-col gap-1 text-sm text-chalk-2';
 
 /**
- * Filters: position chips, age range, minimum minutes, sort metric. Every change resets to
- * page 1 (a page-3 view of a different result set would be misleading). Competition lives in
- * the top-bar switcher, so it is not duplicated here.
+ * Filters in one compact row: position chips, then age range, minimum minutes and sort. On phones
+ * the chips scroll sideways and the rest sits behind "More filters". Every change resets to page 1
+ * (a page-3 view of a different result set would be misleading). Competition lives in the top-bar
+ * switcher, so it is not duplicated here.
  */
 export function FilterBar({
   ageUnknownExcluded,
@@ -29,34 +32,54 @@ export function FilterBar({
   ageUnknownExcluded: number | null;
 }) {
   const [params, setParams] = useHomeParams();
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
   return (
     <form
       className="space-y-3"
       aria-label={strings.home.filtersLabel}
       onSubmit={(e) => e.preventDefault()}
     >
-      <div role="group" aria-label={strings.home.positionChips} className="flex flex-wrap gap-2">
+      <div className="flex items-start gap-2">
+        <div
+          role="group"
+          aria-label={strings.home.positionChips}
+          className="-m-1 flex min-w-0 flex-1 gap-2 overflow-x-auto p-1 md:flex-wrap md:overflow-visible [&>button]:shrink-0"
+        >
+          <Button
+            size="sm"
+            variant={params.pos === null ? 'primary' : 'secondary'}
+            aria-pressed={params.pos === null}
+            onClick={() => void setParams({ pos: null, page: null })}
+          >
+            {strings.home.anyChip}
+          </Button>
+          {POSITION_GROUPS.map((g) => (
+            <Button
+              key={g}
+              size="sm"
+              variant={params.pos === g ? 'primary' : 'secondary'}
+              aria-pressed={params.pos === g}
+              onClick={() => void setParams({ pos: g, page: null })}
+            >
+              {strings.positions[g]}
+            </Button>
+          ))}
+        </div>
         <Button
           size="sm"
-          variant={params.pos === null ? 'primary' : 'secondary'}
-          aria-pressed={params.pos === null}
-          onClick={() => void setParams({ pos: null, page: null })}
+          className="shrink-0 md:hidden"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((v) => !v)}
         >
-          {strings.home.anyChip}
+          {open ? strings.home.fewerFilters : strings.home.moreFilters}
         </Button>
-        {POSITION_GROUPS.map((g) => (
-          <Button
-            key={g}
-            size="sm"
-            variant={params.pos === g ? 'primary' : 'secondary'}
-            aria-pressed={params.pos === g}
-            onClick={() => void setParams({ pos: g, page: null })}
-          >
-            {strings.positions[g]}
-          </Button>
-        ))}
       </div>
-      <div className="flex flex-wrap items-end gap-3">
+      <div
+        id={panelId}
+        className={cn('flex-wrap items-end gap-3', open ? 'flex' : 'hidden md:flex')}
+      >
         <label className={LABEL}>
           {strings.home.ageMin}
           <Input
@@ -111,10 +134,10 @@ export function FilterBar({
         </label>
       </div>
       {params.minMinutes > 0 && (
-        <p className="text-xs text-ink-muted">{strings.home.minMinutesReason(params.minMinutes)}</p>
+        <p className="text-sm text-chalk-2">{strings.home.minMinutesReason(params.minMinutes)}</p>
       )}
       {ageUnknownExcluded !== null && ageUnknownExcluded > 0 && (
-        <p className="text-xs text-ink-muted">
+        <p className="text-sm text-chalk-2">
           {strings.home.ageUnknownExcluded(ageUnknownExcluded)}
         </p>
       )}

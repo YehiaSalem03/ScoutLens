@@ -15,6 +15,8 @@ import { Button, buttonClass } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { PercentileBar, PercentileLegend } from '@/components/ui/PercentileBar';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { TermHint } from '@/components/ui/TermHint';
 import { addEntry, shortlistStore } from '@/lib/storage/shortlist-store';
 import { FilterBar } from './FilterBar';
@@ -141,18 +143,23 @@ export function ResultsTable({
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-ink-muted" aria-live="polite">
-              {page ? strings.home.resultCount(page.total) : strings.home.loading}
+            <p className="text-base text-chalk-2" aria-live="polite">
+              {query.isFetching || !page
+                ? strings.home.updating
+                : strings.home.resultCount(page.total)}
             </p>
             <PercentileLegend />
+          </div>
+          <div className="h-0.5">
+            {query.isFetching && <ProgressBar label={strings.home.updating} />}
           </div>
           {chosen.length > 0 && (
             <div
               role="region"
               aria-label={strings.home.selectedCount(chosen.length)}
-              className="flex flex-wrap items-center gap-2 rounded-lg border border-brand-500/40 bg-brand-500/10 px-3 py-2"
+              className="flex flex-wrap items-center gap-2 rounded-board border border-line-strong bg-slate-2 px-4 py-3"
             >
-              <p className="mr-auto text-sm font-medium text-ink">
+              <p className="mr-auto text-base font-semibold text-chalk">
                 {strings.home.selectedCount(chosen.length)}
               </p>
               {canCompare ? (
@@ -181,14 +188,12 @@ export function ResultsTable({
               </Button>
             </div>
           )}
-          <div
-            className="overflow-x-auto rounded-lg border border-line bg-surface"
-            aria-busy={query.isFetching}
-          >
-            <table className="w-full text-left text-sm">
-              <thead className="bg-surface-raised text-xs text-ink-muted">
-                <tr>
-                  <th scope="col" className="w-10 px-3 py-2">
+          <div className="rounded-board bg-slate md:overflow-x-auto" aria-busy={query.isFetching}>
+            {/* Explicit roles keep the table semantics when the rows turn into stacked cards below md. */}
+            <table role="table" className="w-full text-left text-base">
+              <thead role="rowgroup" className="max-md:hidden text-sm text-chalk-2">
+                <tr role="row" className="border-b-2 border-line">
+                  <th role="columnheader" scope="col" className="w-10 px-3 py-2">
                     <span className="sr-only">{strings.home.selectColumn}</span>
                   </th>
                   <SortHeader
@@ -196,7 +201,7 @@ export function ResultsTable({
                     sort={ariaSort('name')}
                     onSort={() => sortBy('name')}
                   />
-                  <th scope="col" className="px-3 py-2 font-medium">
+                  <th role="columnheader" scope="col" className="px-3 py-2 font-medium">
                     {strings.home.columns.position}
                   </th>
                   <SortHeader
@@ -214,72 +219,122 @@ export function ResultsTable({
                     sort={ariaSort('matches')}
                     onSort={() => sortBy('matches')}
                   />
-                  <th scope="col" className="px-3 py-2 font-medium">
+                  <th role="columnheader" scope="col" className="px-3 py-2 font-medium">
                     <TermHint term="percentile">{strings.home.columns.keyMetrics}</TermHint>
                   </th>
                 </tr>
               </thead>
-              <tbody className={query.isPlaceholderData ? 'opacity-60' : undefined}>
+              <tbody
+                role="rowgroup"
+                className={query.isPlaceholderData ? 'opacity-60 transition-opacity' : undefined}
+              >
                 {!page &&
                   Array.from({ length: SKELETON_ROWS }, (_, i) => (
-                    <tr key={i} className="border-t border-line" aria-hidden="true">
-                      <td colSpan={7} className="px-3 py-3">
-                        <div className="h-4 animate-pulse rounded bg-surface-raised" />
+                    <tr key={i} role="row" className="border-t border-line" aria-hidden="true">
+                      <td role="cell" colSpan={7} className="px-3 py-3">
+                        <Skeleton className="h-5" />
                       </td>
                     </tr>
                   ))}
-                {page?.items.map((row) => (
-                  <tr
-                    key={`${row.player_id}-${row.comp_season}`}
-                    data-testid="player-row"
-                    aria-selected={selected.has(rowKey(row))}
-                    className="cursor-pointer border-t border-line hover:bg-surface-raised aria-selected:bg-brand-500/10"
-                    onClick={(e) => {
-                      if ((e.target as HTMLElement).closest('a, input, button')) return;
-                      router.push(profileHref(row));
-                    }}
-                  >
-                    <td className="px-3 py-2">
-                      <input
-                        type="checkbox"
-                        aria-label={strings.home.selectRow(displayName(row))}
-                        checked={selected.has(rowKey(row))}
-                        onChange={() => toggle(row)}
-                        className="size-4 accent-brand-500"
-                      />
-                    </td>
-                    <td className="px-3 py-2">
-                      <Link
-                        href={profileHref(row)}
-                        className="font-medium text-brand-500 hover:underline"
-                      >
-                        {displayName(row)}
-                      </Link>
-                      <div className="text-xs text-ink-muted">{row.team_name ?? ''}</div>
-                    </td>
-                    <td className="px-3 py-2">
-                      <Badge>{positionLabel(row.position_group)}</Badge>
-                    </td>
-                    <td className="px-3 py-2 tabular-nums">{formatAge(row.age)}</td>
-                    <td className="px-3 py-2 tabular-nums">{Math.round(row.minutes)}</td>
-                    <td className="px-3 py-2 tabular-nums">{row.matches}</td>
-                    <td className="min-w-64 space-y-1 px-3 py-2">
-                      {row.key_metrics.slice(0, ROW_METRICS).map((m) => (
-                        <PercentileBar
-                          key={m.metric_id}
-                          label={m.label}
-                          percentile={m.percentile}
+                {page?.items.map((row) => {
+                  const position = positionLabel(row.position_group);
+                  return (
+                    <tr
+                      key={`${row.player_id}-${row.comp_season}`}
+                      role="row"
+                      data-testid="player-row"
+                      aria-selected={selected.has(rowKey(row))}
+                      className="cursor-pointer border-t border-line transition-colors duration-(--dur-1) hover:bg-slate-2 aria-selected:bg-slate-2 max-md:flex max-md:flex-wrap max-md:items-start max-md:px-3 max-md:py-3"
+                      onClick={(e) => {
+                        if ((e.target as HTMLElement).closest('a, input, button')) return;
+                        router.push(profileHref(row));
+                      }}
+                    >
+                      <td role="cell" className="px-3 py-2 max-md:p-0 max-md:pr-3 max-md:pt-1">
+                        <input
+                          type="checkbox"
+                          aria-label={strings.home.selectRow(displayName(row))}
+                          checked={selected.has(rowKey(row))}
+                          onChange={() => toggle(row)}
+                          className="size-4 accent-magnet-blue"
                         />
-                      ))}
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td role="cell" className="px-3 py-2 max-md:min-w-0 max-md:flex-1 max-md:p-0">
+                        <Link
+                          href={profileHref(row)}
+                          className="font-semibold text-chalk hover:underline"
+                        >
+                          {displayName(row)}
+                        </Link>
+                        <div className="text-sm text-chalk-2">{row.team_name ?? ''}</div>
+                        <p className="mt-1 text-sm text-chalk-2 md:hidden">
+                          {strings.home.rowMeta(
+                            position,
+                            formatAge(row.age),
+                            Math.round(row.minutes),
+                            row.matches,
+                          )}
+                        </p>
+                      </td>
+                      <td role="cell" className="px-3 py-2 max-md:hidden">
+                        <Badge>{position}</Badge>
+                      </td>
+                      <td role="cell" className="px-3 py-2 tabular-nums max-md:hidden">
+                        {formatAge(row.age)}
+                      </td>
+                      <td role="cell" className="px-3 py-2 tabular-nums max-md:hidden">
+                        {Math.round(row.minutes)}
+                      </td>
+                      <td role="cell" className="px-3 py-2 tabular-nums max-md:hidden">
+                        {row.matches}
+                      </td>
+                      <td
+                        role="cell"
+                        className="min-w-72 space-y-1 px-3 py-2 max-md:mt-3 max-md:w-full max-md:min-w-0 max-md:p-0"
+                      >
+                        {row.key_metrics.slice(0, ROW_METRICS).map((m) => (
+                          <PercentileBar
+                            key={m.metric_id}
+                            label={m.label}
+                            percentile={m.percentile}
+                          />
+                        ))}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
           {page && page.items.length === 0 && (
-            <EmptyState title={strings.home.emptyTitle}>
+            <EmptyState
+              title={strings.home.emptyTitle}
+              action={
+                <>
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      void setParams({
+                        q: null,
+                        pos: null,
+                        ageMin: null,
+                        ageMax: null,
+                        minMinutes: null,
+                        page: null,
+                      })
+                    }
+                  >
+                    {strings.home.clearFilters}
+                  </Button>
+                  {params.pos && (
+                    <Button size="sm" onClick={() => void setParams({ pos: null, page: null })}>
+                      {strings.home.searchAllPositions}
+                    </Button>
+                  )}
+                </>
+              }
+            >
               {strings.home.empty({
                 position: params.pos
                   ? strings.positions[params.pos].toLowerCase() + 's'
@@ -314,11 +369,11 @@ function SortHeader({
   onSort: () => void;
 }) {
   return (
-    <th scope="col" aria-sort={sort} className="px-3 py-2 font-medium">
+    <th role="columnheader" scope="col" aria-sort={sort} className="px-3 py-2 font-medium">
       <button
         type="button"
         onClick={onSort}
-        className="inline-flex items-center gap-1 hover:text-ink"
+        className="inline-flex items-center gap-1 hover:text-chalk"
       >
         {label}
         <span aria-hidden="true">
@@ -339,11 +394,11 @@ function Pager({
   onPage: (p: number) => void;
 }) {
   return (
-    <nav aria-label="Pagination" className="flex items-center justify-end gap-3 text-sm">
+    <nav aria-label="Pagination" className="flex items-center justify-end gap-3 text-base">
       <Button size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
         {strings.home.previous}
       </Button>
-      <span className="text-ink-muted">{strings.home.page(page, pages)}</span>
+      <span className="text-chalk-2">{strings.home.page(page, pages)}</span>
       <Button size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
         {strings.home.next}
       </Button>
