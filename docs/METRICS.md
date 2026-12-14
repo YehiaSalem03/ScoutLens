@@ -144,6 +144,10 @@ non-progressive boundaries, the throw-in rule, a diagonal, missing coordinates).
 approximated as the first `Pass` of a possession whose `play_pattern` is `From Throw In`
 (the pattern applies to the whole possession, so later passes in it still count).
 
+**Stored flag.** `events.is_progressive` is filled for every Pass and Carry from the same
+_ev rule as the season metric (TRUE or FALSE; NULL for other types), so the profile pitch map and
+the season total use one definition.
+
 ### Touches and the heatmap
 
 `heatmap_bins` counts "touches" per player per comp_season on a 24 x 16 grid (5-yard bins,
