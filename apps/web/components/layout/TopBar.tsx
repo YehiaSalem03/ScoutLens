@@ -47,9 +47,9 @@ export function TopBar({ meta }: { meta: Meta | null }) {
           className="text-chalk-2"
         >
           <span className="sr-only xl:not-sr-only">{strings.shell.searchButton}</span>
-          <Kbd aria-hidden="true" className="hidden xl:inline-flex">
-            {mod} K
-          </Kbd>
+          <span className="hidden xl:inline-flex">
+            <Kbd aria-hidden="true">{mod} K</Kbd>
+          </span>
         </Button>
         <span className="hidden xl:inline-flex">
           <AiStatusPill />

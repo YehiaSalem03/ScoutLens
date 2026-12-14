@@ -192,7 +192,9 @@ function PaletteBody({
                     i === active && 'bg-slate-2',
                   )}
                 >
-                  <span className="font-medium text-chalk">{item.label}</span>
+                  <span className="shrink-0 whitespace-nowrap font-medium text-chalk">
+                    {item.label}
+                  </span>
                   {item.hint ? (
                     <span className="truncate text-sm text-chalk-2">{item.hint}</span>
                   ) : null}
