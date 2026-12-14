@@ -73,8 +73,9 @@ export function wrapLabel(label: string): string[] {
 }
 
 function fillFor(row: WaterfallRow): string {
-  if (row.kind === 'total') return 'var(--chart-1)';
-  return row.value >= 0 ? 'var(--positive)' : 'var(--negative)';
+  // Series hues, never status green or red: the total is the third series, a gain the second, a loss the first.
+  if (row.kind === 'total') return 'var(--chart-3)';
+  return row.value >= 0 ? 'var(--chart-2)' : 'var(--chart-1)';
 }
 
 export function Waterfall({ title, rows }: { title: string; rows: readonly WaterfallRow[] }) {
@@ -109,7 +110,7 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
             x2={WIDTH - MARGIN.right}
             y1={y(0)}
             y2={y(0)}
-            stroke="var(--line)"
+            stroke="var(--line-strong)"
           />
           {rows.map((r, i) => {
             const bx = x(r.key) ?? 0;
@@ -126,7 +127,7 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
                     x2={nextX}
                     y1={y(r.end)}
                     y2={y(r.end)}
-                    stroke="var(--ink-muted)"
+                    stroke="var(--chalk-2)"
                     strokeDasharray="3 3"
                   />
                 )}
@@ -137,7 +138,7 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
                   height={h}
                   rx={2}
                   fill={fillFor(r)}
-                  stroke={r.kind === 'total' ? 'var(--ink)' : 'none'}
+                  stroke={r.kind === 'total' ? 'var(--chalk)' : 'none'}
                   strokeWidth={1.5}
                   {...markProps(i, { x: bx + x.bandwidth() / 2, y: top }, text)}
                 />
@@ -146,12 +147,12 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
                   y={top - 6}
                   textAnchor="middle"
                   fontSize={13}
-                  fill="var(--ink)"
+                  fill="var(--chalk)"
                   className="tabular-nums"
                 >
                   {signed(r.value)}
                 </text>
-                <text textAnchor="middle" fontSize={12} fill="var(--ink-muted)">
+                <text textAnchor="middle" fontSize={12} fill="var(--chalk-2)">
                   {wrapLabel(r.label).map((line, li) => (
                     <tspan
                       key={li}
@@ -189,9 +190,7 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
           </tbody>
         </table>
       </div>
-      <figcaption className="text-xs text-ink-muted">
-        {strings.teams.waterfall.tableNote}
-      </figcaption>
+      <figcaption className="text-sm text-chalk-2">{strings.teams.waterfall.tableNote}</figcaption>
     </figure>
   );
 }

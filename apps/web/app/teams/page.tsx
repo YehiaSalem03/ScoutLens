@@ -1,6 +1,7 @@
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LeagueTable } from '@/components/team/LeagueTable';
+import { leagueStory } from '@/components/team/league-story';
 import { fetchLeagueTable, type LeagueTable as League } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { parseComp } from '@/lib/team-params';
@@ -35,21 +36,33 @@ export default async function TeamsPage({
   }
   const name =
     [table.competition_name, table.season_name].filter(Boolean).join(' ') || table.comp_season;
+  const story = leagueStory(table.rows);
+  const finding = story
+    ? strings.teams.finding(
+        { name: story.over.row.name, points: story.over.points },
+        story.under ? { name: story.under.row.name, points: story.under.points } : null,
+      )
+    : strings.teams.findingLevel;
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-semibold">{strings.teams.leagueTitle}</h1>
-        <p className="text-sm text-ink-muted">
+    <div className="mx-auto max-w-5xl space-y-6">
+      <header className="space-y-2 border-b-2 border-line pb-5">
+        <h1 className="text-3xl">{strings.teams.leagueTitle}</h1>
+        {table.rows.length > 0 && (
+          <p data-testid="league-finding" className="max-w-prose text-xl leading-snug text-chalk">
+            {finding}
+          </p>
+        )}
+        <p className="text-base text-chalk-2">
           {name}. {strings.teams.leagueIntro}
         </p>
-      </div>
+      </header>
       {table.rows.length === 0 ? (
         <EmptyState>{strings.teams.unknownComp}</EmptyState>
       ) : (
         <LeagueTable table={table} />
       )}
       {table.caveats.length > 0 && (
-        <ul aria-label={strings.card.caveatLabel} className="text-xs text-ink-muted">
+        <ul aria-label={strings.card.caveatLabel} className="text-sm text-chalk-2">
           {table.caveats.map((c) => (
             <li key={c}>{c}</li>
           ))}

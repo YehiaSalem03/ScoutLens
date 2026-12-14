@@ -64,6 +64,7 @@ export function WeakPositions({ card, comp }: { card: Card; comp: string }) {
             <PercentileBar
               label={label}
               percentile={percentile}
+              tone={status === 'weak' ? 'weak' : 'normal'}
               display={
                 percentile === null
                   ? undefined

@@ -1,14 +1,12 @@
 import type { Card } from '@scoutlens/shared';
-import type { Tone } from '@/components/ui/Badge';
-import { Stat } from '@/components/ui/Stat';
 import { strings } from '@/lib/strings';
 import { num, signed, str } from './read';
 
 /**
- * The one number the team page opens with: points won minus expected points ("+13.1 pts vs
- * expected", the same sign as the league table). The arrow, the sign and the sentence beside it
- * say which way it points, so the colour is decoration, not the message. Its window is stated:
- * the whole season to date, however many matches that is.
+ * The tally the team page opens on: points won minus expected points ("+13.1 pts vs expected",
+ * the same sign as the league table). The arrow, the sign and the sentence beside it say which
+ * way it points, so the figure never relies on colour. Its window is stated: the whole season to
+ * date, however many matches that is.
  */
 export function HeadlineFigure({ card }: { card: Card }) {
   const k = card.kpis[0];
@@ -22,39 +20,29 @@ export function HeadlineFigure({ card }: { card: Card }) {
       : direction === 'ahead_of_expectation'
         ? T.ahead(-value)
         : T.inLine;
-  const tone: Tone =
-    direction === 'left_on_table'
-      ? 'negative'
-      : direction === 'ahead_of_expectation'
-        ? 'positive'
-        : 'neutral';
   const rank = T.rank(num(k.rank_xpts), num(k.of) ?? 0);
   const arrow =
     direction === 'left_on_table' ? '▼' : direction === 'ahead_of_expectation' ? '▲' : '';
   return (
-    <dl data-testid="headline-figure">
-      <Stat
-        size="hero"
-        label={strings.teams.columns.left}
-        tone={tone}
-        value={
-          <>
-            {arrow && <span aria-hidden="true">{arrow} </span>}
-            {signed(direction === 'in_line' ? 0 : -value)}{' '}
-            <span className="text-xl font-medium">{T.unit}</span>
-          </>
-        }
-        hint={
-          <>
-            <span className="block text-base font-medium text-ink">{sentence}</span>
-            <span className="block">{T.season(num(k.matches) ?? 0)}</span>
-            <span className="block text-sm">
-              {T.detail(num(k.pts) ?? 0, num(k.xpts) ?? 0, num(k.matches) ?? 0)}
-            </span>
-            {rank && <span className="block">{rank}</span>}
-          </>
-        }
-      />
-    </dl>
+    <div data-testid="headline-figure" className="space-y-2 border-y-2 border-line py-4">
+      <p className="text-base text-chalk-2">{strings.teams.columns.left}</p>
+      <p className="type-display num text-5xl leading-none md:text-6xl">
+        {arrow && (
+          <span aria-hidden="true" className="text-3xl">
+            {arrow}{' '}
+          </span>
+        )}
+        {signed(direction === 'in_line' ? 0 : -value)}{' '}
+        <span className="text-2xl font-medium">{T.unit}</span>
+      </p>
+      <p className="text-lg font-medium">{sentence}</p>
+      <p className="text-base text-chalk-2">
+        <span className="block">{T.season(num(k.matches) ?? 0)}</span>
+        <span className="block">
+          {T.detail(num(k.pts) ?? 0, num(k.xpts) ?? 0, num(k.matches) ?? 0)}
+        </span>
+        {rank && <span className="block">{rank}</span>}
+      </p>
+    </div>
   );
 }
