@@ -207,6 +207,34 @@ describe('GET /players/search', () => {
     expect(res.body.sort).toBe('np_goals');
   });
 
+  it('adds the sort metric to the row when it is not one of the key metrics, so the sorted value is shown', async () => {
+    type Row = {
+      key_metrics: { metric_id: string }[];
+      sort_metric?: { metric_id: string; per90: number | null; percentile: number | null };
+    };
+    let sawSortMetric = false;
+    for (const sort of ['np_shots', 'key_passes']) {
+      const res = (await http().get(`/players/search?sort=${sort}&pageSize=50`).expect(200))
+        .body as {
+        items: Row[];
+      };
+      const withValue = res.items.filter((r) => r.key_metrics.length > 0);
+      expect(withValue.length).toBeGreaterThan(0);
+      for (const row of withValue) {
+        const inKey = row.key_metrics.some((m) => m.metric_id === sort);
+        // Either the metric is already a key metric or it arrives as sort_metric, never both.
+        expect(inKey || row.sort_metric?.metric_id === sort).toBe(true);
+        expect(inKey && row.sort_metric !== undefined).toBe(false);
+        if (row.sort_metric) sawSortMetric = true;
+      }
+    }
+    expect(sawSortMetric).toBe(true);
+    const byName = (await http().get('/players/search?sort=name').expect(200)).body as {
+      items: Row[];
+    };
+    expect(byName.items.every((r) => r.sort_metric === undefined)).toBe(true);
+  });
+
   it('counts players excluded only for an unknown age when an age filter is set', async () => {
     const res = (await http().get('/players/search?ageMin=18&ageMax=40').expect(200)).body as Page;
     expect(res.age_unknown_excluded).toEqual(expect.any(Number));
