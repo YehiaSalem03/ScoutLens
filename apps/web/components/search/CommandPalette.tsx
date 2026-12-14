@@ -2,184 +2,224 @@
 
 import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { fetchPlayerSearch, type PlayerSearchRow } from '@/lib/api';
-import { displayName, positionLabel } from '@/lib/format';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { Dialog } from '@/components/ui/Dialog';
+import { cn } from '@/components/ui/cn';
 import { strings } from '@/lib/strings';
+import { clearRecents, readRecents, recordRecent } from './recents';
+import { usePaletteSources, type PaletteGroup, type PaletteItem } from './usePaletteSources';
 
-/** Quiet period before typing becomes a request, and the shortest query worth sending. */
-const DEBOUNCE_MS = 250;
-const MIN_QUERY_CHARS = 2;
-const RESULT_LIMIT = 8;
+export { profileHref } from './usePaletteSources';
 
-export function profileHref(row: Pick<PlayerSearchRow, 'player_id' | 'comp_season'>): string {
-  return `/players/${row.player_id}?comp=${encodeURIComponent(row.comp_season)}`;
-}
+const GROUP_ORDER: readonly PaletteGroup[] = [
+  'recent',
+  'players',
+  'teams',
+  'matches',
+  'pages',
+  'actions',
+];
 
 /**
- * Global player search, opened with Cmd/Ctrl+K or the top-bar button. Reuses GET /players/search;
- * Enter (or a click) opens the highlighted player's profile. The dialog mounts only while open, so
- * a closed palette costs nothing and holds no stale results.
+ * The command palette, opened with Ctrl or Command K, `/` or the top-bar button (the shell owns
+ * the shortcuts). One input searches players, teams, matches, pages and actions; with nothing
+ * typed it lists recent results, the pages and the actions. Enter or a click opens the highlighted
+ * result. It mounts its content only while open, so a closed palette costs nothing.
  */
 export function CommandPalette({
   open,
   onOpenChange,
+  onShowShortcuts,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onShowShortcuts?: () => void;
 }) {
-  useEffect(() => {
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        onOpenChange(!open);
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onOpenChange]);
-  return open ? <PaletteDialog onClose={() => onOpenChange(false)} /> : null;
+  const inputRef = useRef<HTMLInputElement>(null);
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={strings.search.title}
+      initialFocus={inputRef}
+    >
+      <PaletteBody
+        inputRef={inputRef}
+        onClose={() => onOpenChange(false)}
+        {...(onShowShortcuts ? { onShowShortcuts } : {})}
+      />
+    </Dialog>
+  );
 }
 
-type Phase = 'idle' | 'loading' | 'done' | 'failed';
-
-function PaletteDialog({ onClose }: { onClose: () => void }) {
+function PaletteBody({
+  inputRef,
+  onClose,
+  onShowShortcuts,
+}: {
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  onClose: () => void;
+  onShowShortcuts?: () => void;
+}) {
   const router = useRouter();
   const listId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
-  const [rows, setRows] = useState<PlayerSearchRow[]>([]);
-  const [phase, setPhase] = useState<Phase>('idle');
   const [active, setActive] = useState(0);
+  const [recents, setRecents] = useState(() => readRecents());
   const query = text.trim();
+  const sources = usePaletteSources(text, onShowShortcuts ? { onShowShortcuts } : {});
 
-  useEffect(() => inputRef.current?.focus(), []);
-  useEffect(() => {
-    if (query.length < MIN_QUERY_CHARS) {
-      setRows([]);
-      setPhase('idle');
-      return;
-    }
-    let live = true;
-    setPhase('loading');
-    const id = setTimeout(() => {
-      fetchPlayerSearch({
-        q: query,
-        minMinutes: 0,
-        sort: 'minutes',
-        dir: 'desc',
-        page: 1,
-        pageSize: 24,
-      })
-        .then((page) => {
-          if (!live) return;
-          // One row per player: with no competition filter the search returns a row per season.
-          const seen = new Set<number>();
-          setRows(
-            page.items
-              .filter((r) => !seen.has(r.player_id) && !!seen.add(r.player_id))
-              .slice(0, RESULT_LIMIT),
-          );
-          setActive(0);
-          setPhase('done');
-        })
-        .catch(() => live && setPhase('failed'));
-    }, DEBOUNCE_MS);
-    return () => {
-      live = false;
-      clearTimeout(id);
+  const groups = useMemo(() => {
+    const byGroup: Record<PaletteGroup, PaletteItem[]> = {
+      recent:
+        query === ''
+          ? recents.map((r) => ({
+              id: r.id,
+              group: 'recent' as const,
+              label: r.label,
+              ...(r.hint ? { hint: r.hint } : {}),
+              href: r.href,
+            }))
+          : [],
+      players: sources.players,
+      teams: sources.teams,
+      matches: sources.matches,
+      pages: sources.pages,
+      actions: sources.actions,
     };
-  }, [query]);
+    return GROUP_ORDER.map((g) => ({ group: g, items: byGroup[g] })).filter(
+      (g) => g.items.length > 0,
+    );
+  }, [
+    query,
+    recents,
+    sources.players,
+    sources.teams,
+    sources.matches,
+    sources.pages,
+    sources.actions,
+  ]);
+  const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
 
-  function choose(row: PlayerSearchRow) {
+  useEffect(() => setActive(0), [query, flat.length]);
+
+  function choose(item: PaletteItem) {
     onClose();
-    router.push(profileHref(row));
+    if (item.href) {
+      if (item.group !== 'actions' && item.group !== 'pages')
+        recordRecent({
+          id: item.id,
+          label: item.label,
+          ...(item.hint ? { hint: item.hint } : {}),
+          href: item.href,
+        });
+      router.push(item.href);
+    } else item.run?.();
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLElement>) {
-    if (e.key === 'Escape') {
+    if (e.key === 'ArrowDown') {
       e.preventDefault();
-      onClose();
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setActive((a) => Math.min(a + 1, Math.max(0, rows.length - 1)));
+      setActive((a) => Math.min(a + 1, Math.max(0, flat.length - 1)));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActive((a) => Math.max(a - 1, 0));
-    } else if (e.key === 'Enter' && rows[active]) {
+    } else if (e.key === 'Enter' && flat[active]) {
       e.preventDefault();
-      choose(rows[active]);
+      choose(flat[active]);
     }
   }
 
+  useEffect(() => {
+    document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [active, listId]);
+
   const S = strings.search;
+  const status =
+    sources.playerStatus === 'loading'
+      ? S.loading
+      : sources.playerStatus === 'failed'
+        ? S.failed
+        : query === ''
+          ? S.hint
+          : flat.length === 0
+            ? S.none(query)
+            : S.results(flat.length);
+  let index = -1;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]">
+    <div onKeyDown={onKeyDown}>
+      <div className="flex items-center gap-2 border-b border-line px-3">
+        <Search aria-hidden="true" className="size-4 shrink-0 text-chalk-2" />
+        <input
+          ref={inputRef}
+          type="text"
+          role="combobox"
+          aria-label={S.label}
+          aria-expanded={flat.length > 0}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={flat[active] ? `${listId}-${active}` : undefined}
+          value={text}
+          placeholder={S.placeholder}
+          onChange={(e) => setText(e.target.value)}
+          className="w-full bg-transparent py-3 text-base text-chalk placeholder:text-chalk-2 focus-visible:outline-offset-[-2px]"
+        />
+      </div>
       <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-canvas/80 backdrop-blur-sm"
-        onClick={onClose}
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={S.title}
-        onKeyDown={onKeyDown}
-        className="relative w-full max-w-lg overflow-hidden rounded-lg border border-line-strong bg-surface shadow-xl"
+        id={listId}
+        role="listbox"
+        aria-label={S.resultsLabel}
+        className="max-h-80 overflow-y-auto py-1"
       >
-        <div className="flex items-center gap-2 border-b border-line px-3">
-          <Search aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
-          <input
-            ref={inputRef}
-            type="text"
-            role="combobox"
-            aria-label={S.label}
-            aria-expanded={rows.length > 0}
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-activedescendant={rows[active] ? `${listId}-${active}` : undefined}
-            value={text}
-            placeholder={S.placeholder}
-            onChange={(e) => setText(e.target.value)}
-            className="w-full bg-transparent py-3 text-sm text-ink placeholder:text-ink-muted focus:outline-none"
-          />
-        </div>
-        <ul
-          id={listId}
-          role="listbox"
-          aria-label={S.resultsLabel}
-          className="max-h-80 overflow-y-auto"
-        >
-          {rows.map((row, i) => (
-            <li
-              key={row.player_id}
-              id={`${listId}-${i}`}
-              role="option"
-              aria-selected={i === active}
-              onMouseEnter={() => setActive(i)}
-              onClick={() => choose(row)}
-              className={`flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm ${i === active ? 'bg-surface-raised' : ''}`}
-            >
-              <span className="font-medium text-ink">{displayName(row)}</span>
-              <span className="truncate text-xs text-ink-muted">
-                {[row.team_name, row.position_group ? positionLabel(row.position_group) : null]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p role="status" className="border-t border-line px-3 py-2 text-xs text-ink-muted">
-          {phase === 'loading'
-            ? S.loading
-            : phase === 'failed'
-              ? S.failed
-              : phase === 'done'
-                ? rows.length === 0
-                  ? S.none(query)
-                  : S.results(rows.length)
-                : S.hint}
-        </p>
+        {groups.map((g) => (
+          <div key={g.group} role="group" aria-label={S.groups[g.group]}>
+            <p aria-hidden="true" className="px-3 pb-1 pt-2 text-sm font-semibold text-chalk-2">
+              {S.groups[g.group]}
+            </p>
+            {g.items.map((item) => {
+              index += 1;
+              const i = index;
+              return (
+                <div
+                  key={`${g.group}-${item.id}`}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={i === active}
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => choose(item)}
+                  className={cn(
+                    'flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-base',
+                    i === active && 'bg-slate-2',
+                  )}
+                >
+                  <span className="font-medium text-chalk">{item.label}</span>
+                  {item.hint ? (
+                    <span className="truncate text-sm text-chalk-2">{item.hint}</span>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center justify-between gap-3 border-t border-line px-3 py-2 text-sm text-chalk-2">
+        <p role="status">{status}</p>
+        {query === '' && recents.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => {
+              clearRecents();
+              setRecents([]);
+            }}
+            className="rounded-ctl px-1 underline hover:text-chalk"
+          >
+            {S.clearRecents}
+          </button>
+        ) : (
+          <p aria-hidden="true" className="hidden sm:block">
+            {S.footerHint}
+          </p>
+        )}
       </div>
     </div>
   );
