@@ -1,6 +1,7 @@
 'use client';
 
 import type { Card } from '@scoutlens/shared';
+import { surname } from '@/components/team/XiBoard';
 import { seriesColor } from '@/lib/chart-theme';
 import { strings } from '@/lib/strings';
 import { CATEGORY_ORDER, categoryOf, type MetricCategory } from './metric-categories';
@@ -111,9 +112,25 @@ export function groupByCategory(
   });
 }
 
-/** Bar length as a share of the row's scale: rates are out of 100, counts out of the row's largest value. */
-function barWidth(row: MetricTableRow, value: number | null): number {
-  if (value === null || value <= 0) return 0;
+/**
+ * Bar length as a share of the row's scale: rates are out of 100, counts out of the row's largest
+ * value. A lower-is-better row draws the percentile instead (which already reads "high is good"),
+ * so the longest bar is always the best; when a player has no percentile it falls back to the
+ * smallest figure over this one, which keeps the same order.
+ */
+export function barWidth(
+  row: MetricTableRow,
+  value: number | null,
+  percentile: number | null,
+): number {
+  if (value === null) return 0;
+  if (row.polarity === 'lower_better') {
+    if (percentile !== null) return Math.max(0, Math.min(100, percentile));
+    const positives = row.cells.flatMap((c) => (c.value !== null && c.value > 0 ? [c.value] : []));
+    if (value <= 0) return 100;
+    return positives.length > 0 ? (Math.min(...positives) / value) * 100 : 0;
+  }
+  if (value <= 0) return 0;
   if (row.kind === 'rate') return Math.min(100, value);
   const max = Math.max(...row.cells.map((c) => c.value ?? 0));
   return max > 0 ? (value / max) * 100 : 0;
@@ -121,79 +138,86 @@ function barWidth(row: MetricTableRow, value: number | null): number {
 
 /**
  * Metrics by category, each row a pair (or trio) of horizontal bars in the players' own colours
- * (the same colours as the radar and the player cards). The leader of a row is marked with a
- * "▲ best" label and a heavier figure, never colour alone, and is decided by the API from the raw
- * figures and the metric's polarity; a lower-is-better row says so.
+ * (the same colours as the radar and the column-head magnets). The leader of a row is marked with
+ * a "best" label and a heavier figure, never colour alone, and is decided by the API from the raw
+ * figures and the metric's polarity; a lower-is-better row says so and draws percentile bars.
  */
 export function MetricTable({ card }: { card: Card }) {
   const players = readComparedPlayers(card);
   const rows = readMetricTable(card, players);
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {groupByCategory(rows).map(({ category, rows: group }) => (
         <section
           key={category}
           aria-label={strings.compare.categories[category]}
           className="space-y-1"
         >
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+          <h3 className="text-lg font-semibold text-chalk">
             {strings.compare.categories[category]}
           </h3>
           <div>
             {group.map((row) => (
-              <div key={row.id} data-testid="metric-row" className="border-t border-line py-2">
-                <p className={`text-sm ${row.key ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
+              <div key={row.id} data-testid="metric-row" className="border-t border-line py-3">
+                <p className={`text-base ${row.key ? 'font-semibold text-chalk' : 'text-chalk-2'}`}>
                   {row.label}
                   {row.polarity === 'lower_better' && (
-                    <span className="ml-2 text-xs font-normal text-ink-muted">
+                    <span className="ml-2 text-sm font-normal text-chalk-2">
                       ({strings.compare.lowerBetter})
                     </span>
                   )}
                 </p>
-                <ul className="mt-1 space-y-1">
+                <ul className="mt-2 space-y-2">
                   {row.cells.map((c, i) => {
                     const leader = row.leaderPlayerId === c.playerId;
                     const name = players[i]?.name ?? '';
+                    const showMeta = c.percentile !== null || leader;
                     return (
                       <li
                         key={c.playerId}
                         data-leader={leader || undefined}
-                        className="flex items-center gap-2 text-sm tabular-nums"
+                        className="num grid grid-cols-[6rem_minmax(0,1fr)_3.5rem] items-center gap-x-3 gap-y-1 text-base sm:grid-cols-[7.5rem_minmax(0,1fr)_4rem_9rem]"
                       >
-                        <span
-                          className="w-24 shrink-0 truncate text-xs text-ink-muted sm:w-32"
-                          title={name}
-                        >
-                          {name}
-                        </span>
-                        <span className="relative h-2.5 min-w-8 flex-1 rounded bg-surface-raised">
+                        <span className="flex min-w-0 items-center gap-2 text-sm text-chalk-2">
                           <span
-                            className="block h-2.5 rounded"
+                            aria-hidden="true"
+                            className="size-3 shrink-0 rounded-token"
+                            style={{ background: seriesColor(i) }}
+                          />
+                          <span className="min-w-0 break-words leading-tight" title={name}>
+                            {surname(name)}
+                          </span>
+                        </span>
+                        <span className="relative h-2.5 min-w-8 rounded-token bg-slate-2">
+                          <span
+                            className="block h-2.5 rounded-token"
                             style={{
-                              width: `${barWidth(row, c.value)}%`,
+                              width: `${barWidth(row, c.value, c.percentile)}%`,
                               background: seriesColor(i),
                             }}
                           />
                         </span>
                         <span
-                          className={`w-16 shrink-0 text-right ${leader ? 'font-semibold text-ink' : 'text-ink'}`}
+                          className={`text-right ${leader ? 'font-semibold text-chalk' : 'text-chalk'}`}
                         >
                           {figure(row, c.value)}
                         </span>
-                        <span className="w-14 shrink-0 text-xs text-ink-muted">
-                          {c.percentile !== null && strings.compare.percentileShort(c.percentile)}
-                        </span>
-                        <span className="w-14 shrink-0">
-                          {leader && (
-                            <span
-                              className="rounded border border-positive/50 px-1 text-xs font-medium text-positive"
-                              title={strings.compare.leader}
-                            >
-                              <span aria-hidden="true">▲ </span>
-                              {strings.compare.leaderMark}
-                            </span>
-                          )}
-                        </span>
+                        {showMeta && (
+                          <span className="col-span-2 col-start-2 flex items-center gap-2 text-sm text-chalk-2 sm:col-span-1 sm:col-start-auto">
+                            {c.percentile !== null && (
+                              <span>{strings.compare.percentileShort(c.percentile)}</span>
+                            )}
+                            {leader && (
+                              <span
+                                className="rounded-token border border-success/60 px-2 text-sm font-medium text-success"
+                                title={strings.compare.leader}
+                              >
+                                <span aria-hidden="true">▲ </span>
+                                {strings.compare.leaderMark}
+                              </span>
+                            )}
+                          </span>
+                        )}
                       </li>
                     );
                   })}
@@ -203,7 +227,7 @@ export function MetricTable({ card }: { card: Card }) {
           </div>
         </section>
       ))}
-      <p className="text-xs text-ink-muted">{strings.compare.tableNote}</p>
+      <p className="text-sm text-chalk-2">{strings.compare.tableNote}</p>
     </div>
   );
 }

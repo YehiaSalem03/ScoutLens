@@ -2,13 +2,14 @@
 
 import { X } from 'lucide-react';
 import Link from 'next/link';
-import { Badge } from '@/components/ui/Badge';
 import { RoleBadge } from '@/components/similar/RoleBadge';
+import { Badge } from '@/components/ui/Badge';
 import { IconButton } from '@/components/ui/Button';
-import { seriesColor } from '@/lib/chart-theme';
+import { MagnetToken } from '@/components/ui/MagnetToken';
 import { positionLabel } from '@/lib/format';
 import { strings } from '@/lib/strings';
 import type { ComparedPlayerInfo } from './MetricTable';
+import { MAGNET_TONES } from './tones';
 
 export interface PlayerCardData {
   playerId: number;
@@ -18,9 +19,10 @@ export interface PlayerCardData {
 }
 
 /**
- * One card per compared player, side by side. The top edge is the player's colour, the same
- * colour as their line on the radar and their bars in the metric table; the name is repeated in
- * every table row, so the colour is a convenience and never the only way to tell players apart.
+ * The column heads of the comparison: one per player, each led by a magnet in the player's colour
+ * (red, blue, yellow), the same colour as their line on the radar and their bars in the metric
+ * table. The name is repeated in every table row, so the colour is a convenience and never the
+ * only way to tell players apart.
  */
 export function PlayerCards({
   players,
@@ -42,19 +44,22 @@ export function PlayerCards({
         <li
           key={p.playerId}
           data-testid="compare-chip"
-          style={{ borderTopColor: seriesColor(i) }}
-          className="flex items-start justify-between gap-2 rounded-lg border border-t-4 border-line bg-surface p-3"
+          className="flex items-start gap-3 rounded-board border border-line bg-slate p-3"
         >
-          <div className="min-w-0 space-y-1">
+          {/* The name sits next to the magnet, so the disc is only a picture of it. */}
+          <span aria-hidden="true" className="shrink-0">
+            <MagnetToken name={p.name} tone={MAGNET_TONES[i] ?? 'neutral'} size="lg" />
+          </span>
+          <div className="min-w-0 flex-1 space-y-1">
             <Link
               href={`/players/${p.playerId}${comp ? `?comp=${encodeURIComponent(comp)}` : ''}`}
               aria-label={strings.compare.viewProfile(p.name)}
-              className="block truncate text-base font-semibold text-ink hover:underline"
+              className="block break-words text-lg font-semibold leading-tight text-chalk hover:underline"
             >
               {p.name}
             </Link>
             {p.info && (
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-chalk-2">
                 <span>{p.info.teamName ?? '–'}</span>
                 {p.info.positionGroup && <Badge>{positionLabel(p.info.positionGroup)}</Badge>}
                 {p.info.roleLabel && <RoleBadge label={p.info.roleLabel} />}
@@ -62,7 +67,7 @@ export function PlayerCards({
               </p>
             )}
             {p.leads !== null && totalMetrics > 0 && (
-              <p className="text-sm font-medium text-ink">
+              <p className="text-base font-medium text-chalk">
                 {strings.compare.leads(p.leads, totalMetrics)}
               </p>
             )}

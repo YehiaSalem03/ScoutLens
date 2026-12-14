@@ -101,7 +101,7 @@ export function PlayerPicker({
   const showList = open && enabled;
   return (
     <div className="relative max-w-md">
-      <label className="block text-xs font-medium text-ink-muted">
+      <label className="block text-sm font-medium text-chalk-2">
         {strings.compare.pickerLabel}
         <Input
           type="text"
@@ -123,26 +123,26 @@ export function PlayerPicker({
           className="mt-1"
         />
       </label>
-      {full && <p className="mt-1 text-xs text-ink-muted">{strings.compare.pickerFull(max)}</p>}
+      {full && <p className="mt-1 text-sm text-chalk-2">{strings.compare.pickerFull(max)}</p>}
       <ul
         id={listId}
         role="listbox"
         aria-label={strings.compare.pickerLabel}
         hidden={!showList}
-        className="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-md border border-line bg-surface shadow-lg"
+        className="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-ctl border border-line bg-slate shadow-none"
       >
         {showList && search.isFetching && options.length === 0 && (
-          <li role="presentation" className="px-3 py-2 text-sm text-ink-muted">
+          <li role="presentation" className="px-3 py-2 text-sm text-chalk-2">
             {strings.compare.pickerSearching}
           </li>
         )}
         {showList && search.isError && (
-          <li role="presentation" className="px-3 py-2 text-sm text-negative">
+          <li role="presentation" className="px-3 py-2 text-sm text-danger">
             {strings.compare.pickerError}
           </li>
         )}
         {showList && search.isSuccess && options.length === 0 && (
-          <li role="presentation" className="px-3 py-2 text-sm text-ink-muted">
+          <li role="presentation" className="px-3 py-2 text-sm text-chalk-2">
             {strings.compare.pickerEmpty(query)}
           </li>
         )}
@@ -158,7 +158,7 @@ export function PlayerPicker({
                 e.preventDefault();
                 choose(row);
               }}
-              className={`cursor-pointer px-3 py-2 text-sm ${i === active ? 'bg-surface-raised' : ''}`}
+              className={`cursor-pointer px-3 py-2 text-sm ${i === active ? 'bg-slate-2' : ''}`}
             >
               {strings.compare.pickerResult(
                 displayName(row),

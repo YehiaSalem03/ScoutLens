@@ -43,9 +43,7 @@ export const strings = {
     breadcrumb: 'Breadcrumb',
     crumbSimilar: 'Similar players',
     crumbReport: 'Report',
-    shortcutsButton: 'Keyboard shortcuts',
     askButton: 'Ask Scout Desk',
-    themeInMenu: 'Colour theme',
   },
   search: {
     title: 'Search ScoutLens',
@@ -93,7 +91,6 @@ export const strings = {
     undone: 'Undone',
     linkCopied: 'Link copied',
     copyFailed: 'The link could not be copied. Copy it from the address bar.',
-    compareLimit: 'You can compare up to 3 players',
     actionFailed: 'That did not work. Try again.',
   },
   og: {
@@ -101,7 +98,6 @@ export const strings = {
   },
   footer: {
     logoAlt: 'StatsBomb',
-    logoCaption: 'StatsBomb',
     attribution: 'Data provided by StatsBomb',
     attributionUrl: 'https://github.com/statsbomb/open-data',
     modelNote: 'xG and xT are ScoutLens models, not StatsBomb figures.',
@@ -109,7 +105,6 @@ export const strings = {
   home: {
     title: 'Find your next signing',
     kicker: 'Summer 2016 transfer window',
-    kickerDefault: 'Player search',
     takeaway: 'Filter by position, age and minutes, then compare the best fits and shortlist them.',
     /** The h1 when the league table is not available, so the page still opens on a sentence. */
     fallbackTitle: 'Open football data, read like a scout',
@@ -165,7 +160,6 @@ export const strings = {
       `${position}, age ${age}, ${minutes.toLocaleString('en-GB')} minutes, ${matches} appearances`,
     positionChips: 'Position',
     anyChip: 'All positions',
-    ageRange: 'Age range',
     filtersLabel: 'Filters',
     selectColumn: 'Select',
     selectRow: (name: string) => `Select ${name}`,
@@ -180,13 +174,11 @@ export const strings = {
     searchLabel: 'Search players',
     searchPlaceholder: 'Name or nickname',
     position: 'Position',
-    anyPosition: 'Any position',
     ageMin: 'Min age',
     ageMax: 'Max age',
     minMinutes: 'Minimum minutes played',
     minMinutesReason: (n: number) =>
       `Players under ${n} minutes are hidden: their per-90 figures swing too much to compare.`,
-    sortLead: 'Lead metric for the position',
     sortBy: 'Sort by',
     competition: 'Competition',
     resultCount: (total: number) => `${total} ${total === 1 ? 'player' : 'players'}`,
@@ -213,11 +205,7 @@ export const strings = {
       matches: 'Appearances',
       keyMetrics: 'Key metrics (percentile in position)',
     },
-    unknownAge: '–',
-    unknownPosition: '–',
     noPercentile: 'n/a',
-    sortAscending: 'ascending',
-    sortDescending: 'descending',
   },
   ai: {
     badgeAi: 'AI',
@@ -245,7 +233,6 @@ export const strings = {
   },
   chat: {
     open: 'Ask Scout Desk',
-    openFromMenu: 'Ask Scout Desk',
     close: 'Close',
     title: 'Scout Desk',
     subtitle: 'Ask about players, teams and squad swaps. Answers use only the loaded data.',
@@ -301,7 +288,6 @@ export const strings = {
         'How is this team creating chances?',
       ],
     },
-    dockLabel: 'Scout Desk panel',
     followUpLabel: 'Ask next',
     toolsUsed: (n: number) => (n === 1 ? 'Looked up 1 thing' : `Looked up ${n} things`),
     toolOk: 'done',
@@ -389,7 +375,6 @@ export const strings = {
     },
     radarLegendLabel: 'Metrics in chart order',
     attackDirection: 'Attacking direction',
-    noMarks: 'Nothing to draw.',
   },
   profile: {
     ageKnown: (age: number) => `Age ${Math.floor(age)} at season start`,
@@ -437,11 +422,9 @@ export const strings = {
     },
     keyMetrics: { metric: 'Metric', total: 'Total', per90: 'Per 90', percentile: 'Percentile' },
     notAvailable: 'n/a',
-    similarLink: 'Similar players',
     compareLink: 'Compare',
     tabsLabel: 'Player sections',
     tabs: { overview: 'Overview', pitch: 'Pitch maps', similar: 'Similar', report: 'Report' },
-    heroFallback: { minutes: 'Minutes played', appearances: 'Appearances', age: 'Age' },
     heroStatsLabel: 'Headline figures',
     kicker: (team: string | null, position: string) =>
       [team, position].filter((p) => p && p !== '–').join(' · '),
@@ -474,7 +457,6 @@ export const strings = {
       legendMiss: 'No goal',
       caption: 'Circle size is xG. The magnet sits at the average shot position.',
       captionPlain: 'Circle size is xG.',
-      noShots: 'No shots to draw for this season.',
     },
     ask: {
       title: 'Ask about this player',
@@ -484,11 +466,6 @@ export const strings = {
       failed: 'The analyst could not be reached. Your question was not answered; try again.',
       openDesk: 'Continue in Scout Desk',
       answerLabel: 'Answer',
-    },
-    similarBench: {
-      shares: (labels: string[]) =>
-        labels.length === 0 ? '' : `Shares ${labels.slice(0, 2).join(' and ')}`,
-      open: (name: string, score: string) => `${name}, ${score}`,
     },
   },
   compare: {
@@ -520,7 +497,6 @@ export const strings = {
     leader: 'Best of these players on this metric',
     leaderMark: 'best',
     percentileShort: (p: number) => `${ordinal(Math.round(p))} pct`,
-    kicker: 'Head to head',
     takeawayPrompt: 'Pick two or three players to see who leads on each metric.',
     takeawayLeaders: (parts: { name: string; leads: number }[], total: number) =>
       `${parts.map((p) => `${p.name} leads on ${p.leads} of ${total}`).join(', ')} metrics.`,
@@ -533,11 +509,23 @@ export const strings = {
       defending: 'Defending',
       other: 'Other',
     } as Record<string, string>,
-    playerColour: (name: string) => `${name} (bar colour matches the radar)`,
     tableNote:
-      "Figures are per 90 (rates in %). Percentile is within the player's own position group.",
+      "Figures are per 90 (rates in %). Percentile is within the player's own position group. On lower-is-better rows the bar shows the percentile, so the longest bar is always the best.",
     shotsSummary: (name: string, shots: number, goals: number, xg: number | null) =>
-      `${name}: ${shots} shots, ${goals} goals${xg === null ? '' : `, ${xg.toFixed(2)} xG`}`,
+      `${name}: ${shots} non-penalty ${shots === 1 ? 'shot' : 'shots'}, ${goals} ${goals === 1 ? 'goal' : 'goals'}${xg === null ? '' : `, ${xg.toFixed(2)} xG`}`,
+    suggestions: {
+      label: 'Suggested comparisons',
+      title: 'Or start with one of these',
+      intro: 'Each is the top three in a position group, ranked on that position’s lead metric.',
+      groups: {
+        ST: 'Strikers',
+        AM_W: 'Wingers and attacking midfielders',
+        DM_CM: 'Midfielders',
+      } as Record<string, string>,
+      open: (names: string[]) => `Compare ${names.join(', ')}`,
+      action: 'Compare these three',
+      actionPair: 'Compare these two',
+    },
     viewProfile: (name: string) => `Open profile of ${name}`,
   },
   similar: {
@@ -570,7 +558,6 @@ export const strings = {
     difference: 'Biggest difference',
     differenceText: (label: string, higher: 'target' | 'other', target: string, other: string) =>
       `${higher === 'target' ? target : other} is much higher on ${label}`,
-    thisPlayer: 'this player',
     meta: (team: string | null, age: number | null, minutes: number) =>
       [team, age === null ? 'age unknown' : `age ${Math.floor(age)}`, `${Math.round(minutes)} min`]
         .filter(Boolean)
@@ -578,7 +565,6 @@ export const strings = {
     compareWith: (name: string) => `Compare with ${name}`,
     roleUnassigned: 'No role',
     roleUnassignedHint: 'Roles are only assigned to players with enough minutes for a profile.',
-    roleTitle: (group: string, label: string) => `${label} (${group})`,
     explorerTitle: 'Roles in this position group',
     explorerThis: 'This player',
     explorerSize: (n: number) => `${n} ${n === 1 ? 'player' : 'players'}`,
@@ -588,7 +574,6 @@ export const strings = {
     explorerError: 'Roles could not be loaded.',
     loading: 'Loading similar players',
     explorerLoading: 'Loading roles',
-    explorerLane: (label: string) => `Role: ${label}`,
   },
   teams: {
     leagueTitle: 'Teams',
@@ -764,7 +749,6 @@ export const strings = {
         'Is the home and away form different?',
       ],
     },
-    comingLabel: 'Not available yet',
   },
   positions: {
     GK: 'Goalkeeper',
@@ -789,14 +773,12 @@ export const strings = {
     slotAssigned: (name: string) => `In: ${name}`,
     /** Starts with the visible text (code, name, incoming) so the accessible name contains it (WCAG 2.5.3). */
     slotLabel: (visible: string, label: string) => `${visible}, ${label} slot`,
-    selectedSlot: 'Selected slot',
     trayTitle: 'Shortlist',
     trayEmptyTitle: 'Your shortlist is empty',
     trayEmptyBody: 'Add players to your shortlist first, then bring them here.',
     traySearchLabel: 'Search a player to shortlist',
     traySearchPlaceholder: 'Search a player',
     traySearchAction: 'Search',
-    trayEmptyAction: 'Find players',
     assignLabel: (name: string) => `Assign ${name} to slot`,
     assignPlaceholder: 'Assign to slot',
     unassign: 'Remove from slot',
@@ -900,12 +882,11 @@ export const strings = {
       'Percentiles compare players in the same position group in this competition-season. Expected goals are from ScoutLens’ own model.',
   },
   matches: {
-    title: 'Match replay',
+    title: 'Matches',
     intro:
-      'Pick a match and replay it event by event, with the score, expected goals and momentum building as it goes.',
+      'Pick a match to relive it event by event, with the score, expected goals and momentum building as it goes.',
     caption: 'Matches, newest first',
     columns: { date: 'Date', match: 'Match', score: 'Score', replay: 'Replay' },
-    replayLink: (label: string) => `Replay ${label}`,
     empty: 'No matches are loaded for this competition-season.',
     loadError: 'The match list could not be loaded.',
     notFound: 'This match does not exist.',
@@ -915,9 +896,14 @@ export const strings = {
     teamFilter: 'Team',
     allTeams: 'All teams',
     weekOf: (date: string) => `Week of ${date}`,
-    count: (shown: number) => `${shown} ${shown === 1 ? 'match' : 'matches'}`,
-    groupCaption: (week: string) => `Matches, ${week}`,
     filterEmpty: 'This team has no matches in the competition-season.',
+    stripLabel: (home: string, hs: number | null, as: number | null, away: string, date: string) =>
+      hs === null || as === null
+        ? `Replay ${home} v ${away}, ${date}`
+        : `Replay ${home} ${hs}, ${away} ${as}, ${date}`,
+    versus: 'v',
+    listLabel: (week: string) => `Matches, ${week}`,
+    count: (shown: number) => `${shown} ${shown === 1 ? 'match' : 'matches'}`,
   },
   replay: {
     title: (home: string, away: string) => `${home} v ${away}`,
@@ -929,15 +915,28 @@ export const strings = {
     retry: 'Try again',
     speedLabel: 'Speed',
     speedOption: (n: number) => `${n}×`,
-    scrubLabel: 'Scrub through the events received so far',
+    scrubLabel: 'Match clock',
     scrubValue: (clock: string) => `at ${clock}`,
+    clockLabel: 'Match clock',
+    preKickoff: {
+      boardLabel: (home: string, away: string) => `Line-ups: ${home} and ${away}`,
+      finalScore: 'Final score',
+      finalScoreLabel: (home: string, hs: number, as: number, away: string) =>
+        `Final score: ${home} ${hs}, ${away} ${as}`,
+      noScore: 'No final score is recorded for this match.',
+      play: 'Play from kick-off',
+      intro:
+        'Both starting line-ups are on the board. Press play and the match unfolds event by event, with the score, expected goals and momentum building as it goes.',
+      xiLabel: (team: string) => `${team} starting line-up`,
+      noLineup: 'No line-up is recorded for this team.',
+      openProfile: (name: string) => `Open profile of ${name}`,
+    },
+    speedGroupLabel: 'Speed',
     backToLive: 'Back to the live edge',
     viewingEarlier: (clock: string) =>
       `Showing the match as it stood at ${clock}. The replay keeps running in the background.`,
     focusLabel: 'Focus player',
     focusNone: 'No focus player',
-    focusHome: 'Home',
-    focusAway: 'Away',
     status: {
       connecting: 'Connecting',
       live: 'Live',
