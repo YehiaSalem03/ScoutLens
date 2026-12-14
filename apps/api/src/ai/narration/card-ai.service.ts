@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { TUNABLES, type Card, type Dashboard } from '@scoutlens/shared';
+import { displayName, TUNABLES, type Card, type Dashboard } from '@scoutlens/shared';
 import { CompareService } from '../../compare/compare.service';
 import { parseIds } from '../../compare/compare.schemas';
 import { DataVersionService } from '../../data/data-version.service';
@@ -224,9 +224,11 @@ export class CardAiService {
       ref.view === 'player'
         ? await this.players.header(ref.id, ref.comp)
         : await this.teams.header(ref.id, ref.comp);
+    // A player is called by the known name ("Sergio Agüero"), not the legal one.
+    const name = 'nickname' in header ? displayName(header) : header.name;
     return {
       card,
-      subject: { kind: ref.view as 'player' | 'team', id: ref.id, name: header.name },
+      subject: { kind: ref.view as 'player' | 'team', id: ref.id, name },
       others: [],
     };
   }
