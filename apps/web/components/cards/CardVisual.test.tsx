@@ -69,7 +69,7 @@ describe('CardVisual', () => {
 
   it.each(['bar', 'line'] as const)(
     '%s chart exposes an accessible label and a data table',
-    (type) => {
+    async (type) => {
       render(
         <CardVisual
           card={makeCard({
@@ -80,9 +80,13 @@ describe('CardVisual', () => {
           })}
         />,
       );
-      expect(screen.getByRole('img', { name: /Form/ })).toBeInTheDocument();
+      // The chart loads on demand, so its figure appears after the lazy import resolves.
+      expect(
+        await screen.findByRole('img', { name: /Form/ }, { timeout: 15000 }),
+      ).toBeInTheDocument();
       expect(screen.getByRole('row', { name: /M2 n\/a/ })).toBeInTheDocument();
     },
+    20000,
   );
 
   it('says so for a type the screen cannot draw yet', () => {

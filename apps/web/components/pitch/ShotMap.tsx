@@ -1,7 +1,7 @@
 'use client';
 
 import { strings } from '@/lib/strings';
-import { seriesColor } from '@/lib/chart-theme';
+import { CHART_NEUTRAL, seriesColor } from '@/lib/chart-theme';
 import type { Crop, Orientation } from './coords';
 import { useMarks } from './marks';
 import { Pitch, usePitch } from './Pitch';
@@ -15,10 +15,10 @@ const MIN_RADIUS = 0.9;
 
 /** Outcome to shape and colour. The pair is the encoding; neither is read alone. */
 export const SHOT_STYLE: Record<ShotClass, { shape: Shape; color: string }> = {
-  goal: { shape: 'diamond', color: 'var(--positive)' },
-  on_target: { shape: 'square', color: seriesColor(0) },
-  blocked: { shape: 'triangle', color: seriesColor(1) },
-  off_target: { shape: 'circle', color: seriesColor(2) },
+  goal: { shape: 'diamond', color: seriesColor(0) },
+  on_target: { shape: 'square', color: seriesColor(1) },
+  blocked: { shape: 'triangle', color: seriesColor(2) },
+  off_target: { shape: 'circle', color: CHART_NEUTRAL.axis },
 };
 
 export function shotRadius(xg: number | null): number {
@@ -56,7 +56,7 @@ function Marks({
             r={shotRadius(s.xg)}
             fill={style.color}
             fillOpacity={0.85}
-            stroke="var(--ink)"
+            stroke={CHART_NEUTRAL.ink}
             strokeWidth={s.penalty ? 0.7 : 0.3}
             className="outline-none focus-visible:stroke-[1.2]"
             {...markProps(i, p, text)}
@@ -96,7 +96,7 @@ export function ShotMap({
       >
         <Marks shots={shots} markProps={markProps} />
       </Pitch>
-      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-chalk-2">
         {(Object.keys(SHOT_STYLE) as ShotClass[]).map((cls) => (
           <span key={cls}>
             <span aria-hidden="true" style={{ color: SHOT_STYLE[cls].color }}>

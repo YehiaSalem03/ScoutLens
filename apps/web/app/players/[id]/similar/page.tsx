@@ -1,6 +1,7 @@
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { notFound } from 'next/navigation';
+import { MagnetToken } from '@/components/ui/MagnetToken';
 import { RoleBadge } from '@/components/similar/RoleBadge';
 import { SimilarView } from '@/components/similar/SimilarView';
 import {
@@ -35,7 +36,7 @@ export default async function SimilarPage({
     header = await fetchPlayerHeader(playerId, query.comp ?? undefined);
   } catch {
     return (
-      <ErrorState title={strings.profile.headerErrorTitle} className="mx-auto max-w-3xl">
+      <ErrorState refresh title={strings.profile.headerErrorTitle} className="mx-auto max-w-3xl">
         {strings.profile.headerErrorBody}
       </ErrorState>
     );
@@ -49,7 +50,7 @@ export default async function SimilarPage({
   ]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4">
+    <div className="mx-auto max-w-6xl space-y-6">
       <div className="space-y-2">
         <Breadcrumbs
           items={[
@@ -61,8 +62,13 @@ export default async function SimilarPage({
             { label: strings.shell.crumbSimilar },
           ]}
         />
-        <h1 className="text-2xl font-semibold">{strings.similar.title(displayName(header))}</h1>
-        <p className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+        <div className="flex items-center gap-4">
+          <MagnetToken name={displayName(header)} tone="red" size="lg" label="" />
+          <h1 className="text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
+            {strings.similar.title(displayName(header))}
+          </h1>
+        </div>
+        <p className="flex flex-wrap items-center gap-2 text-base text-chalk-2">
           <span>
             {header.position_group
               ? positionLabel(header.position_group)

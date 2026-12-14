@@ -62,7 +62,8 @@ export class SimilarityService {
       applied: requested && otherAvailable,
       reason: otherAvailable
         ? null
-        : 'Only one competition-season is loaded, so there is no other competition to search. Add more with the data expansion guide (docs/DATA_EXPANSION.md).',
+        : // Developer pointer: more competitions are added with docs/DATA_EXPANSION.md.
+          'Only one competition-season is loaded, so there is no other competition to search.',
     };
     const base = {
       player_id: playerId,

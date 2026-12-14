@@ -15,7 +15,9 @@ test.describe('Player profile', () => {
   }) => {
     await openFirstProfile(page);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Headline figures' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Add to shortlist/ })).toBeVisible();
+    // The old four KPI tiles are gone: the highlights carry those figures.
+    await expect(page.getByRole('group', { name: 'Headline figures' })).toHaveCount(0);
     await expect(
       page.getByRole('tablist', { name: 'Player sections' }).getByRole('tab'),
     ).toHaveText(['Overview', 'Pitch maps', 'Similar', 'Report']);
@@ -34,6 +36,65 @@ test.describe('Player profile', () => {
     await expect(page.getByRole('tab', { name: 'Shots' })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('card-shot_map')).toHaveAttribute('data-state', 'ready');
     await expect(page.getByRole('img', { name: 'StatsBomb' })).toBeVisible();
+  });
+
+  test('the hero board draws his shots with the magnet when he has taken some', async ({
+    page,
+  }) => {
+    await openFirstProfile(page);
+    const board = page.getByRole('img', { name: /non-penalty shots? in the attacking third/ });
+    if ((await board.count()) === 0) {
+      // Fixture players with no non-penalty shots get the plain hero, with no empty pitch.
+      await expect(page.getByTestId('board-magnet')).toHaveCount(0);
+      return;
+    }
+    await expect(board).toBeVisible();
+    await expect(page.getByTestId('board-magnet')).toBeVisible();
+    await expect(
+      page.getByRole('group', { name: 'Non-penalty goals against expected goals' }),
+    ).toBeVisible();
+  });
+
+  test('s adds the player to the shortlist and s again removes them, each with a toast', async ({
+    page,
+  }) => {
+    await openFirstProfile(page);
+    await page.locator('body').click({ position: { x: 1, y: 1 } });
+    await page.keyboard.press('s');
+    await expect(page.getByText(/added to your shortlist/)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'On your shortlist' }).first()).toBeVisible();
+    await page.keyboard.press('s');
+    await expect(page.getByText(/removed from your shortlist/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Add to shortlist/ }).first()).toBeVisible();
+  });
+
+  test('the inline Ask block answers a starter question without leaving the page', async ({
+    page,
+  }) => {
+    await openFirstProfile(page);
+    await page.route(/\/ai\/chat/, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          text: 'Computed answer for this player.',
+          template: '',
+          facts: [],
+          insight_source: 'deterministic',
+          insight_basis: '',
+          evidenced: false,
+          available: true,
+          reason: null,
+          caveats: [],
+          cards: [],
+          tools_used: [],
+          follow_ups: [],
+        }),
+      }),
+    );
+    const ask = page.getByTestId('ask-block');
+    await ask.getByRole('button', { name: 'Where is this player weakest?' }).click();
+    await expect(ask.getByTestId('ask-answer')).toContainText('Computed answer for this player.');
   });
 
   test('a compact header with the actions appears once the hero has scrolled away', async ({

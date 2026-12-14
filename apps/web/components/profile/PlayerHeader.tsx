@@ -1,15 +1,13 @@
 import { GitCompareArrows } from 'lucide-react';
 import Link from 'next/link';
-import type { Card } from '@scoutlens/shared';
+import { BoardShotMap } from '@/components/pitch/BoardShotMap';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClass } from '@/components/ui/Button';
-import { PageHeader } from '@/components/ui/PageHeader';
-import { Stat } from '@/components/ui/Stat';
 import type { PlayerHeader as Header } from '@/lib/api';
 import { compLabel, displayName, formatAge, positionLabel } from '@/lib/format';
 import { strings } from '@/lib/strings';
 import { AddToShortlist } from './AddToShortlist';
-import { headlineStats } from './metric-rows';
+import type { BoardTally } from './board-hero';
 import { HERO_END_ID, StickyPlayerBar } from './StickyPlayerBar';
 
 /** What the shortlist stores for this player, in the season on screen. */
@@ -25,21 +23,22 @@ export function shortlistEntry(header: Header) {
 }
 
 /**
- * Profile hero (server component: deterministic, no client state). Every figure on the page is
- * read from `comp_season`; the other seasons are plain links that reload the profile for that
- * season, so the URL always says which season the numbers are from. The takeaway is the
- * highlights card's own deterministic sentence, and the four stats are the position's key
- * metrics with their percentiles (or plain facts when the player is under the minutes bar).
- * Once the hero scrolls away a compact bar keeps the name and the actions in reach.
+ * Profile hero, the board (server component: deterministic, no client state). The player's shots
+ * sit on the attacking third of a pitch with his magnet at their average position, beside the
+ * goals-from-expected tally and one finding. Every figure on the page is read from `comp_season`;
+ * the other seasons are plain links that reload the profile for that season, so the URL always
+ * says which season the numbers are from. Without usable shots the board falls back to the
+ * highlights card's own deterministic sentence. Once the hero scrolls away a compact bar keeps the
+ * name and the actions in reach.
  */
 export function PlayerHeader({
   header,
+  tally,
   takeaway,
-  keyMetrics,
 }: {
   header: Header;
+  tally: BoardTally | null;
   takeaway: string | null;
-  keyMetrics: Card | null;
 }) {
   const others = header.seasons.filter((s) => s.comp_season !== header.comp_season);
   const name = displayName(header);
@@ -50,8 +49,9 @@ export function PlayerHeader({
     header.age_at_start === null
       ? strings.profile.ageUnknown
       : strings.profile.ageKnown(header.age_at_start);
-  const metrics = headlineStats(keyMetrics);
   const compareHref = `/compare?ids=${header.player_id}&comp=${encodeURIComponent(header.comp_season)}`;
+  const B = strings.profile.board;
+  const finding = tally ? B.finding(tally.goals, tally.npxg) : takeaway;
   return (
     <>
       <StickyPlayerBar
@@ -63,88 +63,75 @@ export function PlayerHeader({
         compareHref={compareHref}
         player={shortlistEntry(header)}
       />
-      <PageHeader
-        kicker={
-          strings.profile.kicker(header.team_name, position) ||
-          compLabel(header.comp_season, [header])
-        }
-        title={name}
-        takeaway={takeaway || undefined}
-        actions={
-          <>
-            <Link href={compareHref} className={buttonClass('secondary', 'md')}>
-              <GitCompareArrows aria-hidden="true" className="size-4" />
-              {strings.profile.compareLink}
-            </Link>
-            <AddToShortlist player={shortlistEntry(header)} />
-          </>
-        }
-        stats={
+      <header
+        className={`-mx-4 grid gap-6 bg-slate px-4 py-6 md:mx-0 md:gap-10 md:rounded-board md:p-10 ${
+          tally ? 'lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]' : ''
+        }`}
+      >
+        <div className="min-w-0 space-y-5">
           <div className="space-y-3">
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
+            <h1 className="text-3xl font-extrabold leading-none tracking-tight md:text-5xl">
+              {name}
+            </h1>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-chalk-2">
               {name !== header.name && <span>{header.name}</span>}
-              <span>{header.team_name ?? '–'}</span>
+              <span className="font-semibold text-chalk">{header.team_name ?? '–'}</span>
               <Badge>{position}</Badge>
               <span>{age}</span>
               <span>{strings.profile.minutesApps(header.minutes, header.matches)}</span>
               <span>{compLabel(header.comp_season, [header])}</span>
             </p>
-            <div role="group" aria-label={strings.profile.heroStatsLabel}>
-              <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {metrics.length > 0 ? (
-                  metrics.map((m) => (
-                    <Stat
-                      key={m.id}
-                      size="lg"
-                      label={m.label}
-                      value={m.value}
-                      hint={
-                        m.percentile === null
-                          ? strings.profile.notAvailable
-                          : strings.profile.percentile(m.percentile)
-                      }
-                    />
-                  ))
-                ) : (
-                  <>
-                    <Stat
-                      size="lg"
-                      label={strings.profile.heroFallback.minutes}
-                      value={Math.round(header.minutes)}
-                    />
-                    <Stat
-                      size="lg"
-                      label={strings.profile.heroFallback.appearances}
-                      value={header.matches}
-                    />
-                    <Stat
-                      size="lg"
-                      label={strings.profile.heroFallback.age}
-                      value={formatAge(header.age_at_start)}
-                    />
-                  </>
-                )}
-              </dl>
-            </div>
-            {others.length > 0 && (
-              <nav
-                aria-label={strings.profile.seasonLabel}
-                className="flex flex-wrap gap-2 text-xs"
-              >
-                {others.map((s) => (
-                  <Link
-                    key={s.comp_season}
-                    href={`/players/${header.player_id}?comp=${encodeURIComponent(s.comp_season)}`}
-                    className="rounded border border-line px-2 py-1 text-brand-500 hover:bg-surface-raised"
-                  >
-                    {strings.profile.seasonLink(compLabel(s.comp_season, [s]), s.team_name)}
-                  </Link>
-                ))}
-              </nav>
-            )}
           </div>
-        }
-      />
+          {tally && (
+            <div
+              role="group"
+              aria-label={B.tallyLabel}
+              className="flex items-end gap-5 border-y-2 border-line py-4"
+            >
+              <p className="grid">
+                <span className="type-display num text-4xl leading-none md:text-5xl">
+                  {tally.goals}
+                </span>
+                <span className="text-sm text-chalk-2">
+                  <span aria-hidden="true" className="text-magnet-red">
+                    ●
+                  </span>{' '}
+                  {B.goals}
+                </span>
+              </p>
+              <span className="pb-6 font-semibold text-chalk-2">{B.from}</span>
+              <p className="grid">
+                <span className="type-display num text-4xl leading-none md:text-5xl">
+                  {tally.npxg.toFixed(1)}
+                </span>
+                <span className="text-sm text-chalk-2">{B.expected}</span>
+              </p>
+            </div>
+          )}
+          {finding && <p className="max-w-prose text-xl leading-snug">{finding}</p>}
+          <div className="flex flex-wrap gap-2">
+            <AddToShortlist player={shortlistEntry(header)} />
+            <Link href={compareHref} className={buttonClass('secondary', 'md')}>
+              <GitCompareArrows aria-hidden="true" className="size-4" />
+              {strings.profile.compareLink}
+            </Link>
+          </div>
+          {others.length > 0 && (
+            <nav aria-label={strings.profile.seasonLabel} className="flex flex-wrap gap-2 text-sm">
+              {others.map((s) => (
+                <Link
+                  key={s.comp_season}
+                  href={`/players/${header.player_id}?comp=${encodeURIComponent(s.comp_season)}`}
+                  className="rounded-ctl border border-line px-2 py-1 text-chalk underline hover:bg-slate-2"
+                >
+                  {strings.profile.seasonLink(compLabel(s.comp_season, [s]), s.team_name)}
+                </Link>
+              ))}
+            </nav>
+          )}
+        </div>
+        {tally && <BoardShotMap shots={tally.shots} playerName={name} />}
+      </header>
       <div id={HERO_END_ID} aria-hidden="true" />
     </>
   );

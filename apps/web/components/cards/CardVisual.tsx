@@ -1,11 +1,23 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import type { Card } from '@scoutlens/shared';
 import { strings } from '@/lib/strings';
 import { DefensiveMapCard, HeatmapCard, PassMapCard, RadarCard, ShotMapCard } from '../pitch/cards';
 import { WaterfallCard } from '../team/Waterfall';
 import { EmptyState } from '../ui/EmptyState';
-import { BarVisual, KpiVisual, LineVisual, PercentileBarsVisual, TableVisual } from './visuals';
+import { CardSkeleton } from './CardSkeleton';
+import { KpiVisual, PercentileBarsVisual, TableVisual } from './visuals';
+
+// Recharts is the heaviest dependency; the bar and line cards load it on demand.
+const BarVisual = dynamic(() => import('./charts').then((m) => m.BarVisual), {
+  ssr: false,
+  loading: () => <CardSkeleton height={260} />,
+});
+const LineVisual = dynamic(() => import('./charts').then((m) => m.LineVisual), {
+  ssr: false,
+  loading: () => <CardSkeleton height={260} />,
+});
 
 /**
  * The universal card renderer: one switch on `card.type` (PLAN section 4, FE rows). A card with

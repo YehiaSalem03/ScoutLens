@@ -22,6 +22,13 @@ describe('toSvg', () => {
   });
 });
 
+describe('viewBoxFor third', () => {
+  it('crops to the attacking third, vertical keeps the width', () => {
+    expect(viewBoxFor('vertical', 'third')).toEqual({ minX: 0, minY: 0, width: 80, height: 40 });
+    expect(viewBoxFor('horizontal', 'third')).toEqual({ minX: 80, minY: 0, width: 40, height: 80 });
+  });
+});
+
 describe('viewBoxFor', () => {
   it('swaps width and height when vertical and halves the length when cropped', () => {
     expect(viewBoxFor('horizontal', 'full')).toEqual({ minX: 0, minY: 0, width: 120, height: 80 });

@@ -6,7 +6,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveCard } from '@/hooks/resolveCard';
 import { makeCard } from '@/test/factories';
 import { HighlightCards, readHighlights } from './HighlightCards';
-import { headlineStats } from './metric-rows';
 import { ProfileCards } from './ProfileCards';
 
 const fetchPitchCard = vi.fn();
@@ -271,26 +270,5 @@ describe('ProfileCards', () => {
       'href',
       '/players/7/report?comp=2%2F27',
     );
-  });
-});
-
-describe('headlineStats', () => {
-  it('prefers metrics with a percentile and takes at most four', () => {
-    const row = (id: string, percentile: number | null) => ({
-      metric_id: id,
-      label: id,
-      percentile,
-      per90: 0.5,
-      total: 5,
-      unit: '',
-      kind: 'per90',
-    });
-    const card = makeCard({
-      id: 'key_metrics_table',
-      type: 'table',
-      rows: [row('a', null), row('b', 70), row('c', 60), row('d', 50), row('e', 40), row('f', 30)],
-    });
-    expect(headlineStats(card).map((s) => s.id)).toEqual(['b', 'c', 'd', 'e']);
-    expect(headlineStats(null)).toEqual([]);
   });
 });

@@ -2974,6 +2974,10 @@
                     "name": {
                       "type": "string"
                     },
+                    "nickname": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "team_name": {
                       "type": "string",
                       "nullable": true
@@ -2998,6 +3002,7 @@
                   "required": [
                     "player_id",
                     "name",
+                    "nickname",
                     "team_name",
                     "comp_season",
                     "position_group",

@@ -4,21 +4,13 @@ import { GitCompareArrows } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/Badge';
+import { MagnetToken } from '@/components/ui/MagnetToken';
 import type { NewEntry } from '@/lib/storage/shortlist-store';
 import { strings } from '@/lib/strings';
 import { AddToShortlist } from './AddToShortlist';
 
 /** Id of the zero-height marker placed after the hero; the bar shows once it has scrolled out of view. */
 export const HERO_END_ID = 'profile-hero-end';
-
-function initials(name: string): string {
-  const parts = name.split(/\s+/).filter(Boolean);
-  const letters = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : [parts[0]];
-  return letters
-    .map((p) => p?.[0] ?? '')
-    .join('')
-    .toUpperCase();
-}
 
 /**
  * Compact header that sticks to the top once the hero has scrolled away: initials avatar, name,
@@ -62,20 +54,15 @@ export function StickyPlayerBar({
         <div
           role="region"
           aria-label={strings.profile.stickyLabel}
-          className="flex items-center gap-3 rounded-b-lg border border-t-0 border-line bg-surface/95 px-3 py-2 shadow-md backdrop-blur"
+          className="flex items-center gap-3 rounded-b-board border border-t-0 border-line bg-slate/95 px-3 py-2 backdrop-blur"
         >
-          <span
-            aria-hidden="true"
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-500/15 text-xs font-semibold text-brand-500"
-          >
-            {initials(name)}
-          </span>
+          <MagnetToken name={name} tone="red" size="sm" label="" />
           <p className="min-w-0 truncate text-sm">
-            <span className="font-semibold text-ink">{name}</span>
-            <span className="text-ink-muted"> · {team ?? '–'}</span>
+            <span className="font-semibold text-chalk">{name}</span>
+            <span className="text-chalk-2"> · {team ?? '–'}</span>
           </p>
           <Badge className="hidden sm:inline-flex">{position}</Badge>
-          <p className="hidden text-xs text-ink-muted md:block">
+          <p className="hidden text-xs text-chalk-2 md:block">
             {strings.profile.stickyFacts(age, minutes)}
           </p>
           <div className="ml-auto flex items-center gap-1">
@@ -83,7 +70,7 @@ export function StickyPlayerBar({
               href={compareHref}
               aria-label={strings.profile.compareLink}
               title={strings.profile.compareLink}
-              className="inline-flex size-8 items-center justify-center rounded-md hover:bg-surface-raised"
+              className="inline-flex size-8 items-center justify-center rounded-md hover:bg-slate-2"
             >
               <GitCompareArrows aria-hidden="true" className="size-4" />
             </Link>

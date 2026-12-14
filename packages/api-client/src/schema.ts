@@ -978,6 +978,7 @@ export interface components {
         rows: {
           player_id: number;
           name: string;
+          nickname: string | null;
           team_name: string | null;
           comp_season: string;
           position_group: string;

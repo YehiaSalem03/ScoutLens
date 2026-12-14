@@ -1,6 +1,6 @@
 'use client';
 
-import { seriesColor } from '@/lib/chart-theme';
+import { CHART_NEUTRAL, seriesColor } from '@/lib/chart-theme';
 import { strings } from '@/lib/strings';
 import { MarkTooltip, useMarks } from './marks';
 
@@ -20,6 +20,7 @@ const CY = H / 2;
 const RADIUS = 100;
 const LABEL_RADIUS = RADIUS + 14;
 const RINGS = [25, 50, 75, 100];
+const NUMBER_RADIUS = RADIUS + 12;
 const LABEL_LINE_CHARS = 14;
 const LABEL_MAX_LINES = 3;
 /** One dash pattern per overlay so polygons differ by more than colour. */
@@ -86,22 +87,21 @@ export function Radar({
         >
           <g aria-hidden="true">
             {RINGS.map((ring) => (
-              <polygon
+              <circle
                 key={ring}
-                points={axes
-                  .map((_, i) => {
-                    const p = polar(i, n, ring);
-                    return `${p.x},${p.y}`;
-                  })
-                  .join(' ')}
+                cx={CX}
+                cy={CY}
+                r={(ring / 100) * RADIUS}
                 fill="none"
-                stroke="var(--line)"
-                strokeWidth={ring === 100 ? 1 : 0.6}
+                // The middle of the group is the bold ring, like a pitch's centre circle.
+                stroke={ring === 50 ? CHART_NEUTRAL.axis : CHART_NEUTRAL.grid}
+                strokeWidth={ring === 50 ? 1 : 0.6}
               />
             ))}
             {axes.map((a, i) => {
               const edge = polar(i, n, 100);
               const text = atRadius(i, n, LABEL_RADIUS);
+              const num = atRadius(i, n, NUMBER_RADIUS);
               const anchor = text.x < CX - 4 ? 'end' : text.x > CX + 4 ? 'start' : 'middle';
               const lines = wrapAxisLabel(a);
               return (
@@ -111,16 +111,29 @@ export function Radar({
                     y1={CY}
                     x2={edge.x}
                     y2={edge.y}
-                    stroke="var(--line)"
+                    stroke={CHART_NEUTRAL.grid}
                     strokeWidth={0.6}
                   />
+                  <text
+                    x={num.x}
+                    y={num.y}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    fontSize={15}
+                    fontWeight={600}
+                    fill={CHART_NEUTRAL.axis}
+                    className="min-[480px]:hidden"
+                  >
+                    {i + 1}
+                  </text>
                   <text
                     x={text.x}
                     y={text.y}
                     textAnchor={anchor}
                     dominantBaseline="middle"
-                    fontSize={11}
-                    fill="var(--ink-muted)"
+                    fontSize={12}
+                    fill={CHART_NEUTRAL.axis}
+                    className="max-[479px]:hidden"
                   >
                     {lines.map((l, li) => (
                       <tspan
@@ -157,7 +170,7 @@ export function Radar({
                     cy={p.y}
                     r={4}
                     fill={color}
-                    stroke="var(--canvas)"
+                    stroke={CHART_NEUTRAL.surface}
                     strokeWidth={1}
                     className="outline-none focus-visible:stroke-[var(--ink)] focus-visible:stroke-2"
                     {...markProps(
@@ -173,8 +186,31 @@ export function Radar({
         </svg>
         <MarkTooltip tip={tip} box={box} />
       </div>
+      {/* Below 480px the axis names no longer fit round the chart: numbers mark the axes and this list names them. */}
+      <ol
+        aria-hidden="true"
+        data-testid="radar-legend"
+        aria-label={strings.pitch.radarLegendLabel}
+        className="grid gap-1 text-sm min-[480px]:hidden"
+      >
+        {axes.map((a, i) => (
+          <li key={a} className="flex items-baseline gap-2">
+            <span className="num w-5 shrink-0 text-end font-semibold text-chalk-2">{i + 1}</span>
+            <span className="min-w-0 flex-1 text-chalk">{a}</span>
+            <span className="num text-chalk">
+              {shown
+                .map((s) =>
+                  s.values[i] == null
+                    ? strings.profile.notAvailable
+                    : Math.round(s.values[i] as number),
+                )
+                .join(' / ')}
+            </span>
+          </li>
+        ))}
+      </ol>
       {shown.length > 1 && (
-        <figcaption className="flex flex-wrap justify-center gap-x-4 text-xs text-ink-muted">
+        <figcaption className="flex flex-wrap justify-center gap-x-4 text-sm text-chalk-2">
           {shown.map((s, si) => (
             <span key={s.name}>
               <span aria-hidden="true" style={{ color: seriesColor(si) }}>

@@ -33,9 +33,22 @@ function picks(card: Card | null, direction: 'strength' | 'weakness'): Pick[] {
   );
 }
 
+/** Lower-case the first letter for mid-sentence use, but leave metric acronyms such as "xA" alone. */
+function midSentence(label: string): string {
+  const [first = '', second = ''] = label;
+  if (second !== '' && second === second.toUpperCase() && second !== second.toLowerCase()) {
+    return label;
+  }
+  return first.toLowerCase() + label.slice(1);
+}
+
+function withArticle(noun: string): string {
+  return `${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`;
+}
+
 function list(items: Pick[]): string {
   return items
-    .map((p) => `${p.label.toLowerCase()} (${ordinal(Math.round(p.percentile))} percentile)`)
+    .map((p) => `${midSentence(p.label)} (${ordinal(Math.round(p.percentile))} percentile)`)
     .join(', ');
 }
 
@@ -45,7 +58,7 @@ export function buildReportSummary(header: PlayerHeader, highlights: Card | null
   const role = header.position_group ? POSITION_NAMES[header.position_group] : null;
   const team = header.team_name ? ` for ${header.team_name}` : '';
   const sentences = [
-    `${header.name}${role ? ` is a ${role}` : ' has no position group'}${team} in ${where}, with ${Math.round(header.minutes)} minutes in ${header.matches} matches.`,
+    `${header.name}${role ? ` is ${withArticle(role)}` : ' has no position group'}${team} in ${where}, with ${Math.round(header.minutes)} minutes in ${header.matches} matches.`,
   ];
   const strengths = picks(highlights, 'strength');
   const weaknesses = picks(highlights, 'weakness');

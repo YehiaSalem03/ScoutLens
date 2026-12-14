@@ -12,6 +12,7 @@ import {
   type Point,
   type ViewBox,
 } from './coords';
+import { cn } from '@/components/ui/cn';
 import { MarkTooltip, type Tip } from './marks';
 
 interface PitchContextValue {
@@ -114,6 +115,8 @@ export function Pitch({
   crop = 'full',
   tip = null,
   svgProps,
+  className,
+  svgClassName,
   children,
 }: {
   label: string;
@@ -121,6 +124,10 @@ export function Pitch({
   crop?: Crop;
   tip?: Tip | null;
   svgProps?: Pick<SVGAttributes<SVGSVGElement>, 'onKeyDown'>;
+  /** Replaces the default width cap of the wrapper. */
+  className?: string;
+  /** Replaces the default raised-surface fill of the drawing. */
+  svgClassName?: string;
   children?: ReactNode;
 }) {
   const box: ViewBox = viewBoxFor(orientation, crop);
@@ -129,12 +136,17 @@ export function Pitch({
     [orientation],
   );
   return (
-    <div className={`relative mx-auto w-full ${crop === 'attacking' ? 'max-w-md' : 'max-w-2xl'}`}>
+    <div
+      className={cn(
+        'relative mx-auto w-full',
+        className ?? (crop === 'full' ? 'max-w-2xl' : 'max-w-md'),
+      )}
+    >
       <svg
         role="img"
         aria-label={label}
         viewBox={viewBoxAttr(box)}
-        className="h-auto w-full rounded-md bg-surface-raised"
+        className={cn('h-auto w-full', svgClassName ?? 'rounded-ctl bg-slate-2')}
         {...svgProps}
       >
         <PitchContext.Provider value={value}>

@@ -107,6 +107,10 @@ test.describe('Similar players', () => {
       'href',
       new RegExp(`/compare\\?ids=${id},900001`),
     );
+    // The row is a link to that player, so the list is a way forward.
+    await expect(
+      row.getByRole('link', { name: 'Synthetic Neighbour', exact: true }),
+    ).toHaveAttribute('href', /\/players\/900001/);
     // The mocked answer says the filter is available, so the box is enabled.
     await expect(page.getByRole('checkbox', { name: 'Other competitions only' })).toBeEnabled();
   });

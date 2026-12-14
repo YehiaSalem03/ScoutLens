@@ -93,6 +93,7 @@ describe('ReportView', () => {
               {
                 player_id: 3,
                 name: 'Rival One',
+                nickname: null,
                 team_name: 'Beta FC',
                 comp_season: '9001_1',
                 position_group: 'ST',

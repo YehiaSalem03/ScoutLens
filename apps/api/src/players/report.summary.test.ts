@@ -30,8 +30,19 @@ describe('buildReportSummary', () => {
     expect(s[0]).toBe(
       'Test Striker is a striker for Alpha FC in Synthetic League 2015/2016, with 1234 minutes in 15 matches.',
     );
-    expect(s[1]).toBe('Strengths against the position group: non-penalty xg (91st percentile).');
+    expect(s[1]).toBe('Strengths against the position group: non-penalty xG (91st percentile).');
     expect(s[2]).toBe('Weaknesses against the position group: pressures (12th percentile).');
+  });
+
+  it('uses the right article and keeps metric casing', () => {
+    const s = buildReportSummary(
+      { ...header, position_group: 'AM_W' },
+      card([{ label: 'Expected assists (xA)', percentile: 80, direction: 'strength' }]),
+    );
+    expect(s[0]).toContain('is an attacking midfielder or winger for');
+    expect(s[1]).toBe(
+      'Strengths against the position group: expected assists (xA) (80th percentile).',
+    );
   });
 
   it('states the card reason when there is nothing to praise or blame, and survives a missing card', () => {

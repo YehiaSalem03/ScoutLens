@@ -1,7 +1,7 @@
 'use client';
 
 import type { Card } from '@scoutlens/shared';
-import { PercentileBar } from '@/components/ui/PercentileBar';
+import { MetricBar } from './MetricBar';
 import { figure, readMetricRows } from './metric-rows';
 
 export { readMetricRows };
@@ -13,7 +13,7 @@ export function KeyMetricsVisual({ card }: { card: Card }) {
     <ul className="space-y-2" aria-label={card.title}>
       {rows.map((r) => (
         <li key={r.id}>
-          <PercentileBar label={r.label} percentile={r.percentile} display={figure(r)} />
+          <MetricBar label={r.label} percentile={r.percentile} display={figure(r)} />
         </li>
       ))}
     </ul>

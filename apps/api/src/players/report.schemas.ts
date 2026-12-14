@@ -6,6 +6,7 @@ import { playerHeaderSchema } from './players.schemas';
 const similarRowSchema = z.object({
   player_id: z.number().int(),
   name: z.string(),
+  nickname: z.string().nullable(),
   team_name: z.string().nullable(),
   comp_season: z.string(),
   position_group: z.string(),

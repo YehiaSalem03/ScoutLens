@@ -9,14 +9,14 @@ export function RoleBadge({ label }: { label: string | null }) {
     return (
       <span
         title={strings.similar.roleUnassignedHint}
-        className="rounded-full border border-dashed border-line px-2 py-0.5 text-xs text-ink-muted"
+        className="rounded-token border border-dashed border-line-strong px-2 py-0.5 text-sm text-chalk-2"
       >
         {strings.similar.roleUnassigned}
       </span>
     );
   }
   return (
-    <span className="rounded-full border border-line bg-surface-raised px-2 py-0.5 text-xs">
+    <span className="rounded-token border border-line bg-slate-2 px-2 py-0.5 text-sm text-chalk">
       {label}
     </span>
   );
