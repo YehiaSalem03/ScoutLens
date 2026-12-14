@@ -31,6 +31,8 @@ export type SquadLineup = components['schemas']['SquadLineupDto_Output'];
 export type LineupSlot = SquadLineup['slots'][number];
 export type MatchSummary = components['schemas']['MatchListDto_Output'][number];
 export type MatchDetail = components['schemas']['MatchDetailDto_Output'];
+export type MatchStats = components['schemas']['MatchStatsDto_Output'];
+export type MatchPlayerStats = MatchStats['players'][number];
 export type ReplayFrame = components['schemas']['ReplayFrameDto'];
 export type SubImpact = NonNullable<ReplayFrame['sub_impact']>[number];
 export type WhatIfBody = components['schemas']['WhatIfBodyDto'];
@@ -272,6 +274,17 @@ export async function fetchMatches(comp?: string): Promise<MatchSummary[]> {
 /** One match with lineups and substitutions; null when the id is unknown (404). */
 export async function fetchMatch(id: number): Promise<MatchDetail | null> {
   const { data, error, response } = await client().GET('/matches/{id}', {
+    params: { path: { id } },
+    cache: 'no-store',
+  });
+  if (data) return data;
+  if (response.status === 404) return null;
+  throw new ApiError(JSON.stringify(error), response.status);
+}
+
+/** Full-time team and player stats of one match; null when the match is unknown (404). */
+export async function fetchMatchStats(id: number): Promise<MatchStats | null> {
+  const { data, error, response } = await client().GET('/matches/{id}/stats', {
     params: { path: { id } },
     cache: 'no-store',
   });

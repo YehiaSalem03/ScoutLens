@@ -902,7 +902,10 @@ export const strings = {
       'This deployment has the replay stream turned off, so the match cannot be played back.',
     teamFilter: 'Team',
     allTeams: 'All teams',
-    weekOf: (date: string) => `Week of ${date}`,
+    gameweek: (n: number) => `Gameweek ${n}`,
+    noGameweek: 'Other matches',
+    gameweekDates: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
+    playedOn: (date: string) => `Played ${date}`,
     filterEmpty: 'This team has no matches in the competition-season.',
     stripLabel: (home: string, hs: number | null, as: number | null, away: string, date: string) =>
       hs === null || as === null
@@ -910,13 +913,43 @@ export const strings = {
         : `Replay ${home} ${hs}, ${away} ${as}, ${date}`,
     versus: 'v',
     showing: (shown: number, total: number) => `Showing ${shown} of ${total} matches`,
-    showEarlier: 'Show earlier weeks',
-    listLabel: (week: string) => `Matches, ${week}`,
+    showEarlier: 'Show earlier gameweeks',
+    listLabel: (group: string) => `Matches, ${group}`,
     count: (shown: number) => `${shown} ${shown === 1 ? 'match' : 'matches'}`,
   },
   replay: {
     title: (home: string, away: string) => `${home} v ${away}`,
-    subtitle: (date: string, stage: string | null) => (stage ? `${date}, ${stage}` : date),
+    subtitle: (date: string, stage: string | null, week: number | null = null) =>
+      [week === null ? null : `Gameweek ${week}`, date, stage].filter(Boolean).join(', '),
+    fullTime: {
+      title: 'Full-time stats',
+      intro: 'How the whole match went, side by side. A longer bar is the side with more.',
+      unavailable: 'Full-time stats are not available for this match.',
+      sideLabel: (home: string, away: string) => `Full-time stats, ${home} against ${away}`,
+      na: 'n/a',
+      possessionNote: 'Possession is each side’s share of all passes, not time on the ball.',
+      cardsLabel: 'Cards',
+      yellow: (n: number) => `${n} yellow ${n === 1 ? 'card' : 'cards'}`,
+      red: (n: number) => `${n} red ${n === 1 ? 'card' : 'cards'}`,
+      rows: {
+        xg: 'Expected goals (xG)',
+        npxg: 'Expected goals without penalties',
+        shots: 'Shots',
+        shotsOnTarget: 'Shots on target',
+        bigChances: 'Big chances',
+        possession: 'Share of passes',
+        passes: 'Passes',
+        passPct: 'Pass accuracy',
+        finalThird: 'Passes in the final third',
+        corners: 'Corners',
+        fouls: 'Fouls',
+        offsides: 'Offsides',
+        saves: 'Saves',
+        defensive: 'Tackles and interceptions won',
+        xt: 'Threat created (xT)',
+      },
+      rowValue: (label: string, home: string, away: string) => `${label}: ${home} to ${away}`,
+    },
     controlsLabel: 'Replay controls',
     play: 'Play',
     pause: 'Pause',
@@ -944,8 +977,6 @@ export const strings = {
     backToLive: 'Back to the live edge',
     viewingEarlier: (clock: string) =>
       `Showing the match as it stood at ${clock}. The replay keeps running in the background.`,
-    focusLabel: 'Focus player',
-    focusNone: 'No focus player',
     status: {
       connecting: 'Connecting',
       live: 'Live',
@@ -971,16 +1002,9 @@ export const strings = {
       `Momentum, rolling 5-minute xT: ${home} ${hv.toFixed(2)}, ${away} ${av.toFixed(2)} at the latest point`,
     feedTitle: 'Event feed',
     feedLabel: 'Recent events',
-    feedItem: (p: {
-      minute: number;
-      second: number;
-      type: string;
-      outcome: string | null;
-      player: string | null;
-      team: string;
-    }) =>
-      `${p.minute}:${String(p.second).padStart(2, '0')} ${p.team}: ${p.type}${p.player ? `, ${p.player}` : ''}${p.outcome ? ` (${p.outcome})` : ''}`,
-    involved: 'involved',
+    feedLead: (p: { minute: number; second: number; type: string; team: string }) =>
+      `${p.minute}:${String(p.second).padStart(2, '0')} ${p.team}: ${p.type}`,
+    feedTail: (outcome: string | null) => (outcome ? ` (${outcome})` : ''),
     subTitle: 'Substitution impact',
     subIntro: 'Per 90 minutes, for the same length of play before and after each change.',
     subNone: 'No substitutions yet.',
@@ -998,10 +1022,75 @@ export const strings = {
     subFigure: (before: number | null, after: number | null) =>
       before === null || after === null ? 'n/a' : `${before.toFixed(2)} to ${after.toFixed(2)}`,
     subUnavailable: 'n/a',
-    focusTitle: 'Followed player',
-    focusIdle: 'Choose a player to follow their running totals.',
-    focusTotals: { events: 'Events', shots: 'Shots', goals: 'Goals', xg: 'xG', xt: 'xT added' },
-    focusNa: 'n/a',
+    follow: {
+      title: 'Followed players',
+      intro:
+        'Pick up to 5 players to follow. Their figures are counted from the events played so far, so they stay right when you pause, scrub or reach full time.',
+      selectLabel: 'Follow a player',
+      selectPlaceholder: 'Choose a player',
+      limit: (n: number) => `You can follow up to ${n} players. Stop following one to add another.`,
+      none: 'Nobody followed yet.',
+      chipsLabel: 'Players you follow',
+      remove: (name: string) => `Stop following ${name}`,
+      openProfile: (name: string) => `Open profile of ${name}`,
+      cardLabel: (name: string) => `Figures so far for ${name}`,
+      notOnPitch: 'Has not played yet.',
+      stats: {
+        events: 'Events',
+        touches: 'Touches',
+        passes: 'Passes',
+        shots: 'Shots',
+        goals: 'Goals',
+        xg: 'xG',
+        xa: 'xA',
+        xt: 'xT added',
+        rating: 'Rating',
+      },
+      passesValue: (done: number, tried: number) => `${done}/${tried}`,
+      na: 'n/a',
+      ratingNote:
+        'Live rating counts goals, chances, ball progression and defending so far. Cards are added at full time.',
+    },
+    players: {
+      title: 'Player stats',
+      liveNote: (clock: string) =>
+        `Figures up to ${clock}. At full time this switches to the final match figures.`,
+      finalNote: 'Final match figures.',
+      caption: 'Player stats for both teams',
+      follow: (name: string) => `Follow ${name}`,
+      following: (name: string) => `Stop following ${name}`,
+      followHeader: 'Follow',
+      followShort: 'Follow',
+      followingShort: 'Following',
+      followFull: (n: number) => `You already follow ${n} players`,
+      ratingTitle: (name: string, rating: string) => `${name}, rating ${rating}`,
+      ratingHow: 'How this rating was built',
+      ratingNone: 'No rating: under 10 minutes played',
+      ratingDefinition:
+        'ScoutLens match rating, from 3 to 10. Hover or focus a rating to see how it was built.',
+      cols: {
+        player: 'Player',
+        team: 'Team',
+        minutes: 'Min',
+        goals: 'Goals',
+        assists: 'Assists',
+        shots: 'Shots',
+        xg: 'xG',
+        xa: 'xA',
+        passes: 'Passes',
+        passPct: 'Pass %',
+        touches: 'Touches',
+        defensive: 'Tackles and interceptions',
+        xt: 'xT',
+        cards: 'Cards',
+        rating: 'Rating',
+      },
+      cards: (y: number, r: number) =>
+        [y > 0 ? `${y} yellow` : '', r > 0 ? `${r} red` : ''].filter(Boolean).join(', ') || '–',
+    },
+    profileLink: (name: string) => `Open profile of ${name}`,
+    networkPlayers: 'Players in this network',
+    networkPlayerLink: (name: string, touches: number) => `${name}, ${touches} touches`,
     networkTitle: 'Pass network',
     networkTeam: 'Team',
     networkNote: (min: number) =>
