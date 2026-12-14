@@ -14,10 +14,10 @@ export function StyleRanks({ card }: { card: Card }) {
       <PercentileBarsVisual card={card} />
       {sp && share !== null && (
         <p data-testid="set-piece-share" className="text-sm">
-          <span className="text-ink-muted">{str(sp.label)}: </span>
+          <span className="text-chalk-2">{str(sp.label)}: </span>
           <span className="font-medium tabular-nums">{formatStat(share, 'share')}</span>
           {typeof sp.hint === 'string' && (
-            <span className="block text-xs text-ink-muted">{sp.hint}</span>
+            <span className="block text-sm text-chalk-2">{sp.hint}</span>
           )}
         </p>
       )}

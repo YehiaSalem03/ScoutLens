@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { cn } from './cn';
 import { CardMenu, type CardMenuItem } from './CardMenu';
-import { TermHint } from './TermHint';
+import { TermInfo } from './TermHint';
 import { strings } from '@/lib/strings';
 
 /**
- * The one card: title (with an optional glossary hint), subtitle, a header action area plus the
+ * The one card: title (with an optional glossary icon), subtitle, a header action area plus the
  * "..." menu, the body, and a footer for caveats and source. Everything that frames content
  * (profile, team, compare, charts) goes through this, so spacing and weight stay uniform.
  */
@@ -35,23 +35,26 @@ export function Card({
   children: ReactNode;
 }) {
   const titleId = id ? `${id}-title` : undefined;
+  // A menu earns its place only when it has something to do; source notes alone do not.
+  const hasActions = menu?.some((m) => m.onSelect) ?? false;
   return (
-    <section
-      aria-labelledby={titleId}
-      className={cn('rounded-board border border-line bg-slate p-4', className)}
-    >
+    <section aria-labelledby={titleId} className={cn('border-t border-line pt-4', className)}>
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 id={titleId} className="text-lg text-chalk">
-            {term ? <TermHint term={term}>{title}</TermHint> : title}
-          </h2>
+          <div className="flex items-center gap-1">
+            <h2
+              id={titleId}
+              className="text-base font-semibold! text-chalk [font-variation-settings:'wdth'_100]!"
+            >
+              {title}
+            </h2>
+            {term && <TermInfo term={term} />}
+          </div>
           {subtitle && <p className="text-sm text-chalk-2">{subtitle}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {actions}
-          {menu && menu.length > 0 && (
-            <CardMenu items={menu} label={strings.ui.cardMenu.label(title)} />
-          )}
+          {hasActions && menu && <CardMenu items={menu} label={strings.ui.cardMenu.label(title)} />}
         </div>
       </header>
       <div className={cn('mt-3', bodyClassName)}>{children}</div>

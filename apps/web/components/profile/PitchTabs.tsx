@@ -78,7 +78,7 @@ export function PitchTabs({
             aria-controls="pitch-panel"
             tabIndex={kind === active ? 0 : -1}
             onClick={() => setActive(kind)}
-            className={`rounded-full border px-3 py-1 text-sm ${kind === active ? 'border-brand-500 bg-brand-500/10 font-medium text-ink' : 'border-line text-ink-muted hover:bg-surface-raised hover:text-ink'}`}
+            className={`rounded-full border px-3 py-1 text-sm ${kind === active ? 'border-marker bg-marker/10 font-medium text-chalk' : 'border-line text-chalk-2 hover:bg-slate-2 hover:text-chalk'}`}
           >
             {strings.profile.pitchTabs[kind]}
           </button>

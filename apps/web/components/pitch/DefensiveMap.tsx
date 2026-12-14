@@ -18,7 +18,7 @@ const KIND_STYLE: Record<string, { shape: Shape; color: string }> = {
   Clearance: { shape: 'triangle', color: seriesColor(3) },
   'Ball Recovery': { shape: 'circle', color: seriesColor(4) },
 };
-const FALLBACK_STYLE = { shape: 'circle' as Shape, color: 'var(--ink-muted)' };
+const FALLBACK_STYLE = { shape: 'circle' as Shape, color: 'var(--chalk-2)' };
 
 function Marks({
   points,
@@ -45,7 +45,7 @@ function Marks({
             r={MARK_RADIUS}
             fill={style.color}
             fillOpacity={0.85}
-            stroke="var(--ink)"
+            stroke="var(--chalk)"
             strokeWidth={0.25}
             className="outline-none focus-visible:stroke-[1]"
             {...markProps(
@@ -80,7 +80,7 @@ export function DefensiveMap({
       <Pitch label={label} orientation={orientation} tip={tip} svgProps={svgProps}>
         <Marks points={points} markProps={markProps} />
       </Pitch>
-      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-chalk-2">
         {Object.entries(KIND_STYLE).map(([kind, style]) => (
           <span key={kind}>
             <span aria-hidden="true" style={{ color: style.color }}>

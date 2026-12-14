@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * Automated WCAG 2 A/AA checks on the four key screens, in both themes. Automated checks cover
+ * Automated WCAG 2 A/AA checks on every screen, in both themes. Automated checks cover
  * contrast, names, roles and landmarks, not everything: they back the manual review, they do not
  * replace it.
  */
@@ -66,6 +66,55 @@ for (const scheme of THEMES) {
       await rows.nth(1).getByRole('checkbox').check();
       await page.getByRole('link', { name: 'Compare selected' }).click();
       await expect(page.getByTestId('card-metric_table')).toHaveAttribute('data-state', 'ready');
+      await expectNoViolations(page);
+    });
+
+    test('Similar', async ({ page }) => {
+      const path = await profileUrl(page);
+      await page.goto(`${path}/similar`);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('Players similar to');
+      await expectNoViolations(page);
+    });
+
+    test('Teams', async ({ page }) => {
+      await page.goto('/teams');
+      await expect(page.getByTestId('team-row').first()).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test('Matches and Replay', async ({ page }) => {
+      await page.goto('/matches');
+      const rows = page.getByTestId('match-row');
+      await expect(rows.first()).toBeVisible();
+      await expectNoViolations(page);
+      await rows.first().getByRole('link').click();
+      await expect(page).toHaveURL(/\/matches\/\d+\/replay/);
+      await expect(page.getByRole('button', { name: 'Play from kick-off' })).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test('Shortlist (empty and with a player)', async ({ page }) => {
+      await page.goto('/shortlist');
+      await expect(page.getByRole('heading', { level: 1, name: 'Shortlist' })).toBeVisible();
+      await expectNoViolations(page);
+      await page.goto('/?minMinutes=0');
+      await page.getByTestId('player-row').first().getByRole('link').first().click();
+      await page.getByRole('button', { name: /^Add to shortlist/ }).click();
+      await page.getByRole('link', { name: 'On your shortlist' }).click();
+      await expect(page.getByTestId('shortlist-card')).toHaveCount(1);
+      await page.getByRole('button', { name: /^Edit / }).click();
+      await expectNoViolations(page);
+    });
+
+    test('Squad lab (empty, with a team, with the example swap)', async ({ page }) => {
+      await page.goto('/squad-lab');
+      await expect(page.getByText('Choose a team to start')).toBeVisible();
+      await expectNoViolations(page);
+      await page.goto('/squad-lab?team=901');
+      await expect(page.getByTestId('slot-GK1').first()).toBeVisible();
+      await expectNoViolations(page);
+      await page.goto('/squad-lab?team=901&example=1');
+      await expect(page.getByTestId('slot-GK1').first()).toBeVisible();
       await expectNoViolations(page);
     });
   });

@@ -112,7 +112,7 @@ export function ProfileCards({
         </TabsContent>
         <TabsContent value="report">
           <section className="flex flex-col items-start gap-3 rounded-board bg-slate p-5">
-            <h2 className="text-xl">{strings.profile.reportTitle}</h2>
+            <h2 className="text-lg">{strings.profile.reportTitle}</h2>
             <p className="max-w-prose text-base text-chalk-2">{strings.profile.reportBody}</p>
             <Link href={`/players/${playerId}/report${q}`} className={buttonClass('primary', 'md')}>
               <FileText aria-hidden="true" className="size-4" />

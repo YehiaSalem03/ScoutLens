@@ -1,5 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AddToShortlist } from '@/components/profile/AddToShortlist';
 import { EMPTY_SHORTLIST, parseShortlistImport } from '@/lib/storage/shortlist-schema';
@@ -8,7 +9,9 @@ import { columnKeyboardCoordinates } from './Board';
 import { ExportImport } from './ExportImport';
 import { ShortlistView } from './ShortlistView';
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), info: vi.fn() } }));
+vi.mock('sonner', () => ({
+  toast: Object.assign(vi.fn(), { success: vi.fn(), info: vi.fn() }),
+}));
 
 const alpha = {
   player_id: 1,
@@ -28,6 +31,7 @@ const beta = {
 };
 
 beforeEach(() => {
+  vi.clearAllMocks();
   window.localStorage.clear();
   act(() => shortlistStore.replace(EMPTY_SHORTLIST));
 });
@@ -48,6 +52,8 @@ describe('ShortlistView', () => {
     const watching = screen.getByTestId('column-watching');
     expect(within(watching).getAllByTestId('shortlist-card')).toHaveLength(2);
     const card = within(watching).getByText('Alpha Striker').closest('li') as HTMLElement;
+    expect(within(card).queryByRole('combobox')).toBeNull();
+    await userEvent.click(within(card).getByRole('button', { name: 'Edit Alpha Striker' }));
     await userEvent.selectOptions(within(card).getByRole('combobox'), 'recommended');
     expect(
       within(screen.getByTestId('column-recommended')).getByText('Alpha Striker'),
@@ -61,6 +67,7 @@ describe('ShortlistView', () => {
     seed();
     render(<ShortlistView />);
     const card = screen.getByText('Alpha Striker').closest('li') as HTMLElement;
+    await userEvent.click(within(card).getByRole('button', { name: 'Edit Alpha Striker' }));
     await userEvent.type(within(card).getByLabelText('Notes'), 'Fast');
     await userEvent.tab();
     await userEvent.type(within(card).getByLabelText('Tags'), 'loan{Enter}');
@@ -89,6 +96,46 @@ describe('ShortlistView', () => {
       screen.getByRole('button', { name: 'Remove Beta Keeper from the shortlist' }),
     );
     expect(screen.queryByText('Beta Keeper')).not.toBeInTheDocument();
+  });
+
+  it('says a removal in a toast, and Undo puts the card back where it was', async () => {
+    seed();
+    render(<ShortlistView />);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remove Alpha Striker from the shortlist' }),
+    );
+    expect(screen.queryByText('Alpha Striker')).not.toBeInTheDocument();
+    const [message, options] = vi.mocked(toast.success).mock.calls[0] as unknown as [
+      string,
+      { action: { onClick: () => void } },
+    ];
+    expect(message).toBe('Removed Alpha Striker from the shortlist');
+    act(() => options.action.onClick());
+    const names = shortlistStore.getSnapshot().data.entries.map((e) => e.name);
+    expect(names).toEqual(['Alpha Striker', 'Beta Keeper']);
+  });
+
+  it('undoes a stage change from the toast', async () => {
+    seed();
+    render(<ShortlistView />);
+    const card = screen.getByText('Alpha Striker').closest('li') as HTMLElement;
+    await userEvent.click(within(card).getByRole('button', { name: 'Edit Alpha Striker' }));
+    await userEvent.selectOptions(within(card).getByRole('combobox'), 'analysing');
+    const [message, options] = vi.mocked(toast.success).mock.calls[0] as unknown as [
+      string,
+      { action: { onClick: () => void } },
+    ];
+    expect(message).toBe('Moved Alpha Striker to Analysing');
+    act(() => options.action.onClick());
+    expect(shortlistStore.getSnapshot().data.entries[0]?.column).toBe('watching');
+  });
+
+  it('offers three starters on an empty shortlist, and adds them with one click', async () => {
+    render(<ShortlistView starters={[alpha, beta]} />);
+    expect(within(screen.getByTestId('starters')).getAllByText(/Striker|Keeper/)).toHaveLength(2);
+    await userEvent.click(screen.getByRole('button', { name: 'Start with these' }));
+    expect(shortlistStore.getSnapshot().data.entries).toHaveLength(2);
+    expect(screen.getAllByTestId('shortlist-card')).toHaveLength(2);
   });
 });
 

@@ -22,7 +22,7 @@ export function Spotlight({
   if (players.length === 0) return null;
   return (
     <div data-testid="spotlight" className="space-y-4">
-      <h2 className="text-xl">{S.label}</h2>
+      <h2 className="text-lg">{S.label}</h2>
       <ol className="space-y-3">
         {players.map(({ row, goals }, i) => {
           const name = displayName(row);

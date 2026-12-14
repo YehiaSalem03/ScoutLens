@@ -67,7 +67,7 @@ export function ReportView({ report }: { report: ReportPayload }) {
         <MagnetToken name={displayName(header)} tone="red" size="lg" label="" />
         <div className="min-w-0 space-y-1">
           <p className="text-base text-chalk-2">{T.title}</p>
-          <h1 className="text-4xl font-extrabold leading-none tracking-tight">
+          <h1 className="text-3xl font-extrabold leading-none tracking-tight">
             {displayName(header)}
           </h1>
           <p className="text-base text-chalk-2">
@@ -83,7 +83,7 @@ export function ReportView({ report }: { report: ReportPayload }) {
       </header>
 
       <section aria-labelledby="r-summary" className="break-inside-avoid space-y-1">
-        <h2 id="r-summary" className="text-xl">
+        <h2 id="r-summary" className="text-lg">
           {T.summary}
         </h2>
         {report.summary.sentences.map((s) => (
@@ -96,7 +96,7 @@ export function ReportView({ report }: { report: ReportPayload }) {
       <HighlightCards bare card={highlights} failed={report.failed_cards.includes('highlights')} />
 
       <section aria-labelledby="r-radar" className="break-inside-avoid space-y-2">
-        <h2 id="r-radar" className="text-xl">
+        <h2 id="r-radar" className="text-lg">
           {T.radar}
         </h2>
         {body('radar', radar, (c) => (
@@ -105,7 +105,7 @@ export function ReportView({ report }: { report: ReportPayload }) {
       </section>
 
       <section aria-labelledby="r-shots" className="break-inside-avoid space-y-2">
-        <h2 id="r-shots" className="text-xl">
+        <h2 id="r-shots" className="text-lg">
           {T.shots}
         </h2>
         {body('shot_map', shots, (c) => (
@@ -114,7 +114,7 @@ export function ReportView({ report }: { report: ReportPayload }) {
       </section>
 
       <section aria-labelledby="r-similar" className="break-inside-avoid space-y-2">
-        <h2 id="r-similar" className="text-xl">
+        <h2 id="r-similar" className="text-lg">
           {T.similar}
         </h2>
         {report.similar.rows.length === 0 ? (

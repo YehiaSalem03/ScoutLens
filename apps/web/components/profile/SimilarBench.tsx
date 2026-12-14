@@ -59,7 +59,7 @@ export function SimilarBench({ card }: { card: Card }) {
                   {[r.team, r.role].filter(Boolean).join(', ')}
                 </span>
               </span>
-              {score && <span className="type-display num text-xl">{score}</span>}
+              {score && <span className="type-display num text-lg">{score}</span>}
             </Link>
           </li>
         );

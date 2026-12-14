@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * The bar and line card renderers, the only generic cards that need Recharts. They live apart from
- * visuals.tsx so CardVisual can load them on demand and the library stays out of the first load.
+ * The bar and line card renderers, drawn with ChalkChart. They live apart from visuals.tsx so
+ * CardVisual can load them on demand.
  *
  * - `bar`  labels + series `[{name, data: number[]}]` (grouped bars, <= 6 series)
  * - `line` labels + series `[{name, data: (number | null)[]}]`; null is a gap, not zero
@@ -10,22 +10,10 @@
  * Accessibility rule: the drawing is `aria-hidden` and a visually hidden table carries the same
  * numbers, so a screen reader gets data and a sighted user gets the picture.
  */
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import type { Card } from '@scoutlens/shared';
-import { CHART_NEUTRAL, chartTooltipProps, seriesColor } from '@/lib/chart-theme';
+import { ChalkChart, type ChalkSeries } from './ChalkChart';
 
-type Series = { name: string; data: (number | null)[] };
+type Series = ChalkSeries;
 
 /** Narrow the loose `series` records; anything malformed is dropped rather than crashing the card. */
 function readSeries(card: Card): Series[] {
@@ -34,13 +22,6 @@ function readSeries(card: Card): Series[] {
       ? [{ name: s.name, data: s.data.map((v) => (typeof v === 'number' ? v : null)) }]
       : [],
   );
-}
-
-function chartData(labels: string[], series: Series[]) {
-  return labels.map((label, i) => ({
-    label,
-    ...Object.fromEntries(series.map((s) => [s.name, s.data[i] ?? null])),
-  }));
 }
 
 function ScreenReaderTable({ card, series }: { card: Card; series: Series[] }) {
@@ -73,66 +54,21 @@ function ScreenReaderTable({ card, series }: { card: Card; series: Series[] }) {
   );
 }
 
-const AXIS = { stroke: CHART_NEUTRAL.axis, fontSize: 12 } as const;
-const INITIAL_SIZE = { width: 520, height: 260 } as const;
-
-export function BarVisual({ card }: { card: Card }) {
+function Visual({ card, kind }: { card: Card; kind: 'bar' | 'line' }) {
   const series = readSeries(card);
-  const data = chartData(card.labels, series);
   return (
     <figure role="img" aria-label={`${card.title}. ${card.subtitle}`.trim()}>
-      <div aria-hidden="true" className="h-64">
-        <ResponsiveContainer width="100%" height="100%" initialDimension={INITIAL_SIZE}>
-          <BarChart data={data} accessibilityLayer={false}>
-            <CartesianGrid stroke={CHART_NEUTRAL.grid} strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="label" {...AXIS} />
-            <YAxis {...AXIS} />
-            <Tooltip {...chartTooltipProps} />
-            {series.length > 1 && <Legend />}
-            {series.map((s, i) => (
-              <Bar key={s.name} dataKey={s.name} fill={seriesColor(i)} isAnimationActive={false} />
-            ))}
-          </BarChart>
-        </ResponsiveContainer>
+      <div aria-hidden="true">
+        <ChalkChart kind={kind} labels={card.labels} series={series} />
       </div>
       <ScreenReaderTable card={card} series={series} />
     </figure>
   );
 }
 
-export function LineVisual({ card }: { card: Card }) {
-  const series = readSeries(card);
-  const data = chartData(card.labels, series);
-  return (
-    <figure role="img" aria-label={`${card.title}. ${card.subtitle}`.trim()}>
-      <div aria-hidden="true" className="h-64">
-        <ResponsiveContainer width="100%" height="100%" initialDimension={INITIAL_SIZE}>
-          <LineChart data={data} accessibilityLayer={false}>
-            <CartesianGrid stroke={CHART_NEUTRAL.grid} strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="label" {...AXIS} />
-            <YAxis {...AXIS} />
-            <Tooltip {...chartTooltipProps} />
-            {series.length > 1 && <Legend />}
-            {series.map((s, i) => (
-              <Line
-                key={s.name}
-                dataKey={s.name}
-                stroke={seriesColor(i)}
-                strokeWidth={2}
-                // A missed match is a gap with a marker, never a zero (PLAN section 4, periods row).
-                connectNulls={false}
-                dot={{ r: 3 }}
-                isAnimationActive={false}
-              />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-      <ScreenReaderTable card={card} series={series} />
-    </figure>
-  );
-}
+export const BarVisual = ({ card }: { card: Card }) => <Visual card={card} kind="bar" />;
+export const LineVisual = ({ card }: { card: Card }) => <Visual card={card} kind="line" />;
 
-// The profile's form trend also draws with Recharts; it is re-exported here so every lazy chart
-// import points at this one module and Recharts is shipped once, not once per entry point.
+// The profile's form trend draws with the same chart; it is re-exported here so every lazy chart
+// import points at this one module.
 export { FormTrendVisual } from '@/components/profile/FormTrend';

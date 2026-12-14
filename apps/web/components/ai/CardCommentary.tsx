@@ -33,7 +33,7 @@ function TrustNotes({ result }: { result: NarrationResult }) {
   const cited = new Set(result.facts.map((f) => f.id));
   return (
     <>
-      <p className="mt-1 text-xs text-ink-muted" data-testid="ai-draft-label">
+      <p className="mt-1 text-sm text-chalk-2" data-testid="ai-draft-label">
         {strings.ai.draftLabel}
       </p>
       <SourcesConsidered considered={result.considered} citedIds={cited} />
@@ -147,7 +147,7 @@ export function useCommentary(card: Card, scope: NarrationScope): Commentary {
       </p>
       {why.data.insight_source === 'ai' && <TrustNotes result={why.data} />}
       {why.data.caveats.some((c) => !card.caveats.includes(c)) && (
-        <ul className="mt-1 text-xs text-ink-muted">
+        <ul className="mt-1 text-sm text-chalk-2">
           {why.data.caveats
             .filter((c) => !card.caveats.includes(c))
             .map((c) => (
@@ -163,7 +163,7 @@ export function useCommentary(card: Card, scope: NarrationScope): Commentary {
     why: (
       <>
         {why.isError && (
-          <p role="alert" className="mt-2 text-xs text-ink-muted">
+          <p role="alert" className="mt-2 text-sm text-chalk-2">
             {strings.ai.askWhyFailed}
           </p>
         )}

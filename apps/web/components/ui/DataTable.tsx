@@ -80,7 +80,7 @@ export function DataTable<T>({
     <div className={cn('overflow-auto', maxHeightClass, className)}>
       <table data-testid={testId} className="w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="sticky top-0 z-10 bg-surface text-xs text-ink-muted">
+        <thead className="sticky top-0 z-10 bg-slate text-sm text-chalk-2">
           <tr>
             {columns.map((c) => {
               const active = sort?.key === c.key;
@@ -111,7 +111,7 @@ export function DataTable<T>({
                         type="button"
                         onClick={() => toggle(c.key)}
                         aria-label={strings.ui.sortBy(c.header)}
-                        className="rounded p-0.5 hover:bg-surface-raised"
+                        className="rounded p-0.5 hover:bg-slate-2"
                       >
                         {active ? (
                           sort.dir === 'asc' ? (
@@ -140,10 +140,7 @@ export function DataTable<T>({
                 key={rowKey(row)}
                 data-testid={rowTestId}
                 {...rowAttrs?.(row)}
-                className={cn(
-                  'border-t border-line',
-                  href && 'cursor-pointer hover:bg-surface-raised',
-                )}
+                className={cn('border-t border-line', href && 'cursor-pointer hover:bg-slate-2')}
                 onClick={
                   href
                     ? (e) => {
@@ -161,7 +158,7 @@ export function DataTable<T>({
                     {href && (c.primary ?? i === 0) ? (
                       <a
                         href={href}
-                        className="font-medium text-ink underline-offset-2 hover:underline"
+                        className="font-medium text-chalk underline-offset-2 hover:underline"
                       >
                         {c.cell(row)}
                       </a>

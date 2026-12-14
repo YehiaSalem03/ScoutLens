@@ -64,7 +64,7 @@ export default async function SimilarPage({
         />
         <div className="flex items-center gap-4">
           <MagnetToken name={displayName(header)} tone="red" size="lg" label="" />
-          <h1 className="text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">
+          <h1 className="text-3xl font-extrabold leading-tight tracking-tight md:text-3xl">
             {strings.similar.title(displayName(header))}
           </h1>
         </div>

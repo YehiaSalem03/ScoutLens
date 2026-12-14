@@ -57,13 +57,13 @@ export function HomeBoard({
             {compName && <p className="text-base text-chalk-2">{compName}</p>}
             <h1
               id="home-finding"
-              className="text-4xl font-extrabold leading-none tracking-tight md:text-5xl"
+              className="text-3xl font-extrabold leading-none tracking-tight md:text-5xl"
             >
               {story && team ? H.story.headline(team.name, story.over.points) : H.fallbackTitle}
             </h1>
             {story && team ? (
               <>
-                <p className="max-w-prose text-xl leading-snug text-chalk">
+                <p className="max-w-prose text-lg leading-snug text-chalk">
                   {H.story.detail(team.pts, team.xpts)}
                 </p>
                 <StoryBars team={team.name} pts={team.pts} xpts={team.xpts} />
@@ -75,7 +75,7 @@ export function HomeBoard({
                 </Link>
               </>
             ) : (
-              <p className="max-w-prose text-xl leading-snug text-chalk">{H.fallbackBody}</p>
+              <p className="max-w-prose text-lg leading-snug text-chalk">{H.fallbackBody}</p>
             )}
           </div>
           <Spotlight players={spotlight} comp={comp} />
@@ -103,7 +103,7 @@ export function HomeBoard({
         <ul className="grid divide-y-2 divide-line border-y-2 border-line md:auto-cols-fr md:grid-flow-col md:divide-x-2 md:divide-y-0">
           {spotlight.length >= 2 && (
             <li className="space-y-3 py-5 md:px-6 md:first:pl-0">
-              <h3 className="text-xl">{H.entries.compare.title}</h3>
+              <h3 className="text-lg">{H.entries.compare.title}</h3>
               <p className="text-base text-chalk-2">
                 {H.entries.compare.body(compareNames.join(', '))}
               </p>
@@ -114,7 +114,7 @@ export function HomeBoard({
           )}
           {match && (
             <li className="space-y-3 py-5 md:px-6">
-              <h3 className="text-xl">{H.entries.match.title}</h3>
+              <h3 className="text-lg">{H.entries.match.title}</h3>
               <p className="text-base text-chalk-2">
                 {H.entries.match.body(match.home, match.away, match.score)}
               </p>
@@ -124,7 +124,7 @@ export function HomeBoard({
             </li>
           )}
           <li className="space-y-3 py-5 md:px-6 md:last:pr-0">
-            <h3 className="text-xl">{H.entries.ask.title}</h3>
+            <h3 className="text-lg">{H.entries.ask.title}</h3>
             <HomeAsk question={question} persona={team ? 'season' : 'scouting'} />
           </li>
         </ul>
@@ -137,7 +137,7 @@ function Count({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline gap-2">
       <dt className="text-base text-chalk-2">{label}</dt>
-      <dd className="num text-xl font-semibold">{value}</dd>
+      <dd className="num text-lg font-semibold">{value}</dd>
     </div>
   );
 }

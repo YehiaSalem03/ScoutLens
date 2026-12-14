@@ -15,7 +15,7 @@ export function Suggestions({ suggestions }: { suggestions: readonly Suggestion[
   return (
     <section aria-labelledby="compare-suggestions" className="space-y-3">
       <div>
-        <h2 id="compare-suggestions" className="text-xl">
+        <h2 id="compare-suggestions" className="text-lg">
           {S.title}
         </h2>
         <p className="text-base text-chalk-2">{S.intro}</p>

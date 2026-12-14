@@ -33,9 +33,9 @@ export interface ActionRow {
 }
 
 const TONE_STYLE: Record<Tone, string> = {
-  risk: 'border-negative/60 text-negative',
-  opportunity: 'border-warning/60 text-warning',
-  positive: 'border-positive/60 text-positive',
+  risk: 'border-danger/60 text-danger',
+  opportunity: 'border-warn/60 text-warn',
+  positive: 'border-success/60 text-success',
 };
 
 /** Narrows the loose card rows to actions; a malformed row is dropped, not rendered half-empty. */
@@ -128,31 +128,29 @@ export function ActionsPanel({
           <li
             key={a.fingerprint}
             data-rule={a.rule}
-            className="space-y-2 rounded-md border border-line bg-surface-raised p-3"
+            className="space-y-2 rounded-md border border-line bg-slate-2 p-3"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`rounded border px-1.5 py-0.5 text-xs ${TONE_STYLE[a.tone]}`}>
+              <span className={`rounded border px-1.5 py-0.5 text-sm ${TONE_STYLE[a.tone]}`}>
                 {T[a.tone]}
               </span>
               <h3 className="font-medium">{a.title}</h3>
             </div>
-            <p className="text-sm text-ink-muted">{a.detail}</p>
+            <p className="text-sm text-chalk-2">{a.detail}</p>
             {a.why && (
-              <p className="text-sm text-ink-muted" data-testid="action-why">
-                <span className="font-medium text-ink">{T.why}: </span>
+              <p className="text-sm text-chalk-2" data-testid="action-why">
+                <span className="font-medium text-chalk">{T.why}: </span>
                 {a.why}
               </p>
             )}
-            {handled.has(a.fingerprint) && (
-              <p className="text-xs text-warning">{T.evidenceChanged}</p>
-            )}
-            <details className="text-xs">
-              <summary className="cursor-pointer text-ink-muted">{T.evidence}</summary>
+            {handled.has(a.fingerprint) && <p className="text-sm text-warn">{T.evidenceChanged}</p>}
+            <details className="text-sm">
+              <summary className="cursor-pointer text-chalk-2">{T.evidence}</summary>
               <ul className="mt-1 space-y-0.5">
                 {a.evidence.map((e, i) => (
                   <li key={`${e.card_id}-${i}`} className="tabular-nums">
                     {e.label}: {evidenceValue(e)}{' '}
-                    <Link href={evidenceHref(e.card_id)} className="text-brand-500 hover:underline">
+                    <Link href={evidenceHref(e.card_id)} className="text-marker hover:underline">
                       {T.seeEvidence}
                     </Link>
                   </li>
@@ -163,7 +161,7 @@ export function ActionsPanel({
               {a.cta?.params['pos'] && (
                 <Link
                   href={searchHref({ pos: a.cta.params['pos'], comp })}
-                  className="inline-block rounded-md border border-line px-3 py-1 text-sm text-brand-500 hover:bg-surface"
+                  className="inline-block rounded-md border border-line px-3 py-1 text-sm text-marker hover:bg-slate"
                 >
                   {T.scout}
                 </Link>
@@ -171,14 +169,14 @@ export function ActionsPanel({
               <button
                 type="button"
                 onClick={() => mark(a, 'done')}
-                className="rounded-md border border-line px-3 py-1 text-sm hover:bg-surface"
+                className="rounded-md border border-line px-3 py-1 text-sm hover:bg-slate"
               >
                 {T.markDone}
               </button>
               <button
                 type="button"
                 onClick={() => mark(a, 'dismissed')}
-                className="rounded-md border border-line px-3 py-1 text-sm hover:bg-surface"
+                className="rounded-md border border-line px-3 py-1 text-sm hover:bg-slate"
               >
                 {T.dismiss}
               </button>
@@ -189,7 +187,7 @@ export function ActionsPanel({
                   aria-pressed={voteOf(feedback, a.fingerprint) === 'up'}
                   title={T.useful}
                   onClick={() => vote(a, voteOf(feedback, a.fingerprint) === 'up' ? null : 'up')}
-                  className="rounded-md border border-line p-1.5 hover:bg-surface aria-pressed:border-positive/60 aria-pressed:text-positive"
+                  className="rounded-md border border-line p-1.5 hover:bg-slate aria-pressed:border-success/60 aria-pressed:text-success"
                 >
                   <ThumbsUp aria-hidden="true" className="size-4" />
                 </button>
@@ -199,7 +197,7 @@ export function ActionsPanel({
                   aria-pressed={false}
                   title={T.notUseful}
                   onClick={() => vote(a, 'down')}
-                  className="rounded-md border border-line p-1.5 hover:bg-surface"
+                  className="rounded-md border border-line p-1.5 hover:bg-slate"
                 >
                   <ThumbsDown aria-hidden="true" className="size-4" />
                 </button>
@@ -210,20 +208,20 @@ export function ActionsPanel({
       </ul>
       {hidden.length > 0 && (
         <details>
-          <summary className="cursor-pointer text-sm text-ink-muted">
+          <summary className="cursor-pointer text-sm text-chalk-2">
             {T.hiddenTitle(hidden.length)}
           </summary>
           <ul data-testid="hidden-actions" className="mt-2 space-y-2">
             {hidden.map((a) => (
               <li
                 key={a.fingerprint}
-                className="flex flex-wrap items-center gap-2 rounded-md border border-line p-2 text-sm text-ink-muted"
+                className="flex flex-wrap items-center gap-2 rounded-md border border-line p-2 text-sm text-chalk-2"
               >
                 <span>{a.title}</span>
                 <button
                   type="button"
                   onClick={() => vote(a, null)}
-                  className="ml-auto text-brand-500 hover:underline"
+                  className="ml-auto text-marker hover:underline"
                 >
                   {T.showAgain}
                 </button>
@@ -234,23 +232,23 @@ export function ActionsPanel({
       )}
       {closed.length > 0 && (
         <details>
-          <summary className="cursor-pointer text-sm text-ink-muted">
+          <summary className="cursor-pointer text-sm text-chalk-2">
             {T.handledTitle(closed.length)}
           </summary>
           <ul data-testid="handled-actions" className="mt-2 space-y-2">
             {closed.map((a) => (
               <li
                 key={a.fingerprint}
-                className="flex flex-wrap items-center gap-2 rounded-md border border-line p-2 text-sm text-ink-muted"
+                className="flex flex-wrap items-center gap-2 rounded-md border border-line p-2 text-sm text-chalk-2"
               >
-                <span className="rounded border border-line px-1.5 py-0.5 text-xs">
+                <span className="rounded border border-line px-1.5 py-0.5 text-sm">
                   {handled.get(a.fingerprint)?.state === 'done' ? T.stateDone : T.stateDismissed}
                 </span>
                 <span>{a.title}</span>
                 <button
                   type="button"
                   onClick={() => mark(a, null)}
-                  className="ml-auto text-brand-500 hover:underline"
+                  className="ml-auto text-marker hover:underline"
                 >
                   {T.undo}
                 </button>
@@ -259,8 +257,8 @@ export function ActionsPanel({
           </ul>
         </details>
       )}
-      <p className="text-xs text-ink-muted">{T.dispositionNote}</p>
-      <p className="text-xs text-ink-muted">{T.feedbackNote}</p>
+      <p className="text-sm text-chalk-2">{T.dispositionNote}</p>
+      <p className="text-sm text-chalk-2">{T.feedbackNote}</p>
     </div>
   );
 }

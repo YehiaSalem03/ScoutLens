@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { cn } from './cn';
 
 const CONTROL =
-  'w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted disabled:opacity-60';
+  'w-full rounded-md border border-line-strong bg-slate px-3 py-2 text-sm text-chalk placeholder:text-chalk-2 disabled:opacity-60';
 
 /** Text input. Callers supply the label (visible or `aria-label`); the control never labels itself. */
 export function Input({ className, ...rest }: ComponentPropsWithRef<'input'>) {
@@ -19,7 +19,7 @@ export function Select({ className, children, ...rest }: ComponentPropsWithRef<'
       </select>
       <ChevronDown
         aria-hidden="true"
-        className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
+        className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-chalk-2"
       />
     </span>
   );

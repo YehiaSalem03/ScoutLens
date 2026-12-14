@@ -60,7 +60,7 @@ function Markings({ project }: { project: PitchContextValue['project'] }) {
   const mid = PITCH_WIDTH / 2;
   const line = {
     fill: 'none',
-    stroke: 'var(--ink-muted)',
+    stroke: 'var(--chalk-2)',
     strokeWidth: 0.35,
     opacity: 0.8,
   } as const;
@@ -98,7 +98,7 @@ function Markings({ project }: { project: PitchContextValue['project'] }) {
         <rect key={i} {...b} {...line} />
       ))}
       {spots.map((s, i) => (
-        <circle key={i} cx={s.x} cy={s.y} r={0.5} fill="var(--ink-muted)" />
+        <circle key={i} cx={s.x} cy={s.y} r={0.5} fill="var(--chalk-2)" />
       ))}
     </g>
   );

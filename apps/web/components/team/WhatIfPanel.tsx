@@ -12,10 +12,10 @@ export function WhatIfPanel({ teamId, comp }: { teamId: number; comp: string }) 
   return (
     <section
       data-testid="tab-whatif"
-      className="flex flex-col items-start gap-3 rounded-lg border border-line bg-surface p-4"
+      className="flex flex-col items-start gap-3 rounded-lg border border-line bg-slate p-4"
     >
       <h2 className="text-base font-semibold">{T.title}</h2>
-      <p className="max-w-prose text-sm text-ink-muted">{T.body}</p>
+      <p className="max-w-prose text-sm text-chalk-2">{T.body}</p>
       <Link
         href={`/squad-lab?team=${teamId}&comp=${encodeURIComponent(comp)}`}
         className={buttonClass('primary', 'md')}

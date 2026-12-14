@@ -39,7 +39,7 @@ export function FactText({
       if (!fact) return null;
       const hint = strings.ai.factFrom(fact.field, fact.card_ref ?? 'this');
       const className = `underline decoration-dotted underline-offset-2 hover:decoration-solid focus-visible:outline focus-visible:outline-2 ${
-        active === fact.id ? 'rounded-sm bg-ai-accent/15' : ''
+        active === fact.id ? 'rounded-sm bg-chalk-2/15' : ''
       }`;
       const marked = active === fact.id ? { 'data-active': 'true' } : {};
       return fact.card_ref ? (
@@ -69,7 +69,7 @@ export function FactText({
 
   const withChips = sentences && sentences.length > 0;
   return (
-    <span className="text-ai-accent" data-testid="ai-text">
+    <span className="text-chalk-2" data-testid="ai-text">
       {withChips
         ? sentences.map((s, i) => (
             <Fragment key={i}>
@@ -85,7 +85,7 @@ export function FactText({
                     type="button"
                     data-chip-for={id}
                     aria-label={strings.ai.citation(n, fact.display)}
-                    className="mx-0.5 inline-block min-w-4 rounded border border-ai-accent px-1 align-super text-[10px] leading-4 focus-visible:outline focus-visible:outline-2"
+                    className="mx-0.5 inline-block min-w-4 rounded border border-chalk-2 px-1 align-super text-[10px] leading-4 focus-visible:outline focus-visible:outline-2"
                     onMouseEnter={() => setActive(id)}
                     onMouseLeave={() => setActive(null)}
                     onFocus={() => setActive(id)}

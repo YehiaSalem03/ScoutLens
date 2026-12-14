@@ -76,7 +76,7 @@ export function HighlightCards({
       aria-labelledby="highlights-title"
       className={bare ? undefined : 'rounded-board border border-line bg-slate p-4'}
     >
-      <h2 id="highlights-title" className="text-xl">
+      <h2 id="highlights-title" className="text-lg">
         {title}
       </h2>
       <div className="mt-3">

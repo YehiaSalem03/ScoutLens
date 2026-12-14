@@ -172,7 +172,7 @@ export function Radar({
                     fill={color}
                     stroke={CHART_NEUTRAL.surface}
                     strokeWidth={1}
-                    className="outline-none focus-visible:stroke-[var(--ink)] focus-visible:stroke-2"
+                    className="outline-none focus-visible:stroke-[var(--chalk)] focus-visible:stroke-2"
                     {...markProps(
                       markIndex++,
                       p,

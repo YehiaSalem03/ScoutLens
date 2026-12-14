@@ -13,7 +13,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useQueryStates } from 'nuqs';
 import { useEffect, useId, useState } from 'react';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { Select } from '@/components/ui/Input';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { displayName } from '@/lib/format';
 import { fetchLineup, postWhatIf, type SquadLineup, type WhatIfBody } from '@/lib/api';
 import {
@@ -22,12 +24,13 @@ import {
   squadLabParsers,
   type Assumptions,
 } from '@/lib/squad-lab-params';
-import { entryKey, type ShortlistEntry } from '@/lib/storage/shortlist-schema';
+import { entryKey } from '@/lib/storage/shortlist-schema';
+import type { NewEntry } from '@/lib/storage/shortlist-store';
 import { useShortlist } from '@/lib/storage/use-shortlist';
 import { strings } from '@/lib/strings';
 import { EstimatePanel, type EstimateState } from './EstimatePanel';
 import { Formation } from './Formation';
-import { ShortlistTray } from './ShortlistTray';
+import { ShortlistTray, type TrayEntry } from './ShortlistTray';
 import { WhatIfSliders } from './WhatIfSliders';
 
 /** Quiet period before a slider drag becomes a request. */
@@ -47,6 +50,17 @@ export interface TeamOption {
   name: string;
 }
 
+/** The sample swap of `?example=1`: a player from outside the team, and the slot he comes in for. */
+export interface ExampleSwap {
+  slotId: string;
+  entry: NewEntry;
+}
+
+/** The sample player as a tray entry. He is never written to the shortlist. */
+function exampleEntry(swap: ExampleSwap): TrayEntry {
+  return { ...swap.entry, column: 'watching', notes: '', tags: [], added_at: '', example: true };
+}
+
 /**
  * The squad lab body. The team is URL state; slot assignments and sliders are local scratch.
  * The inner `Lab` is keyed by team so switching team starts clean instead of carrying an
@@ -57,11 +71,13 @@ export function SquadLabView({
   teams,
   competitionCount,
   initialLineup,
+  example,
 }: {
   dataVersion: string;
   teams: readonly TeamOption[];
   competitionCount: number;
   initialLineup: SquadLineup | null;
+  example: ExampleSwap | null;
 }) {
   const [params, setParams] = useQueryStates(squadLabParsers, { history: 'push' });
   const selectId = useId();
@@ -86,7 +102,7 @@ export function SquadLabView({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor={selectId} className="text-sm">
+        <label htmlFor={selectId} className="text-base">
           {T.teamLabel}
         </label>
         <Select
@@ -96,6 +112,7 @@ export function SquadLabView({
             void setParams({
               team: e.target.value === '' ? null : Number(e.target.value),
               comp: null,
+              example: null,
             })
           }
         >
@@ -111,11 +128,23 @@ export function SquadLabView({
         <EmptyState title={T.noTeamTitle}>{T.noTeamBody}</EmptyState>
       ) : lineup.data === undefined ? (
         lineup.isError ? (
-          <EmptyState title={T.lineupErrorTitle}>{T.errorBody}</EmptyState>
+          <ErrorState
+            title={T.lineupErrorTitle}
+            onRetry={() => void lineup.refetch()}
+            retryLabel={T.retry}
+          >
+            {T.errorBody}
+          </ErrorState>
         ) : (
-          <p role="status" className="text-sm text-ink-muted">
-            {T.loading}
-          </p>
+          <div
+            role="status"
+            aria-busy="true"
+            aria-label={T.loading}
+            className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]"
+          >
+            <Skeleton className="mx-auto aspect-[68/100] w-full max-w-xl" />
+            <Skeleton className="h-64" />
+          </div>
         )
       ) : lineup.data === null ? (
         <EmptyState title={T.teamUnknownTitle}>{T.teamUnknownBody}</EmptyState>
@@ -125,6 +154,7 @@ export function SquadLabView({
           lineup={lineup.data}
           dataVersion={dataVersion}
           competitionCount={competitionCount}
+          example={params.example && example?.slotId ? example : null}
         />
       )}
     </div>
@@ -135,17 +165,23 @@ function Lab({
   lineup,
   dataVersion,
   competitionCount,
+  example,
 }: {
   lineup: SquadLineup;
   dataVersion: string;
   competitionCount: number;
+  example: ExampleSwap | null;
 }) {
   const { data } = useShortlist();
   const T = strings.squadLab;
-  const byKey = new Map<string, ShortlistEntry>(data.entries.map((e) => [entryKey(e), e]));
-  // slot id -> shortlist entry key.
-  const [assigned, setAssigned] = useState<Record<string, string>>({});
-  const [selected, setSelected] = useState<string | null>(null);
+  const sample = example ? exampleEntry(example) : null;
+  const entries: TrayEntry[] = sample ? [sample, ...data.entries] : data.entries;
+  const byKey = new Map<string, TrayEntry>(entries.map((e) => [entryKey(e), e]));
+  // slot id -> shortlist entry key. The example opens with its swap already made.
+  const [assigned, setAssigned] = useState<Record<string, string>>(
+    example && sample ? { [example.slotId]: entryKey(sample) } : {},
+  );
+  const [selected, setSelected] = useState<string | null>(example?.slotId ?? null);
   const [assumptions, setAssumptions] = useState<Assumptions>(DEFAULT_ASSUMPTIONS);
   const settled = useDebounced(assumptions, DEBOUNCE_MS);
 
@@ -228,10 +264,11 @@ function Lab({
         />
         <div className="space-y-4">
           <ShortlistTray
-            entries={data.entries}
+            entries={entries}
             slots={lineup.slots}
             slotOfEntry={slotOfEntry}
             onAssign={assign}
+            exampleHref={`/squad-lab?team=${lineup.team_id}&example=1&comp=${encodeURIComponent(lineup.comp_season)}`}
           />
           <WhatIfSliders
             value={assumptions}

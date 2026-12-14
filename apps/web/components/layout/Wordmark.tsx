@@ -20,7 +20,7 @@ export function Wordmark({ className }: { className?: string }) {
           strokeWidth="1.5"
         />
       </svg>
-      <span className="type-display text-xl font-extrabold text-chalk">{strings.appName}</span>
+      <span className="type-display text-lg font-extrabold text-chalk">{strings.appName}</span>
     </Link>
   );
 }

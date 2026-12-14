@@ -77,13 +77,10 @@ describe.each([
     for (const n of status) expect(series, `${n} reuses a series hue`).not.toContain(t[n]);
   });
 
-  it('magnets, chart series, percentile steps and control borders are at least 3:1 as marks', () => {
+  it('magnets, chart series and control borders are at least 3:1 as marks', () => {
     const marks = [1, 2, 3, 4, 5, 6]
       .map((i) => `chart-${i}`)
-      .concat(
-        [1, 2, 3, 4, 5].map((i) => `pct-${i}`),
-        ['line-strong', 'magnet-red', 'magnet-blue', 'magnet-yellow'],
-      );
+      .concat(['line-strong', 'magnet-red', 'magnet-blue', 'magnet-yellow']);
     for (const name of marks) {
       for (const s of ['slate', 'slate-2'] as const)
         expect(ratio(t[name]!, t[s]!), `${name} on ${s}`).toBeGreaterThanOrEqual(3);

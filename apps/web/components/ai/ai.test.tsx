@@ -97,7 +97,7 @@ describe('FactText', () => {
     expect(link).toHaveAttribute('href', '#card-gd_bridge');
     expect(link).toHaveAttribute('title', 'From the gd_bridge card, field rows[1].value');
     expect(screen.getByTestId('ai-text')).toHaveTextContent('Alpha FC leads on Finishing (+3.2).');
-    expect(screen.getByTestId('ai-text')).toHaveClass('text-ai-accent');
+    expect(screen.getByTestId('ai-text')).toHaveClass('text-chalk-2');
   });
 
   it('drops a placeholder the facts do not know instead of showing the raw token', () => {
@@ -177,9 +177,8 @@ describe('DataCard commentary', () => {
   it('outside a narration scope shows only the computed insight and asks for nothing', async () => {
     renderCard(false);
     expect(screen.getByText('Computed bridge insight.')).toBeInTheDocument();
-    await openMenu();
-    expect(screen.queryByRole('menuitem', { name: 'Ask why' })).toBeNull();
-    expect(screen.getByText('Computed')).toBeInTheDocument();
+    // Nothing to do on this card, so it has no options menu either.
+    expect(screen.queryByRole('button', { name: 'Options for Bridge' })).toBeNull();
     expect(screen.queryByTestId('ai-badge')).toBeNull();
     expect(fetchNarration).not.toHaveBeenCalled();
   });

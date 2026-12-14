@@ -58,7 +58,7 @@ export function MatchList({
           const label = T.weekOf(formatWeek(g.week));
           return (
             <section key={g.week} aria-label={label} className="space-y-2">
-              <h2 className="text-xl">{label}</h2>
+              <h2 className="text-lg">{label}</h2>
               <ul aria-label={T.listLabel(label)} className="space-y-2">
                 {[...g.matches]
                   .sort((a, b) => a.match_date.localeCompare(b.match_date))

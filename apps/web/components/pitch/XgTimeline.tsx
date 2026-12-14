@@ -72,7 +72,7 @@ export function XgTimeline({ series }: { series: readonly TimelineSeries[] }) {
           className="h-auto w-full"
           {...svgProps}
         >
-          <g aria-hidden="true" fontSize={11} fill="var(--ink-muted)">
+          <g aria-hidden="true" fontSize={11} fill="var(--chalk-2)">
             {y.ticks(5).map((t) => (
               <g key={t}>
                 <line
@@ -129,9 +129,9 @@ export function XgTimeline({ series }: { series: readonly TimelineSeries[] }) {
                       cy={cy}
                       r={p.isGoal ? GOAL_RADIUS : SHOT_RADIUS}
                       fill={color}
-                      stroke="var(--canvas)"
+                      stroke="var(--board)"
                       strokeWidth={1}
-                      className="outline-none focus-visible:stroke-[var(--ink)] focus-visible:stroke-2"
+                      className="outline-none focus-visible:stroke-[var(--chalk)] focus-visible:stroke-2"
                       {...markProps(markIndex++, { x: cx, y: cy }, text)}
                     />
                   );
@@ -142,7 +142,7 @@ export function XgTimeline({ series }: { series: readonly TimelineSeries[] }) {
         </svg>
         <MarkTooltip tip={tip} box={box} />
       </div>
-      <figcaption className="flex flex-wrap gap-x-4 text-xs text-ink-muted">
+      <figcaption className="flex flex-wrap gap-x-4 text-sm text-chalk-2">
         {lines.map((l, li) => (
           <span key={l.name}>
             <span aria-hidden="true" style={{ color: seriesColor(li) }}>

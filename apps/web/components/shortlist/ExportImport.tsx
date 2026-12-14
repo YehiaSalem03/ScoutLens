@@ -49,7 +49,7 @@ export function ExportImport({
   return (
     <section
       aria-labelledby="transfer-title"
-      className="space-y-2 rounded-lg border border-line bg-surface p-4"
+      className="space-y-2 rounded-board border border-line bg-slate p-4"
     >
       <h2 id="transfer-title" className="font-medium">
         {T.title}
@@ -58,7 +58,7 @@ export function ExportImport({
         <Button onClick={download}>{T.export}</Button>
         <label
           htmlFor={inputId}
-          className="cursor-pointer rounded-md border border-line px-3 py-1.5 text-sm hover:bg-surface-raised"
+          className="cursor-pointer rounded-ctl border border-line px-3 py-1.5 text-sm hover:bg-slate-2"
         >
           {T.import}
         </label>
@@ -73,10 +73,10 @@ export function ExportImport({
             e.target.value = '';
           }}
         />
-        <span className="text-xs text-ink-muted">{T.importHint}</span>
+        <span className="text-sm text-chalk-2">{T.importHint}</span>
       </div>
       {errors.length > 0 && (
-        <div role="alert" className="text-sm text-negative">
+        <div role="alert" className="text-sm text-danger">
           <p>{T.importErrors}</p>
           <ul className="list-disc pl-5">
             {errors.map((e) => (
@@ -86,7 +86,7 @@ export function ExportImport({
         </div>
       )}
       {done && (
-        <p role="status" className="text-sm text-positive">
+        <p role="status" className="text-sm text-success">
           {done}
         </p>
       )}

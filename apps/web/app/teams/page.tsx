@@ -48,7 +48,7 @@ export default async function TeamsPage({
       <header className="space-y-2 border-b-2 border-line pb-5">
         <h1 className="text-3xl">{strings.teams.leagueTitle}</h1>
         {table.rows.length > 0 && (
-          <p data-testid="league-finding" className="max-w-prose text-xl leading-snug text-chalk">
+          <p data-testid="league-finding" className="max-w-prose text-lg leading-snug text-chalk">
             {finding}
           </p>
         )}

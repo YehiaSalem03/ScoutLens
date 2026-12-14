@@ -32,13 +32,11 @@ export function EstimatePanel({
     <section
       aria-label={T.estimateTitle}
       data-testid="estimate-panel"
-      className="space-y-3 rounded-lg border border-line p-4"
+      className="space-y-3 rounded-board border border-line p-4"
     >
       <div className="flex items-center gap-2">
         <h2 className="font-medium">{T.estimateTitle}</h2>
-        <span className="rounded-full bg-brand-500/15 px-2 py-0.5 text-xs text-brand-500">
-          {T.badge}
-        </span>
+        <span className="rounded-full bg-marker/15 px-2 py-0.5 text-sm text-marker">{T.badge}</span>
       </div>
       <Body state={state} names={names} />
     </section>
@@ -53,10 +51,10 @@ function Body({
   names: { outgoing?: string; incoming?: string } | undefined;
 }) {
   const T = strings.squadLab;
-  if (state.kind === 'idle') return <p className="text-sm text-ink-muted">{state.message}</p>;
+  if (state.kind === 'idle') return <p className="text-sm text-chalk-2">{state.message}</p>;
   if (state.kind === 'loading')
     return (
-      <p role="status" className="text-sm text-ink-muted">
+      <p role="status" className="text-sm text-chalk-2">
         {T.loading}
       </p>
     );
@@ -76,7 +74,7 @@ function Body({
   return (
     <div className="space-y-3">
       {r.outgoing && r.incoming && (
-        <p className="text-sm text-ink-muted">
+        <p className="text-sm text-chalk-2">
           {T.swapLine(names?.outgoing ?? r.outgoing.name, names?.incoming ?? r.incoming.name)}
         </p>
       )}
@@ -87,7 +85,7 @@ function Body({
         {T.perMatch(signed(r.delta.xg_for_per_match, 1))}
       </p>
       {current != null && projected != null && (
-        <p className="text-sm text-ink-muted">
+        <p className="text-sm text-chalk-2">
           {T.teamNow(current.toFixed(1), projected.toFixed(1))}
         </p>
       )}
@@ -96,20 +94,20 @@ function Body({
           ? T.range(signed(r.range.season_goals_low, 1), signed(r.range.season_goals_high, 1))
           : r.range_reason}
       </p>
-      {r.range && <p className="text-xs text-ink-muted">{r.range.method}</p>}
+      {r.range && <p className="text-sm text-chalk-2">{r.range.method}</p>}
       <p className="text-sm" data-testid="estimate-xga">
         <span className="font-medium">{T.xgAgainst}: </span>
         {r.delta.xg_against.reason}
       </p>
       <div>
         <h3 className="text-sm font-medium">{T.assumptionsTitle}</h3>
-        <ul className="list-disc space-y-1 pl-5 text-xs text-ink-muted">
+        <ul className="list-disc space-y-1 pl-5 text-sm text-chalk-2">
           {r.assumptions.map((a) => (
             <li key={a}>{a}</li>
           ))}
         </ul>
       </div>
-      <p className="text-xs text-ink-muted">{r.caveat}</p>
+      <p className="text-sm text-chalk-2">{r.caveat}</p>
     </div>
   );
 }

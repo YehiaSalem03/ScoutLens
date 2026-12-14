@@ -100,7 +100,7 @@ export function InvestigatePanel({ teamId, comp }: { teamId: number; comp?: stri
         <h2 id={`${inputId}-h`} className="font-medium">
           {t.title}
         </h2>
-        <p className="text-sm text-ink-muted">{t.body}</p>
+        <p className="text-sm text-chalk-2">{t.body}</p>
       </header>
       <form onSubmit={onSubmit} className="space-y-2">
         <label htmlFor={inputId} className="block text-sm">
@@ -114,7 +114,7 @@ export function InvestigatePanel({ teamId, comp }: { teamId: number; comp?: stri
           placeholder={t.questionPlaceholder}
           disabled={running}
           onChange={(e) => setQuestion(e.target.value)}
-          className="resize-none bg-canvas"
+          className="resize-none bg-board"
         />
         <div className="flex flex-wrap items-center gap-2">
           {running ? (
@@ -122,13 +122,13 @@ export function InvestigatePanel({ teamId, comp }: { teamId: number; comp?: stri
               {t.cancel}
             </Button>
           ) : (
-            <Button type="submit" size="sm" className="border-ai-accent text-ai-accent">
+            <Button type="submit" size="sm" className="border-chalk-2 text-chalk-2">
               {t.start}
             </Button>
           )}
           {!running &&
             t.suggestions.map((s) => (
-              <Button key={s} size="sm" onClick={() => setQuestion(s)} className="text-xs">
+              <Button key={s} size="sm" onClick={() => setQuestion(s)} className="text-sm">
                 {s}
               </Button>
             ))}
@@ -136,12 +136,12 @@ export function InvestigatePanel({ teamId, comp }: { teamId: number; comp?: stri
       </form>
 
       <div aria-live="polite" className="space-y-3">
-        {running && <p className="text-xs text-ink-muted">{t.running}</p>}
+        {running && <p className="text-sm text-chalk-2">{t.running}</p>}
         {steps.length > 0 && (
           <ol
             aria-label={t.stepsLabel}
             data-testid="investigate-steps"
-            className="list-decimal space-y-0.5 pl-5 text-xs text-ink-muted"
+            className="list-decimal space-y-0.5 pl-5 text-sm text-chalk-2"
           >
             {steps.map((s) => (
               <li key={s.n}>
@@ -152,14 +152,14 @@ export function InvestigatePanel({ teamId, comp }: { teamId: number; comp?: stri
             ))}
           </ol>
         )}
-        {phase === 'cancelled' && <p className="text-xs text-warning">{t.cancelled}</p>}
+        {phase === 'cancelled' && <p className="text-sm text-warn">{t.cancelled}</p>}
         {phase === 'throttled' && (
-          <p role="alert" className="text-xs text-warning">
+          <p role="alert" className="text-sm text-warn">
             {t.throttled}
           </p>
         )}
         {phase === 'failed' && errorText && (
-          <p role="alert" className="text-xs text-warning">
+          <p role="alert" className="text-sm text-warn">
             {errorText}
           </p>
         )}
@@ -185,7 +185,7 @@ function Answer({ response: r }: { response: ChatResponse }) {
         />
       </p>
       {r.caveats.length > 0 && (
-        <ul aria-label={strings.teams.investigate.caveatLabel} className="text-xs text-ink-muted">
+        <ul aria-label={strings.teams.investigate.caveatLabel} className="text-sm text-chalk-2">
           {r.caveats.map((c) => (
             <li key={c}>{c}</li>
           ))}

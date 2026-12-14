@@ -139,7 +139,7 @@ function Network({
             cy={p.y}
             r={NODE_RADIUS}
             fill={seriesColor(0)}
-            stroke="var(--ink)"
+            stroke="var(--chalk)"
             strokeWidth={0.35}
             className="outline-none focus-visible:stroke-[1]"
             {...markProps(i, p, strings.replay.networkNodeTooltip(n.name, n.touches))}
@@ -172,7 +172,7 @@ export function PassNetwork({
       <Pitch label={label} orientation={orientation} crop={crop} tip={tip} svgProps={svgProps}>
         <Network data={data} markProps={markProps} byId={byId} />
       </Pitch>
-      <figcaption className="text-xs text-ink-muted">{strings.replay.networkLegend}</figcaption>
+      <figcaption className="text-sm text-chalk-2">{strings.replay.networkLegend}</figcaption>
       <div className="sr-only">
         <table>
           <caption>{label}</caption>

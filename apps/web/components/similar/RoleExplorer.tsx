@@ -49,7 +49,7 @@ export function RoleExplorer({
       data-testid="role-explorer"
       className="space-y-3"
     >
-      <h2 id="role-explorer-title" className="text-xl">
+      <h2 id="role-explorer-title" className="text-lg">
         {strings.similar.explorerTitle}
       </h2>
       {position === null || query.data?.roles.length === 0 ? (

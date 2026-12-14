@@ -25,8 +25,8 @@ export function Stat({
   testId?: string;
 }) {
   return (
-    <div data-testid={testId} className={cn('rounded-md bg-surface-raised p-3', className)}>
-      <dt className="text-xs font-medium uppercase tracking-wide text-ink-muted">{label}</dt>
+    <div data-testid={testId} className={cn('border-t border-line pt-2', className)}>
+      <dt className="text-sm text-chalk-2">{label}</dt>
       <dd
         className={cn(
           'num font-semibold',
@@ -36,7 +36,7 @@ export function Stat({
       >
         {value}
       </dd>
-      {hint && <dd className="text-xs text-ink-muted">{hint}</dd>}
+      {hint && <dd className="text-sm text-chalk-2">{hint}</dd>}
     </div>
   );
 }

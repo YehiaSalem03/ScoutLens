@@ -10,15 +10,12 @@
  *             danger, neutral) on the same surfaces and on their own 12% soft pill background.
  *   magnets : magnet-ink on the red, blue and neutral fills, magnet-yellow-ink on the yellow fill;
  *             the fills themselves are 3:1 marks on slate and slate-2.
- *   marks   : chart series and the percentile ramp are 3:1 on slate and slate-2.
+ *   marks   : chart series are 3:1 on slate and slate-2.
  *   line    : decorative separators only (the halfway line, pitch outlines). Controls (inputs,
  *             buttons) use line-strong, which is 3:1.
  *
  * Colour never carries meaning alone: status colours always sit beside a sign, icon or word, and a
  * magnet always carries the player's name.
- *
- * Old token names (canvas, surface, ink, brand-500, positive ...) stay as aliases at the bottom of
- * each block until the last redesign phase removes them.
  */
 :root {
   /* Surfaces and text: board (page) < slate (raised) < slate-2 (hover, inset). */
@@ -57,13 +54,6 @@
   --chart-5: #7a4fc4;
   --chart-6: #b0407f;
 
-  /* Percentile ramp: low = muted, high = good. Always printed beside the number. */
-  --pct-1: #6e8379;
-  --pct-2: #4f7f72;
-  --pct-3: #2f7f66;
-  --pct-4: #1e7a4f;
-  --pct-5: #16703a;
-
   /* Type scale, ratio 1.25, one name per step. */
   --step--1: 0.875rem;
   --step-0: 1rem;
@@ -85,21 +75,6 @@
   --dur-1: 140ms;
   --dur-2: 240ms;
   --dur-3: 480ms;
-
-  /* Aliases of the old names. */
-  --canvas: var(--board);
-  --surface: var(--slate);
-  --surface-raised: var(--slate-2);
-  --ink: var(--chalk);
-  --ink-muted: var(--chalk-2);
-  --brand-500: var(--marker);
-  --brand-600: var(--marker-hover);
-  --on-brand: var(--marker-ink);
-  --positive: var(--success);
-  --negative: var(--danger);
-  --warning: var(--warn);
-  --info: var(--neutral);
-  --ai-accent: var(--chalk-2);
 
   color-scheme: light;
 }
@@ -137,12 +112,6 @@
     --chart-5: #b48cf2;
     --chart-6: #e07bb5;
 
-    --pct-1: #7a9185;
-    --pct-2: #6a9e8e;
-    --pct-3: #53ad94;
-    --pct-4: #3dbe8f;
-    --pct-5: #35d08a;
-
     color-scheme: dark;
   }
 }
@@ -176,26 +145,6 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --color-chart-6: var(--chart-6);
-  --color-pct-1: var(--pct-1);
-  --color-pct-2: var(--pct-2);
-  --color-pct-3: var(--pct-3);
-  --color-pct-4: var(--pct-4);
-  --color-pct-5: var(--pct-5);
-
-  /* Old names, kept until the final phase. */
-  --color-canvas: var(--canvas);
-  --color-surface: var(--surface);
-  --color-surface-raised: var(--surface-raised);
-  --color-ink: var(--ink);
-  --color-ink-muted: var(--ink-muted);
-  --color-brand-500: var(--brand-500);
-  --color-brand-600: var(--brand-600);
-  --color-on-brand: var(--on-brand);
-  --color-positive: var(--positive);
-  --color-negative: var(--negative);
-  --color-warning: var(--warning);
-  --color-info: var(--info);
-  --color-ai-accent: var(--ai-accent);
 }
 
 /* Three radii by role (a magnet, a board surface, a control), the magnet shadow and the easings. */
@@ -213,18 +162,17 @@
 }
 
 /*
- * Type scale (Tailwind names mapped onto the six steps). `xs` and the doubled `xl`/`4xl` are the
- * old names, aliased onto the nearest step until the last phase removes them; body copy never goes
- * below 14px.
+ * Type scale: Tailwind names mapped onto the six steps. The default `xs`, `xl` and `4xl` are switched
+ * off so there is one name per step; body copy never goes below 14px.
  */
 @theme {
-  --text-xs: 0.875rem;
+  --text-xs: initial;
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.25rem;
-  --text-xl: 1.25rem;
+  --text-xl: initial;
   --text-2xl: 1.6rem;
   --text-3xl: 2.2rem;
-  --text-4xl: 2.2rem;
+  --text-4xl: initial;
   --text-5xl: 3.4rem;
 }

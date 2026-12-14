@@ -66,7 +66,7 @@ test.describe('Squad lab', () => {
     });
 
     await page.goto('/squad-lab?team=901');
-    const filled = page.locator('[data-testid^="slot-"]:not([aria-label*="No player"])').first();
+    const filled = page.locator('[data-testid^="slot-"]:not(:has-text("No player"))').first();
     await expect(filled).toBeVisible();
     const slotId = ((await filled.getAttribute('data-testid')) ?? '').replace('slot-', '');
     await page.getByLabel(`Assign ${name} to slot`).selectOption(slotId);
@@ -89,5 +89,26 @@ test.describe('Squad lab', () => {
     // Toggling finishing asks again with the new assumption.
     await page.getByLabel('Finishing regresses').check();
     await expect.poll(() => requestBody?.['finishingRegresses']).toBe(true);
+  });
+
+  test('`?example=1` opens on a team with a sample swap and the shortlist stays empty', async ({
+    page,
+  }) => {
+    await page.goto('/squad-lab?example=1');
+    await expect(page).toHaveURL(/team=\d+/);
+    await expect(page.getByTestId('slot-GK1')).toBeVisible();
+    // The fixture may have no scorer from another team; when it has, the swap is already made.
+    const incoming = page.locator('[data-testid^="incoming-"]');
+    if ((await incoming.count()) > 0) {
+      await expect(page.getByText('Example', { exact: false }).first()).toBeVisible();
+    }
+    expect(await page.evaluate(() => localStorage.getItem('scoutlens.shortlist.v1'))).toBeNull();
+  });
+
+  test('an empty tray offers the example swap', async ({ page }) => {
+    await page.goto('/squad-lab?team=901');
+    await page.getByRole('link', { name: 'Try an example swap' }).click();
+    await expect(page).toHaveURL(/example=1/);
+    await expect(page.getByTestId('slot-GK1')).toBeVisible();
   });
 });

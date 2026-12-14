@@ -19,7 +19,7 @@ export function ConfidenceBadge({
       title={reason}
       data-testid="confidence-badge"
       data-confidence={confidence}
-      className="inline-block rounded-full border border-line px-2 py-0.5 text-xs font-medium text-ink-muted"
+      className="inline-block rounded-full border border-line px-2 py-0.5 text-sm font-medium text-chalk-2"
     >
       {strings.ai.confidence.lowSample}
     </span>
