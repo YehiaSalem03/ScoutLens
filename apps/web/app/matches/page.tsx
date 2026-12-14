@@ -1,11 +1,13 @@
 import { MatchList } from '@/components/matches/MatchList';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { fetchMatches, type MatchSummary } from '@/lib/api';
 import { strings } from '@/lib/strings';
 
 /**
  * Match picker (server). `?comp=` is the shell's competition switcher; the API defaults to the
- * competition-season with the most matches. A dead API shows its own message, not an empty table.
+ * competition-season with the most matches. A failed load shows its own message and a retry, not
+ * an empty list.
  */
 export default async function MatchesPage({
   searchParams,
@@ -17,15 +19,13 @@ export default async function MatchesPage({
   const matches: MatchSummary[] | null = await fetchMatches(comp).catch(() => null);
   const T = strings.matches;
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-semibold">{T.title}</h1>
-        <p className="text-sm text-ink-muted">{T.intro}</p>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <header className="space-y-2 border-b-2 border-line pb-5">
+        <h1 className="text-3xl">{T.title}</h1>
+        <p className="max-w-prose text-base text-chalk-2">{T.intro}</p>
+      </header>
       {matches === null ? (
-        <p role="alert" className="text-sm text-negative">
-          {T.loadError}
-        </p>
+        <ErrorState title={T.loadError} refresh />
       ) : matches.length === 0 ? (
         <EmptyState>{T.empty}</EmptyState>
       ) : (
