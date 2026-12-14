@@ -1,15 +1,31 @@
+import { HomeBoard } from '@/components/home/HomeBoard';
+import { pickClassicMatch } from '@/components/home/classic-match';
 import { ResultsTable } from '@/components/home/ResultsTable';
 import { SearchBar } from '@/components/home/SearchBar';
-import { PageHeader } from '@/components/ui/PageHeader';
-import { Stat, StatGrid } from '@/components/ui/Stat';
-import { fetchLeagueTable, fetchPlayerSearch, fetchMeta, type PlayerSearchPage } from '@/lib/api';
+import { pickSpotlight } from '@/components/home/spotlight-picks';
+import { HalfwayDivider } from '@/components/ui/HalfwayDivider';
+import { leagueStory } from '@/components/team/league-story';
+import {
+  fetchLeagueTable,
+  fetchMatches,
+  fetchMeta,
+  fetchPlayerSearch,
+  type MatchSummary,
+  type PlayerSearchPage,
+} from '@/lib/api';
 import { homeParamsCache, toSearchParams } from '@/lib/home-params';
 import { strings } from '@/lib/strings';
 
+/** Spotlight candidates: enough rows that the top three by goals are among them. */
+const SPOTLIGHT_POOL = 12;
+const SPOTLIGHT_MIN_MINUTES = 900;
+
 /**
  * Home (server shell). Parses the URL, fetches page 1 for exactly that URL and hands it to the
- * client table: the first paint already has rows and the link is shareable. If the API is down
- * the page still renders and the client table shows its own error state.
+ * client table: the first paint already has rows and the link is shareable. The board above the
+ * search is built from the league table, the goals ranking and the match list, each fetched on its
+ * own so one missing piece never blanks the page. If the API is down the page still renders and the
+ * client table shows its own error state.
  */
 export default async function HomePage({
   searchParams,
@@ -17,38 +33,49 @@ export default async function HomePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await homeParamsCache.parse(searchParams);
-  const [page, meta, table] = await Promise.all([
+  const comp = params.comp ?? undefined;
+  const [page, meta, table, goals, matches] = await Promise.all([
     fetchPlayerSearch(toSearchParams(params)).catch((): PlayerSearchPage | null => null),
     fetchMeta().catch(() => null),
-    fetchLeagueTable(params.comp ?? undefined).catch(() => null),
+    fetchLeagueTable(comp).catch(() => null),
+    fetchPlayerSearch({
+      comp,
+      minMinutes: SPOTLIGHT_MIN_MINUTES,
+      sort: 'np_goals',
+      dir: 'desc',
+      page: 1,
+      pageSize: SPOTLIGHT_POOL,
+    }).catch((): PlayerSearchPage | null => null),
+    fetchMatches(comp).catch((): MatchSummary[] => []),
   ]);
-  const matches = meta?.competitions.reduce((sum, c) => sum + c.matches_ingested, 0) ?? null;
-  const players = meta?.age_coverage.players ?? null;
-  const teams = table?.rows.length ?? null;
-  const transferWindow = meta?.competitions.some((c) => c.season.includes('2015')) ?? false;
-  const S = strings.home.stats;
+  const compName = table
+    ? [table.competition_name, table.season_name].filter(Boolean).join(' ') || null
+    : null;
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
-      <PageHeader
-        kicker={transferWindow ? strings.home.kicker : strings.home.kickerDefault}
-        title={strings.home.title}
-        takeaway={strings.home.takeaway}
-        stats={
-          players !== null || teams !== null || matches !== null ? (
-            <StatGrid testId="home-stats" className="max-w-xl">
-              {players !== null && (
-                <Stat label={S.players} value={players.toLocaleString('en-GB')} />
-              )}
-              {teams !== null && <Stat label={S.teams} value={teams} />}
-              {matches !== null && (
-                <Stat label={S.matches} value={matches.toLocaleString('en-GB')} />
-              )}
-            </StatGrid>
-          ) : undefined
-        }
+    <div className="mx-auto max-w-7xl">
+      <HomeBoard
+        compName={compName}
+        comp={comp}
+        story={table ? leagueStory(table.rows) : null}
+        spotlight={goals ? pickSpotlight(goals.items) : []}
+        match={pickClassicMatch(matches)}
+        counts={{
+          players: meta?.age_coverage.players ?? null,
+          teams: table?.rows.length ?? null,
+          matches: meta?.competitions.reduce((sum, c) => sum + c.matches_ingested, 0) ?? null,
+        }}
       />
-      <SearchBar />
-      <ResultsTable dataVersion={meta?.data_version ?? 'unknown'} initialPage={page} />
+      <HalfwayDivider />
+      <section aria-labelledby="home-search" className="space-y-5">
+        <div>
+          <h2 id="home-search" className="text-2xl">
+            {strings.home.searchTitle}
+          </h2>
+          <p className="mt-1 max-w-prose text-base text-chalk-2">{strings.home.takeaway}</p>
+        </div>
+        <SearchBar />
+        <ResultsTable dataVersion={meta?.data_version ?? 'unknown'} initialPage={page} />
+      </section>
     </div>
   );
 }

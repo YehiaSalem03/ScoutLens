@@ -65,11 +65,16 @@ test.describe('Teams', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Teams' })).toBeVisible();
     const rows = page.getByTestId('team-row');
     await expect(rows.first()).toContainText('Synthetic FC Alpha');
+    await expect(page.getByTestId('league-finding')).toBeVisible();
     await rows.first().getByRole('link').click();
 
     await expect(page).toHaveURL(/\/teams\/\d+/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Synthetic FC Alpha');
     await expect(page.getByTestId('headline-figure')).toContainText('pts');
+    await expect(page.getByTestId('xi-board').getByRole('link').first()).toBeVisible();
+    // The window switch sits on the table it controls.
+    await page.getByRole('link', { name: 'Last 10' }).click();
+    await expect(page).toHaveURL(/window=last_10/);
     // The bridge closes on screen: its last bar is the goal difference.
     await expect(page.getByRole('img', { name: /in total/ })).toBeVisible();
 

@@ -28,7 +28,7 @@ export function SearchBar() {
       <span className="sr-only">{strings.home.searchLabel}</span>
       <Search
         aria-hidden="true"
-        className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-ink-muted"
+        className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-chalk-2"
       />
       <Input
         type="search"

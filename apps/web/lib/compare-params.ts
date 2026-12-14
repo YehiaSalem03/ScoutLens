@@ -29,3 +29,10 @@ export function cleanIds(ids: readonly number[]): number[] {
 export function compareKey(ids: readonly number[], comp: string | null | undefined): string {
   return `${ids.join(',')}|${comp ?? ''}`;
 }
+
+/** The shareable link for a comparison (the ids are the whole state), optionally in one competition-season. */
+export function compareHref(ids: readonly number[], comp?: string | null): string {
+  const q = new URLSearchParams({ ids: cleanIds(ids).join(',') });
+  if (comp) q.set('comp', comp);
+  return `/compare?${q.toString().replace(/%2C/g, ',')}`;
+}

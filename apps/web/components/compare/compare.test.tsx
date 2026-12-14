@@ -11,6 +11,7 @@ import { CompareView } from './CompareView';
 import { METRICS_CATALOG } from '@scoutlens/shared';
 import { categoryOf } from './metric-categories';
 import {
+  barWidth,
   countLeads,
   groupByCategory,
   MetricTable,
@@ -18,6 +19,9 @@ import {
   readComparedPlayers,
 } from './MetricTable';
 import { PlayerPicker } from './PlayerPicker';
+import { ShotMaps } from './ShotMaps';
+import { Suggestions } from './Suggestions';
+import { buildSuggestions } from './pairings';
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
@@ -406,5 +410,132 @@ describe('CompareView', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove Bo Winger' }));
     await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled());
     expect(onUrlUpdate.mock.calls.at(-1)?.[0].searchParams.get('ids')).toBe('1');
+  });
+});
+
+describe('compare suggestions', () => {
+  const rows = (ids: number[]) => ids.map((id) => makeRow(id, `Player ${id}`));
+
+  it('builds one comparison per position group from its top rows, one row per player', () => {
+    const out = buildSuggestions(
+      [
+        { group: 'ST', rows: [...rows([1, 2, 2, 3, 4])] },
+        { group: 'AM_W', rows: rows([5]) },
+        { group: 'DM_CM', rows: rows([6, 7]) },
+      ],
+      '2/27',
+    );
+    // A group with a single player cannot be compared, so it is left out.
+    expect(out.map((s) => s.group)).toEqual(['ST', 'DM_CM']);
+    expect(out[0]?.players.map((p) => p.playerId)).toEqual([1, 2, 3]);
+    expect(out[0]?.href).toBe('/compare?ids=1,2,3&comp=2%2F27');
+    expect(out[1]?.href).toBe('/compare?ids=6,7&comp=2%2F27');
+  });
+
+  it('offers the suggestions on an empty screen, as links with the players named', () => {
+    const suggestions = buildSuggestions([{ group: 'ST', rows: rows([1, 2, 3]) }]);
+    wrap(
+      <CompareView
+        dataVersion="v1"
+        initialNames={{}}
+        initialDashboard={null}
+        suggestions={<Suggestions suggestions={suggestions} />}
+      />,
+    );
+    const link = screen.getByRole('link', { name: 'Compare Player 1, Player 2, Player 3' });
+    expect(link).toHaveAttribute('href', '/compare?ids=1,2,3');
+    expect(screen.getByRole('heading', { name: 'Or start with one of these' })).toBeInTheDocument();
+  });
+
+  it('does not offer them once a player is picked', () => {
+    wrap(
+      <CompareView
+        dataVersion="v1"
+        initialNames={{ 1: 'Ada Striker' }}
+        initialDashboard={null}
+        suggestions={
+          <Suggestions suggestions={buildSuggestions([{ group: 'ST', rows: rows([1, 2, 3]) }])} />
+        }
+      />,
+      { searchParams: '?ids=1' },
+    );
+    expect(screen.queryByTestId('compare-suggestion')).toBeNull();
+  });
+});
+
+describe('lower-is-better bars', () => {
+  it('draws the percentile so the best has the longest bar, and falls back to the inverse figure', () => {
+    const card = metricCard({
+      rows: [
+        {
+          metric_id: 'fouls_committed',
+          label: 'Fouls committed',
+          unit: '',
+          kind: 'per90',
+          polarity: 'lower_better',
+          key: false,
+          leader_player_id: 1,
+          values: [
+            { player_id: 1, value: 0.5, percentile: 70 },
+            { player_id: 2, value: 1.5, percentile: 20 },
+          ],
+        },
+        {
+          metric_id: 'dispossessed',
+          label: 'Dispossessed',
+          unit: '',
+          kind: 'per90',
+          polarity: 'lower_better',
+          key: false,
+          leader_player_id: 1,
+          values: [
+            { player_id: 1, value: 1, percentile: null },
+            { player_id: 2, value: 4, percentile: null },
+          ],
+        },
+      ],
+    });
+    const [fouls, dispossessed] = readMetricTable(card, readComparedPlayers(card));
+    const widths = (r: NonNullable<typeof fouls>) =>
+      r.cells.map((c) => barWidth(r, c.value, c.percentile));
+    expect(widths(fouls!)).toEqual([70, 20]);
+    expect(widths(dispossessed!)).toEqual([100, 25]);
+  });
+
+  it('keeps value-scaled bars for higher-is-better rows', () => {
+    const card = metricCard();
+    const [npxg] = readMetricTable(card, readComparedPlayers(card));
+    expect(npxg!.cells.map((c) => barWidth(npxg!, c.value, c.percentile))).toEqual([
+      100,
+      expect.closeTo(56.4, 0),
+    ]);
+  });
+});
+
+describe('shot map headers', () => {
+  it('say non-penalty and leave penalties out of the counts', () => {
+    const card = dashboard().charts.find((c) => c.id === 'shot_maps')!;
+    const withPenalty = {
+      ...card,
+      rows: [
+        ...card.rows,
+        {
+          player_id: 1,
+          event_id: 'p',
+          minute: 70,
+          x: 108,
+          y: 40,
+          xg: 0.76,
+          outcome: 'Goal',
+          is_goal: true,
+          is_penalty: true,
+        },
+      ],
+    };
+    render(<ShotMaps card={withPenalty} />);
+    expect(
+      screen.getByText('Ada Striker: 2 non-penalty shots, 1 goal, 0.40 xG'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Bo Winger: 0 non-penalty shots, 0 goals')).toBeInTheDocument();
   });
 });

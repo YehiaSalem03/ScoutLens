@@ -134,22 +134,23 @@ describe('HeadlineFigure and HeroKpis', () => {
 
   it('says points left on the table, with the evidence line', () => {
     render(<HeadlineFigure card={kpi({})} />);
-    expect(screen.getByTestId('headline-figure')).toHaveTextContent('4.2 points below expectation');
     expect(screen.getByTestId('headline-figure')).toHaveTextContent('▼ -4.2 pts');
     expect(screen.getByText('Pts vs expected')).toBeInTheDocument();
+    // One plain sentence of evidence, not a second and third statement of the same finding.
     expect(
-      screen.getByText('60 points from chances worth 64.2 xPts over 38 matches'),
+      screen.getByText('60 points from chances worth 64.2 xPts; 3rd of 20 by xPts.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Table position by xPts: 3rd of 20')).toBeInTheDocument();
+    expect(screen.getByTestId('headline-figure')).not.toHaveTextContent('below expectation');
+    expect(screen.getByTestId('headline-figure')).not.toHaveTextContent('Season to date');
   });
 
-  it('words a team ahead of expectation as such', () => {
+  it('points up for a team ahead of expectation', () => {
     render(<HeadlineFigure card={kpi({ value: -6.04, direction: 'ahead_of_expectation' })} />);
-    expect(screen.getByTestId('headline-figure')).toHaveTextContent('6.0 points above expectation');
     expect(screen.getByTestId('headline-figure')).toHaveTextContent('▲ +6.0 pts');
+    expect(screen.getByTestId('headline-figure')).not.toHaveTextContent('above expectation');
   });
 
-  it('prints rank and league end on each hero tile', () => {
+  it('prints only the rank on each hero tile', () => {
     render(
       <HeroKpis
         card={card({
@@ -182,11 +183,11 @@ describe('HeadlineFigure and HeroKpis', () => {
     );
     const tiles = screen.getByTestId('hero-kpis');
     expect(tiles).toHaveTextContent('8.12');
-    expect(tiles).toHaveTextContent(
-      '1st of 20 · presses most intensely (low PPDA = more pressing)',
-    );
+    expect(tiles).toHaveTextContent('1st of 20');
     expect(tiles).toHaveTextContent('32.1%');
-    expect(tiles).toHaveTextContent('18th of 20 · bottom of the league');
+    expect(tiles).toHaveTextContent('18th of 20');
+    expect(tiles).not.toHaveTextContent('league');
+    expect(tiles).not.toHaveTextContent('pressing');
   });
 });
 
@@ -629,7 +630,7 @@ describe('TeamHero and WhatIfPanel', () => {
       </>,
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Synthetic FC' })).toBeInTheDocument();
-    expect(screen.getByText('Synthetic won 60 points.')).toBeInTheDocument();
+    expect(screen.queryByText('Synthetic won 60 points.')).not.toBeInTheDocument();
     expect(screen.getByTestId('headline-figure')).toHaveTextContent('▲ +13.1 pts');
     expect(screen.getByRole('link', { name: 'Open in Squad lab' })).toHaveAttribute(
       'href',

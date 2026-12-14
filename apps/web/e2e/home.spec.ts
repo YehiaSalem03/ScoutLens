@@ -8,6 +8,19 @@ test.describe('Home', () => {
     await expect(page.getByRole('img', { name: 'StatsBomb' })).toBeVisible();
   });
 
+  test('opens on the league story with a way into compare, a replay and a question', async ({
+    page,
+  }) => {
+    await page.goto('/?minMinutes=0');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(
+      /beat their chances|read like a scout/,
+    );
+    const start = page.getByRole('region', { name: 'Start here' });
+    await expect(start.getByRole('button', { name: 'Show the answer' })).toBeVisible();
+    // The search sits below the board and is unchanged.
+    await expect(page.getByRole('searchbox', { name: 'Search players' })).toBeVisible();
+  });
+
   test('search narrows the list and a row click opens the profile route', async ({ page }) => {
     await page.goto('/?minMinutes=0');
     const rows = page.getByTestId('player-row');
@@ -25,8 +38,9 @@ test.describe('Home', () => {
 
   test('shows the hero, position chips and bulk actions on selected rows', async ({ page }) => {
     await page.goto('/?minMinutes=0');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Find your next signing' }),
+      page.getByRole('heading', { level: 2, name: 'Find your next signing' }),
     ).toBeVisible();
     await expect(page.getByTestId('home-stats')).toContainText('Players');
     const chips = page.getByRole('group', { name: 'Position' });

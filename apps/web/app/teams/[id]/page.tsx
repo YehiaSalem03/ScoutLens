@@ -5,14 +5,20 @@ import { TeamCards } from '@/components/team/TeamCards';
 import { TeamHero } from '@/components/team/TeamHero';
 import { TeamTabs } from '@/components/team/TeamTabs';
 import { WhatIfPanel } from '@/components/team/WhatIfPanel';
-import { fetchMeta, fetchTeamDashboard, fetchTeamHeader, type TeamHeader } from '@/lib/api';
+import {
+  fetchLineup,
+  fetchMeta,
+  fetchTeamDashboard,
+  fetchTeamHeader,
+  type SquadLineup,
+  type TeamHeader,
+} from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { parseComp, parseTab, parseWindow } from '@/lib/team-params';
 import { ErrorState } from '@/components/ui/ErrorState';
 
 /**
- * Team page (server shell): the hero, the tab bar and the window switch are rendered here from the
- * URL; the cards of the Overview and Insights tabs are client components seeded with the one team
+ * Team page (server shell): the board hero and the tab bar are rendered here from the URL; the cards of the Overview and Insights tabs are client components seeded with the one team
  * dashboard fetched here for the hero. What-if links into the squad lab with this team chosen. If the API is
  * down the page says so in an alert instead of throwing, and an unknown team is a real 404.
  */
@@ -43,9 +49,10 @@ export default async function TeamPage({
   const window = parseWindow(query.window);
   const comp = header.comp_season;
   const compName = [header.competition_name, header.season_name].filter(Boolean).join(' ') || comp;
-  const [meta, dashboard] = await Promise.all([
+  const [meta, dashboard, lineup] = await Promise.all([
     fetchMeta().catch(() => null),
     fetchTeamDashboard(teamId, comp, window).catch(() => null),
+    fetchLineup(teamId, comp).catch((): SquadLineup | null => null),
   ]);
 
   return (
@@ -56,8 +63,8 @@ export default async function TeamPage({
           { label: header.name },
         ]}
       />
-      <TeamHero header={header} dashboard={dashboard} compName={compName} />
-      <TeamTabs teamId={teamId} comp={comp} tab={tab} window={window} />
+      <TeamHero header={header} dashboard={dashboard} compName={compName} lineup={lineup} />
+      <TeamTabs teamId={teamId} comp={comp} tab={tab} />
       {tab === 'whatif' ? (
         <WhatIfPanel teamId={teamId} comp={comp} />
       ) : tab === 'investigate' ? (

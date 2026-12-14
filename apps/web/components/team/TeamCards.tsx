@@ -12,6 +12,7 @@ import { StyleRanks } from './StyleRanks';
 import { CardSlot } from '@/components/cards/CardSlot';
 import { strings } from '@/lib/strings';
 import { WeakPositions } from './WeakPositions';
+import { WindowSwitch } from './WindowSwitch';
 import { XptsTable } from './XptsTable';
 
 /**
@@ -63,7 +64,12 @@ export function TeamCards({
     teamHref(teamId, { comp, tab: CARD_TAB[cardId] ?? 'overview', window, hash: `card-${cardId}` });
 
   const visuals: Record<string, (card: Card) => ReactNode> = {
-    xpts_by_match: (card) => <XptsTable card={card} />,
+    xpts_by_match: (card) => (
+      <div className="space-y-3">
+        <WindowSwitch teamId={teamId} comp={comp} window={window} />
+        <XptsTable card={card} />
+      </div>
+    ),
     weak_positions: (card) => <WeakPositions card={card} comp={comp} />,
     team_style: (card) => <StyleRanks card={card} />,
     actions: (card) => <ActionsPanel card={card} comp={comp} evidenceHref={evidenceHref} />,
@@ -75,7 +81,7 @@ export function TeamCards({
     <NarrationScopeProvider scope={{ view: 'team', id: teamId, comp, window, dataVersion }}>
       <div className="grid gap-4 lg:grid-cols-2">
         {ids.map((id) => (
-          <div key={id} className={id === 'actions' ? 'lg:col-span-2' : undefined}>
+          <div key={id} className={id === 'actions' ? 'min-w-0 lg:col-span-2' : 'min-w-0'}>
             <CardSlot
               id={id}
               title={strings.teams.cardTitles[id] ?? id}

@@ -2,11 +2,10 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useQueryStates } from 'nuqs';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Dashboard } from '@scoutlens/shared';
 import { NarrationScopeProvider } from '@/components/ai/narration-scope';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { PageHeader } from '@/components/ui/PageHeader';
 import { resolveCard, type CardState } from '@/hooks/resolveCard';
 import { fetchCompare } from '@/lib/api';
 import {
@@ -33,10 +32,13 @@ export function CompareView({
   dataVersion,
   initialNames,
   initialDashboard,
+  suggestions = null,
 }: {
   dataVersion: string;
   initialNames: Record<number, string>;
   initialDashboard: Dashboard | null;
+  /** Ready-made comparisons for the empty screen, rendered on the server so they stay out of the client bundle. */
+  suggestions?: ReactNode;
 }) {
   const [params, setParams] = useQueryStates(compareParsers, { history: 'push' });
   const ids = cleanIds(params.ids);
@@ -103,8 +105,11 @@ export function CompareView({
       : C.takeawayPrompt;
 
   return (
-    <div className="space-y-5">
-      <PageHeader kicker={C.kicker} title={C.title} takeaway={takeaway} />
+    <div className="space-y-6">
+      <header className="space-y-2 border-b-2 border-line pb-5">
+        <h1 className="text-3xl">{C.title}</h1>
+        <p className="max-w-prose text-xl leading-snug text-chalk">{takeaway}</p>
+      </header>
       <PlayerPicker
         comp={comp}
         excludeIds={ids}
@@ -128,11 +133,14 @@ export function CompareView({
       )}
 
       {!enough ? (
-        <EmptyState>
-          {ids.length === 0
-            ? strings.compare.prompt
-            : `${strings.compare.needMore(ids.length)} ${strings.compare.prompt}`}
-        </EmptyState>
+        <>
+          <EmptyState>
+            {ids.length === 0
+              ? strings.compare.prompt
+              : `${strings.compare.needMore(ids.length)} ${strings.compare.prompt}`}
+          </EmptyState>
+          {ids.length === 0 && suggestions}
+        </>
       ) : query.isError && !query.data ? (
         <ErrorState
           title={strings.compare.errorTitle}
@@ -152,11 +160,14 @@ export function CompareView({
           }}
         >
           <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <CompareCard
-              id="radar_overlay"
-              state={stateOf('radar_overlay')}
-              onRetry={() => void query.refetch()}
-            />
+            {/* The radar stays in view while the long metric list scrolls beside it. */}
+            <div className="min-w-0 lg:sticky lg:top-20 lg:self-start">
+              <CompareCard
+                id="radar_overlay"
+                state={stateOf('radar_overlay')}
+                onRetry={() => void query.refetch()}
+              />
+            </div>
             <CompareCard
               id="metric_table"
               state={stateOf('metric_table')}
