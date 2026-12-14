@@ -1,14 +1,11 @@
-'use client';
-
-import { parseAsInteger, useQueryState } from 'nuqs';
-import { useMemo } from 'react';
-import { Button } from '@/components/ui/Button';
+import Link from 'next/link';
+import { buttonClass } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { Select } from '@/components/ui/Input';
 import type { MatchSummary } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { FixtureStrip } from './FixtureStrip';
 import { formatWeek, groupByWeek, teamsOf } from './match-groups';
+import { TeamFilter } from './TeamFilter';
 
 const T = strings.matches;
 
@@ -16,37 +13,40 @@ const T = strings.matches;
 export const FIRST_WEEKS = 2;
 export const WEEK_STEP = 4;
 
+/** `?weeks=` from the URL: a whole number of at least the first page, anything else is the first page. */
+export function parseWeeks(raw: string | string[] | undefined): number {
+  const n = Number(Array.isArray(raw) ? raw[0] : raw);
+  return Number.isInteger(n) && n > FIRST_WEEKS ? n : FIRST_WEEKS;
+}
+
 /**
- * The match picker: a team filter (kept in `?team=`) and one list of fixture strips per calendar
- * week, newest week first. Each strip is the link to its replay.
+ * The match picker (server): one list of fixture strips per calendar week, newest week first,
+ * with a team filter. The whole league is 380 matches, so it opens on the latest weeks and adds
+ * more on request; one team's season (about 38 matches) always shows in full. Each strip is the
+ * link to its replay, and the count line says how much of the list is on screen.
  */
-export function MatchList({ matches }: { matches: readonly MatchSummary[] }) {
-  const [team, setTeam] = useQueryState('team', parseAsInteger);
-  const teams = useMemo(() => teamsOf(matches), [matches]);
-  const [weeks, setWeeks] = useQueryState('weeks', parseAsInteger.withDefault(FIRST_WEEKS));
-  const groups = useMemo(() => groupByWeek(matches, team), [matches, team]);
-  // One team's season is at most 38 matches, so it shows in full; the whole league does not.
-  const visible = team === null ? groups.slice(0, Math.max(FIRST_WEEKS, weeks)) : groups;
+export function MatchList({
+  matches,
+  team,
+  weeks,
+  comp,
+}: {
+  matches: readonly MatchSummary[];
+  team: number | null;
+  weeks: number;
+  comp?: string | undefined;
+}) {
+  const groups = groupByWeek(matches, team);
+  const visible = team === null ? groups.slice(0, weeks) : groups;
   const total = groups.reduce((n, g) => n + g.matches.length, 0);
   const shown = visible.reduce((n, g) => n + g.matches.length, 0);
+  const more = new URLSearchParams({ weeks: String(weeks + WEEK_STEP) });
+  if (comp) more.set('comp', comp);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-base text-chalk-2">
-          {T.teamFilter}
-          <Select
-            value={team ?? ''}
-            onChange={(e) => void setTeam(e.target.value === '' ? null : Number(e.target.value))}
-          >
-            <option value="">{T.allTeams}</option>
-            {teams.map((t) => (
-              <option key={t.team_id} value={t.team_id}>
-                {t.name}
-              </option>
-            ))}
-          </Select>
-        </label>
+        <TeamFilter teams={teamsOf(matches)} />
         <p role="status" className="text-base text-chalk-2">
           {shown < total ? T.showing(shown, total) : T.count(total)}
         </p>
@@ -71,9 +71,9 @@ export function MatchList({ matches }: { matches: readonly MatchSummary[] }) {
         })
       )}
       {visible.length < groups.length && (
-        <Button onClick={() => void setWeeks(Math.max(FIRST_WEEKS, weeks) + WEEK_STEP)}>
+        <Link href={`/matches?${more.toString()}`} className={buttonClass()}>
           {T.showEarlier}
-        </Button>
+        </Link>
       )}
     </div>
   );

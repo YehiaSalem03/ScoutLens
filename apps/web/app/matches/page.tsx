@@ -1,4 +1,4 @@
-import { MatchList } from '@/components/matches/MatchList';
+import { MatchList, parseWeeks } from '@/components/matches/MatchList';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { fetchMatches, type MatchSummary } from '@/lib/api';
@@ -14,8 +14,11 @@ export default async function MatchesPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const raw = (await searchParams)['comp'];
+  const query = await searchParams;
+  const raw = query['comp'];
   const comp = typeof raw === 'string' && raw !== '' ? raw : undefined;
+  const teamId = Number(Array.isArray(query['team']) ? query['team'][0] : query['team']);
+  const team = Number.isInteger(teamId) && teamId > 0 ? teamId : null;
   const matches: MatchSummary[] | null = await fetchMatches(comp).catch(() => null);
   const T = strings.matches;
   return (
@@ -29,7 +32,7 @@ export default async function MatchesPage({
       ) : matches.length === 0 ? (
         <EmptyState>{T.empty}</EmptyState>
       ) : (
-        <MatchList matches={matches} />
+        <MatchList matches={matches} team={team} weeks={parseWeeks(query['weeks'])} comp={comp} />
       )}
     </div>
   );
