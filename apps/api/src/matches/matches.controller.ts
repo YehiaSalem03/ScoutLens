@@ -2,7 +2,13 @@ import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
 import { CachePerDataVersion } from '../cache/cache.decorators';
-import { MatchDetailDto, MatchListDto, MatchListQueryDto, MatchParamsDto } from './matches.schemas';
+import {
+  MatchDetailDto,
+  MatchListDto,
+  MatchListQueryDto,
+  MatchParamsDto,
+  MatchStatsDto,
+} from './matches.schemas';
 import { MatchesService } from './matches.service';
 
 @ApiTags('matches')
@@ -22,5 +28,12 @@ export class MatchesController {
   @ZodResponse({ status: 200, type: MatchDetailDto })
   detail(@Param() params: MatchParamsDto) {
     return this.matches.detail(params.id);
+  }
+
+  @Get(':id/stats')
+  @CachePerDataVersion(300)
+  @ZodResponse({ status: 200, type: MatchStatsDto })
+  stats(@Param() params: MatchParamsDto) {
+    return this.matches.stats(params.id);
   }
 }

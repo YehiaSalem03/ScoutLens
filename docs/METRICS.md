@@ -193,6 +193,33 @@ Team-level limits: PPDA and field tilt are match-level in the actor's frame and 
 state; xPts ignores the correlation between a team's own shots (a chain of rebounds is not
 independent); a red card is not modelled.
 
+## ScoutLens match rating
+
+A transparent 0 to 10 score for one player in one match (`GET /matches/:id/stats`, computed in
+`apps/api/src/matches/rating.ts`). It is a design choice, not a fitted model: the weights are in
+`TUNABLES.match.rating` and have not been calibrated against results or any other rating.
+
+- **Start at 6.0**, then add the points below. The result is clamped to 3 to 10.
+- **No rating under 10 minutes played** (the value is null and the parts list is empty).
+- **Components**, each a count for that match multiplied by a weight for the player's position
+  group (GK, CB, FB, DM_CM, AM_W, ST; a player with no group uses the DM_CM weights):
+  goals, xG (chance quality), assists, xA, xT added by passes and carries, won tackles plus won
+  interceptions, and turnovers (dispossessed plus miscontrols, a negative weight).
+- **Cards**: -0.5 per yellow, -2 per red. A second yellow counts as a yellow and a red, so a
+  player sent off for two bookings loses 0.5 + 0.5 + 2 when both yellows are recorded.
+- **`rating_parts`** lists the starting point and every non-zero component in hundredths of a
+  point, so the parts add up to the rating exactly. When the clamp changes the total, a final
+  part "Kept within the 3 to 10 range" carries the difference.
+- **Reading it**: a quiet error-free game sits near 6. It rewards what the event data records;
+  it cannot see positioning, off-ball work or goalkeeper saves, so a goalkeeper's rating moves
+  little and should not be compared with an outfield player's.
+
+Match stats follow the season definitions: progressive passes read the stored
+`events.is_progressive`, touches use the same action list as the heatmap, and penalty shoot-out
+events are left out. Team possession is the share of the two sides' passes (the data has no
+ball-in-play clock). A big chance is a shot with xG at or above `TUNABLES.match.bigChanceXg`
+(0.3). Yellow and red cards come from `events.card`.
+
 ## Source fields kept for later metrics
 
 No published metric reads these yet except `tackles` (above). They are nullable, and NULL means
