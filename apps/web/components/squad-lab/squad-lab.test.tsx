@@ -252,7 +252,7 @@ describe('SquadLabView', () => {
     const post = vi.spyOn(api, 'postWhatIf').mockResolvedValue(RESULT);
     renderView(2, { slotId: 'ST1', entry: newStriker });
     expect(screen.getByTestId('incoming-ST1')).toHaveTextContent('In: New Striker');
-    expect(screen.getByText('Example, Beta FC')).toBeInTheDocument();
+    expect(screen.getByText('Example, Beta FC, Striker, 1800 min')).toBeInTheDocument();
     await waitFor(() => expect(post).toHaveBeenCalledOnce());
     expect(await screen.findByTestId('estimate-season-goals')).toBeInTheDocument();
     expect(shortlistStore.getSnapshot().data.entries).toHaveLength(0);

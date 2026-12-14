@@ -10,7 +10,7 @@ import { GripMagnet } from '@/components/ui/GripMagnet';
 import { cn } from '@/components/ui/cn';
 import type { LineupSlot } from '@/lib/api';
 import { entryKey, type ShortlistEntry } from '@/lib/storage/shortlist-schema';
-import { compLabel, displayName, slotName } from '@/lib/format';
+import { displayName, positionLabel, slotName } from '@/lib/format';
 import { strings } from '@/lib/strings';
 
 /** A shortlist entry, or the sample player of `?example=1` (never saved to the shortlist). */
@@ -58,7 +58,12 @@ function TrayItem({
             {entry.name}
           </span>
           <span className="block text-sm text-chalk-2">
-            {[entry.example ? T.exampleTag : null, entry.team_name ?? compLabel(entry.comp_season)]
+            {[
+              entry.example ? T.exampleTag : null,
+              entry.team_name,
+              entry.position_group ? positionLabel(entry.position_group) : null,
+              strings.shortlist.minutes(entry.minutes),
+            ]
               .filter(Boolean)
               .join(', ')}
           </span>
