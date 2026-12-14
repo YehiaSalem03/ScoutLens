@@ -1,9 +1,10 @@
 'use client';
 
 import { Select } from '@/components/ui/Input';
-import type { MatchDetail, ReplayFrame } from '@/lib/api';
+import type { MatchDetail } from '@/lib/api';
 import { displayName } from '@/lib/format';
 import { strings } from '@/lib/strings';
+import type { LegacyFocus } from './replay-model';
 
 const R = strings.replay;
 
@@ -43,7 +44,7 @@ export function FocusPlayerSelect({
 }
 
 /** The followed player's running totals; n/a where the model was not applied. */
-export function FocusTotals({ focus, name }: { focus: ReplayFrame['focus']; name: string | null }) {
+export function FocusTotals({ focus, name }: { focus: LegacyFocus | null; name: string | null }) {
   if (!focus) {
     return (
       <section aria-labelledby="focus-title" className="space-y-1">

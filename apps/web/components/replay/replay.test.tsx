@@ -16,6 +16,7 @@ import { FinalScore, LineupBoards } from './LineupBoard';
 import {
   formatClock,
   latestFocus,
+  type LegacyFocus,
   latestSubImpact,
   momentumSeries,
   passesOf,
@@ -30,7 +31,7 @@ import { parseReplaySpeed, replayUrl, useReplay, type ReplaySource } from './use
 type Event = ReplayFrame['event'];
 function frame(
   idx: number,
-  over: Omit<Partial<ReplayFrame>, 'event'> & { event?: Partial<Event> } = {},
+  over: Omit<Partial<ReplayFrame>, 'event'> & { event?: Partial<Event>; focus?: LegacyFocus } = {},
 ): ReplayFrame {
   const { event, ...rest } = over;
   return {
@@ -46,6 +47,7 @@ function frame(
       side: 'home',
       player_id: 10,
       player_name: 'Ann',
+      key_pass_player_id: null,
       x: 50,
       y: 40,
       end_x: 60,
@@ -347,6 +349,7 @@ const match: MatchDetail = {
   comp_season: 'c_1',
   match_date: '2016-01-02',
   stage: null,
+  match_week: null,
   home: { team_id: 1, name: 'Alpha' },
   away: { team_id: 2, name: 'Beta' },
   home_score: 1,

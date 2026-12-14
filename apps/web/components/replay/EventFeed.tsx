@@ -2,7 +2,7 @@ import type { ReplayFrame } from '@/lib/api';
 import { eventLabel } from '@/lib/format';
 import { strings } from '@/lib/strings';
 import { EventIcon } from './EventIcon';
-import { recentFrames } from './replay-model';
+import { recentFrames, type FrameWithFocus } from './replay-model';
 
 /**
  * The newest events first. Not a live region: at 20x a polite region would queue a sentence every
@@ -55,7 +55,7 @@ export function EventFeed({
                   team: teamNames[f.event.side],
                 })}
               </span>
-              {focusActive && f.focus?.involved && (
+              {focusActive && (f as FrameWithFocus).focus?.involved && (
                 <span className="shrink-0 text-sm text-chalk-2">{strings.replay.involved}</span>
               )}
             </li>
