@@ -72,6 +72,7 @@ export class ReportService {
               rows: similar.value.results.slice(0, SIMILAR_LIMIT).map((r) => ({
                 player_id: r.player_id,
                 name: r.name,
+                nickname: r.nickname,
                 team_name: r.team_name,
                 comp_season: r.comp_season,
                 position_group: r.position_group,

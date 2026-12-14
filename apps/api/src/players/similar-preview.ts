@@ -31,6 +31,7 @@ export async function buildSimilarPreview(ctx: PlayerCtx): Promise<CardBuilder> 
     player_id: r.player_id,
     comp_season: r.comp_season,
     name: r.name,
+    nickname: r.nickname,
     team_name: r.team_name,
     position: r.role_label ?? r.position_group,
     score: r.score,

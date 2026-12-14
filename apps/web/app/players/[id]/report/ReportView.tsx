@@ -120,7 +120,7 @@ export function ReportView({ report }: { report: ReportPayload }) {
                 className="flex justify-between gap-2 border-b border-line py-1"
               >
                 <span>
-                  {r.name}
+                  {displayName(r)}
                   <span className="text-ink-muted">
                     {' '}
                     · {[r.team_name, r.role_label].filter(Boolean).join(' · ')}
