@@ -30,7 +30,7 @@ describe('TeamCtx.targets', () => {
     expect(rows).toEqual([
       {
         player_id: 2,
-        name: 'Twin',
+        name: 'Twin Twain',
         team: 'Team 11',
         weighted_percentile: 70,
         minutes: 2500,

@@ -19,6 +19,7 @@ import {
 } from '@scoutlens/shared';
 import type { Db } from '../data/duckdb.service';
 import { CardBuilder } from '../cards/card';
+import type { PlayerFacts } from './compare.context';
 
 export interface MetricRow {
   metric_id: string;
@@ -30,7 +31,10 @@ export interface MetricRow {
 
 export interface ComparedPlayer {
   playerId: number;
+  /** The known name (nickname when there is one), never the legal name. */
   name: string;
+  /** Last word of the known name: "Agüero". */
+  shortName: string;
   teamName: string | null;
   compSeason: string;
   positionGroup: PositionGroupId | null;
@@ -38,6 +42,10 @@ export interface ComparedPlayer {
   roleLabel: string | null;
   minutes: number;
   metrics: Map<string, MetricRow>;
+  /** Age at the start of the competition-season; null when the birth date is unknown. */
+  ageAtStart: number | null;
+  /** Availability and team context; set by the service, absent in unit tests. */
+  facts?: PlayerFacts;
 }
 
 export interface CompareCtx {
@@ -51,6 +59,7 @@ const playersMeta = (ctx: CompareCtx) =>
   ctx.players.map((p) => ({
     player_id: p.playerId,
     name: p.name,
+    short_name: p.shortName,
     team_name: p.teamName,
     comp_season: p.compSeason,
     position_group: p.positionGroup,
