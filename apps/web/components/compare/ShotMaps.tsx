@@ -16,7 +16,7 @@ const L = strings.compare.shotLegend;
  * blue, yellow, the colour of his magnet, radar line and bars), every other shot is a chalk
  * outline, and size is xG; one legend serves all the maps. Penalties are left out of the map and of
  * the header's counts, so a taker is not credited with a chance he did not create. The board map
- * fills goals with the first chart colour, so each figure rebinds that variable to the player's.
+ * fills goals with the first chart colour, so the second and third figures rebind that variable to the player's (the first already is).
  */
 export function ShotMaps({ card }: { card: Card }) {
   return (
@@ -34,7 +34,11 @@ export function ShotMaps({ card }: { card: Card }) {
             <div
               key={id ?? name}
               data-testid="shot-map-player"
-              style={{ '--chart-1': `var(--chart-${(i % 3) + 1})` } as CSSProperties}
+              style={
+                i > 0
+                  ? ({ '--chart-1': `var(--chart-${(i % 3) + 1})` } as CSSProperties)
+                  : undefined
+              }
               className="space-y-2 [&_figcaption]:hidden"
             >
               <p className="flex items-center gap-2 text-base font-medium text-chalk">
