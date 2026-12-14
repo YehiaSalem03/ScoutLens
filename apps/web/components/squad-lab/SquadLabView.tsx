@@ -2,14 +2,12 @@
 
 import {
   DndContext,
-  DragOverlay,
   KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
   type Announcements,
   type DragEndEvent,
-  type DragStartEvent,
 } from '@dnd-kit/core';
 import { useQuery } from '@tanstack/react-query';
 import { useQueryStates } from 'nuqs';
@@ -17,7 +15,6 @@ import { useEffect, useId, useState } from 'react';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Select } from '@/components/ui/Input';
-import { MagnetToken, initialsOf } from '@/components/ui/MagnetToken';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { displayName } from '@/lib/format';
 import { fetchLineup, postWhatIf, type SquadLineup, type WhatIfBody } from '@/lib/api';
@@ -185,7 +182,6 @@ function Lab({
     example && sample ? { [example.slotId]: entryKey(sample) } : {},
   );
   const [selected, setSelected] = useState<string | null>(example?.slotId ?? null);
-  const [dragging, setDragging] = useState<string | null>(null);
   const [assumptions, setAssumptions] = useState<Assumptions>(DEFAULT_ASSUMPTIONS);
   const settled = useDebounced(assumptions, DEBOUNCE_MS);
 
@@ -253,22 +249,12 @@ function Lab({
         : T.announce.cancelled(nameOf(active.id)),
     onDragCancel: ({ active }) => T.announce.cancelled(nameOf(active.id)),
   };
-  function onDragStart({ active }: DragStartEvent) {
-    setDragging(String(active.id));
-  }
   function onDragEnd({ active, over }: DragEndEvent) {
-    setDragging(null);
     if (over && slotIds.has(String(over.id))) assign(String(active.id), String(over.id));
   }
 
   return (
-    <DndContext
-      sensors={sensors}
-      onDragStart={onDragStart}
-      onDragEnd={onDragEnd}
-      onDragCancel={() => setDragging(null)}
-      accessibility={{ announcements }}
-    >
+    <DndContext sensors={sensors} onDragEnd={onDragEnd} accessibility={{ announcements }}>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Formation
           lineup={lineup}
@@ -291,16 +277,6 @@ function Lab({
           />
         </div>
       </div>
-      <DragOverlay>
-        {dragging && byKey.get(dragging) ? (
-          <MagnetToken
-            name=""
-            initials={initialsOf(byKey.get(dragging)!.name)}
-            tone="blue"
-            size="md"
-          />
-        ) : null}
-      </DragOverlay>
       <EstimatePanel
         state={state}
         names={{

@@ -839,7 +839,6 @@ export const strings = {
     edit: (name: string) => `Edit ${name}`,
     removed: (name: string) => `Removed ${name} from the shortlist`,
     moved: (name: string, column: string) => `Moved ${name} to ${column}`,
-    startTitle: 'Start with three scorers',
     startBody:
       'The top non-penalty scorers this season. Add them and move them between stages as you decide.',
     startAction: 'Start with these',

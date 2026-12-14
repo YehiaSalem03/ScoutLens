@@ -28,15 +28,18 @@ function TrayItem({
   onAssign: (slotId: string | null) => void;
 }) {
   const key = entryKey(entry);
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: key });
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: key });
   const T = strings.squadLab;
   return (
     <li
       ref={setNodeRef}
       data-testid="tray-item"
+      style={
+        transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined
+      }
       className={cn(
         'flex items-start gap-3 border-t border-line py-3 text-base',
-        isDragging && 'opacity-60',
+        isDragging && 'relative z-10 opacity-80',
       )}
     >
       <button
