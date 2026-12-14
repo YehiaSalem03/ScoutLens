@@ -182,6 +182,7 @@ export const strings = {
     sortBy: 'Sort by',
     competition: 'Competition',
     resultCount: (total: number) => `${total} ${total === 1 ? 'player' : 'players'}`,
+    totalAndRate: (total: string, rate: string) => `${total} total · ${rate}`,
     ageUnknownExcluded: (n: number) => `Unknown age excluded: ${n}`,
     errorTitle: 'Could not load players',
     errorBody: 'The search did not go through. Try again.',

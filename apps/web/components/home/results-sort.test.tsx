@@ -31,7 +31,7 @@ describe('ResultsTable metric bars', () => {
     view('?sort=minutes');
     const row = within(screen.getByTestId('player-row'));
     expect(row.getAllByRole('meter').length).toBeGreaterThan(0);
-    expect(row.getByText('0.40 per 90')).toBeInTheDocument();
+    expect(row.getByText('8 total · 0.40 per 90')).toBeInTheDocument();
   });
 
   it('puts the sort metric first, marked "Sorted by"', () => {
@@ -53,8 +53,28 @@ describe('ResultsTable metric bars', () => {
     const bars = within(screen.getByTestId('player-row')).getAllByRole('meter');
     expect(bars[0]).toHaveAccessibleName('Sorted by Shots / 90');
     expect(bars[0]).toHaveTextContent('Sorted by');
-    expect(bars[0]).toHaveTextContent('3.51 per 90');
+    expect(bars[0]).toHaveTextContent('90 total · 3.51 per 90');
     expect(bars[0]).toHaveTextContent('97');
+  });
+
+  it('shows the season total when sorted by a count such as assists', () => {
+    const base = makeRow(7, 'Gerard Deulofeu');
+    const row = {
+      ...base,
+      sort_metric: {
+        metric_id: 'assists',
+        label: 'Assists',
+        unit: 'per 90',
+        kind: 'per90' as const,
+        polarity: 'higher_better' as const,
+        total: 9,
+        per90: 0.55,
+        percentile: 99,
+      },
+    };
+    view('?sort=assists', row);
+    const bars = within(screen.getByTestId('player-row')).getAllByRole('meter');
+    expect(bars[0]).toHaveTextContent('9 total · 0.55 per 90');
   });
 
   it('marks the key metric the list is sorted by when it is already a row', () => {

@@ -41,8 +41,20 @@ function compareHref(rows: readonly PlayerSearchRow[]): string {
 
 type RowMetric = PlayerSearchRow['key_metrics'][number];
 
-/** The metric's own figure, shown with its percentile: "0.51 per 90", or "78.0%" for a rate. */
+/** A season total: whole counts as integers, model totals (xG, xA, xT) to one decimal. */
+function formatTotal(total: number): string {
+  return Number.isInteger(total) ? String(total) : total.toFixed(1);
+}
+
+/**
+ * The metric's own figures, shown with its percentile: the season total first, then the rate
+ * ("11 total · 0.55 per 90"), or "78.0%" for a rate metric.
+ */
 function metricFigure(m: RowMetric): string | undefined {
+  if (m.per90 !== null && m.unit !== '%') {
+    const rate = formatPer90(m.per90, m.unit);
+    return m.total !== null ? strings.home.totalAndRate(formatTotal(m.total), rate) : rate;
+  }
   if (m.per90 !== null) return formatPer90(m.per90, m.unit);
   if (m.total !== null) return formatPer90(m.total, m.unit || '%');
   return undefined;
