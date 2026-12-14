@@ -10,6 +10,7 @@ import { CARD_TAB, teamHref, type TeamTab } from '@/lib/team-params';
 import { ActionsPanel } from './ActionsPanel';
 import { StyleRanks } from './StyleRanks';
 import { CardSlot } from '@/components/cards/CardSlot';
+import { CardVisual } from '@/components/cards/CardVisual';
 import { strings } from '@/lib/strings';
 import { WeakPositions } from './WeakPositions';
 import { WindowSwitch } from './WindowSwitch';
@@ -63,17 +64,47 @@ export function TeamCards({
   const evidenceHref = (cardId: string) =>
     teamHref(teamId, { comp, tab: CARD_TAB[cardId] ?? 'overview', window, hash: `card-${cardId}` });
 
+  const intro = (id: string): ReactNode => {
+    const line = strings.teams.cardIntro[id];
+    return line ? (
+      <p className="text-sm text-chalk-2" data-testid={`card-intro-${id}`}>
+        {line}
+      </p>
+    ) : null;
+  };
+
   const visuals: Record<string, (card: Card) => ReactNode> = {
     xpts_by_match: (card) => (
       <div className="space-y-3">
+        {intro('xpts_by_match')}
         <WindowSwitch teamId={teamId} comp={comp} window={window} />
         <XptsTable card={card} />
       </div>
     ),
-    weak_positions: (card) => <WeakPositions card={card} comp={comp} />,
-    team_style: (card) => <StyleRanks card={card} />,
-    actions: (card) => <ActionsPanel card={card} comp={comp} evidenceHref={evidenceHref} />,
-    // gd_bridge needs no override: the universal renderer draws waterfall cards.
+    weak_positions: (card) => (
+      <div className="space-y-3">
+        {intro('weak_positions')}
+        <WeakPositions card={card} comp={comp} />
+      </div>
+    ),
+    team_style: (card) => (
+      <div className="space-y-3">
+        {intro('team_style')}
+        <StyleRanks card={card} />
+      </div>
+    ),
+    actions: (card) => (
+      <div className="space-y-3">
+        {intro('actions')}
+        <ActionsPanel card={card} comp={comp} evidenceHref={evidenceHref} />
+      </div>
+    ),
+    gd_bridge: (card) => (
+      <div className="space-y-3">
+        {intro('gd_bridge')}
+        <CardVisual card={card} />
+      </div>
+    ),
   };
 
   const ids = TAB_CARDS[tab] ?? [];
