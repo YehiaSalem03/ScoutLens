@@ -7,9 +7,9 @@ import { StreamRegistry } from '../src/common/stream-registry';
 import { ReplayService } from '../src/replay/replay.service';
 import { createTestApp } from './test-app';
 
-/** Synthetic fixture A (comp-season 9001_1): match 9000001 is Alpha (901) 2-1 Beta (902), 164 events (idx 1..164). */
+/** Synthetic fixture A (comp-season 9001_1): match 9000001 is Alpha (901) 2-1 Beta (902), 180 events (idx 1..180). */
 const MATCH = 9000001;
-const LAST_IDX = 164;
+const LAST_IDX = 180;
 
 interface Frame {
   idx: number;
@@ -18,8 +18,7 @@ interface Frame {
   score: { home: number; away: number };
   xg: { home: number; away: number } | null;
   sub_impact: { available: boolean }[] | null;
-  focus: { player_id: number; totals: { events: number } } | null;
-  event: { type: string };
+  event: { type: string; key_pass_player_id: number | null };
 }
 interface SseMessage {
   id?: string;
@@ -200,7 +199,7 @@ describe('GET /matches/:id/replay', () => {
   });
 
   it('streams frames in event order with SSE ids, ends with an `end` event, and carries the final score', async () => {
-    const s = stream(`/matches/${MATCH}/replay?from=150&speed=20`);
+    const s = stream(`/matches/${MATCH}/replay?from=160&speed=20`);
     await firstFrame(s);
     expect(s.status).toBe(200);
     expect(s.headers['content-type']).toMatch(/text\/event-stream/);
@@ -208,7 +207,7 @@ describe('GET /matches/:id/replay', () => {
     await playToEnd(s);
 
     const ids = s.frames.map((f) => f.idx);
-    expect(ids[0]).toBe(150);
+    expect(ids[0]).toBe(160);
     expect(ids).toEqual([...ids].sort((a, b) => a - b));
     expect(ids.at(-1)).toBe(LAST_IDX);
     expect(s.messages.filter((m) => !m.event).map((m) => m.id)).toEqual(ids.map(String));
@@ -236,9 +235,9 @@ describe('GET /matches/:id/replay', () => {
   });
 
   it('resumes after Last-Event-ID, which wins over `from`', async () => {
-    const s = stream(`/matches/${MATCH}/replay?from=1&speed=20`, { 'Last-Event-ID': '160' });
+    const s = stream(`/matches/${MATCH}/replay?from=1&speed=20`, { 'Last-Event-ID': '176' });
     await playToEnd(s);
-    expect(s.frames.map((f) => f.idx)).toEqual([161, 162, 163, 164]);
+    expect(s.frames.map((f) => f.idx)).toEqual([177, 178, 179, 180]);
   });
 
   it('sends just `end` when resuming after the last event', async () => {
@@ -248,15 +247,18 @@ describe('GET /matches/:id/replay', () => {
     expect(s.messages).toEqual([expect.objectContaining({ event: 'end' })]);
   });
 
-  it('adds focus-player totals when focusPlayer is set, and 404s for a player not in the match', async () => {
-    const s = stream(`/matches/${MATCH}/replay?speed=20&focusPlayer=90103`);
+  it('carries the key-pass player on shots and no longer takes a focus player', async () => {
+    const s = stream(`/matches/${MATCH}/replay?speed=20`);
     await playToEnd(s);
-    expect(s.frames.at(-1)?.focus?.player_id).toBe(90103);
-    expect(s.frames.at(-1)?.focus?.totals.events).toBeGreaterThan(0);
-
-    const missing = stream(`/matches/${MATCH}/replay?focusPlayer=1`);
-    await until(() => missing.status !== 0, 'headers');
-    expect(missing.status).toBe(404);
+    const shots = s.frames.filter((f) => f.event.type === 'Shot');
+    expect(shots.length).toBeGreaterThan(0);
+    expect(shots.some((f) => f.event.key_pass_player_id !== null)).toBe(true);
+    expect(
+      s.frames
+        .filter((f) => f.event.type !== 'Shot')
+        .every((f) => f.event.key_pass_player_id === null),
+    ).toBe(true);
+    expect(s.frames.every((f) => !('focus' in f))).toBe(true);
   });
 
   it('validates speed, from and the match id', async () => {

@@ -21,12 +21,6 @@ export const replayQuerySchema = z.object({
     .refine((v) => SPEEDS.includes(v), { message: `speed must be one of ${SPEEDS.join(', ')}` })
     .default(1)
     .describe('Playback speed, times real time.'),
-  focusPlayer: z.coerce
-    .number()
-    .int()
-    .positive()
-    .optional()
-    .describe("A player of this match: frames then carry that player's running totals."),
 });
 export class ReplayQueryDto extends createZodDto(replayQuerySchema) {}
 
@@ -71,7 +65,14 @@ export const replayFrameSchema = z.object({
     team_id: z.number().int(),
     side: z.enum(['home', 'away']),
     player_id: z.number().int().nullable(),
-    player_name: z.string().nullable(),
+    player_name: z.string().nullable().describe('The known name (nickname when there is one).'),
+    key_pass_player_id: z
+      .number()
+      .int()
+      .nullable()
+      .describe(
+        'Shots only: the player whose pass created the shot, which lets a client credit xA.',
+      ),
     x: z
       .number()
       .nullable()
@@ -99,19 +100,6 @@ export const replayFrameSchema = z.object({
     .describe(
       'Substitutions made so far. Null means unchanged since the last frame that carried it; the first frame of a connection always carries it.',
     ),
-  focus: z
-    .object({
-      player_id: z.number().int(),
-      involved: z.boolean().describe('This event is by, or received by, the focus player.'),
-      totals: z.object({
-        events: z.number().int(),
-        shots: z.number().int(),
-        goals: z.number().int(),
-        xg: z.number().nullable(),
-        xt_added: z.number().nullable(),
-      }),
-    })
-    .nullable(),
   final: z.boolean().describe('The last frame of the match; an `end` event follows.'),
 });
 export class ReplayFrameDto extends createZodDto(replayFrameSchema) {}

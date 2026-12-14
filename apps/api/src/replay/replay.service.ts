@@ -15,7 +15,6 @@ import { buildFrames, type TimelineEvent, type TimelineSub } from './timeline';
 export interface ReplayRequest {
   matchId: number;
   from: number;
-  focusPlayer?: number | undefined;
 }
 
 @Injectable()
@@ -37,27 +36,16 @@ export class ReplayService {
       );
       if (!match) throw new NotFoundException(`No match with id ${req.matchId}.`);
 
-      if (req.focusPlayer !== undefined) {
-        const found = await db.all(
-          'SELECT 1 FROM player_match WHERE match_id = ? AND player_id = ?',
-          [req.matchId, req.focusPlayer],
-        );
-        if (found.length === 0) {
-          throw new NotFoundException(
-            `Player ${req.focusPlayer} did not play in match ${req.matchId}.`,
-          );
-        }
-      }
-
       const events = await db.all<TimelineEvent>(
         `SELECT e.idx::INTEGER AS idx, e.period::INTEGER AS period, e.minute::INTEGER AS minute,
            e.second::INTEGER AS second, e.t_ms::DOUBLE AS t_ms, e.team_id, e.player_id, e.recipient_id,
-           p.name AS player_name, e.type, e.outcome,
+           COALESCE(NULLIF(trim(p.nickname), ''), p.name) AS player_name, e.type, e.outcome,
            e.x_home AS x, e.y_home AS y, e.end_x_home AS end_x, e.end_y_home AS end_y,
-           e.xt_added, s.xg
+           e.xt_added, s.xg, kp.player_id AS key_pass_player_id
          FROM events_home_frame e
          LEFT JOIN players p ON p.player_id = e.player_id
          LEFT JOIN shots s ON s.event_id = e.event_id
+         LEFT JOIN events kp ON kp.event_id = s.key_pass_id
          WHERE e.match_id = ?
          ORDER BY e.idx`,
         [req.matchId],
@@ -75,7 +63,6 @@ export class ReplayService {
         awayTeamId: match.away_team_id,
         events,
         subs,
-        focusPlayerId: req.focusPlayer ?? null,
         from: req.from,
       });
     });

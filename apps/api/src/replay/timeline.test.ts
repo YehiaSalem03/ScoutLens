@@ -109,38 +109,27 @@ describe('buildFrames: running state', () => {
     expect(noXt[0]?.momentum).toBeNull();
   });
 
-  it('keeps running totals for the focus player and flags events involving them', () => {
+  it('carries the key-pass player on a shot so a client can credit xA, and null elsewhere', () => {
     reset();
-    const events = [
-      ev({ t_ms: 0, team_id: HOME, type: 'Pass', player_id: 7, recipient_id: 8, xt_added: 0.01 }),
-      ev({ t_ms: MIN, team_id: HOME, type: 'Ball Receipt*', player_id: 8 }),
-      ev({ t_ms: 2 * MIN, team_id: HOME, type: 'Shot', outcome: 'Goal', player_id: 8, xg: 0.4 }),
-      ev({ t_ms: 3 * MIN, team_id: AWAY, type: 'Pass', player_id: 9 }),
-    ];
     const frames = buildFrames({
       homeTeamId: HOME,
       awayTeamId: AWAY,
-      events,
-      subs: [],
-      focusPlayerId: 8,
-    });
-    expect(frames.map((f) => f.focus?.involved)).toEqual([true, true, true, false]);
-    expect(frames[3]?.focus?.totals).toEqual({
-      events: 2,
-      shots: 1,
-      goals: 1,
-      xg: 0.4,
-      xt_added: 0,
-    });
-
-    reset();
-    const none = buildFrames({
-      homeTeamId: HOME,
-      awayTeamId: AWAY,
-      events: [events[0]!],
+      events: [
+        ev({ t_ms: 0, team_id: HOME, type: 'Pass', player_id: 7, recipient_id: 8 }),
+        ev({
+          t_ms: MIN,
+          team_id: HOME,
+          type: 'Shot',
+          outcome: 'Goal',
+          player_id: 8,
+          xg: 0.4,
+          key_pass_player_id: 7,
+        }),
+      ],
       subs: [],
     });
-    expect(none[0]?.focus).toBeNull();
+    expect(frames.map((f) => f.event.key_pass_player_id)).toEqual([null, 7]);
+    expect(frames[0]).not.toHaveProperty('focus');
   });
 });
 
