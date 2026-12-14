@@ -12,8 +12,11 @@ export const PITCH_LENGTH = 120;
 export const PITCH_WIDTH = 80;
 
 export type Orientation = 'horizontal' | 'vertical';
-/** `attacking` shows only the half the team attacks (x >= 60): shots live there. */
-export type Crop = 'full' | 'attacking';
+/**
+ * `attacking` shows only the half the team attacks (x >= 60), where shots live; `third` shows the
+ * attacking third (x >= 80), where most of them are taken.
+ */
+export type Crop = 'full' | 'attacking' | 'third';
 
 export interface Point {
   x: number;
@@ -39,15 +42,12 @@ export function toSvg(x: number, y: number, orientation: Orientation = 'horizont
 }
 
 export function viewBoxFor(orientation: Orientation = 'horizontal', crop: Crop = 'full'): ViewBox {
-  const half = PITCH_LENGTH / 2;
+  const depth =
+    crop === 'full' ? PITCH_LENGTH : crop === 'attacking' ? PITCH_LENGTH / 2 : PITCH_LENGTH / 3;
   if (orientation === 'horizontal') {
-    return crop === 'full'
-      ? { minX: 0, minY: 0, width: PITCH_LENGTH, height: PITCH_WIDTH }
-      : { minX: half, minY: 0, width: half, height: PITCH_WIDTH };
+    return { minX: PITCH_LENGTH - depth, minY: 0, width: depth, height: PITCH_WIDTH };
   }
-  return crop === 'full'
-    ? { minX: 0, minY: 0, width: PITCH_WIDTH, height: PITCH_LENGTH }
-    : { minX: 0, minY: 0, width: PITCH_WIDTH, height: half };
+  return { minX: 0, minY: 0, width: PITCH_WIDTH, height: depth };
 }
 
 export function viewBoxAttr(box: ViewBox): string {

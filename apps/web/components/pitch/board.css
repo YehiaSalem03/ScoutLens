@@ -1,0 +1,19 @@
+/*
+ * The one load moment of the profile: the player's magnet drops onto the board and settles. It
+ * animates opacity and transform only; the global reduced-motion guard makes it instant.
+ */
+@keyframes magnet-snap {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% - 14px)) scale(1.15);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.board-magnet {
+  transform: translate(-50%, -50%);
+  animation: magnet-snap var(--dur-3) var(--ease-snap) 200ms both;
+}
