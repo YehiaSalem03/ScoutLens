@@ -23,7 +23,7 @@ test.describe('Theme', () => {
     await page.getByRole('radio', { name: 'Dark' }).click();
     await expect(page.locator('html')).toHaveClass(/dark/);
     const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(await bg()).toBe('rgb(11, 16, 32)');
+    expect(await bg()).toBe('rgb(22, 33, 29)'); // --board
 
     await page.reload();
     await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();

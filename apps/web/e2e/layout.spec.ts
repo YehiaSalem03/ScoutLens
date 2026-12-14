@@ -53,3 +53,37 @@ test('a profile, a team page and a replay have no scrollable empty space', async
   await expect(page.getByLabel('Speed')).toHaveValue('5');
   await expectNoEmptyScroll(page);
 });
+
+/** D1: the StatsBomb logo (a licence requirement) was near-white on white in the light theme. */
+for (const theme of ['light', 'dark'] as const) {
+  test(`the footer StatsBomb logo is visible in the ${theme} theme`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem('scoutlens-theme', t), theme);
+    await page.goto('/teams');
+    const logo = page.getByRole('contentinfo').getByRole('img', { name: 'StatsBomb' });
+    await expect(logo).toBeVisible();
+    // The logo is an inline SVG in currentColor: its text colour must contrast with what is behind it.
+    const [fg, bg] = await logo.evaluate((el) => {
+      const rgb = (c: string) => (c.match(/\d+(\.\d+)?/g) ?? []).slice(0, 4).map(Number);
+      let node: Element | null = el;
+      let back = [0, 0, 0, 0];
+      while (node) {
+        const c = rgb(getComputedStyle(node).backgroundColor);
+        if (c.length === 3 || (c[3] ?? 1) > 0) {
+          back = c;
+          break;
+        }
+        node = node.parentElement;
+      }
+      return [rgb(getComputedStyle(el).color), back];
+    });
+    const lum = (c: number[]) => {
+      const [r, g, b] = c.slice(0, 3).map((v) => {
+        const x = (v ?? 0) / 255;
+        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+      }) as [number, number, number];
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [hi, lo] = [Math.max(lum(fg!), lum(bg!)), Math.min(lum(fg!), lum(bg!))];
+    expect((hi + 0.05) / (lo + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+}
