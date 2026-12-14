@@ -20,6 +20,7 @@ import { CompareCard } from './CompareCard';
 import { countLeads, readComparedPlayers, readMetricTable } from './MetricTable';
 import { PlayerCards } from './PlayerCards';
 import { PlayerPicker, type PickedPlayer } from './PlayerPicker';
+import { readVerdictLines, VerdictBlock } from './VerdictBlock';
 import { ErrorState } from '@/components/ui/ErrorState';
 
 /**
@@ -93,6 +94,10 @@ export function CompareView({
         : { state: 'loading' };
 
   const C = strings.compare;
+  // The verdict card (built by the API from percentiles) replaces the bare "leads N of M" count.
+  const verdictCard = query.data?.charts.find((c) => c.id === 'compare_verdict');
+  const verdict =
+    verdictCard?.has_data && readVerdictLines(verdictCard).length > 0 ? verdictCard : null;
   const takeaway =
     metricRows.length > 0 && comparedInfo.length >= MIN_COMPARE
       ? C.takeawayLeaders(
@@ -108,7 +113,11 @@ export function CompareView({
     <div className="space-y-6">
       <header className="space-y-2 border-b-2 border-line pb-5">
         <h1 className="text-3xl">{C.title}</h1>
-        <p className="max-w-prose text-lg leading-snug text-chalk">{takeaway}</p>
+        {verdict ? (
+          <VerdictBlock card={verdict} />
+        ) : (
+          <p className="max-w-prose text-lg leading-snug text-chalk">{takeaway}</p>
+        )}
       </header>
       <PlayerPicker
         comp={comp}
@@ -159,27 +168,33 @@ export function CompareView({
             dataVersion,
           }}
         >
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            {/* The radar stays in view while the long metric list scrolls beside it. */}
-            <div className="min-w-0 lg:sticky lg:top-20 lg:self-start">
+          <div className="space-y-6">
+            {/* The radar and the metric list get a grid of their own, so the sticky radar is
+                bounded by this row and cannot ride down over the shot maps below. */}
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+              <div className="min-w-0 bg-board lg:sticky lg:top-20 lg:z-10">
+                <CompareCard
+                  id="radar_overlay"
+                  state={stateOf('radar_overlay')}
+                  onRetry={() => void query.refetch()}
+                />
+              </div>
               <CompareCard
-                id="radar_overlay"
-                state={stateOf('radar_overlay')}
+                id="metric_table"
+                state={stateOf('metric_table')}
                 onRetry={() => void query.refetch()}
               />
             </div>
             <CompareCard
-              id="metric_table"
-              state={stateOf('metric_table')}
+              id="shot_maps"
+              state={stateOf('shot_maps')}
               onRetry={() => void query.refetch()}
             />
-            <div className="lg:col-span-2">
-              <CompareCard
-                id="shot_maps"
-                state={stateOf('shot_maps')}
-                onRetry={() => void query.refetch()}
-              />
-            </div>
+            <CompareCard
+              id="compare_context"
+              state={stateOf('compare_context')}
+              onRetry={() => void query.refetch()}
+            />
           </div>
         </NarrationScopeProvider>
       )}

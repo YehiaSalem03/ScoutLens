@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { CardSlot } from '@/components/cards/CardSlot';
 import type { CardState } from '@/hooks/resolveCard';
 import { strings } from '@/lib/strings';
+import { ContextCard } from './ContextCard';
 import { MetricTable } from './MetricTable';
 import { ShotMaps } from './ShotMaps';
 
@@ -16,6 +17,7 @@ import { ShotMaps } from './ShotMaps';
 function compareVisual(card: Card): ReactNode {
   if (card.id === 'metric_table') return <MetricTable card={card} />;
   if (card.id === 'shot_maps') return <ShotMaps card={card} />;
+  if (card.id === 'compare_context') return <ContextCard card={card} />;
   return undefined;
 }
 

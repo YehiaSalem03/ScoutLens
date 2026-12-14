@@ -1,3 +1,4 @@
+import { shortName } from '@scoutlens/shared';
 import { MagnetToken } from '@/components/ui/MagnetToken';
 import { displayName } from '@/lib/format';
 import type { SquadLineup } from '@/lib/api';
@@ -22,12 +23,6 @@ export function PitchLines() {
       <rect x="24.8" y="94" width="18.4" height="5.5" {...line} />
     </svg>
   );
-}
-
-/** The short name under a magnet: the last word, which is what the dugout would call him. */
-export function surname(name: string): string {
-  const words = name.trim().split(/\s+/);
-  return words[words.length - 1] ?? name;
 }
 
 /**
@@ -67,7 +62,7 @@ export function XiBoard({ lineup, comp }: { lineup: SquadLineup; comp: string })
                 className="text-center text-sm font-medium leading-tight [-webkit-text-stroke:6px_var(--slate-2)] [paint-order:stroke_fill]"
                 // The halo (a stroke in the pitch colour painted under the fill) keeps the name readable over pitch lines in both themes.
               >
-                {surname(name)}
+                {shortName(player)}
               </span>
             </div>
           );

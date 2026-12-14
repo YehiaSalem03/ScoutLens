@@ -5,7 +5,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { fetchPlayerSearch, type PlayerSearchPage, type PlayerSearchRow } from '@/lib/api';
-import { displayName, formatAge, positionLabel } from '@/lib/format';
+import { displayName, formatAge, formatPer90, positionLabel } from '@/lib/format';
 import { resolveSort, searchKey, toSearchParams } from '@/lib/home-params';
 import { strings } from '@/lib/strings';
 import { useHomeParams } from '@/lib/use-home-params';
@@ -37,6 +37,27 @@ function compareHref(rows: readonly PlayerSearchRow[]): string {
   const comps = new Set(rows.map((r) => r.comp_season));
   const comp = comps.size === 1 ? `&comp=${encodeURIComponent([...comps][0] ?? '')}` : '';
   return `/compare?ids=${ids.join(',')}${comp}`;
+}
+
+type RowMetric = PlayerSearchRow['key_metrics'][number];
+
+/** A season total: whole counts as integers, model totals (xG, xA, xT) to one decimal. */
+function formatTotal(total: number): string {
+  return Number.isInteger(total) ? String(total) : total.toFixed(1);
+}
+
+/**
+ * The metric's own figures, shown with its percentile: the season total first, then the rate
+ * ("11 total · 0.55 per 90"), or "78.0%" for a rate metric.
+ */
+function metricFigure(m: RowMetric): string | undefined {
+  if (m.per90 !== null && m.unit !== '%') {
+    const rate = formatPer90(m.per90, m.unit);
+    return m.total !== null ? strings.home.totalAndRate(formatTotal(m.total), rate) : rate;
+  }
+  if (m.per90 !== null) return formatPer90(m.per90, m.unit);
+  if (m.total !== null) return formatPer90(m.total, m.unit || '%');
+  return undefined;
 }
 
 function profileHref(row: PlayerSearchRow): string {
@@ -292,11 +313,23 @@ export function ResultsTable({
                         role="cell"
                         className="min-w-72 space-y-1 px-3 py-2 max-md:mt-3 max-md:w-full max-md:min-w-0 max-md:p-0"
                       >
+                        {row.sort_metric && (
+                          <PercentileBar
+                            key={`sort-${row.sort_metric.metric_id}`}
+                            label={row.sort_metric.label}
+                            percentile={row.sort_metric.percentile}
+                            display={metricFigure(row.sort_metric)}
+                            term={row.sort_metric.metric_id}
+                            sortedBy
+                          />
+                        )}
                         {row.key_metrics.slice(0, ROW_METRICS).map((m) => (
                           <PercentileBar
                             key={m.metric_id}
                             label={m.label}
                             percentile={m.percentile}
+                            display={metricFigure(m)}
+                            sortedBy={m.metric_id === currentSort}
                           />
                         ))}
                       </td>

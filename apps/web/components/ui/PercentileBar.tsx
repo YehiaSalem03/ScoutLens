@@ -18,6 +18,8 @@ export function PercentileBar({
   display,
   term,
   tone = 'normal',
+  sortedBy = false,
+  rank = false,
   className,
 }: {
   label: string;
@@ -27,9 +29,17 @@ export function PercentileBar({
   /** Glossary key for the label, e.g. a metric id. */
   term?: string;
   tone?: PercentileTone;
+  /** Marks the row a list is sorted by: a subtle highlight and a "Sorted by" tag. */
+  sortedBy?: boolean;
+  /**
+   * The bar is a league rank, not a percentile: the 0-100 number is dropped and `display` (which
+   * states the rank, e.g. "3rd of 20") is what a screen reader hears.
+   */
+  rank?: boolean;
   className?: string;
 }) {
   const known = percentile !== null;
+  const name = sortedBy ? strings.home.sortedByAria(label) : label;
   const text = known ? String(Math.round(percentile)) : strings.home.noPercentile;
   return (
     <div
@@ -37,19 +47,23 @@ export function PercentileBar({
       {...(known
         ? {
             role: 'meter',
-            'aria-label': label,
+            'aria-label': name,
             'aria-valuemin': 0,
             'aria-valuemax': 100,
             'aria-valuenow': percentile,
-            'aria-valuetext': strings.profile.percentile(percentile),
+            'aria-valuetext': rank && display ? display : strings.profile.percentile(percentile),
           }
-        : { role: 'img', 'aria-label': `${label}: ${strings.home.noPercentile}` })}
+        : { role: 'img', 'aria-label': `${name}: ${strings.home.noPercentile}` })}
       className={cn(
         'flex flex-wrap items-center gap-x-3 gap-y-1 text-sm min-[480px]:flex-nowrap',
+        sortedBy && 'rounded-token bg-slate-2 px-2 py-1 ring-1 ring-line-strong',
         className,
       )}
     >
       <span className="w-full text-chalk min-[480px]:w-40 min-[480px]:shrink-0">
+        {sortedBy && (
+          <span className="block text-sm font-medium text-chalk-2">{strings.home.sortedBy}</span>
+        )}
         {term ? <TermHint term={term}>{label}</TermHint> : label}
       </span>
       <span className="relative h-2 min-w-0 flex-1 rounded-token bg-slate-2">
@@ -61,9 +75,16 @@ export function PercentileBar({
           style={{ width: `${known ? Math.max(0, Math.min(100, percentile)) : 0}%` }}
         />
       </span>
-      <span className="num w-8 shrink-0 text-end text-chalk">{text}</span>
+      {!rank && <span className="num w-8 shrink-0 text-end text-chalk">{text}</span>}
       {display && (
-        <span className="num w-24 shrink-0 text-chalk-2 min-[480px]:w-28">{display}</span>
+        <span
+          className={cn(
+            'num shrink-0 text-chalk-2',
+            rank ? 'w-36 min-[480px]:w-40' : 'w-24 min-[480px]:w-28',
+          )}
+        >
+          {display}
+        </span>
       )}
     </div>
   );

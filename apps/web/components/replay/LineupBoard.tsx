@@ -1,7 +1,9 @@
-import { surname } from '@/components/team/XiBoard';
+import Link from 'next/link';
 import { MagnetToken, type MagnetTone } from '@/components/ui/MagnetToken';
 import type { MatchDetail } from '@/lib/api';
+import { shortName } from '@scoutlens/shared';
 import { displayName } from '@/lib/format';
+import { playerHref } from './follow-model';
 import { strings } from '@/lib/strings';
 import { layoutXi } from './xi-layout';
 
@@ -57,25 +59,21 @@ function TeamBoard({
           {placed.map(({ player, x, y }) => {
             const name = displayName(player);
             return (
-              <div
+              // One link per player: the disc and the name under it are the same tab stop.
+              <Link
                 key={player.player_id}
-                className="absolute flex w-16 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
+                href={playerHref(player.player_id, comp)}
+                className="group absolute flex w-16 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
                 style={{ left: `${x}%`, top: `${y}%` }}
               >
-                <MagnetToken
-                  name={name}
-                  tone={tone}
-                  size="md"
-                  href={`/players/${player.player_id}?comp=${encodeURIComponent(comp)}`}
-                  label={P.openProfile(name)}
-                />
+                <MagnetToken name={name} tone={tone} size="md" label={P.openProfile(name)} />
                 <span
                   aria-hidden="true"
-                  className="break-words text-center text-sm font-medium leading-tight [-webkit-text-stroke:6px_var(--slate-2)] [paint-order:stroke_fill]"
+                  className="break-words text-center text-sm font-medium leading-tight text-chalk group-hover:underline [-webkit-text-stroke:6px_var(--slate-2)] [paint-order:stroke_fill]"
                 >
-                  {surname(name)}
+                  {shortName(player)}
                 </span>
-              </div>
+              </Link>
             );
           })}
         </div>

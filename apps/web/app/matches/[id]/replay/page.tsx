@@ -1,10 +1,11 @@
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { notFound } from 'next/navigation';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { FullTimeStats } from '@/components/matches/FullTimeStats';
 import { FinalScore, LineupBoards } from '@/components/replay/LineupBoard';
 import { ReplayView } from '@/components/replay/ReplayView';
 import { parseReplaySpeed } from '@/components/replay/replay-speed';
-import { fetchMatch } from '@/lib/api';
+import { fetchMatch, fetchMatchStats } from '@/lib/api';
 import { strings } from '@/lib/strings';
 
 /** Replay screen (server shell): loads the match once, then the client view owns the stream. */
@@ -19,7 +20,11 @@ export default async function ReplayPage({
   const speed = parseReplaySpeed((await searchParams)['speed']);
   const matchId = Number(id);
   if (!Number.isInteger(matchId) || matchId <= 0) notFound();
-  const match = await fetchMatch(matchId);
+  const [match, stats] = await Promise.all([
+    fetchMatch(matchId),
+    // The panel says the stats are unavailable; a failed load must not take the whole page down.
+    fetchMatchStats(matchId).catch(() => null),
+  ]);
   if (!match) notFound();
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -35,7 +40,7 @@ export default async function ReplayPage({
         />
         <h1 className="text-3xl">{strings.replay.title(match.home.name, match.away.name)}</h1>
         <p className="text-base text-chalk-2">
-          {strings.replay.subtitle(match.match_date, match.stage)}
+          {strings.replay.subtitle(match.match_date, match.stage, match.match_week)}
         </p>
       </header>
       {match.replay_enabled ? (
@@ -43,6 +48,8 @@ export default async function ReplayPage({
           match={match}
           initialSpeed={speed}
           score={<FinalScore match={match} />}
+          fullTime={<FullTimeStats stats={stats} home={match.home.name} away={match.away.name} />}
+          stats={stats}
           boards={<LineupBoards match={match} />}
         />
       ) : (

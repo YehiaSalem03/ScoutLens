@@ -15,6 +15,7 @@ import type { Card } from '@scoutlens/shared';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { PercentileBar, PercentileLegend } from '@/components/ui/PercentileBar';
 import { Stat, StatGrid } from '@/components/ui/Stat';
+import { formatPer90 } from '@/lib/format';
 
 export function KpiVisual({ card }: { card: Card }) {
   return (
@@ -66,18 +67,60 @@ export function TableVisual({ card }: { card: Card }) {
   );
 }
 
-export function PercentileBarsVisual({ card }: { card: Card }) {
+/** A row's own figure, when it carries one: a per-90 rate, a percentage or a plain value. */
+function rowFigure(r: Record<string, unknown>): string | undefined {
+  if (typeof r.display === 'string') return r.display;
+  const unit = typeof r.unit === 'string' ? r.unit : '';
+  if (typeof r.per90 === 'number') return formatPer90(r.per90, unit || 'per 90');
+  const value =
+    typeof r.total === 'number' ? r.total : typeof r.value === 'number' ? r.value : null;
+  if (value === null) return undefined;
+  return unit === '%' ? `${value.toFixed(1)}%` : value.toFixed(2);
+}
+
+/**
+ * Percentile bars for any card. Each bar shows the figure beside the percentile wherever the row
+ * has one. `term` maps a row to a glossary key for its label hint; `legend` replaces the player
+ * caption (a team card ranks teams, not players) and `null` drops it.
+ */
+export function PercentileBarsVisual({
+  card,
+  term,
+  legend,
+  note,
+  rank = false,
+}: {
+  card: Card;
+  term?: (row: Record<string, unknown>) => string | undefined;
+  legend?: string | null;
+  /** One plain line under a row's label, e.g. what a style metric means. */
+  note?: (row: Record<string, unknown>) => string | undefined;
+  /** The bars are league ranks (a team card): the figure carries the rank, not a percentile. */
+  rank?: boolean;
+}) {
   return (
     <div className="space-y-2">
-      {card.rows.map((r, i) => (
-        <PercentileBar
-          key={`${String(r.label)}-${i}`}
-          label={String(r.label ?? '')}
-          percentile={typeof r.percentile === 'number' ? r.percentile : null}
-          display={typeof r.display === 'string' ? r.display : undefined}
-        />
-      ))}
-      <PercentileLegend />
+      {card.rows.map((r, i) => {
+        const hint = term?.(r);
+        const line = note?.(r);
+        return (
+          <div key={`${String(r.label)}-${i}`}>
+            <PercentileBar
+              label={String(r.label ?? '')}
+              percentile={typeof r.percentile === 'number' ? r.percentile : null}
+              display={rowFigure(r)}
+              rank={rank}
+              {...(hint ? { term: hint } : {})}
+            />
+            {line && <p className="mt-0.5 text-sm text-chalk-2">{line}</p>}
+          </div>
+        );
+      })}
+      {legend === null ? null : legend ? (
+        <p className="text-sm text-chalk-2">{legend}</p>
+      ) : (
+        <PercentileLegend />
+      )}
     </div>
   );
 }

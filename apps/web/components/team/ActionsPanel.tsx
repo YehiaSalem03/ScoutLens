@@ -11,6 +11,7 @@ import {
 } from '@/lib/storage/action-feedback-store';
 import { setDisposition, shortlistStore } from '@/lib/storage/shortlist-store';
 import { useShortlist } from '@/lib/storage/use-shortlist';
+import { glossaryEntry } from '@/lib/glossary';
 import { strings } from '@/lib/strings';
 import { searchHref } from '@/lib/team-params';
 import { num, str } from './read';
@@ -28,6 +29,10 @@ export interface ActionRow {
   impact: number;
   /** One deterministic sentence on why the action matters. */
   why: string;
+  /** What the action means, in plain words. */
+  explain: string;
+  /** What to look at next, in plain words. */
+  next: string;
   evidence: { card_id: string; label: string; value: number | string | null; unit: string }[];
   cta: { kind: 'search'; params: Record<string, string> } | null;
 }
@@ -73,10 +78,33 @@ export function parseActions(card: Card): ActionRow[] {
         detail: str(r.detail),
         impact: num(r.impact) ?? 0,
         why: str(r.why),
+        explain: str(r.explain),
+        next: str(r.next),
         evidence,
         cta,
       },
     ];
+  });
+}
+
+/** Glossary terms a text mentions, so a reader meets each jargon word explained once. */
+const TERM_PATTERNS: readonly [key: string, pattern: RegExp][] = [
+  ['xg', /\bxG\b/],
+  ['npxg', /\bnpxG\b/],
+  ['xpts', /\bxPts\b/],
+  ['xgd', /\bxGD\b/],
+  ['xt', /\bxT\b/],
+  ['ppda', /\bPPDA\b/],
+  ['field_tilt', /field tilt/i],
+  ['per90', /per 90/i],
+  ['percentile', /percentile/i],
+];
+
+export function termsUsed(actions: readonly ActionRow[]): { term: string; short: string }[] {
+  const text = actions.flatMap((a) => [a.title, a.detail, a.why, a.explain, a.next]).join(' ');
+  return TERM_PATTERNS.flatMap(([key, pattern]) => {
+    const entry = glossaryEntry(key);
+    return entry && pattern.test(text) ? [{ term: entry.term, short: entry.short }] : [];
   });
 }
 
@@ -116,6 +144,7 @@ export function ActionsPanel({
   const open = actions.filter((a) => !isHandled(a) && !isHidden(a));
   const hidden = actions.filter(isHidden);
   const closed = actions.filter(isHandled);
+  const terms = termsUsed(open);
   const vote = (a: ActionRow, v: 'up' | 'down' | null) =>
     actionFeedbackStore.update((d) => setVote(d, a.fingerprint, v));
   const mark = (a: ActionRow, state: 'done' | 'dismissed' | null) =>
@@ -137,6 +166,18 @@ export function ActionsPanel({
               <h3 className="font-medium">{a.title}</h3>
             </div>
             <p className="text-sm text-chalk-2">{a.detail}</p>
+            {a.explain && (
+              <p className="text-sm text-chalk-2" data-testid="action-explain">
+                <span className="font-medium text-chalk">{T.explain}: </span>
+                {a.explain}
+              </p>
+            )}
+            {a.next && (
+              <p className="text-sm text-chalk-2" data-testid="action-next">
+                <span className="font-medium text-chalk">{T.next}: </span>
+                {a.next}
+              </p>
+            )}
             {a.why && (
               <p className="text-sm text-chalk-2" data-testid="action-why">
                 <span className="font-medium text-chalk">{T.why}: </span>
@@ -256,6 +297,19 @@ export function ActionsPanel({
             ))}
           </ul>
         </details>
+      )}
+      {open.length > 0 && terms.length > 0 && (
+        <section aria-label={T.terms} data-testid="action-terms" className="space-y-1">
+          <h3 className="text-sm font-medium text-chalk">{T.terms}</h3>
+          <dl className="space-y-1 text-sm text-chalk-2">
+            {terms.map((t) => (
+              <div key={t.term}>
+                <dt className="inline font-medium text-chalk">{t.term}: </dt>
+                <dd className="inline">{t.short}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       )}
       <p className="text-sm text-chalk-2">{T.dispositionNote}</p>
       <p className="text-sm text-chalk-2">{T.feedbackNote}</p>

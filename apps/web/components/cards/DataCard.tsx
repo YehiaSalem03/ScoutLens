@@ -49,11 +49,12 @@ function Frame({
         ) : undefined
       }
     >
+      {/* Under the header, not at the foot of a long card, so the answer is next to the button. */}
+      {commentary.why}
       <CardErrorBoundary cardId={card.id}>
         <Suspense fallback={<CardSkeleton />}>{visual ?? <CardVisual card={card} />}</Suspense>
       </CardErrorBoundary>
       {commentary.insight}
-      {commentary.why}
     </Card>
   );
 }

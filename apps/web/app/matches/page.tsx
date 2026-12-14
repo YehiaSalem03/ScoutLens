@@ -1,4 +1,4 @@
-import { MatchList, parseWeeks } from '@/components/matches/MatchList';
+import { MatchList, parseGameweeks } from '@/components/matches/MatchList';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { fetchMatches, type MatchSummary } from '@/lib/api';
@@ -32,7 +32,12 @@ export default async function MatchesPage({
       ) : matches.length === 0 ? (
         <EmptyState>{T.empty}</EmptyState>
       ) : (
-        <MatchList matches={matches} team={team} weeks={parseWeeks(query['weeks'])} comp={comp} />
+        <MatchList
+          matches={matches}
+          team={team}
+          gameweeks={parseGameweeks(query['gw'])}
+          comp={comp}
+        />
       )}
     </div>
   );

@@ -130,7 +130,9 @@ test.describe('Player profile', () => {
     await expect(page.getByTestId('card-pass_map')).toHaveAttribute('data-state', 'ready');
     await page.getByRole('tab', { name: 'Touches' }).click();
     await expect(page.getByTestId('card-heatmap')).toHaveAttribute('data-state', 'ready');
-    expect(new Set(requested)).toEqual(new Set(['shots', 'passes', 'touches']));
+    await page.getByRole('tab', { name: 'Chances created' }).click();
+    await expect(page.getByTestId('card-chances_created')).toHaveAttribute('data-state', 'ready');
+    expect(new Set(requested)).toEqual(new Set(['shots', 'passes', 'touches', 'creation']));
   });
 
   test('one failing card does not take the page down, and retry recovers it', async ({ page }) => {

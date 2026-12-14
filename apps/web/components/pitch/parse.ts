@@ -102,6 +102,43 @@ export function readPasses(rows: readonly Row[]): PassPoint[] {
   });
 }
 
+/** A pass that led to a shot: the pass line, and the xG of the shot it created. */
+export interface ChancePoint {
+  id: string;
+  minute: number;
+  x: number;
+  y: number;
+  endX: number;
+  endY: number;
+  /** xG of the shot that followed; the xA this pass is worth. */
+  xg: number | null;
+  assist: boolean;
+  big: boolean;
+}
+
+export function readChances(rows: readonly Row[]): ChancePoint[] {
+  return rows.flatMap((r, i) => {
+    const x = coord(r.x, PITCH_LENGTH);
+    const y = coord(r.y, PITCH_WIDTH);
+    const endX = coord(r.end_x, PITCH_LENGTH);
+    const endY = coord(r.end_y, PITCH_WIDTH);
+    if (x === null || y === null || endX === null || endY === null) return [];
+    return [
+      {
+        id: str(r.event_id) ?? `chance-${i}`,
+        minute: num(r.minute) ?? 0,
+        x,
+        y,
+        endX,
+        endY,
+        xg: num(r.shot_xg),
+        assist: r.is_assist === true,
+        big: r.is_big_chance === true,
+      },
+    ];
+  });
+}
+
 export interface DefensivePoint {
   id: string;
   minute: number;

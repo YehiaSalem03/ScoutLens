@@ -3,7 +3,7 @@
 /**
  * Drives one replay from an EventSource.
  *
- * Design position: the server stream is stateless, so every pause, speed change and focus change
+ * Design position: the server stream is stateless, so every pause and speed change
  * is "close this connection, open a new one from the next event". The browser keeps the frames,
  * the server keeps nothing. Two rules:
  *  - `from` is always last received idx + 1, so reconnecting never repeats or skips an event.
@@ -37,14 +37,8 @@ export type ReplaySourceFactory = (url: string) => ReplaySource;
 
 const CLOSED = 2;
 
-export function replayUrl(
-  matchId: number,
-  from: number,
-  speed: number,
-  focusPlayer: number | null,
-): string {
+export function replayUrl(matchId: number, from: number, speed: number): string {
   const q = new URLSearchParams({ from: String(from), speed: String(speed) });
-  if (focusPlayer !== null) q.set('focusPlayer', String(focusPlayer));
   return `/api/matches/${matchId}/replay?${q.toString()}`;
 }
 
@@ -63,10 +57,9 @@ export interface UseReplay {
 export function useReplay(opts: {
   matchId: number;
   speed: ReplaySpeed;
-  focusPlayer: number | null;
   factory?: ReplaySourceFactory;
 }): UseReplay {
-  const { matchId, speed, focusPlayer } = opts;
+  const { matchId, speed } = opts;
   const factory = opts.factory ?? browserSource;
   const [frames, setFrames] = useState<ReplayFrame[]>([]);
   const [status, setStatus] = useState<ReplayStatus>('connecting');
@@ -79,7 +72,7 @@ export function useReplay(opts: {
     if (paused || ended) return;
     setStatus('connecting');
     const source = factory(
-      replayUrl(matchId, lastIdx.current === 0 ? 0 : lastIdx.current + 1, speed, focusPlayer),
+      replayUrl(matchId, lastIdx.current === 0 ? 0 : lastIdx.current + 1, speed),
     );
     source.onopen = () => setStatus('live');
     source.onmessage = (e) => {
@@ -107,7 +100,7 @@ export function useReplay(opts: {
       }
     };
     return () => source.close();
-  }, [matchId, speed, focusPlayer, paused, ended, run, factory]);
+  }, [matchId, speed, paused, ended, run, factory]);
 
   const play = useCallback(() => setPaused(false), []);
   const pause = useCallback(() => {

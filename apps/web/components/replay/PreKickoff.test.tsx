@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { MatchDetail } from '@/lib/api';
 import { FinalScore, LineupBoards } from './LineupBoard';
@@ -114,6 +115,15 @@ describe('PreKickoff', () => {
     expect(onStart).toHaveBeenCalledOnce();
   });
 
+  it('makes the name under each magnet part of the same single link', () => {
+    render(<Kickoff match={match} onStart={vi.fn()} />);
+    const [home] = screen.getAllByTestId('prematch-team');
+    const link = within(home!).getByRole('link', { name: 'Open profile of Alpha Player10' });
+    // The visible short name sits inside the link, so the label and the disc are one tab stop.
+    expect(link).toHaveTextContent('Player10');
+    expect(within(home!).getAllByRole('link')).toHaveLength(11);
+  });
+
   it('says so when no score is recorded', () => {
     render(<Kickoff match={{ ...match, home_score: null, away_score: null }} onStart={vi.fn()} />);
     expect(screen.queryByTestId('prematch-score')).toBeNull();
@@ -130,12 +140,14 @@ describe('PreKickoff', () => {
       close: vi.fn(),
     }));
     render(
-      <ReplayView
-        match={match}
-        factory={source}
-        score={<FinalScore match={match} />}
-        boards={<LineupBoards match={match} />}
-      />,
+      <NuqsTestingAdapter>
+        <ReplayView
+          match={match}
+          factory={source}
+          score={<FinalScore match={match} />}
+          boards={<LineupBoards match={match} />}
+        />
+      </NuqsTestingAdapter>,
     );
     await userEvent.click(screen.getByRole('button', { name: '20×' }));
     expect(source).not.toHaveBeenCalled();
