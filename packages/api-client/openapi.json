@@ -17,9 +17,7 @@
             }
           }
         },
-        "tags": [
-          "ai"
-        ]
+        "tags": ["ai"]
       }
     },
     "/ai/narrate": {
@@ -48,9 +46,7 @@
             }
           }
         },
-        "tags": [
-          "ai"
-        ]
+        "tags": ["ai"]
       }
     },
     "/ai/why": {
@@ -79,9 +75,7 @@
             }
           }
         },
-        "tags": [
-          "ai"
-        ]
+        "tags": ["ai"]
       }
     },
     "/ai/chat": {
@@ -110,9 +104,7 @@
             }
           }
         },
-        "tags": [
-          "ai"
-        ]
+        "tags": ["ai"]
       }
     },
     "/ai/investigate": {
@@ -141,9 +133,7 @@
             }
           }
         },
-        "tags": [
-          "ai"
-        ]
+        "tags": ["ai"]
       }
     },
     "/health": {
@@ -162,9 +152,7 @@
             }
           }
         },
-        "tags": [
-          "ops"
-        ]
+        "tags": ["ops"]
       }
     },
     "/meta": {
@@ -183,9 +171,7 @@
             }
           }
         },
-        "tags": [
-          "meta"
-        ]
+        "tags": ["meta"]
       }
     },
     "/players/search": {
@@ -219,14 +205,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "GK",
-                "CB",
-                "FB",
-                "DM_CM",
-                "AM_W",
-                "ST"
-              ]
+              "enum": ["GK", "CB", "FB", "DM_CM", "AM_W", "ST"]
             }
           },
           {
@@ -308,10 +287,7 @@
             "schema": {
               "default": "desc",
               "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
+              "enum": ["asc", "desc"]
             }
           },
           {
@@ -349,9 +325,7 @@
             }
           }
         },
-        "tags": [
-          "players"
-        ]
+        "tags": ["players"]
       }
     },
     "/players/{id}": {
@@ -393,9 +367,7 @@
             }
           }
         },
-        "tags": [
-          "players"
-        ]
+        "tags": ["players"]
       }
     },
     "/players/{id}/dashboard": {
@@ -447,9 +419,7 @@
             }
           }
         },
-        "tags": [
-          "players"
-        ]
+        "tags": ["players"]
       }
     },
     "/players/{id}/pitch/{kind}": {
@@ -473,12 +443,7 @@
             "in": "path",
             "schema": {
               "type": "string",
-              "enum": [
-                "shots",
-                "touches",
-                "passes",
-                "defensive"
-              ]
+              "enum": ["shots", "touches", "passes", "defensive"]
             }
           },
           {
@@ -505,9 +470,7 @@
             }
           }
         },
-        "tags": [
-          "players"
-        ]
+        "tags": ["players"]
       }
     },
     "/players/{id}/report": {
@@ -549,9 +512,7 @@
             }
           }
         },
-        "tags": [
-          "players"
-        ]
+        "tags": ["players"]
       }
     },
     "/players/{id}/similar": {
@@ -598,10 +559,7 @@
             "description": "Only neighbours from other competition-seasons. Needs two or more loaded; the response says whether it applied.",
             "schema": {
               "type": "string",
-              "enum": [
-                "true",
-                "false"
-              ]
+              "enum": ["true", "false"]
             }
           },
           {
@@ -639,9 +597,7 @@
             }
           }
         },
-        "tags": [
-          "players"
-        ]
+        "tags": ["players"]
       }
     },
     "/compare": {
@@ -683,9 +639,7 @@
             }
           }
         },
-        "tags": [
-          "compare"
-        ]
+        "tags": ["compare"]
       }
     },
     "/roles": {
@@ -710,14 +664,7 @@
             "description": "Restrict to one position group.",
             "schema": {
               "type": "string",
-              "enum": [
-                "GK",
-                "CB",
-                "FB",
-                "DM_CM",
-                "AM_W",
-                "ST"
-              ]
+              "enum": ["GK", "CB", "FB", "DM_CM", "AM_W", "ST"]
             }
           }
         ],
@@ -733,9 +680,7 @@
             }
           }
         },
-        "tags": [
-          "roles"
-        ]
+        "tags": ["roles"]
       }
     },
     "/teams": {
@@ -766,9 +711,7 @@
             }
           }
         },
-        "tags": [
-          "teams"
-        ]
+        "tags": ["teams"]
       }
     },
     "/teams/{id}": {
@@ -810,9 +753,7 @@
             }
           }
         },
-        "tags": [
-          "teams"
-        ]
+        "tags": ["teams"]
       }
     },
     "/teams/{id}/dashboard": {
@@ -864,9 +805,7 @@
             }
           }
         },
-        "tags": [
-          "teams"
-        ]
+        "tags": ["teams"]
       }
     },
     "/teams/{id}/lineup": {
@@ -908,9 +847,7 @@
             }
           }
         },
-        "tags": [
-          "squad-lab"
-        ]
+        "tags": ["squad-lab"]
       }
     },
     "/squad-lab/whatif": {
@@ -939,9 +876,7 @@
             }
           }
         },
-        "tags": [
-          "squad-lab"
-        ]
+        "tags": ["squad-lab"]
       }
     },
     "/matches": {
@@ -984,9 +919,7 @@
             }
           }
         },
-        "tags": [
-          "matches"
-        ]
+        "tags": ["matches"]
       }
     },
     "/matches/{id}": {
@@ -1017,9 +950,7 @@
             }
           }
         },
-        "tags": [
-          "matches"
-        ]
+        "tags": ["matches"]
       }
     },
     "/matches/{id}/replay": {
@@ -1092,9 +1023,7 @@
             }
           }
         },
-        "tags": [
-          "matches"
-        ]
+        "tags": ["matches"]
       }
     }
   },
@@ -1134,10 +1063,7 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "enum": [
-                    "groq",
-                    "gemini"
-                  ]
+                  "enum": ["groq", "gemini"]
                 },
                 "models": {
                   "type": "object",
@@ -1149,19 +1075,12 @@
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "narrate",
-                    "agent"
-                  ],
+                  "required": ["narrate", "agent"],
                   "additionalProperties": false
                 },
                 "circuit": {
                   "type": "string",
-                  "enum": [
-                    "closed",
-                    "open",
-                    "half_open"
-                  ]
+                  "enum": ["closed", "open", "half_open"]
                 },
                 "reopens_at": {
                   "description": "ISO time an open circuit allows a probe.",
@@ -1221,31 +1140,14 @@
               },
               "ledger": {
                 "type": "string",
-                "enum": [
-                  "file",
-                  "stdout"
-                ]
+                "enum": ["file", "stdout"]
               }
             },
-            "required": [
-              "day",
-              "calls",
-              "tokens",
-              "spend_usd",
-              "budget_usd",
-              "ledger"
-            ],
+            "required": ["day", "calls", "tokens", "spend_usd", "budget_usd", "ledger"],
             "additionalProperties": false
           }
         },
-        "required": [
-          "enabled",
-          "configured",
-          "available",
-          "reason",
-          "providers",
-          "usage"
-        ],
+        "required": ["enabled", "configured", "available", "reason", "providers", "usage"],
         "additionalProperties": false
       },
       "NarrateRequestDto": {
@@ -1253,11 +1155,7 @@
         "properties": {
           "view": {
             "type": "string",
-            "enum": [
-              "player",
-              "team",
-              "compare"
-            ],
+            "enum": ["player", "team", "compare"],
             "description": "`player`, `team` or `compare`: which dashboard the card is on."
           },
           "id": {
@@ -1291,11 +1189,7 @@
             "description": "Card id from the dashboard, e.g. `form_trend`."
           }
         },
-        "required": [
-          "view",
-          "id",
-          "card_id"
-        ]
+        "required": ["view", "id", "card_id"]
       },
       "NarrationResultDto_Output": {
         "type": "object",
@@ -1305,10 +1199,7 @@
           },
           "insight_source": {
             "type": "string",
-            "enum": [
-              "deterministic",
-              "ai"
-            ]
+            "enum": ["deterministic", "ai"]
           },
           "insight_basis": {
             "type": "string"
@@ -1343,13 +1234,7 @@
                   "description": "Field within that card."
                 }
               },
-              "required": [
-                "id",
-                "kind",
-                "display",
-                "card_ref",
-                "field"
-              ],
+              "required": ["id", "kind", "display", "card_ref", "field"],
               "additionalProperties": false
             }
           },
@@ -1370,10 +1255,7 @@
                   "description": "Ids of the facts this sentence cites, in order of first mention."
                 }
               },
-              "required": [
-                "text",
-                "fact_ids"
-              ],
+              "required": ["text", "fact_ids"],
               "additionalProperties": false
             }
           },
@@ -1393,21 +1275,13 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "id",
-                "label",
-                "display"
-              ],
+              "required": ["id", "label", "display"],
               "additionalProperties": false
             }
           },
           "confidence": {
             "type": "string",
-            "enum": [
-              "ok",
-              "low_sample",
-              "not_rated"
-            ]
+            "enum": ["ok", "low_sample", "not_rated"]
           },
           "confidence_reason": {
             "type": "string"
@@ -1456,11 +1330,7 @@
         "properties": {
           "view": {
             "type": "string",
-            "enum": [
-              "player",
-              "team",
-              "compare"
-            ],
+            "enum": ["player", "team", "compare"],
             "description": "`player`, `team` or `compare`: which dashboard the card is on."
           },
           "id": {
@@ -1499,11 +1369,7 @@
             "maxLength": 500
           }
         },
-        "required": [
-          "view",
-          "id",
-          "card_id"
-        ]
+        "required": ["view", "id", "card_id"]
       },
       "ChatRequestDto": {
         "type": "object",
@@ -1517,10 +1383,7 @@
               "properties": {
                 "role": {
                   "type": "string",
-                  "enum": [
-                    "user",
-                    "assistant"
-                  ]
+                  "enum": ["user", "assistant"]
                 },
                 "content": {
                   "type": "string",
@@ -1528,10 +1391,7 @@
                   "maxLength": 1500
                 }
               },
-              "required": [
-                "role",
-                "content"
-              ]
+              "required": ["role", "content"]
             },
             "description": "The conversation so far, oldest first, at most 6 messages. The client resends it; the server keeps no chat."
           },
@@ -1566,34 +1426,22 @@
                 "maxLength": 40
               }
             },
-            "required": [
-              "view"
-            ]
+            "required": ["view"]
           },
           "persona": {
             "description": "The framing the user chose: scouting, opposition, match or season. Changes the brief, never the grounding rules.",
             "type": "string",
-            "enum": [
-              "scouting",
-              "opposition",
-              "match",
-              "season"
-            ]
+            "enum": ["scouting", "opposition", "match", "season"]
           }
         },
-        "required": [
-          "messages"
-        ]
+        "required": ["messages"]
       },
       "ChatResponseDto_Output": {
         "type": "object",
         "properties": {
           "insight_source": {
             "type": "string",
-            "enum": [
-              "deterministic",
-              "ai"
-            ]
+            "enum": ["deterministic", "ai"]
           },
           "insight_basis": {
             "type": "string"
@@ -1627,13 +1475,7 @@
                   "description": "Which tool result, card and field the figure was read from."
                 }
               },
-              "required": [
-                "id",
-                "kind",
-                "display",
-                "card_ref",
-                "field"
-              ],
+              "required": ["id", "kind", "display", "card_ref", "field"],
               "additionalProperties": false
             }
           },
@@ -1675,12 +1517,7 @@
                   "description": "What the call returned, or the error the model was shown."
                 }
               },
-              "required": [
-                "tool",
-                "handle",
-                "ok",
-                "note"
-              ],
+              "required": ["tool", "handle", "ok", "note"],
               "additionalProperties": false
             }
           },
@@ -1751,10 +1588,7 @@
                 },
                 "insight_source": {
                   "type": "string",
-                  "enum": [
-                    "deterministic",
-                    "ai"
-                  ]
+                  "enum": ["deterministic", "ai"]
                 },
                 "insight_basis": {
                   "type": "string"
@@ -1784,22 +1618,14 @@
                 },
                 "period_scope": {
                   "type": "string",
-                  "enum": [
-                    "filtered",
-                    "snapshot",
-                    "unfiltered"
-                  ]
+                  "enum": ["filtered", "snapshot", "unfiltered"]
                 },
                 "period": {
                   "type": "object",
                   "properties": {
                     "preset": {
                       "type": "string",
-                      "enum": [
-                        "last_5",
-                        "last_10",
-                        "season"
-                      ]
+                      "enum": ["last_5", "last_10", "season"]
                     },
                     "label": {
                       "type": "string"
@@ -1823,14 +1649,7 @@
                       "type": "boolean"
                     }
                   },
-                  "required": [
-                    "preset",
-                    "label",
-                    "start_match",
-                    "end_match",
-                    "matches",
-                    "partial"
-                  ],
+                  "required": ["preset", "label", "start_match", "end_match", "matches", "partial"],
                   "additionalProperties": false,
                   "nullable": true
                 }
@@ -1912,44 +1731,30 @@
             "maxLength": 500
           }
         },
-        "required": [
-          "team_id"
-        ]
+        "required": ["team_id"]
       },
       "HealthDto_Output": {
         "type": "object",
         "properties": {
           "status": {
             "type": "string",
-            "enum": [
-              "ok",
-              "error"
-            ]
+            "enum": ["ok", "error"]
           },
           "checks": {
             "type": "object",
             "properties": {
               "duckdb": {
                 "type": "string",
-                "enum": [
-                  "ok",
-                  "fail"
-                ],
+                "enum": ["ok", "fail"],
                 "description": "The database opens read-only and answers a query."
               },
               "data_version": {
                 "type": "string",
-                "enum": [
-                  "ok",
-                  "fail"
-                ],
+                "enum": ["ok", "fail"],
                 "description": "meta.data_version is readable."
               }
             },
-            "required": [
-              "duckdb",
-              "data_version"
-            ],
+            "required": ["duckdb", "data_version"],
             "additionalProperties": false
           },
           "data_version": {
@@ -1967,12 +1772,7 @@
             "properties": {
               "status": {
                 "type": "string",
-                "enum": [
-                  "ok",
-                  "disabled",
-                  "not_configured",
-                  "unavailable"
-                ],
+                "enum": ["ok", "disabled", "not_configured", "unavailable"],
                 "description": "ok = a provider can take a call; unavailable = configured but paused or over budget."
               },
               "calls_today": {
@@ -1990,24 +1790,11 @@
                 "nullable": true
               }
             },
-            "required": [
-              "status",
-              "calls_today",
-              "spend_usd",
-              "budget_usd",
-              "reason"
-            ],
+            "required": ["status", "calls_today", "spend_usd", "budget_usd", "reason"],
             "additionalProperties": false
           }
         },
-        "required": [
-          "status",
-          "checks",
-          "data_version",
-          "scope",
-          "uptime_s",
-          "llm"
-        ],
+        "required": ["status", "checks", "data_version", "scope", "uptime_s", "llm"],
         "additionalProperties": false
       },
       "MetaDto_Output": {
@@ -2049,10 +1836,7 @@
                 },
                 "kind": {
                   "type": "string",
-                  "enum": [
-                    "league",
-                    "tournament"
-                  ]
+                  "enum": ["league", "tournament"]
                 },
                 "matches_claimed": {
                   "type": "integer",
@@ -2100,12 +1884,7 @@
                   "maximum": 9007199254740991
                 }
               },
-              "required": [
-                "comp_season",
-                "claimed",
-                "listed",
-                "retrieved"
-              ],
+              "required": ["comp_season", "claimed", "listed", "retrieved"],
               "additionalProperties": false
             },
             "description": "Matches the source claims vs. matches listed vs. matches retrieved, per competition-season."
@@ -2128,11 +1907,7 @@
                 "description": "Share of players with a known age, 0-100. Age is enrichment, never guaranteed."
               }
             },
-            "required": [
-              "players",
-              "players_with_age",
-              "pct"
-            ],
+            "required": ["players", "players_with_age", "pct"],
             "additionalProperties": false
           },
           "attribution": {
@@ -2149,11 +1924,7 @@
                 "description": "StatsBomb licence section 1.4: publications must carry the logo."
               }
             },
-            "required": [
-              "text",
-              "url",
-              "logo_required"
-            ],
+            "required": ["text", "url", "logo_required"],
             "additionalProperties": false
           }
         },
@@ -2207,15 +1978,7 @@
                 },
                 "position_group": {
                   "type": "string",
-                  "enum": [
-                    "GK",
-                    "CB",
-                    "FB",
-                    "DM_CM",
-                    "AM_W",
-                    "ST",
-                    null
-                  ],
+                  "enum": ["GK", "CB", "FB", "DM_CM", "AM_W", "ST", null],
                   "nullable": true
                 },
                 "role_label": {
@@ -2251,18 +2014,11 @@
                       },
                       "kind": {
                         "type": "string",
-                        "enum": [
-                          "per90",
-                          "rate"
-                        ]
+                        "enum": ["per90", "rate"]
                       },
                       "polarity": {
                         "type": "string",
-                        "enum": [
-                          "higher_better",
-                          "lower_better",
-                          "neutral"
-                        ]
+                        "enum": ["higher_better", "lower_better", "neutral"]
                       },
                       "total": {
                         "type": "number",
@@ -2331,10 +2087,7 @@
           },
           "dir": {
             "type": "string",
-            "enum": [
-              "asc",
-              "desc"
-            ]
+            "enum": ["asc", "desc"]
           },
           "age_unknown_excluded": {
             "type": "integer",
@@ -2344,15 +2097,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "items",
-          "page",
-          "page_size",
-          "total",
-          "sort",
-          "dir",
-          "age_unknown_excluded"
-        ],
+        "required": ["items", "page", "page_size", "total", "sort", "dir", "age_unknown_excluded"],
         "additionalProperties": false
       },
       "PlayerHeaderDto_Output": {
@@ -2399,15 +2144,7 @@
           },
           "position_group": {
             "type": "string",
-            "enum": [
-              "GK",
-              "CB",
-              "FB",
-              "DM_CM",
-              "AM_W",
-              "ST",
-              null
-            ],
+            "enum": ["GK", "CB", "FB", "DM_CM", "AM_W", "ST", null],
             "nullable": true
           },
           "role_label": {
@@ -2459,15 +2196,7 @@
                 },
                 "position_group": {
                   "type": "string",
-                  "enum": [
-                    "GK",
-                    "CB",
-                    "FB",
-                    "DM_CM",
-                    "AM_W",
-                    "ST",
-                    null
-                  ],
+                  "enum": ["GK", "CB", "FB", "DM_CM", "AM_W", "ST", null],
                   "nullable": true
                 },
                 "minutes": {
@@ -2587,10 +2316,7 @@
                 },
                 "insight_source": {
                   "type": "string",
-                  "enum": [
-                    "deterministic",
-                    "ai"
-                  ]
+                  "enum": ["deterministic", "ai"]
                 },
                 "insight_basis": {
                   "type": "string"
@@ -2620,22 +2346,14 @@
                 },
                 "period_scope": {
                   "type": "string",
-                  "enum": [
-                    "filtered",
-                    "snapshot",
-                    "unfiltered"
-                  ]
+                  "enum": ["filtered", "snapshot", "unfiltered"]
                 },
                 "period": {
                   "type": "object",
                   "properties": {
                     "preset": {
                       "type": "string",
-                      "enum": [
-                        "last_5",
-                        "last_10",
-                        "season"
-                      ]
+                      "enum": ["last_5", "last_10", "season"]
                     },
                     "label": {
                       "type": "string"
@@ -2659,14 +2377,7 @@
                       "type": "boolean"
                     }
                   },
-                  "required": [
-                    "preset",
-                    "label",
-                    "start_match",
-                    "end_match",
-                    "matches",
-                    "partial"
-                  ],
+                  "required": ["preset", "label", "start_match", "end_match", "matches", "partial"],
                   "additionalProperties": false,
                   "nullable": true
                 }
@@ -2708,11 +2419,7 @@
             "properties": {
               "preset": {
                 "type": "string",
-                "enum": [
-                  "last_5",
-                  "last_10",
-                  "season"
-                ]
+                "enum": ["last_5", "last_10", "season"]
               },
               "label": {
                 "type": "string"
@@ -2736,14 +2443,7 @@
                 "type": "boolean"
               }
             },
-            "required": [
-              "preset",
-              "label",
-              "start_match",
-              "end_match",
-              "matches",
-              "partial"
-            ],
+            "required": ["preset", "label", "start_match", "end_match", "matches", "partial"],
             "additionalProperties": false,
             "nullable": true
           },
@@ -2756,11 +2456,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": [
-                "filtered",
-                "snapshot",
-                "unfiltered"
-              ]
+              "enum": ["filtered", "snapshot", "unfiltered"]
             }
           }
         },
@@ -2840,10 +2536,7 @@
           },
           "insight_source": {
             "type": "string",
-            "enum": [
-              "deterministic",
-              "ai"
-            ]
+            "enum": ["deterministic", "ai"]
           },
           "insight_basis": {
             "type": "string"
@@ -2873,22 +2566,14 @@
           },
           "period_scope": {
             "type": "string",
-            "enum": [
-              "filtered",
-              "snapshot",
-              "unfiltered"
-            ]
+            "enum": ["filtered", "snapshot", "unfiltered"]
           },
           "period": {
             "type": "object",
             "properties": {
               "preset": {
                 "type": "string",
-                "enum": [
-                  "last_5",
-                  "last_10",
-                  "season"
-                ]
+                "enum": ["last_5", "last_10", "season"]
               },
               "label": {
                 "type": "string"
@@ -2912,14 +2597,7 @@
                 "type": "boolean"
               }
             },
-            "required": [
-              "preset",
-              "label",
-              "start_match",
-              "end_match",
-              "matches",
-              "partial"
-            ],
+            "required": ["preset", "label", "start_match", "end_match", "matches", "partial"],
             "additionalProperties": false,
             "nullable": true
           }
@@ -2993,15 +2671,7 @@
               },
               "position_group": {
                 "type": "string",
-                "enum": [
-                  "GK",
-                  "CB",
-                  "FB",
-                  "DM_CM",
-                  "AM_W",
-                  "ST",
-                  null
-                ],
+                "enum": ["GK", "CB", "FB", "DM_CM", "AM_W", "ST", null],
                 "nullable": true
               },
               "role_label": {
@@ -3053,15 +2723,7 @@
                     },
                     "position_group": {
                       "type": "string",
-                      "enum": [
-                        "GK",
-                        "CB",
-                        "FB",
-                        "DM_CM",
-                        "AM_W",
-                        "ST",
-                        null
-                      ],
+                      "enum": ["GK", "CB", "FB", "DM_CM", "AM_W", "ST", null],
                       "nullable": true
                     },
                     "minutes": {
@@ -3120,15 +2782,10 @@
               "source": {
                 "type": "string",
                 "description": "The report never carries model-written prose.",
-                "enum": [
-                  "deterministic"
-                ]
+                "enum": ["deterministic"]
               }
             },
-            "required": [
-              "sentences",
-              "source"
-            ],
+            "required": ["sentences", "source"],
             "additionalProperties": false
           },
           "cards": {
@@ -3198,10 +2855,7 @@
                 },
                 "insight_source": {
                   "type": "string",
-                  "enum": [
-                    "deterministic",
-                    "ai"
-                  ]
+                  "enum": ["deterministic", "ai"]
                 },
                 "insight_basis": {
                   "type": "string"
@@ -3231,22 +2885,14 @@
                 },
                 "period_scope": {
                   "type": "string",
-                  "enum": [
-                    "filtered",
-                    "snapshot",
-                    "unfiltered"
-                  ]
+                  "enum": ["filtered", "snapshot", "unfiltered"]
                 },
                 "period": {
                   "type": "object",
                   "properties": {
                     "preset": {
                       "type": "string",
-                      "enum": [
-                        "last_5",
-                        "last_10",
-                        "season"
-                      ]
+                      "enum": ["last_5", "last_10", "season"]
                     },
                     "label": {
                       "type": "string"
@@ -3270,14 +2916,7 @@
                       "type": "boolean"
                     }
                   },
-                  "required": [
-                    "preset",
-                    "label",
-                    "start_match",
-                    "end_match",
-                    "matches",
-                    "partial"
-                  ],
+                  "required": ["preset", "label", "start_match", "end_match", "matches", "partial"],
                   "additionalProperties": false,
                   "nullable": true
                 }
@@ -3376,11 +3015,7 @@
                 "description": "Top five neighbours."
               }
             },
-            "required": [
-              "available",
-              "reason",
-              "rows"
-            ],
+            "required": ["available", "reason", "rows"],
             "additionalProperties": false
           },
           "data_window": {
@@ -3440,11 +3075,7 @@
                 "type": "boolean"
               }
             },
-            "required": [
-              "text",
-              "url",
-              "logo_required"
-            ],
+            "required": ["text", "url", "logo_required"],
             "additionalProperties": false
           },
           "generated_at": {
@@ -3484,15 +3115,7 @@
           },
           "position_group": {
             "type": "string",
-            "enum": [
-              "GK",
-              "CB",
-              "FB",
-              "DM_CM",
-              "AM_W",
-              "ST",
-              null
-            ],
+            "enum": ["GK", "CB", "FB", "DM_CM", "AM_W", "ST", null],
             "nullable": true
           },
           "role_id": {
@@ -3560,21 +3183,11 @@
                     "nullable": true
                   }
                 },
-                "required": [
-                  "requested",
-                  "available",
-                  "applied",
-                  "reason"
-                ],
+                "required": ["requested", "available", "applied", "reason"],
                 "additionalProperties": false
               }
             },
-            "required": [
-              "max_age",
-              "max_minutes",
-              "limit",
-              "other_comps_only"
-            ],
+            "required": ["max_age", "max_minutes", "limit", "other_comps_only"],
             "additionalProperties": false
           },
           "results": {
@@ -3613,14 +3226,7 @@
                 },
                 "position_group": {
                   "type": "string",
-                  "enum": [
-                    "GK",
-                    "CB",
-                    "FB",
-                    "DM_CM",
-                    "AM_W",
-                    "ST"
-                  ]
+                  "enum": ["GK", "CB", "FB", "DM_CM", "AM_W", "ST"]
                 },
                 "role_id": {
                   "type": "integer",
@@ -3663,12 +3269,7 @@
                         "description": "z-score of the neighbour."
                       }
                     },
-                    "required": [
-                      "metric_id",
-                      "label",
-                      "z_target",
-                      "z_other"
-                    ],
+                    "required": ["metric_id", "label", "z_target", "z_other"],
                     "additionalProperties": false
                   },
                   "description": "Up to three metrics where both players are well above the position group."
@@ -3692,19 +3293,10 @@
                     },
                     "higher": {
                       "type": "string",
-                      "enum": [
-                        "target",
-                        "other"
-                      ]
+                      "enum": ["target", "other"]
                     }
                   },
-                  "required": [
-                    "metric_id",
-                    "label",
-                    "z_target",
-                    "z_other",
-                    "higher"
-                  ],
+                  "required": ["metric_id", "label", "z_target", "z_other", "higher"],
                   "additionalProperties": false,
                   "nullable": true
                 }
@@ -3827,10 +3419,7 @@
                 },
                 "insight_source": {
                   "type": "string",
-                  "enum": [
-                    "deterministic",
-                    "ai"
-                  ]
+                  "enum": ["deterministic", "ai"]
                 },
                 "insight_basis": {
                   "type": "string"
@@ -3860,22 +3449,14 @@
                 },
                 "period_scope": {
                   "type": "string",
-                  "enum": [
-                    "filtered",
-                    "snapshot",
-                    "unfiltered"
-                  ]
+                  "enum": ["filtered", "snapshot", "unfiltered"]
                 },
                 "period": {
                   "type": "object",
                   "properties": {
                     "preset": {
                       "type": "string",
-                      "enum": [
-                        "last_5",
-                        "last_10",
-                        "season"
-                      ]
+                      "enum": ["last_5", "last_10", "season"]
                     },
                     "label": {
                       "type": "string"
@@ -3899,14 +3480,7 @@
                       "type": "boolean"
                     }
                   },
-                  "required": [
-                    "preset",
-                    "label",
-                    "start_match",
-                    "end_match",
-                    "matches",
-                    "partial"
-                  ],
+                  "required": ["preset", "label", "start_match", "end_match", "matches", "partial"],
                   "additionalProperties": false,
                   "nullable": true
                 }
@@ -3948,11 +3522,7 @@
             "properties": {
               "preset": {
                 "type": "string",
-                "enum": [
-                  "last_5",
-                  "last_10",
-                  "season"
-                ]
+                "enum": ["last_5", "last_10", "season"]
               },
               "label": {
                 "type": "string"
@@ -3976,14 +3546,7 @@
                 "type": "boolean"
               }
             },
-            "required": [
-              "preset",
-              "label",
-              "start_match",
-              "end_match",
-              "matches",
-              "partial"
-            ],
+            "required": ["preset", "label", "start_match", "end_match", "matches", "partial"],
             "additionalProperties": false,
             "nullable": true
           },
@@ -3996,11 +3559,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": [
-                "filtered",
-                "snapshot",
-                "unfiltered"
-              ]
+              "enum": ["filtered", "snapshot", "unfiltered"]
             }
           }
         },
@@ -4032,14 +3591,7 @@
                 },
                 "position_group": {
                   "type": "string",
-                  "enum": [
-                    "GK",
-                    "CB",
-                    "FB",
-                    "DM_CM",
-                    "AM_W",
-                    "ST"
-                  ]
+                  "enum": ["GK", "CB", "FB", "DM_CM", "AM_W", "ST"]
                 },
                 "role_id": {
                   "type": "integer",
@@ -4072,11 +3624,7 @@
                         "type": "number"
                       }
                     },
-                    "required": [
-                      "metric_id",
-                      "label",
-                      "z"
-                    ],
+                    "required": ["metric_id", "label", "z"],
                     "additionalProperties": false
                   },
                   "description": "Mean z-score of the role's members on every profile dimension, in catalog order."
@@ -4102,12 +3650,7 @@
                         "type": "number"
                       }
                     },
-                    "required": [
-                      "player_id",
-                      "name",
-                      "team_name",
-                      "minutes"
-                    ],
+                    "required": ["player_id", "name", "team_name", "minutes"],
                     "additionalProperties": false
                   },
                   "description": "The members closest to the role centroid."
@@ -4131,11 +3674,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "comp_season",
-          "roles",
-          "empty_reason"
-        ],
+        "required": ["comp_season", "roles", "empty_reason"],
         "additionalProperties": false
       },
       "LeagueTableDto_Output": {
@@ -4310,14 +3849,7 @@
             "description": "Limits on the figures, e.g. matches missing from the source data."
           }
         },
-        "required": [
-          "comp_season",
-          "competition_name",
-          "season_name",
-          "teams",
-          "rows",
-          "caveats"
-        ],
+        "required": ["comp_season", "competition_name", "season_name", "teams", "rows", "caveats"],
         "additionalProperties": false
       },
       "TeamHeaderDto_Output": {
@@ -4387,12 +3919,7 @@
                   "maximum": 9007199254740991
                 }
               },
-              "required": [
-                "comp_season",
-                "competition_name",
-                "season_name",
-                "matches"
-              ],
+              "required": ["comp_season", "competition_name", "season_name", "matches"],
               "additionalProperties": false
             }
           }
@@ -4484,10 +4011,7 @@
                 },
                 "insight_source": {
                   "type": "string",
-                  "enum": [
-                    "deterministic",
-                    "ai"
-                  ]
+                  "enum": ["deterministic", "ai"]
                 },
                 "insight_basis": {
                   "type": "string"
@@ -4517,22 +4041,14 @@
                 },
                 "period_scope": {
                   "type": "string",
-                  "enum": [
-                    "filtered",
-                    "snapshot",
-                    "unfiltered"
-                  ]
+                  "enum": ["filtered", "snapshot", "unfiltered"]
                 },
                 "period": {
                   "type": "object",
                   "properties": {
                     "preset": {
                       "type": "string",
-                      "enum": [
-                        "last_5",
-                        "last_10",
-                        "season"
-                      ]
+                      "enum": ["last_5", "last_10", "season"]
                     },
                     "label": {
                       "type": "string"
@@ -4556,14 +4072,7 @@
                       "type": "boolean"
                     }
                   },
-                  "required": [
-                    "preset",
-                    "label",
-                    "start_match",
-                    "end_match",
-                    "matches",
-                    "partial"
-                  ],
+                  "required": ["preset", "label", "start_match", "end_match", "matches", "partial"],
                   "additionalProperties": false,
                   "nullable": true
                 }
@@ -4605,11 +4114,7 @@
             "properties": {
               "preset": {
                 "type": "string",
-                "enum": [
-                  "last_5",
-                  "last_10",
-                  "season"
-                ]
+                "enum": ["last_5", "last_10", "season"]
               },
               "label": {
                 "type": "string"
@@ -4633,14 +4138,7 @@
                 "type": "boolean"
               }
             },
-            "required": [
-              "preset",
-              "label",
-              "start_match",
-              "end_match",
-              "matches",
-              "partial"
-            ],
+            "required": ["preset", "label", "start_match", "end_match", "matches", "partial"],
             "additionalProperties": false,
             "nullable": true
           },
@@ -4653,11 +4151,7 @@
             "type": "array",
             "items": {
               "type": "string",
-              "enum": [
-                "filtered",
-                "snapshot",
-                "unfiltered"
-              ]
+              "enum": ["filtered", "snapshot", "unfiltered"]
             }
           }
         },
@@ -4705,14 +4199,7 @@
                 },
                 "position_group": {
                   "type": "string",
-                  "enum": [
-                    "GK",
-                    "CB",
-                    "FB",
-                    "DM_CM",
-                    "AM_W",
-                    "ST"
-                  ]
+                  "enum": ["GK", "CB", "FB", "DM_CM", "AM_W", "ST"]
                 },
                 "label": {
                   "type": "string"
@@ -4748,26 +4235,13 @@
                       "description": "Minutes played over the minutes the team had available (matches x 90), 0..1."
                     }
                   },
-                  "required": [
-                    "player_id",
-                    "name",
-                    "nickname",
-                    "minutes",
-                    "minutes_share"
-                  ],
+                  "required": ["player_id", "name", "nickname", "minutes", "minutes_share"],
                   "additionalProperties": false,
                   "description": "Null when the team used fewer players in this group.",
                   "nullable": true
                 }
               },
-              "required": [
-                "slot_id",
-                "position_group",
-                "label",
-                "x",
-                "y",
-                "player"
-              ],
+              "required": ["slot_id", "position_group", "label", "x", "y", "player"],
               "additionalProperties": false
             }
           },
@@ -4778,15 +4252,7 @@
             }
           }
         },
-        "required": [
-          "team_id",
-          "name",
-          "comp_season",
-          "matches",
-          "formation",
-          "slots",
-          "caveats"
-        ],
+        "required": ["team_id", "name", "comp_season", "matches", "formation", "slots", "caveats"],
         "additionalProperties": false
       },
       "WhatIfBodyDto": {
@@ -4884,9 +4350,7 @@
                 "nullable": true
               }
             },
-            "required": [
-              "xg_for_per_match"
-            ],
+            "required": ["xg_for_per_match"],
             "additionalProperties": false,
             "nullable": true
           },
@@ -4898,9 +4362,7 @@
                 "nullable": true
               }
             },
-            "required": [
-              "xg_for_per_match"
-            ],
+            "required": ["xg_for_per_match"],
             "additionalProperties": false,
             "nullable": true
           },
@@ -4920,26 +4382,17 @@
                 "properties": {
                   "available": {
                     "type": "boolean",
-                    "enum": [
-                      false
-                    ]
+                    "enum": [false]
                   },
                   "reason": {
                     "type": "string"
                   }
                 },
-                "required": [
-                  "available",
-                  "reason"
-                ],
+                "required": ["available", "reason"],
                 "additionalProperties": false
               }
             },
-            "required": [
-              "xg_for_per_match",
-              "season_goals",
-              "xg_against"
-            ],
+            "required": ["xg_for_per_match", "season_goals", "xg_against"],
             "additionalProperties": false,
             "nullable": true
           },
@@ -4997,12 +4450,7 @@
                 "nullable": true
               }
             },
-            "required": [
-              "player_id",
-              "name",
-              "comp_season",
-              "contribution_per90"
-            ],
+            "required": ["player_id", "name", "comp_season", "contribution_per90"],
             "additionalProperties": false,
             "nullable": true
           },
@@ -5026,12 +4474,7 @@
                 "nullable": true
               }
             },
-            "required": [
-              "player_id",
-              "name",
-              "comp_season",
-              "contribution_per90"
-            ],
+            "required": ["player_id", "name", "comp_season", "contribution_per90"],
             "additionalProperties": false,
             "nullable": true
           },
@@ -5053,9 +4496,7 @@
           },
           "badge": {
             "type": "string",
-            "enum": [
-              "Estimate"
-            ]
+            "enum": ["Estimate"]
           }
         },
         "required": [
@@ -5108,10 +4549,7 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "team_id",
-                "name"
-              ],
+              "required": ["team_id", "name"],
               "additionalProperties": false
             },
             "away": {
@@ -5126,10 +4564,7 @@
                   "type": "string"
                 }
               },
-              "required": [
-                "team_id",
-                "name"
-              ],
+              "required": ["team_id", "name"],
               "additionalProperties": false
             },
             "home_score": {
@@ -5189,10 +4624,7 @@
                 "type": "string"
               }
             },
-            "required": [
-              "team_id",
-              "name"
-            ],
+            "required": ["team_id", "name"],
             "additionalProperties": false
           },
           "away": {
@@ -5207,10 +4639,7 @@
                 "type": "string"
               }
             },
-            "required": [
-              "team_id",
-              "name"
-            ],
+            "required": ["team_id", "name"],
             "additionalProperties": false
           },
           "home_score": {
@@ -5266,15 +4695,7 @@
                     },
                     "position_group": {
                       "type": "string",
-                      "enum": [
-                        "GK",
-                        "CB",
-                        "FB",
-                        "DM_CM",
-                        "AM_W",
-                        "ST",
-                        null
-                      ],
+                      "enum": ["GK", "CB", "FB", "DM_CM", "AM_W", "ST", null],
                       "nullable": true
                     }
                   },
@@ -5315,15 +4736,7 @@
                     },
                     "position_group": {
                       "type": "string",
-                      "enum": [
-                        "GK",
-                        "CB",
-                        "FB",
-                        "DM_CM",
-                        "AM_W",
-                        "ST",
-                        null
-                      ],
+                      "enum": ["GK", "CB", "FB", "DM_CM", "AM_W", "ST", null],
                       "nullable": true
                     }
                   },
@@ -5339,10 +4752,7 @@
                 }
               }
             },
-            "required": [
-              "home",
-              "away"
-            ],
+            "required": ["home", "away"],
             "additionalProperties": false
           },
           "substitutions": {
@@ -5357,10 +4767,7 @@
                 },
                 "side": {
                   "type": "string",
-                  "enum": [
-                    "home",
-                    "away"
-                  ]
+                  "enum": ["home", "away"]
                 },
                 "minute": {
                   "type": "integer",
@@ -5387,11 +4794,7 @@
                       "nullable": true
                     }
                   },
-                  "required": [
-                    "player_id",
-                    "name",
-                    "nickname"
-                  ],
+                  "required": ["player_id", "name", "nickname"],
                   "additionalProperties": false
                 },
                 "player_on": {
@@ -5411,22 +4814,11 @@
                       "nullable": true
                     }
                   },
-                  "required": [
-                    "player_id",
-                    "name",
-                    "nickname"
-                  ],
+                  "required": ["player_id", "name", "nickname"],
                   "additionalProperties": false
                 }
               },
-              "required": [
-                "team_id",
-                "side",
-                "minute",
-                "t_ms",
-                "player_off",
-                "player_on"
-              ],
+              "required": ["team_id", "side", "minute", "t_ms", "player_off", "player_on"],
               "additionalProperties": false
             }
           },
@@ -5498,10 +4890,7 @@
               },
               "side": {
                 "type": "string",
-                "enum": [
-                  "home",
-                  "away"
-                ]
+                "enum": ["home", "away"]
               },
               "player_id": {
                 "type": "integer",
@@ -5569,10 +4958,7 @@
                 "maximum": 9007199254740991
               }
             },
-            "required": [
-              "home",
-              "away"
-            ],
+            "required": ["home", "away"],
             "description": "Running score; penalty shoot-out kicks are not counted."
           },
           "xg": {
@@ -5585,10 +4971,7 @@
                 "type": "number"
               }
             },
-            "required": [
-              "home",
-              "away"
-            ],
+            "required": ["home", "away"],
             "description": "Cumulative xG per side; null when the xG model was not applied to this match.",
             "nullable": true
           },
@@ -5602,10 +4985,7 @@
                 "type": "number"
               }
             },
-            "required": [
-              "home",
-              "away"
-            ],
+            "required": ["home", "away"],
             "description": "xT added over the last 5 minutes per side; null when the xT grid was not applied.",
             "nullable": true
           },
@@ -5621,10 +5001,7 @@
                 },
                 "side": {
                   "type": "string",
-                  "enum": [
-                    "home",
-                    "away"
-                  ]
+                  "enum": ["home", "away"]
                 },
                 "player_off": {
                   "type": "integer",
@@ -5673,11 +5050,7 @@
                       "nullable": true
                     }
                   },
-                  "required": [
-                    "xg_for",
-                    "xg_against",
-                    "xt_for"
-                  ],
+                  "required": ["xg_for", "xg_against", "xt_for"],
                   "nullable": true
                 },
                 "after": {
@@ -5696,11 +5069,7 @@
                       "nullable": true
                     }
                   },
-                  "required": [
-                    "xg_for",
-                    "xg_against",
-                    "xt_for"
-                  ],
+                  "required": ["xg_for", "xg_against", "xt_for"],
                   "nullable": true
                 },
                 "delta": {
@@ -5719,11 +5088,7 @@
                       "nullable": true
                     }
                   },
-                  "required": [
-                    "xg_for",
-                    "xg_against",
-                    "xt_for"
-                  ],
+                  "required": ["xg_for", "xg_against", "xt_for"],
                   "description": "after minus before.",
                   "nullable": true
                 }
@@ -5785,20 +5150,10 @@
                     "nullable": true
                   }
                 },
-                "required": [
-                  "events",
-                  "shots",
-                  "goals",
-                  "xg",
-                  "xt_added"
-                ]
+                "required": ["events", "shots", "goals", "xg", "xt_added"]
               }
             },
-            "required": [
-              "player_id",
-              "involved",
-              "totals"
-            ],
+            "required": ["player_id", "involved", "totals"],
             "nullable": true
           },
           "final": {
