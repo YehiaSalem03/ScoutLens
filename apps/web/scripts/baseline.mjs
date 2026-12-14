@@ -2,7 +2,14 @@
 // Usage: node baseline.mjs <out.json>   (web on :3000 against the real API)
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+  readdirSync,
+  statSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,13 +42,28 @@ for (const [name, path] of Object.entries(SCREENS)) {
     const runs = [];
     for (let i = 0; i < 3; i++) {
       const file = join(tmp, `${name}-${preset}-${i}.json`);
-      const args = ['-y', 'lighthouse@13.8.0', BASE + path, '--quiet', '--output=json', `--output-path=${file}`,
-        '--only-categories=performance,accessibility', `"--chrome-path=${CHROME}"`,
-        '"--chrome-flags=--headless=new --no-first-run"'];
+      const args = [
+        '-y',
+        'lighthouse@13.8.0',
+        BASE + path,
+        '--quiet',
+        '--output=json',
+        `--output-path=${file}`,
+        '--only-categories=performance,accessibility',
+        `"--chrome-path=${CHROME}"`,
+        '"--chrome-flags=--headless=new --no-first-run"',
+      ];
       if (preset === 'desktop') args.push('--preset=desktop');
       try {
-        try { execFileSync('npx', args, { stdio: 'ignore', shell: true, env: { ...process.env, CHROME_PATH: CHROME } }); }
-        catch (e) { if (!existsSync(file)) throw e; } // Windows: LH can exit 1 on temp cleanup after writing the report
+        try {
+          execFileSync('npx', args, {
+            stdio: 'ignore',
+            shell: true,
+            env: { ...process.env, CHROME_PATH: CHROME },
+          });
+        } catch (e) {
+          if (!existsSync(file)) throw e;
+        } // Windows: LH can exit 1 on temp cleanup after writing the report
         const r = JSON.parse(readFileSync(file, 'utf8'));
         runs.push({
           performance: Math.round(r.categories.performance.score * 100),
@@ -49,12 +71,23 @@ for (const [name, path] of Object.entries(SCREENS)) {
           lcp_ms: Math.round(r.audits['largest-contentful-paint'].numericValue),
           cls: +r.audits['cumulative-layout-shift'].numericValue.toFixed(3),
           tbt_ms: Math.round(r.audits['total-blocking-time'].numericValue),
-          a11y_fails: Object.values(r.audits).filter((a) => a.scoreDisplayMode === 'binary' && a.score === 0 && r.categories.accessibility.auditRefs.some((x) => x.id === a.id)).map((a) => a.id),
+          a11y_fails: Object.values(r.audits)
+            .filter(
+              (a) =>
+                a.scoreDisplayMode === 'binary' &&
+                a.score === 0 &&
+                r.categories.accessibility.auditRefs.some((x) => x.id === a.id),
+            )
+            .map((a) => a.id),
         });
-      } catch (e) { runs.push({ error: String(e.message).slice(0, 200) }); }
+      } catch (e) {
+        runs.push({ error: String(e.message).slice(0, 200) });
+      }
     }
     const ok = runs.filter((r) => !r.error).sort((a, b) => a.performance - b.performance);
-    result.lighthouse[`${name}/${preset}`] = ok.length ? { ...ok[Math.floor(ok.length / 2)], runs: ok.map((r) => r.performance) } : runs[0];
+    result.lighthouse[`${name}/${preset}`] = ok.length
+      ? { ...ok[Math.floor(ok.length / 2)], runs: ok.map((r) => r.performance) }
+      : runs[0];
     console.log(name, preset, JSON.stringify(result.lighthouse[`${name}/${preset}`]));
   }
 }
@@ -63,14 +96,23 @@ for (const [name, path] of Object.entries(SCREENS)) {
 const browser = await chromium.launch();
 for (const [name, path] of Object.entries(SCREENS)) {
   for (const theme of ['dark', 'light']) {
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+    const ctx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: 'reduce',
+    });
     await ctx.addInitScript((t) => localStorage.setItem('scoutlens-theme', t), theme);
     const page = await ctx.newPage();
     await page.goto(BASE + path);
     await page.waitForLoadState('networkidle').catch(() => {});
     await page.waitForTimeout(800);
-    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-    result.axe[`${name}/${theme}`] = r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
+    const r = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    result.axe[`${name}/${theme}`] = r.violations.map((v) => ({
+      id: v.id,
+      impact: v.impact,
+      nodes: v.nodes.length,
+    }));
     await ctx.close();
   }
 }
@@ -78,8 +120,21 @@ await browser.close();
 
 // bundle: total client JS and CSS, raw and gzip.
 const sum = (dir, ext) => {
-  let raw = 0, gz = 0, n = 0;
-  const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith(ext)) { const b = readFileSync(p); raw += b.length; gz += gzipSync(b).length; n++; } } };
+  let raw = 0,
+    gz = 0,
+    n = 0;
+  const walk = (d) => {
+    for (const f of readdirSync(d)) {
+      const p = join(d, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (p.endsWith(ext)) {
+        const b = readFileSync(p);
+        raw += b.length;
+        gz += gzipSync(b).length;
+        n++;
+      }
+    }
+  };
   walk(dir);
   return { files: n, raw_kb: Math.round(raw / 1024), gzip_kb: Math.round(gz / 1024) };
 };

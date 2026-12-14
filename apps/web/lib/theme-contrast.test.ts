@@ -66,7 +66,9 @@ describe.each([
 
   it('magnet ink is 4.5:1 on every magnet fill', () => {
     for (const fill of ['magnet-red', 'magnet-blue', 'magnet-neutral'])
-      expect(ratio(t['magnet-ink']!, t[fill]!), `magnet-ink on ${fill}`).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(t['magnet-ink']!, t[fill]!), `magnet-ink on ${fill}`).toBeGreaterThanOrEqual(
+        4.5,
+      );
     expect(ratio(t['magnet-yellow-ink']!, t['magnet-yellow']!)).toBeGreaterThanOrEqual(4.5);
   });
 

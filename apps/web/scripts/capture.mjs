@@ -30,8 +30,15 @@ const SHORTLIST = {
     [ozil, 'Mesut Özil', 'AM_W', 3050, 'watching'],
     [vardy, 'Jamie Vardy', 'ST', 3200, 'watching'],
   ].map(([player_id, name, position_group, minutes, column]) => ({
-    player_id, comp_season: comp, name, team_name: null, position_group, minutes, column,
-    notes: column === 'recommended' ? 'Elite chance creation from the right.' : '', tags: [],
+    player_id,
+    comp_season: comp,
+    name,
+    team_name: null,
+    position_group,
+    minutes,
+    column,
+    notes: column === 'recommended' ? 'Elite chance creation from the right.' : '',
+    tags: [],
     added_at: '2026-12-01T10:00:00.000Z',
   })),
 };
@@ -70,9 +77,14 @@ const EMPTY = [
   ['page-404', '/no-such-page'],
 ];
 const ERROR = [
-  ['home', '/'], ['profile-overview', `/players/${mahrez}`], ['compare', `/compare?ids=${mahrez},${ozil}`],
-  ['teams', '/teams'], ['team-overview', `/teams/${team}`], ['matches', '/matches'],
-  ['replay', `/matches/${match}/replay`], ['squad-lab', `/squad-lab?team=${team}`],
+  ['home', '/'],
+  ['profile-overview', `/players/${mahrez}`],
+  ['compare', `/compare?ids=${mahrez},${ozil}`],
+  ['teams', '/teams'],
+  ['team-overview', `/teams/${team}`],
+  ['matches', '/matches'],
+  ['replay', `/matches/${match}/replay`],
+  ['squad-lab', `/squad-lab?team=${team}`],
 ];
 
 const counts = {};
@@ -80,12 +92,19 @@ const failures = [];
 const want = (screen) => !only || screen.includes(only);
 
 async function newPage(browser, width, theme, { shortlist = true, reducedMotion = 'reduce' } = {}) {
-  const ctx = await browser.newContext({ viewport: WIDTHS[width], reducedMotion, deviceScaleFactor: 1 });
-  await ctx.addInitScript(([t, s]) => {
-    localStorage.setItem('scoutlens-theme', t);
-    if (s) localStorage.setItem('scoutlens.shortlist.v1', s);
-    else localStorage.removeItem('scoutlens.shortlist.v1');
-  }, [theme, shortlist ? JSON.stringify(SHORTLIST) : null]);
+  const ctx = await browser.newContext({
+    viewport: WIDTHS[width],
+    reducedMotion,
+    deviceScaleFactor: 1,
+  });
+  await ctx.addInitScript(
+    ([t, s]) => {
+      localStorage.setItem('scoutlens-theme', t);
+      if (s) localStorage.setItem('scoutlens.shortlist.v1', s);
+      else localStorage.removeItem('scoutlens.shortlist.v1');
+    },
+    [theme, shortlist ? JSON.stringify(SHORTLIST) : null],
+  );
   return { ctx, page: await ctx.newPage() };
 }
 
@@ -101,7 +120,11 @@ async function settle(page) {
 }
 
 async function run(browser, label, fn) {
-  try { await fn(); } catch (e) { failures.push(`${label}: ${e.message.split('\n')[0]}`); }
+  try {
+    await fn();
+  } catch (e) {
+    failures.push(`${label}: ${e.message.split('\n')[0]}`);
+  }
 }
 
 const browser = await chromium.launch();
@@ -112,12 +135,16 @@ if (process.argv.includes('--ai')) {
   const AI = [
     ['profile-overview', `/players/${mahrez}`, null],
     ['team-overview', `/teams/${team}`, null],
-    ['chat', `/teams/${team}`, async (p) => {
-      await p.getByRole('button', { name: 'Ask Scout Desk' }).first().click();
-      await p.getByLabel('Your question').fill('Which Leicester players outperformed their xG?');
-      await p.keyboard.press('Enter');
-      await p.waitForTimeout(25_000);
-    }],
+    [
+      'chat',
+      `/teams/${team}`,
+      async (p) => {
+        await p.getByRole('button', { name: 'Ask Scout Desk' }).first().click();
+        await p.getByLabel('Your question').fill('Which Leicester players outperformed their xG?');
+        await p.keyboard.press('Enter');
+        await p.waitForTimeout(25_000);
+      },
+    ],
   ];
   for (const [screen, path, act] of AI) {
     for (const width of act ? [1440] : [1440, 390]) {
@@ -126,10 +153,19 @@ if (process.argv.includes('--ai')) {
         await page.goto(LIVE + path, { waitUntil: 'domcontentloaded' });
         await settle(page);
         // narration loads as cards near the viewport: scroll through once, then back to the top
-        await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 400)); } scrollTo(0, 0); });
+        await page.evaluate(async () => {
+          for (let y = 0; y < document.body.scrollHeight; y += 600) {
+            scrollTo(0, y);
+            await new Promise((r) => setTimeout(r, 400));
+          }
+          scrollTo(0, 0);
+        });
         await page.waitForTimeout(8000);
         if (act) await act(page);
-        await page.screenshot({ path: join(outDir, `${screen}__ai__${width}__dark.png`), fullPage: !act });
+        await page.screenshot({
+          path: join(outDir, `${screen}__ai__${width}__dark.png`),
+          fullPage: !act,
+        });
         counts.ai = (counts.ai ?? 0) + 1;
         await ctx.close();
       });
@@ -144,17 +180,18 @@ if (process.argv.includes('--ai')) {
 // filled: every screen, both widths, both themes
 for (const [screen, path, act] of SCREENS) {
   if (!want(screen)) continue;
-  for (const width of [1440, 390]) for (const theme of ['dark', 'light']) {
-    await run(browser, `${screen} filled ${width} ${theme}`, async () => {
-      const { ctx, page } = await newPage(browser, width, theme);
-      await page.goto(LIVE + path, { waitUntil: 'domcontentloaded' });
-      await settle(page);
-      if (act) await act(page);
-      if (screen === 'replay') await page.waitForTimeout(2500);
-      await shot(page, screen, 'filled', width, theme);
-      await ctx.close();
-    });
-  }
+  for (const width of [1440, 390])
+    for (const theme of ['dark', 'light']) {
+      await run(browser, `${screen} filled ${width} ${theme}`, async () => {
+        const { ctx, page } = await newPage(browser, width, theme);
+        await page.goto(LIVE + path, { waitUntil: 'domcontentloaded' });
+        await settle(page);
+        if (act) await act(page);
+        if (screen === 'replay') await page.waitForTimeout(2500);
+        await shot(page, screen, 'filled', width, theme);
+        await ctx.close();
+      });
+    }
 }
 
 // loading: browser /api calls held, so client-side surfaces show their loading UI
@@ -194,7 +231,13 @@ for (const [screen, path] of ERROR) {
     await run(browser, `${screen} error ${width}`, async () => {
       const { ctx, page } = await newPage(browser, width, 'dark');
       // The /api rewrite target is fixed at build time, so fail browser calls here too.
-      await page.route('**/api/**', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"statusCode":500,"error":"internal","message":"down"}' }));
+      await page.route('**/api/**', (r) =>
+        r.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: '{"statusCode":500,"error":"internal","message":"down"}',
+        }),
+      );
       await page.goto(DEAD + path, { waitUntil: 'domcontentloaded' });
       await settle(page);
       await shot(page, screen, 'error', width, 'dark');
@@ -205,16 +248,95 @@ for (const [screen, path] of ERROR) {
 
 // interactions
 const INTERACTIONS = [
-  ['palette', 1440, '/', async (p) => { await p.keyboard.press('Control+k'); await p.keyboard.type('Mahrez'); await p.waitForTimeout(1500); }],
-  ['palette', 390, '/', async (p) => { await p.getByRole('button', { name: 'Search players' }).first().click(); await p.keyboard.type('Mahrez'); await p.waitForTimeout(1500); }],
-  ['chat', 1440, `/players/${mahrez}`, async (p) => { await p.getByRole('button', { name: 'Ask Scout Desk' }).first().click(); await p.waitForTimeout(800); }],
-  ['mobile-nav', 390, '/', async (p) => { await p.getByRole('button', { name: 'Open menu' }).click(); await p.waitForTimeout(600); }],
-  ['focus-nav', 1440, '/', async (p) => { for (let i = 0; i < 4; i++) await p.keyboard.press('Tab'); await p.waitForTimeout(300); }],
+  [
+    'palette',
+    1440,
+    '/',
+    async (p) => {
+      await p.keyboard.press('Control+k');
+      await p.keyboard.type('Mahrez');
+      await p.waitForTimeout(1500);
+    },
+  ],
+  [
+    'palette',
+    390,
+    '/',
+    async (p) => {
+      await p.getByRole('button', { name: 'Search players' }).first().click();
+      await p.keyboard.type('Mahrez');
+      await p.waitForTimeout(1500);
+    },
+  ],
+  [
+    'chat',
+    1440,
+    `/players/${mahrez}`,
+    async (p) => {
+      await p.getByRole('button', { name: 'Ask Scout Desk' }).first().click();
+      await p.waitForTimeout(800);
+    },
+  ],
+  [
+    'mobile-nav',
+    390,
+    '/',
+    async (p) => {
+      await p.getByRole('button', { name: 'Open menu' }).click();
+      await p.waitForTimeout(600);
+    },
+  ],
+  [
+    'focus-nav',
+    1440,
+    '/',
+    async (p) => {
+      for (let i = 0; i < 4; i++) await p.keyboard.press('Tab');
+      await p.waitForTimeout(300);
+    },
+  ],
   // loading as a user meets it: after an interaction, with the next /api call held
-  ['home-refetch', 1440, '/', async (p) => { await p.route('**/api/**', () => new Promise(() => {})); await p.getByRole('button', { name: 'Striker' }).first().click(); await p.waitForTimeout(1200); }],
-  ['home-refetch', 390, '/', async (p) => { await p.route('**/api/**', () => new Promise(() => {})); await p.getByRole('button', { name: 'Striker' }).first().click(); await p.waitForTimeout(1200); }],
-  ['compare-pick', 1440, '/compare', async (p) => { await p.route('**/api/**', () => new Promise(() => {})); await p.getByPlaceholder(/Search a player/).fill('Mahrez'); await p.waitForTimeout(1500); }],
-  ['tooltip', 1440, '/', async (p) => { const t = p.locator('.cursor-help:visible').first(); await t.hover(); await t.focus(); await p.waitForTimeout(900); }],
+  [
+    'home-refetch',
+    1440,
+    '/',
+    async (p) => {
+      await p.route('**/api/**', () => new Promise(() => {}));
+      await p.getByRole('button', { name: 'Striker' }).first().click();
+      await p.waitForTimeout(1200);
+    },
+  ],
+  [
+    'home-refetch',
+    390,
+    '/',
+    async (p) => {
+      await p.route('**/api/**', () => new Promise(() => {}));
+      await p.getByRole('button', { name: 'Striker' }).first().click();
+      await p.waitForTimeout(1200);
+    },
+  ],
+  [
+    'compare-pick',
+    1440,
+    '/compare',
+    async (p) => {
+      await p.route('**/api/**', () => new Promise(() => {}));
+      await p.getByPlaceholder(/Search a player/).fill('Mahrez');
+      await p.waitForTimeout(1500);
+    },
+  ],
+  [
+    'tooltip',
+    1440,
+    '/',
+    async (p) => {
+      const t = p.locator('.cursor-help:visible').first();
+      await t.hover();
+      await t.focus();
+      await p.waitForTimeout(900);
+    },
+  ],
 ];
 for (const [name, width, path, act] of INTERACTIONS) {
   if (!want(name)) continue;
@@ -232,4 +354,7 @@ for (const [name, width, path, act] of INTERACTIONS) {
 await browser.close();
 writeFileSync(join(outDir, '_coverage.json'), JSON.stringify({ counts, failures }, null, 2));
 console.table(counts);
-if (failures.length) { console.log('FAILED:'); failures.forEach((f) => console.log(' -', f)); }
+if (failures.length) {
+  console.log('FAILED:');
+  failures.forEach((f) => console.log(' -', f));
+}
