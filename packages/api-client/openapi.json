@@ -250,6 +250,39 @@
         ]
       }
     },
+    "/meta/reliability": {
+      "get": {
+        "operationId": "MetaController_reliability",
+        "parameters": [
+          {
+            "name": "comp",
+            "required": false,
+            "in": "query",
+            "description": "Competition-season id; defaults to the one with most matches ingested.",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 40,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReliabilityDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "meta"
+        ]
+      }
+    },
     "/players/search": {
       "get": {
         "operationId": "SearchController_get",
@@ -2547,6 +2580,44 @@
           "attribution"
         ],
         "additionalProperties": false
+      },
+      "ReliabilityDto_Output": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "metric_id": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "r_half": {
+              "description": "Split-half reliability: the Pearson r between a per-90 from odd and even matches. Null when too few players or minutes to measure it.",
+              "type": "number",
+              "nullable": true
+            },
+            "n_players": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Players in the correlation."
+            },
+            "minutes_to_reliable": {
+              "description": "Minutes after which a per-90 of this metric reaches the target reliability (Spearman-Brown). Null when r is not above 0.",
+              "type": "number",
+              "nullable": true
+            }
+          },
+          "required": [
+            "metric_id",
+            "label",
+            "r_half",
+            "n_players",
+            "minutes_to_reliable"
+          ],
+          "additionalProperties": false
+        }
       },
       "PlayerSearchPageDto_Output": {
         "type": "object",
