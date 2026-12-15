@@ -580,15 +580,15 @@ export const TUNABLES = {
       200_000,
       'Groq rate-limits docs, 8 Dec 2026: TPD 200K. Override with LLM_GROQ_TPD. ADR 0011.',
     ),
-    /** Gemini Flash-Lite free-tier requests per day. */
+    /** Gemini Flash-Lite free-tier requests per day, per API key. */
     geminiRequestsPerDay: tunable(
       500,
       'UNVERIFIED: the Google rate-limits page lists no Flash-Lite figure (8 Dec 2026); 500 is the third-party reading in PLAN D12. Override with LLM_GEMINI_RPD. ADR 0011.',
     ),
-    /** Gemini free-tier tokens per day (a self-imposed cap; Google publishes no daily token limit). */
-    geminiTokensPerDay: tunable(
-      500_000,
-      'Design choice (6a): Google publishes no daily token figure, so this caps the fallback at the same order as Groq x2.5; revisit with the live eval spend.',
+    /** Gemini Flash-Lite free-tier requests per minute, per API key. */
+    geminiRequestsPerMinute: tunable(
+      15,
+      'UNVERIFIED: third-party reading of the Flash-Lite free tier (about 15 RPM); Google shows the real figure per project in AI Studio. Override with LLM_GEMINI_RPM. ADR 0011.',
     ),
     /** Failures in a row that open a provider's circuit. */
     breakerFailureThreshold: tunable(

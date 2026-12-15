@@ -2,27 +2,46 @@
  * Usage ledger and budget gate.
  *
  * Design position: every provider call appends one JSONL line in the skill's format
- * (`data/llm_logs/llm_usage.jsonl`) so "what does this cost" has a checkable answer. Day
- * counters are seeded from that file at start-up, so a restart cannot reset the day's budget
- * to zero. The gate counts requests and tokens against a fraction (80%) of each provider's
- * free limits and, when set, USD (PLAN D13: free models cost $0, so USD alone never trips).
- * If the ledger directory is not writable (Cloud Run, or the API's read-only data mount) it
- * keeps in-memory counters and writes the same lines to stdout. A recording failure never
- * breaks the call path. The day is UTC.
+ * (`data/llm_logs/llm_usage.jsonl`) so "what does this cost" has a checkable answer. The day's
+ * counters are derived from that append-only file, never held as private state: before every
+ * check and after every write the ledger reads the lines it has not yet seen, its own and those
+ * other processes (the API, an eval run) appended meanwhile. A short O_APPEND line is written
+ * atomically, so several writers need no lock, and a restart cannot reset the day. The rollup
+ * file is rewritten by temp file and rename, always from those derived counters.
+ * Counters are kept per key slot ("groq", "gemini#2"). The gate counts requests per slot
+ * against a fraction (80%) of the provider's free daily limit, tokens only when a token limit is
+ * set (Google meters requests, not tokens per day), and, when set, USD (PLAN D13: free models
+ * cost $0, so USD alone never trips). If the ledger directory is not writable (Cloud Run, or
+ * the API's read-only data mount) it keeps in-memory counters and writes the same lines to
+ * stdout. A recording failure never breaks the call path. The day is UTC.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  closeSync,
+  mkdirSync,
+  openSync,
+  readSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
-import { LlmUnavailableError, type LlmKind, type ProviderId } from './types';
+import { LlmUnavailableError, providerOfSlot, type LlmKind, type ProviderId } from './types';
 
 export interface ProviderLimit {
   requestsPerDay: number;
-  tokensPerDay: number;
+  /** null = no token gate (Gemini: Google meters requests per day, not tokens). */
+  tokensPerDay: number | null;
 }
 
 export interface LedgerOptions {
   /** Directory for llm_usage.jsonl; null = no files (stdout only). */
   dir: string | null;
+  /** Daily limits per key slot of each provider. */
   limits: Record<ProviderId, ProviderLimit>;
+  /** Configured key slots, so a snapshot lists keys that have not been used yet. */
+  slots?: readonly string[];
   /** Fraction of each limit at which calls stop (0.8). */
   stopFraction: number;
   /** USD per day ceiling; 0 or undefined = unlimited. */
@@ -36,6 +55,8 @@ export interface LedgerOptions {
 export interface RecordInput {
   kind: LlmKind;
   provider: ProviderId;
+  /** Key slot ("gemini#2"); defaults to the provider id. A slot never holds the key itself. */
+  slot?: string;
   model: string;
   priced: boolean;
   freeTier: boolean;
@@ -53,6 +74,11 @@ export interface ProviderDay {
   tokens: number;
 }
 
+export interface SlotStatus extends ProviderDay {
+  requestStop: number;
+  tokenStop: number | null;
+}
+
 export interface UsageSnapshot {
   day: string;
   calls: number;
@@ -60,10 +86,10 @@ export interface UsageSnapshot {
   spendUsd: number;
   budgetUsd: number | null;
   persistence: 'file' | 'stdout';
-  providers: Record<
-    ProviderId,
-    ProviderDay & ProviderLimit & { requestStop: number; tokenStop: number }
-  >;
+  /** Per provider, summed over its key slots; the stops scale with the number of slots. */
+  providers: Record<ProviderId, ProviderDay & ProviderLimit & SlotStatus>;
+  /** Per key slot, against one key's limit. */
+  slots: Record<string, SlotStatus>;
 }
 
 const PROVIDERS: ProviderId[] = ['groq', 'gemini'];
@@ -72,10 +98,13 @@ const ROLLUP = 'llm_usage_daily.json';
 
 export class UsageLedger {
   private day: string;
-  private perProvider: Record<ProviderId, ProviderDay> = emptyDay();
+  private perSlot = new Map<string, ProviderDay>();
   private calls = 0;
   private spendUsd = 0;
   private mode: 'file' | 'stdout';
+  /** Bytes of the JSONL already folded into the counters. */
+  private offset = 0;
+  private syncWarned = false;
   private readonly now: () => Date;
   private readonly stdout: (line: string) => void;
   private readonly warn: (message: string) => void;
@@ -86,7 +115,7 @@ export class UsageLedger {
     this.warn = opts.warn ?? (() => undefined);
     this.day = this.dayKey();
     this.mode = opts.dir ? 'file' : 'stdout';
-    this.seed();
+    this.sync();
   }
 
   private dayKey(): string {
@@ -97,55 +126,107 @@ export class UsageLedger {
     const today = this.dayKey();
     if (today === this.day) return;
     this.day = today;
-    this.perProvider = emptyDay();
+    this.resetCounters();
+  }
+
+  private resetCounters(): void {
+    this.perSlot = new Map();
     this.calls = 0;
     this.spendUsd = 0;
   }
 
-  /** Rebuilds today's counters from the file; a corrupt line is skipped, never fatal. */
-  private seed(): void {
-    if (!this.opts.dir) return;
+  private slotDay(slot: string): ProviderDay {
+    let d = this.perSlot.get(slot);
+    if (!d) {
+      d = { requests: 0, tokens: 0 };
+      this.perSlot.set(slot, d);
+    }
+    return d;
+  }
+
+  /** Folds one ledger row into today's counters; a row of another day or a corrupt one is skipped. */
+  private apply(row: Record<string, unknown>): void {
+    if (typeof row['ts'] !== 'string' || !row['ts'].startsWith(this.day)) return;
+    const provider = row['provider'];
+    if (provider !== 'groq' && provider !== 'gemini') return;
+    const slot = typeof row['slot'] === 'string' && row['slot'] !== '' ? row['slot'] : provider;
+    const d = this.slotDay(slot);
+    d.requests += 1;
+    d.tokens += num(row['input_tokens']) + num(row['output_tokens']);
+    this.calls += 1;
+    this.spendUsd = Math.round((this.spendUsd + num(row['cost_usd'])) * 1e6) / 1e6;
+  }
+
+  /**
+   * Reads the lines appended since the last read (by this or any other process) into the
+   * counters. Only complete lines count, so a line another writer is mid-way through is picked
+   * up on the next call. A shrunken file (rotated by hand) is read again from the start.
+   */
+  private sync(): void {
+    if (this.mode !== 'file' || !this.opts.dir) return;
     const path = join(this.opts.dir, FILE);
     try {
-      if (!existsSync(path)) return;
-      for (const line of readFileSync(path, 'utf8').split('\n')) {
+      let size: number;
+      try {
+        size = statSync(path).size;
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return;
+        throw e;
+      }
+      if (size < this.offset) {
+        this.offset = 0;
+        this.resetCounters();
+      }
+      if (size === this.offset) return;
+      const buf = Buffer.alloc(size - this.offset);
+      const fd = openSync(path, 'r');
+      let read = 0;
+      try {
+        read = readSync(fd, buf, 0, buf.length, this.offset);
+      } finally {
+        closeSync(fd);
+      }
+      const text = buf.subarray(0, read).toString('utf8');
+      const end = text.lastIndexOf('\n');
+      if (end < 0) return;
+      this.offset += Buffer.byteLength(text.slice(0, end + 1), 'utf8');
+      for (const line of text.slice(0, end).split('\n')) {
         if (!line.trim()) continue;
         try {
-          const row = JSON.parse(line) as Record<string, unknown>;
-          if (typeof row['ts'] !== 'string' || !row['ts'].startsWith(this.day)) continue;
-          const provider = row['provider'];
-          if (provider !== 'groq' && provider !== 'gemini') continue;
-          this.perProvider[provider].requests += 1;
-          this.perProvider[provider].tokens += num(row['input_tokens']) + num(row['output_tokens']);
-          this.calls += 1;
-          this.spendUsd += num(row['cost_usd']);
+          this.apply(JSON.parse(line) as Record<string, unknown>);
         } catch {
           // skip a line truncated by a crash
         }
       }
     } catch (e) {
-      this.warn(`LLM ledger could not be read, counters start at zero: ${(e as Error).message}`);
+      if (!this.syncWarned) {
+        this.syncWarned = true;
+        this.warn(`LLM ledger could not be read, counters may be low: ${(e as Error).message}`);
+      }
     }
   }
 
   /** Throws LlmUnavailableError('budget') when one more call would pass the stop line. */
-  checkBudget(provider: ProviderId, estimatedTokens = 0): void {
+  checkBudget(slot: string, estimatedTokens = 0): void {
     this.rollDay();
-    const limit = this.opts.limits[provider];
-    const used = this.perProvider[provider];
+    this.sync();
+    const limit = this.opts.limits[providerOfSlot(slot)];
+    const used = this.slotDay(slot);
     const requestStop = Math.floor(limit.requestsPerDay * this.opts.stopFraction);
-    const tokenStop = Math.floor(limit.tokensPerDay * this.opts.stopFraction);
     if (used.requests + 1 > requestStop) {
       throw new LlmUnavailableError(
-        `Daily AI request budget reached for ${provider} (${used.requests}/${requestStop}).`,
+        `Daily AI request budget reached for ${slot} (${used.requests}/${requestStop}).`,
         'budget',
       );
     }
-    if (used.tokens + estimatedTokens > tokenStop) {
-      throw new LlmUnavailableError(
-        `Daily AI token budget reached for ${provider} (${used.tokens}/${tokenStop}).`,
-        'budget',
-      );
+    if (limit.tokensPerDay !== null) {
+      const tokenStop = Math.floor(limit.tokensPerDay * this.opts.stopFraction);
+      if (used.tokens + estimatedTokens > tokenStop) {
+        throw new LlmUnavailableError(
+          `Daily AI token budget reached for ${slot} (${used.tokens}/${tokenStop}).`,
+          'budget',
+        );
+      }
     }
     const usd = this.opts.dailyBudgetUsd ?? 0;
     if (usd > 0 && this.spendUsd >= usd) {
@@ -153,10 +234,10 @@ export class UsageLedger {
     }
   }
 
-  /** True when the provider has headroom (used by /ai/status; same rule as checkBudget). */
-  hasBudget(provider: ProviderId): boolean {
+  /** True when the key slot has headroom (used by /ai/status; same rule as checkBudget). */
+  hasBudget(slot: string): boolean {
     try {
-      this.checkBudget(provider);
+      this.checkBudget(slot);
       return true;
     } catch {
       return false;
@@ -167,15 +248,14 @@ export class UsageLedger {
   record(input: RecordInput): void {
     try {
       this.rollDay();
-      const day = this.perProvider[input.provider];
-      day.requests += 1;
-      day.tokens += input.inputTokens + input.outputTokens;
-      this.calls += 1;
-      this.spendUsd = Math.round((this.spendUsd + input.costUsd) * 1e6) / 1e6;
-      const line = JSON.stringify({
+      this.sync();
+      const slot = input.slot ?? input.provider;
+      const day = this.slotDay(slot);
+      const row = {
         ts: this.now().toISOString(),
         kind: input.kind,
         provider: input.provider,
+        slot,
         model: input.model,
         priced: input.priced,
         free_tier: input.freeTier,
@@ -185,23 +265,25 @@ export class UsageLedger {
         cost_input_usd: input.costInputUsd,
         cost_output_usd: input.costOutputUsd,
         cost_usd: input.costUsd,
-        day_spend_usd: this.spendUsd,
-        day_calls: this.calls,
-        day_provider_requests: day.requests,
-        day_provider_tokens: day.tokens,
+        day_spend_usd: Math.round((this.spendUsd + input.costUsd) * 1e6) / 1e6,
+        day_calls: this.calls + 1,
+        day_provider_requests: day.requests + 1,
+        day_provider_tokens: day.tokens + input.inputTokens + input.outputTokens,
         rates: input.rates,
-      });
-      this.write(line);
+      };
+      this.write(row);
     } catch (e) {
       this.warn(`LLM ledger record failed: ${(e as Error).message}`);
     }
   }
 
-  private write(line: string): void {
+  private write(row: Record<string, unknown>): void {
+    const line = JSON.stringify(row);
     if (this.mode === 'file' && this.opts.dir) {
       try {
         mkdirSync(this.opts.dir, { recursive: true });
         appendFileSync(join(this.opts.dir, FILE), `${line}\n`, 'utf8');
+        this.sync(); // folds in our own line and any other writer's
         this.writeRollup();
         return;
       } catch (e) {
@@ -209,31 +291,63 @@ export class UsageLedger {
         this.warn(`LLM ledger directory not writable, logging to stdout: ${(e as Error).message}`);
       }
     }
+    this.apply(row);
     this.stdout(line);
   }
 
+  /** Temp file then rename, so a reader never sees half a file and two writers never interleave bytes. */
   private writeRollup(): void {
     if (!this.opts.dir) return;
+    const target = join(this.opts.dir, ROLLUP);
+    const tmp = `${target}.${process.pid}.tmp`;
     try {
-      writeFileSync(join(this.opts.dir, ROLLUP), JSON.stringify(this.snapshot()), 'utf8');
+      writeFileSync(tmp, JSON.stringify(this.snapshot()), 'utf8');
+      renameSync(tmp, target);
     } catch {
       // the JSONL is the record; the rollup is a convenience
+      try {
+        unlinkSync(tmp);
+      } catch {
+        // nothing to clean up
+      }
     }
   }
 
   snapshot(): UsageSnapshot {
     this.rollDay();
+    this.sync();
+    const configured = this.opts.slots ?? [];
+    const slotNames = new Set<string>([...configured, ...this.perSlot.keys()]);
+    const stopOf = (provider: ProviderId, scale: number): { r: number; t: number | null } => {
+      const limit = this.opts.limits[provider];
+      return {
+        r: Math.floor(limit.requestsPerDay * this.opts.stopFraction) * scale,
+        t:
+          limit.tokensPerDay === null
+            ? null
+            : Math.floor(limit.tokensPerDay * this.opts.stopFraction) * scale,
+      };
+    };
+    const slots: UsageSnapshot['slots'] = {};
+    for (const name of slotNames) {
+      const stop = stopOf(providerOfSlot(name), 1);
+      slots[name] = { ...this.slotDay(name), requestStop: stop.r, tokenStop: stop.t };
+    }
     const providers = {} as UsageSnapshot['providers'];
     let tokens = 0;
     for (const p of PROVIDERS) {
-      const limit = this.opts.limits[p];
-      providers[p] = {
-        ...this.perProvider[p],
-        ...limit,
-        requestStop: Math.floor(limit.requestsPerDay * this.opts.stopFraction),
-        tokenStop: Math.floor(limit.tokensPerDay * this.opts.stopFraction),
-      };
-      tokens += this.perProvider[p].tokens;
+      const mine = [...slotNames].filter((n) => providerOfSlot(n) === p);
+      const keys = Math.max(1, configured.filter((n) => providerOfSlot(n) === p).length);
+      const stop = stopOf(p, keys);
+      const sum = mine.reduce(
+        (a, n) => ({
+          requests: a.requests + this.slotDay(n).requests,
+          tokens: a.tokens + this.slotDay(n).tokens,
+        }),
+        { requests: 0, tokens: 0 },
+      );
+      providers[p] = { ...sum, ...this.opts.limits[p], requestStop: stop.r, tokenStop: stop.t };
+      tokens += sum.tokens;
     }
     const usd = this.opts.dailyBudgetUsd ?? 0;
     return {
@@ -244,12 +358,9 @@ export class UsageLedger {
       budgetUsd: usd > 0 ? usd : null,
       persistence: this.mode,
       providers,
+      slots,
     };
   }
-}
-
-function emptyDay(): Record<ProviderId, ProviderDay> {
-  return { groq: { requests: 0, tokens: 0 }, gemini: { requests: 0, tokens: 0 } };
 }
 
 function num(v: unknown): number {

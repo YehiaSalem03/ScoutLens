@@ -2,7 +2,7 @@
  * Turns the validated Env into the LLM layer's configuration.
  *
  * Design position: one place knows provider order per role (agent: Gemini then Groq; narration:
- * Groq then Gemini), which models serve which role, and how each model wants its parameters. Everything the client
+ * Groq then Gemini), which Gemini keys exist (one rotation slot each), which models serve which role, and how each model wants its parameters. Everything the client
  * does is driven by this object, so tests build it directly and never touch process.env.
  * Only providers with a key are in the chain; an empty chain disables AI cleanly.
  */
@@ -11,9 +11,18 @@ import type { Env } from '../../config/env';
 import type { ProviderLimit } from './usage-ledger';
 import type { LlmRole, ProviderId, TransportRequest } from './types';
 
+/** One API key as its own rotation slot. `slot` is a non-secret id ("groq", "gemini#2"); never the key. */
+export interface ProviderKey {
+  slot: string;
+  apiKey: string;
+}
+
 export interface ProviderConfig {
   id: ProviderId;
+  /** The first key. With `keys` set, `keys` is what the client rotates over. */
   apiKey: string;
+  /** Every key of this provider, one rotation slot each. Absent = one slot named after the provider. */
+  keys?: ProviderKey[];
   /** Always passed to the SDK explicitly: a blank OPENAI_BASE_URL in compose is an empty string, not unset. */
   baseURL: string;
   models: Record<LlmRole, string>;
@@ -28,10 +37,37 @@ export interface LlmConfig {
   timeoutMs: number;
   maxRetries: number;
   ledgerDir: string | null;
+  /** Daily limits, per key slot. */
   limits: Record<ProviderId, ProviderLimit>;
+  /** Requests per minute per key slot; a provider absent here is not paced locally (Groq retries on its 429). */
+  rpm?: Partial<Record<ProviderId, number>>;
   stopFraction: number;
   dailyBudgetUsd: number;
   breaker: { failureThreshold: number; openMs: number };
+}
+
+/** The key slots of a provider: its `keys`, or one slot named after the provider. */
+export function slotsOf(provider: ProviderConfig): ProviderKey[] {
+  return provider.keys ?? [{ slot: provider.id, apiKey: provider.apiKey }];
+}
+
+/** Gemini keys in slot order: `GEMINI_API_KEY` is slot 0, `GEMINI_API_KEY_N` is slot N. Blank ones are skipped. */
+function geminiKeys(env: Env): ProviderKey[] {
+  const named: Array<[number, string | undefined]> = [
+    [0, env.GEMINI_API_KEY],
+    [1, env.GEMINI_API_KEY_1],
+    [2, env.GEMINI_API_KEY_2],
+    [3, env.GEMINI_API_KEY_3],
+    [4, env.GEMINI_API_KEY_4],
+    [5, env.GEMINI_API_KEY_5],
+    [6, env.GEMINI_API_KEY_6],
+    [7, env.GEMINI_API_KEY_7],
+    [8, env.GEMINI_API_KEY_8],
+    [9, env.GEMINI_API_KEY_9],
+  ];
+  return named.flatMap(([n, apiKey]) =>
+    apiKey?.trim() ? [{ slot: `gemini#${n}`, apiKey: apiKey.trim() }] : [],
+  );
 }
 
 export function llmConfigFromEnv(env: Env): LlmConfig {
@@ -44,10 +80,12 @@ export function llmConfigFromEnv(env: Env): LlmConfig {
       models: { narrate: env.LLM_MODEL_NARRATE, agent: env.LLM_MODEL_AGENT },
     });
   }
-  if (env.GEMINI_API_KEY) {
+  const gemini = geminiKeys(env);
+  if (gemini[0]) {
     providers.push({
       id: 'gemini',
-      apiKey: env.GEMINI_API_KEY,
+      apiKey: gemini[0].apiKey,
+      keys: gemini,
       baseURL: env.GEMINI_BASE_URL,
       models: {
         narrate: env.LLM_GEMINI_MODEL_NARRATE ?? env.LLM_FALLBACK_MODEL,
@@ -79,9 +117,11 @@ export function llmConfigFromEnv(env: Env): LlmConfig {
       },
       gemini: {
         requestsPerDay: env.LLM_GEMINI_RPD ?? t.geminiRequestsPerDay.value,
-        tokensPerDay: env.LLM_GEMINI_TPD ?? t.geminiTokensPerDay.value,
+        // Google meters requests, not tokens per day: a token cap only applies when asked for.
+        tokensPerDay: env.LLM_GEMINI_TPD ?? null,
       },
     },
+    rpm: { gemini: env.LLM_GEMINI_RPM ?? t.geminiRequestsPerMinute.value },
     stopFraction: t.budgetStopFraction.value,
     dailyBudgetUsd: env.LLM_DAILY_BUDGET_USD,
     breaker: { failureThreshold: t.breakerFailureThreshold.value, openMs: t.breakerOpenMs.value },

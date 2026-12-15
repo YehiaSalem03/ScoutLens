@@ -51,8 +51,10 @@ function header(headers: unknown, name: string): string | null {
   return typeof value === 'string' ? value : null;
 }
 
-/** Parses Groq's "try again in 1m2.5s" / "in 25.38s" / "in 520ms" wording. */
+/** Parses Groq's "try again in 1m2.5s" / "in 25.38s" / "in 520ms" wording, and Gemini's `"retryDelay": "34s"`. */
 function waitFromMessage(message: string): number | null {
+  const gemini = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(message);
+  if (gemini?.[1]) return Number(gemini[1]) * 1_000;
   const m = /try again in ((?:\d+(?:\.\d+)?(?:h|ms|m|s))+)/i.exec(message);
   if (!m?.[1]) return null;
   let ms = 0;

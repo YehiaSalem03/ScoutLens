@@ -4,24 +4,28 @@
  * Design position: the only file allowed to import `openai` (ESLint no-restricted-imports).
  * Every provider is reached through an explicit `baseURL` with SDK `maxRetries: 0`, because
  * a blank base-URL env var reaches the SDK as an empty string and silently breaks every
- * call, and because SDK retries multiply with ours. Calls run Groq first, then Gemini; a
- * provider that is over budget, circuit-open or failing is skipped so the user gets an
- * answer or a prompt, honest `LlmUnavailableError`, never a hang. Every attempt that
- * reaches a provider is metered, including ones whose JSON the caller later rejects.
- * A ledger failure never fails the call (see UsageLedger).
+ * call, and because SDK retries multiply with ours. Calls follow the role's provider order;
+ * a provider with several keys (Gemini) is a set of key slots that are rotated per request.
+ * Breaker, daily gate, per-minute pacing and 429 cool-down are all per slot, so one spent key
+ * hands over to the next key at once and only then to the next provider. A slot that is over
+ * budget, circuit-open, cooling or failing is skipped so the user gets an answer or a prompt,
+ * honest `LlmUnavailableError`, never a hang. Only slot ids ("gemini#2") are ever logged or
+ * recorded, never a key. Every attempt that reaches a provider is metered, including ones whose
+ * JSON the caller later rejects. A ledger failure never fails the call (see UsageLedger).
  */
 import OpenAI from 'openai';
 import { TUNABLES } from '@scoutlens/shared';
 import { z } from 'zod';
-import { chainFor, modelProfile, type LlmConfig, type ProviderConfig } from './config';
+import { chainFor, modelProfile, slotsOf, type LlmConfig, type ProviderConfig } from './config';
 import { CircuitBreaker } from './circuit-breaker';
 import { extractJson } from './json-extract';
 import { estimateCost } from './pricing';
-import { isRateLimited, withRetry } from './retry';
+import { isRateLimited, retryAfterMs, withRetry } from './retry';
 import {
   LlmOutputError,
   LlmProviderError,
   LlmUnavailableError,
+  providerOfSlot,
   type LlmKind,
   type LlmMessage,
   type LlmResult,
@@ -40,7 +44,19 @@ export interface LlmLogger {
   warn(message: string): void;
 }
 
+/** `provider.apiKey` is the key of the slot being called. */
 export type TransportFactory = (provider: ProviderConfig, config: LlmConfig) => LlmTransport;
+
+/** One key of one provider, as a chain entry. */
+interface Attempt {
+  provider: ProviderConfig;
+  slot: string;
+  apiKey: string;
+}
+
+const MINUTE_MS = 60_000;
+/** A 429 that names no wait is treated as the per-minute window. */
+const DEFAULT_COOLDOWN_MS = 60_000;
 
 export interface CompleteRequest {
   kind: LlmKind;
@@ -180,19 +196,29 @@ export function toOpenAiMessage(m: LlmMessage, provider: ProviderId): Record<str
 }
 
 export class LlmClient {
-  private readonly breakers = new Map<ProviderId, CircuitBreaker>();
-  private readonly transports = new Map<ProviderId, LlmTransport>();
+  private readonly breakers = new Map<string, CircuitBreaker>();
+  private readonly transports = new Map<string, LlmTransport>();
+  /** Slot -> epoch ms until which it is skipped (after a 429). */
+  private readonly cooldowns = new Map<string, number>();
+  /** Slot -> epoch ms of its requests in the last minute (per-key RPM pacing). */
+  private readonly sent = new Map<string, number[]>();
+  /** Provider -> where the next request starts in its key list (round-robin). */
+  private readonly cursor = new Map<ProviderId, number>();
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly factory: TransportFactory;
+  private readonly now: () => number;
 
   constructor(private readonly deps: LlmClientDeps) {
     this.sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.factory = deps.transportFactory ?? openAiTransportFactory;
+    this.now = deps.now ?? Date.now;
     for (const p of deps.config.providers) {
-      this.breakers.set(
-        p.id,
-        new CircuitBreaker({ ...deps.config.breaker, ...(deps.now ? { now: deps.now } : {}) }),
-      );
+      for (const k of slotsOf(p)) {
+        this.breakers.set(
+          k.slot,
+          new CircuitBreaker({ ...deps.config.breaker, ...(deps.now ? { now: deps.now } : {}) }),
+        );
+      }
     }
   }
 
@@ -204,22 +230,90 @@ export class LlmClient {
     if (config.providers.length === 0) {
       return { available: false, reason: 'No AI provider is configured.', code: 'not_configured' };
     }
-    const usable = config.providers.filter(
-      (p) => this.breakers.get(p.id)?.state() !== 'open' && ledger.hasBudget(p.id),
+    const slots = config.providers.flatMap((p) => slotsOf(p).map((k) => k.slot));
+    const usable = slots.filter(
+      (slot) => this.breakers.get(slot)?.state() !== 'open' && ledger.hasBudget(slot),
     );
     if (usable.length > 0) return { available: true, reason: null, code: 'ok' };
-    const allOpen = config.providers.every((p) => this.breakers.get(p.id)?.state() === 'open');
+    const allOpen = slots.every((slot) => this.breakers.get(slot)?.state() === 'open');
     return allOpen
       ? { available: false, reason: CIRCUIT_REASON, code: 'circuit_open' }
       : { available: false, reason: 'The daily AI budget has been used.', code: 'budget' };
   }
 
-  breakerState(provider: ProviderId): ReturnType<CircuitBreaker['state']> {
-    return this.breakers.get(provider)?.state() ?? 'closed';
+  /** The breakers behind an id: the slot itself, or every slot of a provider. */
+  private breakersOf(id: string): CircuitBreaker[] {
+    const exact = this.breakers.get(id);
+    if (exact) return [exact];
+    return [...this.breakers].filter(([slot]) => providerOfSlot(slot) === id).map(([, b]) => b);
   }
 
-  breakerReopensAt(provider: ProviderId): number | null {
-    return this.breakers.get(provider)?.reopensAt() ?? null;
+  /** A slot's state, or a provider's: open only when every key is open. */
+  breakerState(idOrSlot: string): ReturnType<CircuitBreaker['state']> {
+    const states = this.breakersOf(idOrSlot).map((b) => b.state());
+    if (states.length === 0) return 'closed';
+    if (states.every((s) => s === 'open')) return 'open';
+    return states.includes('half_open') && !states.includes('closed') ? 'half_open' : 'closed';
+  }
+
+  breakerReopensAt(idOrSlot: string): number | null {
+    const times = this.breakersOf(idOrSlot).map((b) => b.reopensAt());
+    if (times.length === 0 || times.some((t) => t === null)) return null;
+    return Math.min(...(times as number[]));
+  }
+
+  /** Round-robin: each request starts one key further along, and the rest follow in order. */
+  private attemptsFor(chain: ProviderConfig[]): Attempt[] {
+    return chain.flatMap((provider) => {
+      const keys = slotsOf(provider);
+      const start = (this.cursor.get(provider.id) ?? 0) % keys.length;
+      this.cursor.set(provider.id, start + 1);
+      return keys.map((_, i) => {
+        const k = keys[(start + i) % keys.length] as { slot: string; apiKey: string };
+        return { provider, slot: k.slot, apiKey: k.apiKey };
+      });
+    });
+  }
+
+  /** Ms until the slot may be called again: its 429 cool-down or its per-minute window, 0 when free. */
+  private coolingMs(a: Attempt): number {
+    const now = this.now();
+    let wait = 0;
+    const until = this.cooldowns.get(a.slot);
+    if (until !== undefined) {
+      if (until > now) wait = until - now;
+      else this.cooldowns.delete(a.slot);
+    }
+    const rpm = this.deps.config.rpm?.[a.provider.id];
+    if (rpm !== undefined) {
+      const times = (this.sent.get(a.slot) ?? []).filter((t) => now - t < MINUTE_MS);
+      this.sent.set(a.slot, times);
+      const oldest = times[0];
+      if (times.length >= rpm && oldest !== undefined)
+        wait = Math.max(wait, oldest + MINUTE_MS - now);
+    }
+    return wait;
+  }
+
+  private usable(a: Attempt): boolean {
+    return (
+      this.breakers.get(a.slot)?.state() !== 'open' &&
+      this.deps.ledger.hasBudget(a.slot) &&
+      this.coolingMs(a) === 0
+    );
+  }
+
+  /** A 429 keeps a key out until the provider says it lifts (about a minute if it says nothing); a spent quota until the next UTC day. */
+  private coolDown(a: Attempt, err: unknown): void {
+    const now = this.now();
+    const nextDay = Date.UTC(
+      new Date(now).getUTCFullYear(),
+      new Date(now).getUTCMonth(),
+      new Date(now).getUTCDate() + 1,
+    );
+    const asked = isRateLimited(err) ? (retryAfterMs(err) ?? DEFAULT_COOLDOWN_MS) : null;
+    const until = asked === null ? nextDay : Math.min(nextDay, now + Math.max(asked, 1_000));
+    this.cooldowns.set(a.slot, until);
   }
 
   async complete(req: CompleteRequest): Promise<LlmResult> {
@@ -235,54 +329,83 @@ export class LlmClient {
         'not_configured',
       );
     }
-    const failures: Array<{ provider: ProviderId; message: string }> = [];
-    let skippedBudget = false;
-    let skippedCircuit = false;
+    const attempts = this.attemptsFor(chain);
     const estimate = this.estimateTokens(req);
+    let waitedForPacing = 0;
 
-    for (const [index, provider] of chain.entries()) {
-      const breaker = this.breakers.get(provider.id) as CircuitBreaker;
-      try {
-        ledger.checkBudget(provider.id, estimate);
-      } catch (e) {
-        if (e instanceof LlmUnavailableError) {
-          skippedBudget = true;
+    for (;;) {
+      const failures: Array<{ provider: ProviderId; slot: string; message: string }> = [];
+      let skippedBudget = false;
+      let skippedCircuit = false;
+      let soonest: number | null = null;
+
+      for (const [index, a] of attempts.entries()) {
+        const breaker = this.breakers.get(a.slot) as CircuitBreaker;
+        try {
+          ledger.checkBudget(a.slot, estimate);
+        } catch (e) {
+          if (e instanceof LlmUnavailableError) {
+            skippedBudget = true;
+            continue;
+          }
+          throw e;
+        }
+        const cooling = this.coolingMs(a);
+        if (cooling > 0) {
+          soonest = soonest === null ? cooling : Math.min(soonest, cooling);
           continue;
         }
-        throw e;
+        if (!breaker.tryAcquire()) {
+          skippedCircuit = true;
+          continue;
+        }
+        try {
+          // With another key or provider still usable, a rate limit hands over to it at once
+          // rather than holding the user while this one's per-minute window resets.
+          const canHandOver = attempts.slice(index + 1).some((next) => this.usable(next));
+          const result = await this.callProvider(a, req, canHandOver ? 0 : undefined);
+          breaker.onSuccess();
+          return result;
+        } catch (e) {
+          // A rate limit is the free tier working as designed, not a dead provider: it must not
+          // open the circuit and lock AI out for minutes after it has already lifted.
+          const status = (e as { status?: number }).status;
+          const paced = this.deps.config.rpm?.[a.provider.id] !== undefined;
+          if (isRateLimited(e)) {
+            breaker.release();
+            // Groq (not paced) keeps its own retry-after wait; a paced key sits out its window.
+            if (paced) this.coolDown(a, e);
+          } else if (status === 429) {
+            breaker.release();
+            this.coolDown(a, e); // quota spent: out for the day
+          } else breaker.onFailure();
+          failures.push({ provider: a.provider.id, slot: a.slot, message: (e as Error).message });
+          this.deps.logger?.warn(`LLM provider ${a.slot} failed: ${(e as Error).message}`);
+        }
       }
-      if (!breaker.tryAcquire()) {
-        skippedCircuit = true;
-        continue;
+      if (failures.length > 0) {
+        throw new LlmProviderError(
+          `All AI providers failed: ${failures.map((f) => `${f.slot}: ${f.message}`).join('; ')}`,
+          failures.map((f) => ({ provider: f.provider, message: f.message })),
+        );
       }
-      try {
-        // With another provider still usable, a rate limit hands over to it at once rather than
-        // holding the user while this one's per-minute window resets.
-        const canHandOver = chain
-          .slice(index + 1)
-          .some((p) => this.breakers.get(p.id)?.state() !== 'open' && ledger.hasBudget(p.id));
-        const result = await this.callProvider(provider, req, canHandOver ? 0 : undefined);
-        breaker.onSuccess();
-        return result;
-      } catch (e) {
-        // A rate limit is the free tier working as designed, not a dead provider: it must not
-        // open the circuit and lock AI out for minutes after it has already lifted.
-        if (isRateLimited(e)) breaker.release();
-        else breaker.onFailure();
-        failures.push({ provider: provider.id, message: (e as Error).message });
-        this.deps.logger?.warn(`LLM provider ${provider.id} failed: ${(e as Error).message}`);
+      // Every usable key is inside its per-minute window: a short wait beats refusing the user.
+      if (soonest !== null) {
+        if (waitedForPacing + soonest <= TUNABLES.ai.rateLimitWaitMaxMs.value) {
+          waitedForPacing += soonest;
+          await this.sleep(soonest + 50);
+          continue;
+        }
+        throw new LlmUnavailableError(
+          'The AI is at its rate limit; try again in a minute.',
+          'rate_limited',
+        );
       }
+      if (skippedBudget)
+        throw new LlmUnavailableError('The daily AI budget has been used.', 'budget');
+      if (skippedCircuit) throw new LlmUnavailableError(CIRCUIT_REASON, 'circuit_open');
+      throw new LlmUnavailableError('No AI provider is available.', 'not_configured');
     }
-    if (failures.length > 0) {
-      throw new LlmProviderError(
-        `All AI providers failed: ${failures.map((f) => `${f.provider}: ${f.message}`).join('; ')}`,
-        failures,
-      );
-    }
-    if (skippedBudget)
-      throw new LlmUnavailableError('The daily AI budget has been used.', 'budget');
-    if (skippedCircuit) throw new LlmUnavailableError(CIRCUIT_REASON, 'circuit_open');
-    throw new LlmUnavailableError('No AI provider is available.', 'not_configured');
   }
 
   /**
@@ -323,20 +446,21 @@ export class LlmClient {
     );
   }
 
-  private transportFor(provider: ProviderConfig): LlmTransport {
-    let t = this.transports.get(provider.id);
+  private transportFor(a: Attempt): LlmTransport {
+    let t = this.transports.get(a.slot);
     if (!t) {
-      t = this.factory(provider, this.deps.config);
-      this.transports.set(provider.id, t);
+      t = this.factory({ ...a.provider, apiKey: a.apiKey }, this.deps.config);
+      this.transports.set(a.slot, t);
     }
     return t;
   }
 
   private async callProvider(
-    provider: ProviderConfig,
+    a: Attempt,
     req: CompleteRequest,
     rateLimitWaitMaxMs?: number,
   ): Promise<LlmResult> {
+    const provider = a.provider;
     const model = provider.models[req.role];
     const profile = modelProfile(provider.id, model);
     const request: TransportRequest = {
@@ -354,21 +478,28 @@ export class LlmClient {
         ? { type: 'json_schema', name: req.structured.name, schema: req.structured.schema }
         : { type: 'json_object' };
     }
-    const transport = this.transportFor(provider);
+    const transport = this.transportFor(a);
     const fixed = new Set<string>();
-    const { value, attempts } = await withRetry(() => transport.complete({ ...request }), {
-      maxRetries: this.deps.config.maxRetries,
-      sleep: this.sleep,
-      ...(rateLimitWaitMaxMs !== undefined ? { rateLimitWaitMaxMs } : {}),
-      adapt: (err) => adaptRequest(err, request, fixed),
-    });
-    this.meter(provider.id, req, model, request, value);
+    const { value, attempts } = await withRetry(
+      () => {
+        // Every request that leaves counts against the key's per-minute window, retries included.
+        this.sent.set(a.slot, [...(this.sent.get(a.slot) ?? []), this.now()]);
+        return transport.complete({ ...request });
+      },
+      {
+        maxRetries: this.deps.config.maxRetries,
+        sleep: this.sleep,
+        ...(rateLimitWaitMaxMs !== undefined ? { rateLimitWaitMaxMs } : {}),
+        adapt: (err) => adaptRequest(err, request, fixed),
+      },
+    );
+    this.meter(a, req, model, request, value);
     return { ...value, provider: provider.id, requestedModel: model, attempts };
   }
 
   /** Records usage; when the provider reports none, a character estimate keeps the budget conservative. */
   private meter(
-    provider: ProviderId,
+    a: Attempt,
     req: CompleteRequest,
     model: string,
     request: TransportRequest,
@@ -389,7 +520,8 @@ export class LlmClient {
     );
     this.deps.ledger.record({
       kind: req.kind,
-      provider,
+      provider: a.provider.id,
+      slot: a.slot,
       model,
       priced: cost.priced,
       freeTier: cost.freeTier,

@@ -62,8 +62,20 @@ export const envSchema = z.object({
   /** Groq key; blank leaves Groq out of the provider chain. Secret: never logged or returned. */
   GROQ_API_KEY: z.string().min(1).optional(),
   GROQ_BASE_URL: z.url().default('https://api.groq.com/openai/v1'),
-  /** Gemini key; blank leaves the fallback provider out of the chain. Secret. */
+  /**
+   * Gemini keys; blank ones are skipped and none leaves Gemini out of the chain. Each key is its
+   * own rotation slot (`gemini#0` for the base key, `gemini#N` for `_N`). Secrets: never logged.
+   */
   GEMINI_API_KEY: z.string().min(1).optional(),
+  GEMINI_API_KEY_1: z.string().min(1).optional(),
+  GEMINI_API_KEY_2: z.string().min(1).optional(),
+  GEMINI_API_KEY_3: z.string().min(1).optional(),
+  GEMINI_API_KEY_4: z.string().min(1).optional(),
+  GEMINI_API_KEY_5: z.string().min(1).optional(),
+  GEMINI_API_KEY_6: z.string().min(1).optional(),
+  GEMINI_API_KEY_7: z.string().min(1).optional(),
+  GEMINI_API_KEY_8: z.string().min(1).optional(),
+  GEMINI_API_KEY_9: z.string().min(1).optional(),
   GEMINI_BASE_URL: z.url().default('https://generativelanguage.googleapis.com/v1beta/openai/'),
   /** Model for narration and Ask-why (strict json_schema on Groq). */
   LLM_MODEL_NARRATE: z.string().min(1).default('openai/gpt-oss-20b'),
@@ -90,8 +102,10 @@ export const envSchema = z.object({
   /** Per-organisation provider limits change; override the tunables defaults here. */
   LLM_GROQ_RPD: z.coerce.number().int().min(1).optional(),
   LLM_GROQ_TPD: z.coerce.number().int().min(1).optional(),
+  /** Gemini limits are per key. RPD gates the day (stops at 80%); TPD gates only when set. */
   LLM_GEMINI_RPD: z.coerce.number().int().min(1).optional(),
   LLM_GEMINI_TPD: z.coerce.number().int().min(1).optional(),
+  LLM_GEMINI_RPM: z.coerce.number().int().min(1).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadEnv } from '../../config/env';
-import { chainFor, llmConfigFromEnv, modelProfile } from './config';
+import { chainFor, llmConfigFromEnv, modelProfile, slotsOf } from './config';
 
 describe('llmConfigFromEnv', () => {
   it('has no providers and AI "configured: none" without keys; blank keys count as unset', () => {
@@ -95,5 +95,54 @@ describe('modelProfile', () => {
   it('detects OpenAI reasoning families by documented prefix', () => {
     expect(modelProfile('groq', 'o3-mini').tokenParam).toBe('max_completion_tokens');
     expect(modelProfile('groq', 'llama-3.3-70b').tokenParam).toBe('max_tokens');
+  });
+});
+
+describe('Gemini keys and limits', () => {
+  const gemini = (env: Record<string, string>) =>
+    llmConfigFromEnv(loadEnv(env)).providers.find((p) => p.id === 'gemini');
+
+  it('reads GEMINI_API_KEY_1..9 as separate slots and skips blank ones', () => {
+    const p = gemini({
+      GEMINI_API_KEY: '',
+      GEMINI_API_KEY_1: 'k1',
+      GEMINI_API_KEY_2: '',
+      GEMINI_API_KEY_3: 'k3',
+      GEMINI_API_KEY_9: 'k9',
+    });
+    expect(slotsOf(p!)).toEqual([
+      { slot: 'gemini#1', apiKey: 'k1' },
+      { slot: 'gemini#3', apiKey: 'k3' },
+      { slot: 'gemini#9', apiKey: 'k9' },
+    ]);
+  });
+
+  it('names the base key slot gemini#0 and puts it first', () => {
+    const p = gemini({ GEMINI_API_KEY: 'base', GEMINI_API_KEY_1: 'k1' });
+    expect(slotsOf(p!).map((k) => k.slot)).toEqual(['gemini#0', 'gemini#1']);
+  });
+
+  it('leaves Gemini out when every key is blank', () => {
+    expect(gemini({ GEMINI_API_KEY: '', GEMINI_API_KEY_1: '' })).toBeUndefined();
+  });
+
+  it('gates Gemini on 500 requests a day and 15 a minute per key, with no token cap by default', () => {
+    const cfg = llmConfigFromEnv(loadEnv({ GEMINI_API_KEY_1: 'k' }));
+    expect(cfg.limits.gemini).toEqual({ requestsPerDay: 500, tokensPerDay: null });
+    expect(cfg.rpm).toEqual({ gemini: 15 });
+  });
+
+  it('takes Gemini limits from env, and a token cap only when set', () => {
+    const cfg = llmConfigFromEnv(
+      loadEnv({ LLM_GEMINI_RPD: '200', LLM_GEMINI_RPM: '5', LLM_GEMINI_TPD: '90000' }),
+    );
+    expect(cfg.limits.gemini).toEqual({ requestsPerDay: 200, tokensPerDay: 90_000 });
+    expect(cfg.rpm?.gemini).toBe(5);
+  });
+
+  it('leaves Groq limits unchanged and Groq unpaced', () => {
+    const cfg = llmConfigFromEnv(loadEnv({}));
+    expect(cfg.limits.groq).toEqual({ requestsPerDay: 1000, tokensPerDay: 200_000 });
+    expect(cfg.rpm?.groq).toBeUndefined();
   });
 });
