@@ -21,7 +21,7 @@ import {
 import { PlayerPicker } from './PlayerPicker';
 import { ShotMaps } from './ShotMaps';
 import { Suggestions } from './Suggestions';
-import { ContextCard, contextFacts, readContexts } from './ContextCard';
+import { ContextCard, contextFacts, readContexts, smallSampleNote } from './ContextCard';
 import { VerdictBlock } from './VerdictBlock';
 import { buildSuggestions } from './pairings';
 
@@ -584,6 +584,7 @@ describe('verdict and context', () => {
     npxg_share: 0.21,
     shots_share: null,
     small_sample: ['npxg'],
+    small_sample_need: { npxg: 670 },
     state: { winning: { npxg: 0.4 }, drawing: { npxg: null }, losing: { npxg: 0.2 } },
     state_minutes: { winning: 300, drawing: 100, losing: 200 },
     ...over,
@@ -594,8 +595,9 @@ describe('verdict and context', () => {
       id: 'compare_context',
       type: 'table',
       meta: {
+        luck_heavy: ['goals', 'assists'],
         players: [
-          { player_id: 1, name: 'Sergio Agüero', context: context() },
+          { player_id: 1, name: 'Sergio Agüero', minutes: 520, context: context() },
           { player_id: 2, name: 'Jamie Vardy', context: null },
         ],
       },
@@ -607,12 +609,22 @@ describe('verdict and context', () => {
     );
     expect(facts).toContain("Took 21% of his team's non-penalty xG.");
     expect(facts).toContain('Aged 24 at the start of the season.');
-    expect(facts.at(-1)).toMatch(/^Small sample: .* rest on few minutes/);
+    expect(smallSampleNote(first!)).toBe(
+      'Small sample: Non-penalty xG needs about 670 minutes; he has 520. Until then these can swing.',
+    );
 
     render(<ContextCard card={card} />);
     const blocks = screen.getAllByTestId('context-player');
     expect(blocks).toHaveLength(2);
     expect(within(blocks[0]!).getByText('Winning (300 min)')).toBeInTheDocument();
     expect(blocks[1]).toHaveTextContent('No availability or team context could be read');
+    // The small-sample line and the shared luck-heavy line each carry an (i).
+    expect(within(blocks[0]!).getByRole('button', { name: /small sample/i })).toBeInTheDocument();
+    expect(screen.getByTestId('luck-heavy')).toHaveTextContent(
+      'swing a lot by luck within one season; lean on xG and xA.',
+    );
+    expect(
+      within(screen.getByTestId('luck-heavy')).getByRole('button', { name: /luck/i }),
+    ).toBeInTheDocument();
   });
 });
