@@ -2,7 +2,7 @@
   "id": "profile-06",
   "source": "scripted",
   "entries": {
-    "420b4e9c410e7fcd2f106d734381af8632d823e5c4848d033b549a15095005a8": {
+    "aeacddd102cf1e659ea0eab898ec3c467b2854aa27f0306794cff9570be37315": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "a655d310b39021c95bd2ce18754b9969ac9019c6ae019e25a83ac04cab371ad3": {
+    "3ce7dac2227879fc8b168980e2630d0a0074425b71cbaf85211420a2d477064e": {
       "content": "{f1} is profiled in the data; the profile cards hold the details.",
       "toolCalls": []
     }

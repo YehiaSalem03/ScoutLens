@@ -2,7 +2,7 @@
   "id": "team-02",
   "source": "scripted",
   "entries": {
-    "bd3952f5945be8515bc8f62f2d581d0a0b57c91d92750b80232b86bf552d4c27": {
+    "c70b9e467ca8a12dcb92cf71c4ab21925a47dc159af40634bb172e70905ff640": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "f247452ef8ba5204d686466cfea398ed49cd7c9338800c36d2d55fb36dd3b804": {
+    "6d6327c2560b350784a8f0a78b07b693706d3099fda84fb05825fd3184480fc5": {
       "content": "{f1} have {f3} points, as the summary shows.",
       "toolCalls": []
     }

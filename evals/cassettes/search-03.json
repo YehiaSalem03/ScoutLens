@@ -2,7 +2,7 @@
   "id": "search-03",
   "source": "scripted",
   "entries": {
-    "2946dbe792aeb42de50fdc49f2607b689fdf1230c9b5c69824974246b0a72817": {
+    "5fcc1d6f96c7b0baf7d2f47cdc2e501314f73261e262936901413a4a97063e7d": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "9f7458386103bccce48c18816c4386a3b82646a55c01eddaca556899b0800f4f": {
+    "d30ae5feb562a8cadbbda7764d01512ca35bd746f23688dbf406e9808eaa9ea8": {
       "content": "The strikers found include {f1}.",
       "toolCalls": []
     }
