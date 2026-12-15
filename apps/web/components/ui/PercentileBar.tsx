@@ -1,6 +1,6 @@
 import { cn } from '@/components/ui/cn';
 import { strings } from '@/lib/strings';
-import { TermHint } from './TermHint';
+import { Term, TermLabel } from './Term';
 
 /** Strength and the ordinary case fill magnet-blue; a weakness fills neutral. Never green. */
 export type PercentileTone = 'normal' | 'weak';
@@ -64,7 +64,7 @@ export function PercentileBar({
         {sortedBy && (
           <span className="block text-sm font-medium text-chalk-2">{strings.home.sortedBy}</span>
         )}
-        {term ? <TermHint term={term}>{label}</TermHint> : label}
+        {term ? <Term id={term}>{label}</Term> : <TermLabel label={label} />}
       </span>
       <span className="relative h-2 min-w-0 flex-1 rounded-token bg-slate-2">
         <span

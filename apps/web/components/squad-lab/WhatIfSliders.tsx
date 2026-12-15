@@ -3,6 +3,7 @@
 import { useId } from 'react';
 import { ADJUSTMENT, MINUTES_SHARE, type Assumptions } from '@/lib/squad-lab-params';
 import { strings } from '@/lib/strings';
+import { Term } from '@/components/ui/Term';
 
 /**
  * The three assumptions behind the estimate. The league adjustment is hidden when the database
@@ -51,7 +52,7 @@ export function WhatIfSliders({
             aria-describedby={`${id}-fin-hint`}
             onChange={(e) => onChange({ ...value, finishingRegresses: e.target.checked })}
           />
-          {T.finishing}
+          <Term id="finishing">{T.finishing}</Term>
         </label>
         <p id={`${id}-fin-hint`} className="text-sm text-chalk-2">
           {T.finishingHint}

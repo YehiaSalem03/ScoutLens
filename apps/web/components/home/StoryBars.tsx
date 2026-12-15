@@ -1,4 +1,5 @@
 import { strings } from '@/lib/strings';
+import { Term } from '@/components/ui/Term';
 
 /**
  * The league story drawn once: the points a team won against the points its chances were worth,
@@ -20,7 +21,9 @@ export function StoryBars({ team, pts, xpts }: { team: string; pts: number; xpts
         <span className="num w-12 shrink-0 text-end text-lg font-semibold">{pts}</span>
       </div>
       <div className="flex items-center gap-3">
-        <span className="w-36 shrink-0 text-base text-chalk-2">{S.worth}</span>
+        <span className="w-36 shrink-0 text-base text-chalk-2">
+          <Term id="xpts">{S.worth}</Term>
+        </span>
         <span className="h-3 min-w-0 flex-1 rounded-token bg-slate-2">
           <span
             className="block h-3 rounded-token bg-magnet-blue"

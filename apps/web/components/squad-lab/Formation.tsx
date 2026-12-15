@@ -7,6 +7,7 @@ import { cn } from '@/components/ui/cn';
 import type { LineupSlot, SquadLineup } from '@/lib/api';
 import { displayName, slotName } from '@/lib/format';
 import { strings } from '@/lib/strings';
+import { Term } from '@/components/ui/Term';
 
 /** Keeps a name readable where it crosses pitch lines: a stroke in the pitch colour under the fill, on a pitch-coloured plate so a line never touches the letters. The padding keeps the clamp from clipping the stroke. */
 const HALO = '[-webkit-text-stroke:6px_var(--slate-2)] [paint-order:stroke_fill]';
@@ -98,7 +99,9 @@ export function Formation({
 }) {
   return (
     <section aria-label={strings.squadLab.formationLabel(lineup.formation)} className="space-y-2">
-      <p className="text-base text-chalk-2">{strings.squadLab.formationLabel(lineup.formation)}</p>
+      <p className="text-base text-chalk-2">
+        <Term id="formation">{strings.squadLab.formationLabel(lineup.formation)}</Term>
+      </p>
       <div className="relative mx-auto aspect-[68/100] w-full max-w-xl rounded-board bg-slate-2">
         <PitchLines />
         {lineup.slots.map((slot) => (

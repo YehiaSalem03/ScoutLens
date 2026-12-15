@@ -17,7 +17,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { PercentileBar, PercentileLegend } from '@/components/ui/PercentileBar';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { TermHint } from '@/components/ui/TermHint';
+import { Term } from '@/components/ui/Term';
 import { addEntry, shortlistStore } from '@/lib/storage/shortlist-store';
 import { FilterBar } from './FilterBar';
 
@@ -257,7 +257,7 @@ export function ResultsTable({
                     onSort={() => sortBy('matches')}
                   />
                   <th role="columnheader" scope="col" className="px-3 py-2 font-medium">
-                    <TermHint term="percentile">{strings.home.columns.keyMetrics}</TermHint>
+                    <Term id="percentile">{strings.home.columns.keyMetrics}</Term>
                   </th>
                 </tr>
               </thead>

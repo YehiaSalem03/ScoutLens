@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from './cn';
 import { TONE_TEXT, type Tone } from './Badge';
+import { TermLabel } from './Term';
 
 /**
  * The one KPI tile: label, a big figure, and an optional hint line. Render inside a `<dl>`
@@ -26,7 +27,9 @@ export function Stat({
 }) {
   return (
     <div data-testid={testId} className={cn('border-t border-line pt-2', className)}>
-      <dt className="text-sm text-chalk-2">{label}</dt>
+      <dt className="text-sm text-chalk-2">
+        {typeof label === 'string' ? <TermLabel label={label} /> : label}
+      </dt>
       <dd
         className={cn(
           'num font-semibold',
