@@ -24,7 +24,7 @@ const { AxeBuilder } = require('@axe-core/playwright');
 if (!process.argv[2]) throw new Error('Usage: node baseline.mjs <out.json>');
 const out = resolve(process.argv[2]);
 const ids = JSON.parse(readFileSync(join(here, 'ids.json'), 'utf8'));
-const BASE = 'http://localhost:3000';
+const BASE = process.env.LIVE_URL ?? 'http://localhost:3000';
 const SCREENS = {
   home: '/',
   profile: `/players/${ids.mahrez}`,

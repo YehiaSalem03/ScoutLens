@@ -1,6 +1,6 @@
 // Screenshot every ScoutLens screen in every reachable state, at 1440 and 390 px.
 // Usage: node capture.mjs <outDir> [--only=<screen-substring>]
-// Needs: web (real API) on :3000, web (dead API) on :3002. Uses apps/web's Playwright.
+// Needs: web (real API) on :3000, web (dead API) on :3002 (override with LIVE_URL and DEAD_URL). Uses apps/web's Playwright.
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -16,8 +16,8 @@ const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
 const ids = JSON.parse(readFileSync(join(here, 'ids.json'), 'utf8'));
 mkdirSync(outDir, { recursive: true });
 
-const LIVE = 'http://localhost:3000';
-const DEAD = 'http://localhost:3002';
+const LIVE = process.env.LIVE_URL ?? 'http://localhost:3000';
+const DEAD = process.env.DEAD_URL ?? 'http://localhost:3002';
 const WIDTHS = { 1440: { width: 1440, height: 900 }, 390: { width: 390, height: 844 } };
 const { mahrez, vardy, kante, ozil, team, match, comp } = ids;
 
