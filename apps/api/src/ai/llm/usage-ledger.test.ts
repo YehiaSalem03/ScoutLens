@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -148,5 +148,87 @@ describe('UsageLedger', () => {
     mkdirSync(join(dir, 'llm_usage.jsonl')); // a directory where the file should be
     const l = new UsageLedger(opts());
     expect(() => l.record(sample())).not.toThrow();
+  });
+});
+
+describe('UsageLedger across processes and key slots', () => {
+  it('keeps counters per key slot and sums them per provider', () => {
+    const l = new UsageLedger(opts({ slots: ['gemini#1', 'gemini#2'] }));
+    l.record(sample({ provider: 'gemini', slot: 'gemini#1' }));
+    l.record(sample({ provider: 'gemini', slot: 'gemini#1' }));
+    l.record(sample({ provider: 'gemini', slot: 'gemini#2' }));
+    const snap = l.snapshot();
+    expect(snap.slots['gemini#1']).toMatchObject({ requests: 2, requestStop: 4 });
+    expect(snap.slots['gemini#2']).toMatchObject({ requests: 1 });
+    expect(snap.providers.gemini).toMatchObject({ requests: 3, requestStop: 8 });
+  });
+
+  it('gates one slot without touching its sibling', () => {
+    const l = new UsageLedger(opts({ slots: ['gemini#1', 'gemini#2'] }));
+    for (let i = 0; i < 4; i++) l.record(sample({ provider: 'gemini', slot: 'gemini#1' }));
+    expect(() => l.checkBudget('gemini#1')).toThrow(/request budget reached for gemini#1/);
+    expect(() => l.checkBudget('gemini#2')).not.toThrow();
+  });
+
+  it('does not gate on tokens when the provider has no token limit', () => {
+    const l = new UsageLedger(
+      opts({ limits: { ...LIMITS, gemini: { requestsPerDay: 5, tokensPerDay: null } } }),
+    );
+    l.record(sample({ provider: 'gemini', slot: 'gemini#1', inputTokens: 5_000_000 }));
+    expect(() => l.checkBudget('gemini#1', 5_000_000)).not.toThrow();
+    expect(l.snapshot().providers.gemini.tokenStop).toBeNull();
+    expect(l.snapshot().slots['gemini#1']?.tokens).toBe(5_000_050);
+  });
+
+  it('two ledgers writing to one directory both see every call and lose none', () => {
+    const a = new UsageLedger(opts());
+    const b = new UsageLedger(opts()); // a second process: the API and an eval run
+    a.record(sample({ provider: 'gemini', slot: 'gemini#1' }));
+    b.record(sample({ provider: 'gemini', slot: 'gemini#1' }));
+    a.record(sample({ provider: 'gemini', slot: 'gemini#2' }));
+    b.record(sample({ provider: 'gemini', slot: 'gemini#1' }));
+    a.record(sample({ provider: 'gemini', slot: 'gemini#1' }));
+    // 4 on #1 is the stop line (5 * 0.8): both writers must now refuse it.
+    expect(() => a.checkBudget('gemini#1')).toThrow(/request budget/);
+    expect(() => b.checkBudget('gemini#1')).toThrow(/request budget/);
+    for (const l of [a, b]) {
+      const s = l.snapshot();
+      expect(s.calls).toBe(5);
+      expect(s.slots['gemini#1']?.requests).toBe(4);
+      expect(s.slots['gemini#2']?.requests).toBe(1);
+    }
+    const lines = readFileSync(join(dir, 'llm_usage.jsonl'), 'utf8').trim().split('\n');
+    expect(lines).toHaveLength(5);
+    const rollup = JSON.parse(readFileSync(join(dir, 'llm_usage_daily.json'), 'utf8'));
+    expect(rollup.calls).toBe(5);
+    expect(rollup.slots['gemini#1'].requests).toBe(4);
+    expect(readdirSync(dir).filter((f) => f.endsWith('.tmp'))).toEqual([]);
+  });
+
+  it('a third process starting later seeds the same counters from the file', () => {
+    const a = new UsageLedger(opts());
+    const b = new UsageLedger(opts());
+    a.record(sample({ provider: 'gemini', slot: 'gemini#1' }));
+    b.record(sample({ provider: 'groq' }));
+    const c = new UsageLedger(opts());
+    expect(c.snapshot()).toMatchObject({ calls: 2 });
+    expect(c.snapshot().slots['gemini#1']?.requests).toBe(1);
+  });
+
+  it('ignores a half-written line until the writer finishes it', () => {
+    const a = new UsageLedger(opts());
+    a.record(sample());
+    const path = join(dir, 'llm_usage.jsonl');
+    const full = JSON.stringify({
+      ts: clock.toISOString(),
+      provider: 'groq',
+      input_tokens: 1,
+      output_tokens: 1,
+      cost_usd: 0,
+    });
+    writeFileSync(path, readFileSync(path, 'utf8') + full.slice(0, 20));
+    expect(a.snapshot().calls).toBe(1);
+    writeFileSync(path, readFileSync(path, 'utf8') + full.slice(20) + '\n');
+    expect(a.snapshot().calls).toBe(2);
   });
 });

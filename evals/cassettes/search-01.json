@@ -2,7 +2,7 @@
   "id": "search-01",
   "source": "scripted",
   "entries": {
-    "0cbd01364f6751c83bb4e5292cba70cd07c3bc7f0180cc52085659d7a75d488a": {
+    "90809464b3d9d8e599546dd73804c5f6579134f68fc7cbd1b11fc42607068ea5": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "d5e3e8520f413ed93e6e5b30b575dcc7871223a308fdb9a8717333727f46737e": {
+    "92078de9423e0a8716f6a9895928b5771791127a50e7e9d660a8482b2e4b5adc": {
       "content": "The search lists {f1}, {f2} and {f3}; {f1} has played {f4} minutes.",
       "toolCalls": []
     }

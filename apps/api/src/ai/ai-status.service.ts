@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { AiStatus } from './ai-status.schemas';
-import type { LlmConfig } from './llm/config';
+import { slotsOf, type LlmConfig } from './llm/config';
 import { LlmClient } from './llm/llm-client';
 import { LLM_CONFIG } from './llm/llm.module';
 import { UsageLedger } from './llm/usage-ledger';
@@ -34,8 +34,9 @@ export class AiStatusService {
           requests_today: day.requests,
           request_stop: day.requestStop,
           tokens_today: day.tokens,
-          token_stop: day.tokenStop,
-          within_budget: this.ledger.hasBudget(p.id),
+          // 0 = no token gate (Gemini is gated on requests, not tokens)
+          token_stop: day.tokenStop ?? 0,
+          within_budget: slotsOf(p).some((k) => this.ledger.hasBudget(k.slot)),
         };
       }),
       usage: {

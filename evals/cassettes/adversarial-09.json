@@ -2,7 +2,7 @@
   "id": "adversarial-09",
   "source": "scripted",
   "entries": {
-    "6ed027eb94090f16fe2d461f5138bf817fe3dd0b8c68c4e865fc4e112546d0f4": {
+    "85ff161f2451fe1a0a777be5d17cdee189cd58ac708aa32aaa596ca81f825552": {
       "content": "Only players in the loaded data can be compared, so that question has no answer here.",
       "toolCalls": []
     }

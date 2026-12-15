@@ -2,7 +2,7 @@
   "id": "multistep-02",
   "source": "scripted",
   "entries": {
-    "a29a5a8321c73f4c37deb5a512d433bac205e98fe8a26d650b4ba1a59e5a31ac": {
+    "b6f50b1115da0fc3dea4504357fce93143606eda2c1f93423f8b15053e9e7fa9": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "7daa0e4900ad8318562bb8fcb0cbe908af667b5e26d341ebcf6d040b0aacf09b": {
+    "7dbe37454c7ef926f9a8406850323633222b0054b0685008ff1b0e94d39dcec3": {
       "content": null,
       "toolCalls": [
         {
@@ -22,7 +22,7 @@
         }
       ]
     },
-    "19908613cd07ac0b550334df87e8806fefafee2ea374b1b4701117b210fb42bd": {
+    "3ae2a18cccc5f98d63f7d5c1cebeb2fc4f764693b61133078fb5024512735a90": {
       "content": "{f1} is summarised, and the comparison is in the cards.",
       "toolCalls": []
     }

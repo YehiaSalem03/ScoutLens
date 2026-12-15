@@ -10,32 +10,32 @@ const schema = z.object({
     .string()
     .min(1)
     .max(30)
-    .describe('Formation slot id the outgoing player fills, as the team XI returns it.'),
-  outgoing_id: z.number().int().positive().describe('Player id of the player in that slot.'),
-  incoming_id: z.number().int().positive().describe('Player id of the replacement.'),
+    .describe('Formation slot id of the outgoing player.'),
+  outgoing_id: z.number().int().positive().describe('Outgoing player id.'),
+  incoming_id: z.number().int().positive().describe('Replacement player id.'),
   incoming_comp: z.string().max(40).optional(),
   minutes_share: z
     .number()
     .min(0)
     .max(1)
     .optional()
-    .describe('Share of the slot minutes the incoming player plays. Default 1.'),
+    .describe('Share of slot minutes. Default 1.'),
   finishing_regresses: z
     .boolean()
     .optional()
-    .describe('Assume finishing returns to chance quality. Default false.'),
+    .describe('Assume finishing regresses. Default false.'),
   adjustment: z
     .number()
     .min(0)
     .max(2)
     .optional()
-    .describe('League-strength scale on the change; 1 = none. Default 1.'),
+    .describe('League-strength scale. Default 1.'),
 });
 
 export const squadWhatIfTool = defineTool({
   name: 'run_squad_whatif',
   description:
-    'Estimate what swapping one player for another does to a team expected goals for. An estimate with a range, never a prediction; expected goals against is not estimated. Chart via emit_chart: squad_whatif.',
+    'Estimate how swapping one player for another changes a team expected goals for: a range, never a prediction; goals against is not estimated. Chart via emit_chart: squad_whatif.',
   schema,
   async run(args, deps) {
     const body = whatIfBodySchema.parse({

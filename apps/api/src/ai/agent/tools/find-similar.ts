@@ -13,24 +13,24 @@ const schema = z.object({
     .min(10)
     .max(60)
     .optional()
-    .describe('Neighbours must be at most this old at the start of their season.'),
+    .describe('Neighbours at most this old.'),
   max_minutes: z
     .number()
     .min(1)
     .max(10_000)
     .optional()
-    .describe('Neighbours played at most this many minutes (under-used players).'),
+    .describe('Neighbours with at most this many minutes.'),
   other_comps_only: z
     .boolean()
     .optional()
-    .describe('Only players from other competition-seasons (needs two loaded).'),
+    .describe('Only other competition-seasons.'),
   limit: z.number().int().min(1).max(5).optional().describe('Default 5.'),
 });
 
 export const findSimilarTool = defineTool({
   name: 'find_similar',
   description:
-    'Players with a statistically similar profile to one player, with a similarity score and the metrics they share. Chart available via emit_chart: find_similar (table).',
+    'Players statistically similar to one player, with a score and shared metrics. Chart via emit_chart: find_similar.',
   schema,
   async run(args, deps) {
     const query = similarQuerySchema.parse({

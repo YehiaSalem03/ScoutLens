@@ -6,18 +6,18 @@ const schema = z.object({
     .array(z.number().int().positive())
     .min(2)
     .max(3)
-    .describe('Two or three different player ids from search_players.'),
+    .describe('Two or three player ids.'),
   comp: z
     .string()
     .max(40)
     .optional()
-    .describe('Competition-season id; defaults to each own fullest season.'),
+    .describe('Competition-season id; default fullest.'),
 });
 
 export const comparePlayersTool = defineTool({
   name: 'compare_players',
   description:
-    'Compare two or three players on the same metrics. Charts available via emit_chart: radar_overlay, metric_table.',
+    'Compare two or three players on shared metrics. Charts via emit_chart: radar_overlay, metric_table.',
   schema,
   async run(args, deps) {
     const dashboard = await deps.compare.compare(args.ids.join(','), args.comp);

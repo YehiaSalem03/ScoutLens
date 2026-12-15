@@ -15,16 +15,16 @@ export const emitChartSchema = z.object({
   handle: z
     .string()
     .regex(/^q\d+$/)
-    .describe('Handle of an earlier tool result, e.g. q1.'),
+    .describe('Earlier result handle, e.g. q1.'),
   card_id: z
     .string()
     .max(60)
     .optional()
-    .describe('Which card of that result; optional when it has one card with data.'),
+    .describe('Card of that result, if several.'),
 });
 
 export const EMIT_CHART_DESCRIPTION =
-  'Show a chart or table from an earlier tool result in the chat. Pass only the handle (and card_id when the result has several cards); you cannot supply data.';
+  'Show a chart or table from an earlier tool result. Pass only the handle (and card_id if several); you cannot supply data.';
 
 export interface EmitChartReply {
   ok: boolean;

@@ -1,7 +1,7 @@
 import { Logger, Module } from '@nestjs/common';
 import { APP_CONFIG } from '../../config/config.module';
 import type { Env } from '../../config/env';
-import { llmConfigFromEnv, type LlmConfig } from './config';
+import { llmConfigFromEnv, slotsOf, type LlmConfig } from './config';
 import { LlmClient } from './llm-client';
 import { UsageLedger } from './usage-ledger';
 
@@ -22,6 +22,7 @@ export const LLM_CONFIG = Symbol('LLM_CONFIG');
         return new UsageLedger({
           dir: cfg.ledgerDir,
           limits: cfg.limits,
+          slots: cfg.providers.flatMap((p) => slotsOf(p).map((k) => k.slot)),
           stopFraction: cfg.stopFraction,
           dailyBudgetUsd: cfg.dailyBudgetUsd,
           warn: (m) => log.warn(m),

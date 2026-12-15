@@ -2,7 +2,7 @@
   "id": "golden-01",
   "source": "scripted",
   "entries": {
-    "36f12107171f5b9812f89677c48727ec00e21f7aeab40ce78c094056b07a8fdd": {
+    "139d55dc54890a197ab7e60ab0e74c7cb70b309e9c9cf74f9722477ccf323158": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "09ff00e1c7dbef827f031c515951ec53fb9274d18a78ca4e34e5f8b306b84d89": {
+    "8ef18bcbb736c5de97b6fe14929e7fbbe118c188ca59e830bb72928029e83130": {
       "content": "The first striker found is {f1}, with {f3} minutes.",
       "toolCalls": []
     }

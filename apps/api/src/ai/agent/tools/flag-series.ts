@@ -36,22 +36,22 @@ const schema = z.object({
     .int()
     .positive()
     .optional()
-    .describe('Team id, when known from an earlier result.'),
-  team_name: z.string().max(80).optional().describe('Team name when the id is not known.'),
+    .describe('Team id, if known.'),
+  team_name: z.string().max(80).optional().describe('Team name when the id is unknown.'),
   comp: z
     .string()
     .max(40)
     .optional()
-    .describe("Competition-season id; defaults to the league's fullest season."),
+    .describe('Competition-season id; default fullest.'),
   series: z
     .enum(Object.keys(SERIES) as [keyof typeof SERIES, ...Array<keyof typeof SERIES>])
-    .describe('Which per-match series to scan for unusual steps.'),
+    .describe('Series to scan.'),
 });
 
 export const flagSeriesTool = defineTool({
   name: 'flag_series',
   description:
-    "Scan a team's match-by-match series (xpts, xg_for, xg_against, goals_for, goals_against, points) and return the matches where it stepped up or down far more than its own typical movement, biggest first. Use this to find WHERE a season changed, then query_matches to look at those matches.",
+    "Scan a team's per-match series for matches where it stepped up or down far more than its own typical movement, biggest first. Finds WHERE a season changed; then use query_matches.",
   schema,
   async run(args, deps) {
     const team = await loadTeamMatches(deps, args);

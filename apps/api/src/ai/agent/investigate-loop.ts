@@ -13,7 +13,7 @@ import { TUNABLES } from '@scoutlens/shared';
 import type { AgentState, ToolTrace } from './agent-state';
 import { runChat, type ChatLlm, type ChatResult } from './chat-loop';
 import type { KnownName } from '../grounding/validator';
-import type { AgentDeps } from './tools';
+import { INVESTIGATE_TOOLS, type AgentDeps } from './tools';
 
 export const DEFAULT_QUESTION =
   "Where did this team's season change, and what do the matches around that point show?";
@@ -54,6 +54,7 @@ export function runInvestigate(input: InvestigateInput): Promise<ChatResult> {
     deps: input.deps,
     names: input.names,
     messages: [{ role: 'user', content: input.question?.trim() || DEFAULT_QUESTION }],
+    tools: INVESTIGATE_TOOLS,
     context: { view: 'team', id: input.teamId, ...(input.comp ? { comp: input.comp } : {}) },
     ...(input.logger ? { logger: input.logger } : {}),
     mode: {

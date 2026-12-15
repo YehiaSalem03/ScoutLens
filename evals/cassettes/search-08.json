@@ -2,7 +2,7 @@
   "id": "search-08",
   "source": "scripted",
   "entries": {
-    "0729b63f8ef3aa31607ebc052db442e71629e0a3c673876d198e2583776315d2": {
+    "4e192447969452c6ed975f5731778b3aab12805251db7e09fa9e004aa148e696": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "1f43a323de5e11327acc0d3dabddb2425ab3188cb43211746b04bd67f26e5920": {
+    "f1fd54df43128f9fc5a2a04662d982e53e3f9e0323af57323b2f67eb9bc5da2e": {
       "content": "The first by name is {f1}, with {f4} minutes.",
       "toolCalls": []
     }

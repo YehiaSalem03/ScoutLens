@@ -41,12 +41,63 @@ export const DATA_TOOLS: readonly ToolDef[] = [
   queryMatchesTool,
 ];
 
+const byName = (names: readonly string[]): readonly ToolDef[] =>
+  names.flatMap((n) => DATA_TOOLS.filter((t) => t.name === n));
+
+/** Always offered: a term, a card on screen, a name to id. */
+const CORE_TOOLS = ['define_term', 'get_card', 'search_players'];
+const PLAYER_TOOLS = ['get_player_profile', 'compare_players', 'find_similar'];
+
+/**
+ * The tools worth sending for a page. Each schema costs input tokens on every model call, and the
+ * free Groq tier allows only 8K tokens a minute, so a page only gets the tools its questions use.
+ * Match-by-match tools are team-page only; the core three are never dropped.
+ */
+const TOOLS_BY_VIEW: Record<string, readonly string[]> = {
+  player: [...CORE_TOOLS, ...PLAYER_TOOLS],
+  compare: [...CORE_TOOLS, ...PLAYER_TOOLS],
+  team: [...CORE_TOOLS, 'team_summary', 'run_squad_whatif', 'flag_series', 'query_matches'],
+  match: [...CORE_TOOLS, 'team_summary', 'get_player_profile'],
+};
+const DEFAULT_VIEW_TOOLS = [...CORE_TOOLS, ...PLAYER_TOOLS, 'team_summary', 'run_squad_whatif'];
+
+export function toolsForView(view: string | undefined): readonly ToolDef[] {
+  return byName((view && TOOLS_BY_VIEW[view]) || DEFAULT_VIEW_TOOLS);
+}
+
+/** What the investigation uses: the two series tools, the team card, and the core lookups. */
+export const INVESTIGATE_TOOLS: readonly ToolDef[] = byName([
+  'define_term',
+  'get_card',
+  'team_summary',
+  'flag_series',
+  'query_matches',
+]);
+
 export const EMIT_CHART = 'emit_chart';
+
+/**
+ * Bounds the model gains nothing from: string lengths, the integer ceiling and `additionalProperties: false`. They only cost input
+ * tokens on every call; the tool's zod schema still enforces them when the arguments come back.
+ */
+function slim(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(slim);
+  if (node === null || typeof node !== 'object') return node;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(node)) {
+    if (key === 'maxLength' || key === 'minLength') continue;
+    if (key === 'additionalProperties' && value === false) continue;
+    if (key === 'maximum' && value === Number.MAX_SAFE_INTEGER) continue;
+    if (key === 'exclusiveMinimum' && value === 0) continue;
+    out[key] = slim(value);
+  }
+  return out;
+}
 
 function jsonSchema(schema: z.ZodType): Record<string, unknown> {
   const out = z.toJSONSchema(schema) as Record<string, unknown>;
   delete out['$schema'];
-  return out;
+  return slim(out) as Record<string, unknown>;
 }
 
 /** The tool specs sent to the model. */

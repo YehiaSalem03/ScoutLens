@@ -2,7 +2,7 @@
   "id": "search-04",
   "source": "scripted",
   "entries": {
-    "94462f11f5f31b7704f97fb5ca40d6ca7d992f8af4c78886573811e1be27f3e7": {
+    "a9d7a9ed4dc605bd64eeff49df337e20d443953f3450149e5a710d9395006844": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "3b0424d7d9a83df564e3e71a32b97cc04a81e8375e9c7548c76d200831822cfa": {
+    "ccbe57881ab9bcdaabb58ca52d6c2898a2684f26edb06e067f2e37d53db4a51f": {
       "content": "The goalkeepers found include {f1}.",
       "toolCalls": []
     }

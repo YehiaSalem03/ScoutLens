@@ -34,3 +34,81 @@ USD budget alone would never trip (D13).
   capped (6b) and a 413 is treated as non-retryable.
 - If the Gemini free tier is smaller than assumed the chain simply degrades to the deterministic
   text sooner; nothing breaks.
+
+## Update 2026-12-15: Gemini first for the agent, leaner calls, paced evals
+Why: live evals and chat answers kept hitting Groq's 429 "rate limit reached" even after the
+retry loop. The cause is the 8K tokens-per-minute (TPM) cap on `openai/gpt-oss-120b`, not the
+request count. A first agent call carried a median 3.4-4.2K input tokens (brief, tool schemas,
+the first user turn), and one answer takes 2 to 5 calls, so two calls inside a minute already
+reach 8K.
+
+**Order per role (new).**
+- `LLM_AGENT_PROVIDERS` (default `gemini,groq`): chat and investigate try Gemini Flash-Lite first
+  and fall back to Groq `openai/gpt-oss-120b`.
+- `LLM_NARRATE_PROVIDERS` (default `groq,gemini`): narration and Ask-why keep Groq
+  `openai/gpt-oss-20b` first.
+- Both are comma lists of `groq|gemini`. A provider with no key is skipped, and an unknown id
+  fails env validation. `LLM_GEMINI_MODEL_AGENT` and `LLM_GEMINI_MODEL_NARRATE` pick the Gemini
+  model per role and default to `LLM_FALLBACK_MODEL`. The circuit breaker and the per-provider
+  daily budget gates are unchanged.
+
+**Estimated input tokens of the first agent call** (char/4, system brief plus tool schemas plus
+one sample question per view; pinned by `apps/api/src/ai/agent/request-size.test.ts`).
+
+| View | Before | After | Cut |
+|---|---|---|---|
+| home | 3705 | 2457 | 34% |
+| player | 3709 | 2078 | 44% |
+| team | 3707 | 2563 | 31% |
+| compare | 3706 | 2075 | 44% |
+| match | 3706 | 1941 | 48% |
+| none | 3642 | 2393 | 34% |
+
+The cut comes from sending only the tools relevant to the view (`define_term`, `get_card` and
+`search_players` always stay), a shorter brief with every rule kept, and terse tool text and
+JSON schemas. The validator, grounding rules and refusal screen did not change. Eval questions
+carry no context, so they use the "none" tool set (no `flag_series` or `query_matches`).
+
+**Free-tier readings (not primary).**
+- Gemini Flash-Lite free tier: about 15 requests per minute, 250K tokens per minute and 500
+  requests per day, from third-party readings. Google's rate-limits page still does not state
+  them, so treat the figures as unverified.
+- Groq `openai/gpt-oss-120b`: 8K TPM, as in the table above (console.groq.com/docs/rate-limits).
+- Groq Llama 4 Scout was shut down in July 2026, so it is not a fallback option.
+- The limits page of each account is authoritative: Groq's console and Google AI Studio both show
+  the values that apply to that account, and they can differ from the figures here.
+
+**Eval pacing.** `pnpm --filter evals eval --live` takes `--rpm N`, `--tpm N` (waits until the
+trailing 60 seconds of input plus output tokens leave room for another call as large as the
+last), `--only <ids, categories or tags>`, `--label <name>` (writes
+`results/latest-<name>.{json,md}`) and `--providers <list>`. `--only h2h` is a fixed 20-question
+head-to-head set. Pacing applies to live runs only.
+
+## 2026-12-15 (later): Gemini key rotation and a request-based gate
+
+**What changed.**
+- Gemini keys are read from `GEMINI_API_KEY` and `GEMINI_API_KEY_1` to `_9`; blank ones are
+  skipped. Each key is its own slot with a non-secret id (`gemini#0` for the base key, `gemini#N`
+  for `_N`). Slot ids are what logs, the ledger and `/ai/status` show; a key value is never
+  written anywhere.
+- Within a role, the `gemini` entry round-robins over its keys per request. A key that returns 429
+  is skipped until its retry-after (about a minute when none is given); a key past its daily gate
+  is skipped until the next UTC day. The next key is tried at once, and only when every Gemini
+  key is out does the chain fall to the next provider in the role order. The circuit breaker,
+  budget gate and per-minute pacing are per key. Groq is unchanged.
+- Gemini's daily gate counts requests per key against `LLM_GEMINI_RPD` (default 500) and stops at
+  80%. Our own 500K daily token cap is dropped: tokens are still counted for the ledger, but gate
+  only when `LLM_GEMINI_TPD` is set. `LLM_GEMINI_RPM` (default 15, per key) paces each key; a key
+  inside its window is passed over, and if every key is, the request waits up to the usual
+  rate-limit wait or is refused with `rate_limited`.
+- Usage counters now come from the append-only `llm_usage.jsonl`. Before each check and after each
+  write the ledger reads the lines it has not seen (its own and other processes'), so the API and
+  an eval run can write at once without a lock: a short line appended with `O_APPEND` is atomic,
+  and only complete lines are counted. `llm_usage_daily.json` is rewritten by temp file and
+  rename, always from those counters. Rows carry a `slot` field; older rows without one count
+  toward the provider's own name.
+
+**Caveat.** Free-tier Gemini quotas are per Google Cloud project, not per key. Extra keys add
+capacity only when they belong to different projects; keys from one project share one quota and
+will all 429 together. The 500 RPD and 15 RPM defaults are third-party readings (see above);
+the limits page of each project is authoritative.

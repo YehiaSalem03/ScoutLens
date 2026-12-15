@@ -7,19 +7,19 @@ import { ToolInputError, defineTool, describePlayer, type AgentDeps } from './ty
 
 const schema = z.object({
   view: z.enum(['player', 'team', 'compare', 'match']),
-  id: z.number().int().positive().optional().describe('Player, team or match id.'),
+  id: z.number().int().positive().optional().describe('Entity id.'),
   ids: z
     .array(z.number().int().positive())
     .min(2)
     .max(3)
     .optional()
-    .describe('Two or three player ids, for the compare view.'),
+    .describe('Player ids, for compare.'),
   card_id: z
     .string()
     .min(1)
     .max(60)
     .describe(
-      'Card id, e.g. form_trend, key_metrics_table, gd_bridge, weak_positions, xpts_by_match, radar_overlay, metric_table, compare_context, match_stats.',
+      'e.g. form_trend, key_metrics_table, gd_bridge, weak_positions, xpts_by_match, radar_overlay, metric_table, compare_context, match_stats.',
     ),
   comp: z.string().max(40).optional(),
   window: z.enum(['last_5', 'last_10', 'season']).optional(),
@@ -138,7 +138,7 @@ async function load(
 export const getCardTool = defineTool({
   name: 'get_card',
   description:
-    'Fetch one dashboard card by id, for a figure the other tools did not return. Views: player and team (id), compare (ids), match (id, card match_stats). Use it first when the user is asking about a card on their screen.',
+    'Fetch one dashboard card by id when other tools lack the figure. Views: player, team (id), compare (ids), match (id, card match_stats). Use first when asked about a card on screen.',
   schema,
   async run(args, deps) {
     const { title, entities, card, caveats } = await load(args, deps);

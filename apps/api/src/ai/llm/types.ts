@@ -14,6 +14,11 @@ export type LlmRole = 'narrate' | 'agent';
 
 export type ProviderId = 'groq' | 'gemini';
 
+/** "gemini#2" -> "gemini"; a plain provider id maps to itself. A slot is a non-secret id for one API key. */
+export function providerOfSlot(slot: string): ProviderId {
+  return slot.split('#')[0] as ProviderId;
+}
+
 export interface LlmToolCall {
   id: string;
   name: string;
@@ -94,7 +99,8 @@ export class LlmError extends Error {
 export class LlmUnavailableError extends LlmError {
   constructor(
     reason: string,
-    public readonly code: 'disabled' | 'not_configured' | 'budget' | 'circuit_open',
+    public readonly code:
+      'disabled' | 'not_configured' | 'budget' | 'circuit_open' | 'rate_limited',
   ) {
     super(reason);
   }
