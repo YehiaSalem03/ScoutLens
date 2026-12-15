@@ -13,7 +13,7 @@ import { Limiter } from '../narration/limiter';
 import type { KnownName } from '../grounding/validator';
 import { runChat, type ChatLlm, type ChatResult } from './chat-loop';
 import type { AgentDeps } from './tools';
-import type { ChatRequestDto, ChatResponse } from './chat.schemas';
+import type { ChatEvent, ChatRequestDto, ChatResponse } from './chat.schemas';
 import { buildFollowUps } from './follow-ups';
 import { personaSuffix } from './personas';
 
@@ -54,6 +54,54 @@ export class AgentService {
     );
     const asked = body.messages.at(-1)?.content ?? '';
     return toResponse(result, buildFollowUps(result.facts, body.persona, asked));
+  }
+
+  /**
+   * The same turn as `chat`, reporting each tool call to `emit` as it happens. Only steps stream;
+   * the answer is one event, after the grounding gates. `aborted` flips when the client is gone,
+   * which stops the loop before its next model call.
+   */
+  async chatStream(
+    body: ChatRequestDto,
+    emit: (event: ChatEvent) => void,
+    aborted: () => boolean,
+  ): Promise<void> {
+    emit({ type: 'start' });
+    let n = 0;
+    try {
+      const result = await this.withLoopDeps((deps) =>
+        runChat({
+          ...deps,
+          messages: body.messages,
+          context: body.context,
+          focus: body.focus,
+          mode: {
+            systemSuffix: personaSuffix(body.persona),
+            aborted,
+            onStep: (step) => {
+              n += 1;
+              emit({
+                type: 'step',
+                n,
+                tool: step.tool,
+                handle: step.handle,
+                ok: step.ok,
+                note: step.note,
+              });
+            },
+          },
+          logger: { warn: (m) => this.logger.warn(m), log: (m) => this.logger.log(m) },
+        }),
+      );
+      const asked = body.messages.at(-1)?.content ?? '';
+      emit({
+        type: 'answer',
+        response: toResponse(result, buildFollowUps(result.facts, body.persona, asked)),
+      });
+    } catch (e) {
+      this.logger.error(`streamed chat failed: ${String(e)}`);
+      emit({ type: 'error', message: 'The analyst could not answer. Try again.' });
+    }
   }
 
   /** The wiring both loops need (model, read-only services, known names), under the shared concurrency bound. */
