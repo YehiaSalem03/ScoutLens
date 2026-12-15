@@ -12,7 +12,8 @@ export interface CardMenuItem {
   description?: string;
   icon?: ReactNode;
   /** Absent = an information row, not an action. */
-  onSelect?: () => void;
+  /** Receives the button that was chosen, so an action can find the card it belongs to. */
+  onSelect?: (trigger: HTMLElement) => void;
   disabled?: boolean;
 }
 
@@ -75,7 +76,7 @@ export function CardMenu({ items, label }: { items: readonly CardMenuItem[]; lab
 
   if (items.length === 0) return null;
   return (
-    <div ref={root} className="relative print:hidden">
+    <div ref={root} data-image-ignore="" className="relative print:hidden">
       <IconButton
         ref={button}
         label={label}
@@ -102,8 +103,8 @@ export function CardMenu({ items, label }: { items: readonly CardMenuItem[]; lab
                 role="menuitem"
                 disabled={item.disabled}
                 tabIndex={-1}
-                onClick={() => {
-                  item.onSelect?.();
+                onClick={(e) => {
+                  item.onSelect?.(e.currentTarget);
                   setOpen(false);
                   button.current?.focus();
                 }}

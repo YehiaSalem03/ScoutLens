@@ -89,6 +89,11 @@ export const strings = {
   share: {
     copyLink: 'Copy link',
   },
+  cardImage: {
+    download: 'Download image',
+    failed: 'The image could not be saved. Try again.',
+    modelNote: 'xG and xT are ScoutLens models, not StatsBomb figures.',
+  },
   toast: {
     undo: 'Undo',
     undone: 'Undone',

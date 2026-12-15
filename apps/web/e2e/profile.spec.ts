@@ -7,9 +7,25 @@ async function openFirstProfile(page: Page) {
   await expect(rows.first()).toBeVisible();
   await rows.first().getByRole('link').first().click();
   await expect(page).toHaveURL(/\/players\/\d+/);
+  // The route shows its loading screen first; the page is ready once its own heading is there.
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // The click scrolled the list; the new page starts at the top, as a visitor's would.
+  await page.evaluate(() => window.scrollTo(0, 0));
 }
 
 test.describe('Player profile', () => {
+  test('a card downloads as a PNG named after the card and the player', async ({ page }) => {
+    await openFirstProfile(page);
+    const card = page.getByTestId('card-key_metrics_table');
+    await expect(card).toHaveAttribute('data-state', 'ready');
+    await card.getByRole('button', { name: /^Options for/ }).click();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('menuitem', { name: 'Download image' }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^scoutlens-key-metrics-table-player-\d+\.png$/);
+  });
+
   test('Copy link puts the page address on the clipboard and confirms it', async ({
     page,
     context,
