@@ -170,7 +170,9 @@ export class UsageLedger {
       try {
         size = statSync(path).size;
       } catch (e) {
-        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return;
+        // ENOTDIR (Linux) means a path segment is a file: no ledger, same as ENOENT.
+        const code = (e as NodeJS.ErrnoException).code;
+        if (code === 'ENOENT' || code === 'ENOTDIR') return;
         throw e;
       }
       if (size < this.offset) {
