@@ -34,6 +34,13 @@ const SEASON_COLUMNS = `
   ts.league_rank_npxg_per_shot::INTEGER AS league_rank_npxg_per_shot,
   ts.league_rank_xt_for::INTEGER AS league_rank_xt_for`;
 
+interface GlancePlayer {
+  player_id: number;
+  name: string;
+  nickname: string | null;
+  value: number;
+}
+
 interface CompInfo {
   competition_name: string | null;
   season_name: string | null;
@@ -129,8 +136,51 @@ export class TeamsService {
           season_name: s.season_name,
           matches: s.matches,
         })),
+        glance: await this.glance(db, teamId, season.comp_season),
       };
     });
+  }
+
+  /** The record, goals, chances and the club's top scorer and top assister for the season. */
+  private async glance(db: Db, teamId: number, compSeason: string): Promise<TeamHeader['glance']> {
+    const [totals] = await db.all<Omit<TeamHeader['glance'], 'top_scorer' | 'top_creator'>>(
+      `SELECT count(*) FILTER (WHERE tm.gf > tm.ga)::INTEGER AS wins,
+              count(*) FILTER (WHERE tm.gf = tm.ga)::INTEGER AS draws,
+              count(*) FILTER (WHERE tm.gf < tm.ga)::INTEGER AS losses,
+              coalesce(sum(tm.gf), 0)::INTEGER AS gf, coalesce(sum(tm.ga), 0)::INTEGER AS ga,
+              coalesce(sum(tm.xg_for), 0)::DOUBLE AS xg_for, coalesce(sum(tm.xg_against), 0)::DOUBLE AS xg_against
+       FROM team_match tm JOIN matches m ON m.match_id = tm.match_id
+       WHERE tm.team_id = ? AND m.comp_season = ?`,
+      [teamId, compSeason],
+    );
+    const [scorer] = await db.all<GlancePlayer>(
+      `SELECT p.player_id::INTEGER AS player_id, p.name, p.nickname, count(*)::DOUBLE AS value
+       FROM shots s JOIN matches m ON m.match_id = s.match_id JOIN players p ON p.player_id = s.player_id
+       WHERE s.team_id = ? AND m.comp_season = ? AND s.is_goal
+       GROUP BY p.player_id, p.name, p.nickname
+       ORDER BY value DESC, p.name LIMIT 1`,
+      [teamId, compSeason],
+    );
+    const [creator] = await db.all<GlancePlayer>(
+      `SELECT p.player_id::INTEGER AS player_id, p.name, p.nickname, sm.total AS value
+       FROM player_season ps
+       JOIN player_season_metric sm ON sm.comp_season = ps.comp_season AND sm.player_id = ps.player_id AND sm.metric_id = 'assists'
+       JOIN players p ON p.player_id = ps.player_id
+       WHERE ps.team_id = ? AND ps.comp_season = ? AND sm.total > 0
+       ORDER BY sm.total DESC, p.name LIMIT 1`,
+      [teamId, compSeason],
+    );
+    return {
+      wins: totals?.wins ?? 0,
+      draws: totals?.draws ?? 0,
+      losses: totals?.losses ?? 0,
+      gf: totals?.gf ?? 0,
+      ga: totals?.ga ?? 0,
+      xg_for: totals?.xg_for ?? 0,
+      xg_against: totals?.xg_against ?? 0,
+      top_scorer: scorer ?? null,
+      top_creator: creator ?? null,
+    };
   }
 
   dashboard(teamId: number, comp?: string, preset?: string): Promise<Dashboard> {

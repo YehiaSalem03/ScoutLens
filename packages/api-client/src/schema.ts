@@ -1195,6 +1195,30 @@ export interface components {
                 season_name: string | null;
                 matches: number;
             }[];
+            /** @description The season in brief: record, goals, chances and the standout players. */
+            glance: {
+                wins: number;
+                draws: number;
+                losses: number;
+                gf: number;
+                ga: number;
+                xg_for: number;
+                xg_against: number;
+                /** @description Most goals in the season, penalties included. */
+                top_scorer: {
+                    player_id: number;
+                    name: string;
+                    nickname: string | null;
+                    value: number;
+                } | null;
+                /** @description Most assists in the season. */
+                top_creator: {
+                    player_id: number;
+                    name: string;
+                    nickname: string | null;
+                    value: number;
+                } | null;
+            };
         };
         TeamDashboardDto_Output: {
             view: string;

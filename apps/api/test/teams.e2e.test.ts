@@ -61,6 +61,12 @@ describe('GET /teams', () => {
 });
 
 describe('GET /teams/:id', () => {
+  it('returns the season at a glance with the record and goal totals', async () => {
+    const res = await http().get(`/teams/${ALPHA}`).expect(200);
+    expect(res.body.glance).toMatchObject({ wins: 2, draws: 0, losses: 0 });
+    expect(res.body.glance.gf).toBeGreaterThan(res.body.glance.ga);
+  });
+
   it('returns the header with the table position', async () => {
     const res = await http().get(`/teams/${BETA}`).expect(200);
     expect(res.body).toMatchObject({

@@ -4570,6 +4570,113 @@
               ],
               "additionalProperties": false
             }
+          },
+          "glance": {
+            "type": "object",
+            "properties": {
+              "wins": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "draws": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "losses": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "gf": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "ga": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "xg_for": {
+                "type": "number"
+              },
+              "xg_against": {
+                "type": "number"
+              },
+              "top_scorer": {
+                "type": "object",
+                "properties": {
+                  "player_id": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "nickname": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "value": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "player_id",
+                  "name",
+                  "nickname",
+                  "value"
+                ],
+                "additionalProperties": false,
+                "description": "Most goals in the season, penalties included.",
+                "nullable": true
+              },
+              "top_creator": {
+                "type": "object",
+                "properties": {
+                  "player_id": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "nickname": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "value": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "player_id",
+                  "name",
+                  "nickname",
+                  "value"
+                ],
+                "additionalProperties": false,
+                "description": "Most assists in the season.",
+                "nullable": true
+              }
+            },
+            "required": [
+              "wins",
+              "draws",
+              "losses",
+              "gf",
+              "ga",
+              "xg_for",
+              "xg_against",
+              "top_scorer",
+              "top_creator"
+            ],
+            "additionalProperties": false,
+            "description": "The season in brief: record, goals, chances and the standout players."
           }
         },
         "required": [
@@ -4582,7 +4689,8 @@
           "rank",
           "teams",
           "caveats",
-          "seasons"
+          "seasons",
+          "glance"
         ],
         "additionalProperties": false
       },
