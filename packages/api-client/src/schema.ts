@@ -723,6 +723,19 @@ export interface components {
                     /** @description 0-100 within the position group, direction-adjusted (high = good). NULL when the pool is too small. */
                     percentile: number | null;
                 }[];
+                /** @description Weighted mean of the percentiles of the `weights` metrics, 0-100; null when no weights were given. */
+                score: number | null;
+                /** @description The percentile of each `weights` and `min` metric for this player. */
+                matched: {
+                    metric_id: string;
+                    label: string;
+                    /** @description 0-100 within the position group, direction-adjusted (high = good). */
+                    percentile: number;
+                    /** @description The weight asked for; null for a threshold only. */
+                    weight: number | null;
+                    /** @description The percentile floor asked for; null for a weight only. */
+                    min: number | null;
+                }[];
                 /** @description Present whenever the list is sorted by a metric (even a key metric), so the sorted value is always visible; the web de-duplicates it. */
                 sort_metric?: {
                     metric_id: string;
@@ -745,6 +758,8 @@ export interface components {
             sort: string;
             /** @enum {string} */
             dir: "asc" | "desc";
+            /** @description Players who match the other filters but have no percentile on a `weights` or `min` metric (too few minutes or attempts); 0 when neither is given. */
+            excluded_low_minutes: number;
             /** @description Players left out only because their age is unknown; null when no age filter is applied. */
             age_unknown_excluded: number | null;
         };
@@ -1801,7 +1816,14 @@ export interface operations {
                 ageMin?: number;
                 ageMax?: number;
                 minMinutes?: number;
-                sort?: "name" | "minutes" | "matches" | "age" | "np_goals" | "np_shots" | "npxg" | "xa" | "key_passes" | "assists" | "box_touches" | "dribbles_completed" | "dribble_success_pct" | "progressive_passes" | "progressive_carries" | "pass_completion_pct" | "xt_added" | "tackles_won" | "tackle_win_pct" | "interceptions" | "blocks" | "clearances" | "ball_recoveries" | "pressures" | "fouls_committed" | "fouls_won" | "dispossessed" | "miscontrols" | "dribbled_past" | "gk_actions";
+                /** @description A role label from `/roles`, matched exactly. */
+                role?: string;
+                /** @description Metrics to score on, as `metric_id:weight` pairs, e.g. `progressive_passes:3,pass_completion_pct:2`. At most 6 metrics, weights 1 to 3. Needs `pos`. */
+                weights?: string;
+                /** @description Percentile floors, as `metric_id:percentile` pairs, e.g. `progressive_carries:60`. At most 6 metrics, percentiles 0 to 99. Needs `pos`. */
+                min?: string;
+                /** @description Defaults to `score` when `weights` is given, otherwise `minutes`. */
+                sort?: "name" | "minutes" | "matches" | "age" | "score" | "np_goals" | "np_shots" | "npxg" | "xa" | "key_passes" | "assists" | "box_touches" | "dribbles_completed" | "dribble_success_pct" | "progressive_passes" | "progressive_carries" | "pass_completion_pct" | "pass_completion_under_pressure_pct" | "xt_added" | "tackles_won" | "tackle_win_pct" | "interceptions" | "blocks" | "clearances" | "ball_recoveries" | "pressures" | "fouls_committed" | "fouls_won" | "dispossessed" | "miscontrols" | "dribbled_past" | "gk_actions";
                 /** @description For a metric sort: order by the season total or by the per-90 value, across positions. */
                 basis?: "total" | "per90";
                 dir?: "asc" | "desc";

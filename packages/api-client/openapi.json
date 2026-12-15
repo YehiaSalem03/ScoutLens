@@ -261,17 +261,49 @@
             }
           },
           {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "description": "A role label from `/roles`, matched exactly.",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 60,
+              "type": "string"
+            }
+          },
+          {
+            "name": "weights",
+            "required": false,
+            "in": "query",
+            "description": "Metrics to score on, as `metric_id:weight` pairs, e.g. `progressive_passes:3,pass_completion_pct:2`. At most 6 metrics, weights 1 to 3. Needs `pos`.",
+            "schema": {
+              "maxLength": 400,
+              "type": "string"
+            }
+          },
+          {
+            "name": "min",
+            "required": false,
+            "in": "query",
+            "description": "Percentile floors, as `metric_id:percentile` pairs, e.g. `progressive_carries:60`. At most 6 metrics, percentiles 0 to 99. Needs `pos`.",
+            "schema": {
+              "maxLength": 400,
+              "type": "string"
+            }
+          },
+          {
             "name": "sort",
             "required": false,
             "in": "query",
+            "description": "Defaults to `score` when `weights` is given, otherwise `minutes`.",
             "schema": {
-              "default": "minutes",
               "type": "string",
               "enum": [
                 "name",
                 "minutes",
                 "matches",
                 "age",
+                "score",
                 "np_goals",
                 "np_shots",
                 "npxg",
@@ -284,6 +316,7 @@
                 "progressive_passes",
                 "progressive_carries",
                 "pass_completion_pct",
+                "pass_completion_under_pressure_pct",
                 "xt_added",
                 "tackles_won",
                 "tackle_win_pct",
@@ -2413,6 +2446,52 @@
                   },
                   "description": "The key metrics of the player's position group, in catalog order."
                 },
+                "score": {
+                  "description": "Weighted mean of the percentiles of the `weights` metrics, 0-100; null when no weights were given.",
+                  "type": "number",
+                  "nullable": true
+                },
+                "matched": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "metric_id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "percentile": {
+                        "type": "number",
+                        "description": "0-100 within the position group, direction-adjusted (high = good)."
+                      },
+                      "weight": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "The weight asked for; null for a threshold only.",
+                        "nullable": true
+                      },
+                      "min": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "The percentile floor asked for; null for a weight only.",
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "metric_id",
+                      "label",
+                      "percentile",
+                      "weight",
+                      "min"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "The percentile of each `weights` and `min` metric for this player."
+                },
                 "sort_metric": {
                   "description": "Present whenever the list is sorted by a metric (even a key metric), so the sorted value is always visible; the web de-duplicates it.",
                   "type": "object",
@@ -2481,7 +2560,9 @@
                 "minutes",
                 "matches",
                 "age",
-                "key_metrics"
+                "key_metrics",
+                "score",
+                "matched"
               ],
               "additionalProperties": false
             }
@@ -2511,6 +2592,12 @@
               "desc"
             ]
           },
+          "excluded_low_minutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Players who match the other filters but have no percentile on a `weights` or `min` metric (too few minutes or attempts); 0 when neither is given."
+          },
           "age_unknown_excluded": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -2526,6 +2613,7 @@
           "total",
           "sort",
           "dir",
+          "excluded_low_minutes",
           "age_unknown_excluded"
         ],
         "additionalProperties": false
