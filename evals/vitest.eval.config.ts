@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [swc.vite()],
   test: {
-    include: ['src/run.eval.ts'],
+    include: ['src/run.eval.ts', 'src/search-intent.eval.ts'],
     environment: 'node',
     testTimeout: 600_000,
     hookTimeout: 60_000,
