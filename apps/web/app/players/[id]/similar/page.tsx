@@ -2,6 +2,7 @@ import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { notFound } from 'next/navigation';
 import { MagnetToken } from '@/components/ui/MagnetToken';
+import { ShareButton } from '@/components/ui/ShareButton';
 import { RoleBadge } from '@/components/similar/RoleBadge';
 import { SimilarView } from '@/components/similar/SimilarView';
 import {
@@ -62,11 +63,12 @@ export default async function SimilarPage({
             { label: strings.shell.crumbSimilar },
           ]}
         />
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           <MagnetToken name={displayName(header)} tone="red" size="lg" label="" />
           <h1 className="text-3xl font-extrabold leading-tight tracking-tight md:text-3xl">
             {strings.similar.title(displayName(header))}
           </h1>
+          <ShareButton className="ml-auto" />
         </div>
         <p className="flex flex-wrap items-center gap-2 text-base text-chalk-2">
           <span>

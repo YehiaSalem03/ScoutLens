@@ -10,6 +10,18 @@ async function openFirstProfile(page: Page) {
 }
 
 test.describe('Player profile', () => {
+  test('Copy link puts the page address on the clipboard and confirms it', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openFirstProfile(page);
+    await page.getByRole('button', { name: 'Copy link' }).first().click();
+    await expect(page.getByText('Link copied')).toBeVisible();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toBe(page.url());
+  });
+
   test('opens with a hero and renders every tab with each card in its own state', async ({
     page,
   }) => {

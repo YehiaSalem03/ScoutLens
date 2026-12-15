@@ -8,6 +8,7 @@ import {
   type SquadLineup,
 } from '@/lib/api';
 import { squadLabParamsCache } from '@/lib/squad-lab-params';
+import { ShareButton } from '@/components/ui/ShareButton';
 import { strings } from '@/lib/strings';
 
 /** The example swap brings in a scorer from another team, so the pool only needs a few rows. */
@@ -81,7 +82,10 @@ export default async function SquadLabPage({
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
-        <h1 className="text-3xl">{strings.squadLab.title}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl">{strings.squadLab.title}</h1>
+          <ShareButton />
+        </div>
         <p className="mt-1 max-w-prose text-base text-chalk-2">{strings.squadLab.intro}</p>
       </div>
       <SquadLabView
