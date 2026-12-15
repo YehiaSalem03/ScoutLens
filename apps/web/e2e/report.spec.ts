@@ -38,11 +38,8 @@ test.describe('Player report', () => {
     expect(pages).toBeLessThanOrEqual(3);
   });
 
-  test('an unknown player is a not-found page', async ({ page }) => {
-    await page.goto('/players/999999/report');
-    // A route with a loading screen streams, so the status is already 200 when the not-found
-    // page arrives. The page says so and tells crawlers to skip it.
-    await expect(page.getByText(/not found/i).first()).toBeVisible();
-    await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute('content', /noindex/);
+  test('an unknown player is a real 404', async ({ page }) => {
+    const res = await page.goto('/players/999999/report');
+    expect(res?.status()).toBe(404);
   });
 });
