@@ -156,8 +156,11 @@ test.describe('Match replay', () => {
     await expect.poll(() => calls).toBeGreaterThan(before);
   });
 
-  test('an unknown match is a real 404', async ({ page }) => {
-    const res = await page.goto('/matches/999999999/replay');
-    expect(res?.status()).toBe(404);
+  test('an unknown match is a not-found page', async ({ page }) => {
+    await page.goto('/matches/999999999/replay');
+    // A route with a loading screen streams, so the status is already 200 when the not-found
+    // page arrives. The page says so and tells crawlers to skip it.
+    await expect(page.getByText(/not found/i).first()).toBeVisible();
+    await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute('content', /noindex/);
   });
 });
