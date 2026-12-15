@@ -265,7 +265,8 @@ it(
     console.log(markdown(report));
     expect(failures).toEqual([]);
   },
-  600_000 * K,
+  // Paced live runs space calls to stay under free-tier limits, so they take far longer than replay.
+  (MODE === 'live' ? 4 * 3_600_000 : 600_000) * K,
 );
 
 function resultName(): string {
