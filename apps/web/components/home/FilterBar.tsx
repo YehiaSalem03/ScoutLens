@@ -18,6 +18,9 @@ function toNumber(value: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Clearing the position also clears the criteria, which the API only accepts with a position. */
+const LEAVE_POSITION = { pos: null, weights: null, min: null, profile: null } as const;
+
 const LABEL = 'flex flex-col gap-1 text-sm text-chalk-2';
 
 /**
@@ -52,7 +55,7 @@ export function FilterBar({
             size="sm"
             variant={params.pos === null ? 'primary' : 'secondary'}
             aria-pressed={params.pos === null}
-            onClick={() => void setParams({ pos: null, page: null })}
+            onClick={() => void setParams({ ...LEAVE_POSITION, page: null })}
           >
             {strings.home.anyChip}
           </Button>
@@ -62,7 +65,14 @@ export function FilterBar({
               size="sm"
               variant={params.pos === g ? 'primary' : 'secondary'}
               aria-pressed={params.pos === g}
-              onClick={() => void setParams({ pos: g, page: null })}
+              onClick={() =>
+                void setParams({
+                  pos: g,
+                  // Weights and floors are percentiles within one position: they do not carry over.
+                  ...(params.pos === g ? {} : { weights: null, min: null, profile: null }),
+                  page: null,
+                })
+              }
             >
               {strings.positions[g]}
             </Button>
@@ -127,6 +137,7 @@ export function FilterBar({
             <option value="minutes">{strings.home.columns.minutes}</option>
             <option value="age">{strings.home.columns.age}</option>
             <option value="matches">{strings.home.columns.matches}</option>
+            {sort === 'score' && <option value="score">{strings.home.score.column}</option>}
             {METRICS_CATALOG.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.label}

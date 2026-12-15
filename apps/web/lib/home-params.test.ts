@@ -3,7 +3,9 @@ import {
   DEFAULT_MIN_MINUTES,
   PAGE_SIZE_COMPACT,
   PAGE_SIZE_DETAILED,
+  parsePairs,
   resolveSort,
+  serialisePairs,
   toSearchParams,
   homeParsers,
 } from './home-params';
@@ -15,6 +17,10 @@ const base = {
   ageMin: null,
   ageMax: null,
   minMinutes: DEFAULT_MIN_MINUTES,
+  role: null,
+  weights: null,
+  min: null,
+  profile: null,
   sort: null,
   basis: 'total',
   dir: 'desc',
@@ -61,5 +67,39 @@ describe('home defaults', () => {
 
   it('does not send the view to the API', () => {
     expect(toSearchParams({ ...base, view: 'detailed' })).not.toHaveProperty('view');
+  });
+});
+
+describe('scored search in the URL', () => {
+  const weights = 'progressive_passes:3,pass_completion_pct:2';
+
+  it('sorts by score once weights and a position are set, and sends the criteria', () => {
+    expect(resolveSort({ sort: null, pos: 'CB', weights })).toBe('score');
+    const q = toSearchParams({ ...base, pos: 'CB', weights, min: 'interceptions:60' });
+    expect(q).toMatchObject({ sort: 'score', weights, min: 'interceptions:60' });
+  });
+
+  it('keeps an explicit sort, and ignores a stale sort=score with no weights', () => {
+    expect(resolveSort({ sort: 'name', pos: 'CB', weights })).toBe('name');
+    expect(resolveSort({ sort: 'score', pos: 'CB', weights: null })).toBe('progressive_passes');
+    expect(resolveSort({ sort: 'score', pos: null, weights })).toBe('npxg');
+  });
+
+  it('does not send criteria without a position, which the API would reject', () => {
+    const q = toSearchParams({ ...base, weights, min: 'interceptions:60' });
+    expect(q.weights).toBeUndefined();
+    expect(q.min).toBeUndefined();
+    expect(q.sort).toBe('npxg');
+  });
+
+  it('round-trips the pairs and drops malformed entries', () => {
+    expect(parsePairs(weights)).toEqual([
+      { metric_id: 'progressive_passes', n: 3 },
+      { metric_id: 'pass_completion_pct', n: 2 },
+    ]);
+    expect(serialisePairs(parsePairs(weights))).toBe(weights);
+    expect(parsePairs('bad,x:y,ok_1:5')).toEqual([{ metric_id: 'ok_1', n: 5 }]);
+    expect(parsePairs(null)).toEqual([]);
+    expect(serialisePairs([])).toBeNull();
   });
 });

@@ -74,6 +74,12 @@ export interface SearchParams {
   ageMin?: number;
   ageMax?: number;
   minMinutes: number;
+  /** A role label from `/roles`. */
+  role?: string;
+  /** Scored search: `metric_id:weight` pairs, weights 1 to 3. Needs `pos`. */
+  weights?: string;
+  /** Scored search: `metric_id:percentile` floors, 0 to 99. Needs `pos`. */
+  min?: string;
   sort: string;
   /** What a metric sort ranks by: the season total (the API default) or the per-90 rate. */
   basis?: 'total' | 'per90';

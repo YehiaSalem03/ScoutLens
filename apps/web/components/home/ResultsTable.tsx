@@ -6,7 +6,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { fetchPlayerSearch, type PlayerSearchPage, type PlayerSearchRow } from '@/lib/api';
 import { displayName, formatAge, formatPer90, positionLabel } from '@/lib/format';
-import { resolveSort, searchKey, toSearchParams, type HomeView } from '@/lib/home-params';
+import {
+  parsePairs,
+  resolveSort,
+  searchKey,
+  toSearchParams,
+  type HomeView,
+} from '@/lib/home-params';
 import { strings } from '@/lib/strings';
 import { useHomeParams } from '@/lib/use-home-params';
 import { toast } from 'sonner';
@@ -21,7 +27,9 @@ import { cn } from '@/components/ui/cn';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { Term } from '@/components/ui/Term';
 import { addEntry, shortlistStore } from '@/lib/storage/shortlist-store';
+import { CriteriaChips } from './CriteriaChips';
 import { FilterBar } from './FilterBar';
+import { ProfileStrip } from './ProfileStrip';
 
 /** Key metrics shown per row: the full set is on the profile; the table needs a glance. */
 const ROW_METRICS = 3;
@@ -29,7 +37,10 @@ const SKELETON_ROWS = 6;
 
 const MAX_COMPARE = 3;
 
-type SortColumn = 'name' | 'age' | 'minutes' | 'matches';
+type SortColumn = 'name' | 'age' | 'minutes' | 'matches' | 'score';
+
+/** Leaving the position behind also drops the criteria that belong to it: percentiles are per position. */
+const ANY_POSITION = { pos: null, weights: null, min: null, profile: null } as const;
 
 const rowKey = (row: PlayerSearchRow) => `${row.player_id}|${row.comp_season}`;
 
@@ -149,6 +160,8 @@ export function ResultsTable({
 
   const currentSort = resolveSort(params);
   const compact = params.view === 'compact';
+  // A scored search (weights and a position) adds the Score column and shows the matched metrics.
+  const scored = !!params.pos && parsePairs(params.weights).length > 0;
   // The lead column shows the metric the list is sorted by; a column sort falls back to the first key metric.
   const leadMetric = page?.items[0] ? leadOf(page.items[0], currentSort) : null;
   const leadSorted =
@@ -176,7 +189,9 @@ export function ResultsTable({
 
   return (
     <div className="space-y-4">
+      <ProfileStrip />
       <FilterBar ageUnknownExcluded={page?.age_unknown_excluded ?? null} />
+      <CriteriaChips excluded={page?.excluded_low_minutes ?? 0} />
 
       {query.isError && !page ? (
         <ErrorState
@@ -259,6 +274,7 @@ export function ResultsTable({
                   leadLabel={leadLabel}
                   leadSorted={leadSorted}
                   leadDir={params.dir}
+                  scored={scored}
                   onSortLead={() =>
                     void setParams({ dir: params.dir === 'desc' ? 'asc' : 'desc', page: null })
                   }
@@ -292,6 +308,13 @@ export function ResultsTable({
                       sort={ariaSort('matches')}
                       onSort={() => sortBy('matches')}
                     />
+                    {scored && (
+                      <SortHeader
+                        label={strings.home.score.column}
+                        sort={ariaSort('score')}
+                        onSort={() => sortBy('score')}
+                      />
+                    )}
                     <th role="columnheader" scope="col" className="px-3 py-2 font-medium">
                       <Term id="percentile">{strings.home.columns.keyMetrics}</Term>
                     </th>
@@ -308,7 +331,11 @@ export function ResultsTable({
                 {!page &&
                   Array.from({ length: SKELETON_ROWS }, (_, i) => (
                     <tr key={i} role="row" className="border-t border-line" aria-hidden="true">
-                      <td role="cell" colSpan={compact ? 6 : 7} className="px-3 py-3">
+                      <td
+                        role="cell"
+                        colSpan={compact ? 6 : 7 + (scored ? 1 : 0)}
+                        className="px-3 py-3"
+                      >
                         <Skeleton className="h-5" />
                       </td>
                     </tr>
@@ -320,6 +347,7 @@ export function ResultsTable({
                     onToggle: () => toggle(row),
                     onOpen: () => router.push(profileHref(row)),
                     sort: currentSort,
+                    scored,
                   };
                   return compact ? (
                     <CompactRow
@@ -346,6 +374,10 @@ export function ResultsTable({
                       void setParams({
                         q: null,
                         pos: null,
+                        weights: null,
+                        min: null,
+                        role: null,
+                        profile: null,
                         ageMin: null,
                         ageMax: null,
                         minMinutes: null,
@@ -356,7 +388,10 @@ export function ResultsTable({
                     {strings.home.clearFilters}
                   </Button>
                   {params.pos && (
-                    <Button size="sm" onClick={() => void setParams({ pos: null, page: null })}>
+                    <Button
+                      size="sm"
+                      onClick={() => void setParams({ ...ANY_POSITION, page: null })}
+                    >
                       {strings.home.searchAllPositions}
                     </Button>
                   )}
@@ -399,6 +434,7 @@ interface RowProps {
   onToggle: () => void;
   onOpen: () => void;
   sort: string;
+  scored: boolean;
 }
 
 /** Ignore clicks on the row's own controls: they do their own thing. */
@@ -426,6 +462,7 @@ function CompactRow({
   onToggle,
   onOpen,
   sort,
+  scored,
   basis,
 }: RowProps & { basis: 'total' | 'per90' }) {
   const position = positionLabel(row.position_group);
@@ -479,7 +516,24 @@ function CompactRow({
         {Math.round(row.minutes)}
       </td>
       <td role="cell" className="px-3 py-1 max-md:shrink-0 max-md:p-0">
-        {lead && (
+        {scored && (
+          <>
+            <PercentileBar
+              compact
+              label={strings.home.score.column}
+              percentile={row.score}
+              sortedBy={sort === 'score'}
+              className="max-md:hidden"
+            />
+            <span aria-hidden="true" className="num block text-end text-sm leading-tight md:hidden">
+              <span className="block text-base text-chalk">
+                {row.score === null ? strings.home.noPercentile : Math.round(row.score)}
+              </span>
+              <span className="text-chalk-2">{strings.home.score.column}</span>
+            </span>
+          </>
+        )}
+        {!scored && lead && (
           <>
             <PercentileBar
               compact
@@ -503,12 +557,69 @@ function CompactRow({
       </td>
       <td role="cell" className="px-3 py-1 max-md:hidden">
         <div className="flex items-center gap-1.5">
-          {keys.map((m) => (
-            <KeyMetricChip key={m.metric_id} metric={m} />
-          ))}
+          {scored
+            ? row.matched.map((m) => <MatchedChip key={m.metric_id} matched={m} />)
+            : keys.map((m) => <KeyMetricChip key={m.metric_id} metric={m} />)}
         </div>
       </td>
     </tr>
+  );
+}
+
+type Matched = PlayerSearchRow['matched'][number];
+
+/** The weighted score of a scored search, with the matched metrics on hover and keyboard focus. */
+function ScoreFigure({ row }: { row: PlayerSearchRow }) {
+  if (row.score === null) return <span className="text-chalk-2">{strings.home.noPercentile}</span>;
+  const score = Math.round(row.score);
+  return (
+    <Tooltip
+      content={
+        <>
+          {row.matched.map((m) => (
+            <span key={m.metric_id} className="block">
+              {strings.home.score.matched(m.label, Math.round(m.percentile), m.weight, m.min)}
+            </span>
+          ))}
+        </>
+      }
+    >
+      <span
+        tabIndex={0}
+        role="img"
+        aria-label={strings.home.score.aria(score)}
+        className="num inline-block cursor-default font-semibold text-chalk"
+      >
+        {score}
+      </span>
+    </Tooltip>
+  );
+}
+
+/** One matched metric of a scored search as its percentile number, like a key-metric chip. */
+function MatchedChip({ matched }: { matched: Matched }) {
+  const text = strings.home.score.matched(
+    matched.label,
+    Math.round(matched.percentile),
+    matched.weight,
+    matched.min,
+  );
+  return (
+    <Tooltip content={<span className="block font-medium">{text}</span>}>
+      <span
+        tabIndex={0}
+        role="img"
+        aria-label={text}
+        className="num relative inline-flex min-w-9 cursor-default justify-center rounded-token bg-slate-2 px-1.5 py-0.5 text-sm text-chalk"
+      >
+        {Math.round(matched.percentile)}
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-0.5 rounded-token bg-magnet-blue"
+          style={{ width: `${Math.max(0, Math.min(100, matched.percentile))}%` }}
+        />
+      </span>
+    </Tooltip>
   );
 }
 
@@ -546,7 +657,7 @@ function KeyMetricChip({ metric }: { metric: RowMetric }) {
 }
 
 /** The long row: every metric as a labelled bar, the sorted one flagged. Page size 20. */
-function DetailedRow({ row, selected, onToggle, onOpen, sort }: RowProps) {
+function DetailedRow({ row, selected, onToggle, onOpen, sort, scored }: RowProps) {
   const position = positionLabel(row.position_group);
   const { sorted, rest } = rowMetrics(row, sort);
   return (
@@ -587,11 +698,26 @@ function DetailedRow({ row, selected, onToggle, onOpen, sort }: RowProps) {
       <td role="cell" className="px-3 py-2 tabular-nums max-md:hidden">
         {row.matches}
       </td>
+      {scored && (
+        <td role="cell" className="px-3 py-2 max-md:mt-3 max-md:w-full max-md:p-0">
+          <span className="md:hidden">{strings.home.score.column}: </span>
+          <ScoreFigure row={row} />
+        </td>
+      )}
       <td
         role="cell"
         className="min-w-72 space-y-1 px-3 py-2 max-md:mt-3 max-md:w-full max-md:min-w-0 max-md:p-0"
       >
-        {sorted && (
+        {scored &&
+          row.matched.map((m) => (
+            <PercentileBar
+              key={`matched-${m.metric_id}`}
+              label={m.label}
+              percentile={m.percentile}
+              term={m.metric_id}
+            />
+          ))}
+        {!scored && sorted && (
           <PercentileBar
             key={`sort-${sorted.metric_id}`}
             label={sorted.label}
@@ -601,7 +727,7 @@ function DetailedRow({ row, selected, onToggle, onOpen, sort }: RowProps) {
             sortedBy
           />
         )}
-        {rest.map((m) => (
+        {(scored ? [] : rest).map((m) => (
           <PercentileBar
             key={m.metric_id}
             label={m.label}
@@ -620,6 +746,7 @@ function CompactHead({
   leadLabel,
   leadSorted,
   leadDir,
+  scored,
   onSortLead,
 }: {
   ariaSort: (column: SortColumn) => 'ascending' | 'descending' | 'none';
@@ -627,6 +754,7 @@ function CompactHead({
   leadLabel: string;
   leadSorted: boolean;
   leadDir: 'asc' | 'desc';
+  scored: boolean;
   onSortLead: () => void;
 }) {
   const H = strings.home;
@@ -660,7 +788,14 @@ function CompactHead({
           onSort={() => onSort('minutes')}
           className="w-24"
         />
-        {leadSorted ? (
+        {scored ? (
+          <SortHeader
+            label={H.score.column}
+            sort={ariaSort('score')}
+            onSort={() => onSort('score')}
+            className="w-[30%]"
+          />
+        ) : leadSorted ? (
           <SortHeader
             label={leadLabel}
             sort={leadDir === 'asc' ? 'ascending' : 'descending'}

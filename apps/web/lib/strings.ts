@@ -231,6 +231,39 @@ export const strings = {
       mobileMeta: (position: string, age: string, minutes: number, hasTeam: boolean) =>
         `${hasTeam ? ', ' : ''}${position}, age ${age}, ${minutes.toLocaleString('en-GB')} min`,
     },
+    profiles: {
+      title: 'Start from a profile',
+      hint: 'Pick a style of player. ScoutLens fills in the position, the metrics and how much each one counts. You can change any of it.',
+      group: 'Player profiles',
+    },
+    criteria: {
+      label: 'Search criteria',
+      weightsTitle: 'Metrics that count',
+      minTitle: 'Minimum percentile',
+      weightValue: (n: number) => `Weight ${n} of 3`,
+      lower: (label: string) => `Lower the weight of ${label}`,
+      raise: (label: string) => `Raise the weight of ${label}`,
+      minInput: (label: string) => `Minimum percentile for ${label}`,
+      percentileSuffix: 'percentile',
+      remove: (label: string) => `Remove ${label}`,
+      role: (role: string) => `Role: ${role}`,
+      clearAll: 'Clear criteria',
+      scoreNote:
+        'The score is the weighted average of each metric’s percentile among players in the same position, from 0 to 100.',
+      excluded: (n: number) =>
+        `${n} ${n === 1 ? 'player is' : 'players are'} left out: too few minutes or attempts to rank on these metrics.`,
+      how: 'How this profile is built',
+      edited: 'You have changed this profile, so the list below no longer matches it exactly.',
+      reasonsLabel: 'Why each metric is in this profile',
+      floorLine: (label: string, min: number) => `${label}: at least the ${min}th percentile`,
+      minutesLine: (n: number) => `Players need at least ${n} minutes.`,
+    },
+    score: {
+      column: 'Score',
+      aria: (n: number) => `Score ${n} out of 100`,
+      matched: (label: string, percentile: number, weight: number | null, min: number | null) =>
+        `${label}: ${percentile}th percentile${weight !== null ? `, weight ${weight}` : ''}${min !== null ? `, floor ${min}` : ''}`,
+    },
     noPercentile: 'n/a',
     sortedBy: 'Sorted by',
     sortedByAria: (label: string) => `Sorted by ${label}`,

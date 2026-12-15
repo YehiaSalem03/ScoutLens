@@ -115,6 +115,37 @@ test.describe('Home', () => {
     await expect(page.getByTestId('column-watching').getByText(name)).toBeVisible();
   });
 
+  test('a profile fills in the position and the editable criteria chips', async ({ page }) => {
+    await page.goto('/?minMinutes=0');
+    await page.getByRole('button', { name: /Poacher/ }).click();
+    await expect(page).toHaveURL(/pos=ST/);
+    await expect(page).toHaveURL(/weights=np_goals:3/);
+    await expect(page).toHaveURL(/profile=poacher/);
+    const chips = page.getByRole('region', { name: 'Search criteria' });
+    await expect(
+      chips.getByRole('button', { name: 'Raise the weight of Non-penalty goals' }),
+    ).toBeDisabled();
+    await chips.getByRole('button', { name: 'Lower the weight of Non-penalty goals' }).click();
+    await expect(page).toHaveURL(/weights=np_goals:2/);
+    await chips.getByRole('button', { name: 'How this profile is built' }).click();
+    await expect(chips.getByText(/A poacher lives in the penalty area/)).toBeVisible();
+    // Changing the position drops the criteria, which only make sense within one position.
+    await page
+      .getByRole('group', { name: 'Position' })
+      .getByRole('button', { name: 'Midfielder' })
+      .click();
+    await expect(page.getByRole('region', { name: 'Search criteria' })).toHaveCount(0);
+    await expect(page).not.toHaveURL(/weights=/);
+  });
+
+  test('a scored search says who it left out, and the fixture players have no percentiles yet', async ({
+    page,
+  }) => {
+    await page.goto('/?pos=ST&weights=np_goals:3,npxg:2&minMinutes=0');
+    await expect(page.getByTestId('criteria-excluded')).toContainText('left out');
+    await expect(page.getByRole('status')).toContainText('match these filters');
+  });
+
   test('an impossible filter explains itself', async ({ page }) => {
     await page.goto('/?q=zzzzzzzz');
     await expect(page.getByRole('status')).toContainText('match these filters');
