@@ -517,6 +517,22 @@ export interface components {
                 id?: number;
                 comp?: string;
             };
+            /** @description The card the user is asking about. Resend it on every turn so follow-ups keep the card in view. */
+            focus?: {
+                /** @description The card id, as the dashboards and replay panels use it. */
+                card_id: string;
+                /** @description The card title the user sees. */
+                title: string;
+                scope: {
+                    /** @enum {string} */
+                    view: "home" | "player" | "team" | "compare" | "similar" | "shortlist" | "squad_lab" | "replay" | "match" | "report";
+                    id?: number;
+                    ids?: number[];
+                    comp?: string;
+                    /** @enum {string} */
+                    window?: "last_5" | "last_10" | "season";
+                };
+            };
             /**
              * @description The framing the user chose: scouting, opposition, match or season. Changes the brief, never the grounding rules.
              * @enum {string}
@@ -592,6 +608,11 @@ export interface components {
             }[];
             /** @description Model calls made for this turn. */
             rounds: number;
+            /**
+             * @description data: built from tool results. glossary: a ScoutLens term defined from the glossary. general: general football knowledge, not from the data (the web labels it so).
+             * @enum {string}
+             */
+            kind: "data" | "glossary" | "general";
             /** @description Up to three questions about the players and teams the answer cited, built from templates; send one as the next user message. */
             follow_ups?: string[];
         };
@@ -702,7 +723,7 @@ export interface components {
                     /** @description 0-100 within the position group, direction-adjusted (high = good). NULL when the pool is too small. */
                     percentile: number | null;
                 }[];
-                /** @description Present only when the list is sorted by a metric that is not one of `key_metrics`, so the sorted value is always visible. */
+                /** @description Present whenever the list is sorted by a metric (even a key metric), so the sorted value is always visible; the web de-duplicates it. */
                 sort_metric?: {
                     metric_id: string;
                     label: string;
@@ -1757,6 +1778,8 @@ export interface operations {
                 ageMax?: number;
                 minMinutes?: number;
                 sort?: "name" | "minutes" | "matches" | "age" | "np_goals" | "np_shots" | "npxg" | "xa" | "key_passes" | "assists" | "box_touches" | "dribbles_completed" | "dribble_success_pct" | "progressive_passes" | "progressive_carries" | "pass_completion_pct" | "xt_added" | "tackles_won" | "tackle_win_pct" | "interceptions" | "blocks" | "clearances" | "ball_recoveries" | "pressures" | "fouls_committed" | "fouls_won" | "dispossessed" | "miscontrols" | "dribbled_past" | "gk_actions";
+                /** @description For a metric sort: order by the season total or by the per-90 value, across positions. */
+                basis?: "total" | "per90";
                 dir?: "asc" | "desc";
                 page?: number;
                 pageSize?: number;

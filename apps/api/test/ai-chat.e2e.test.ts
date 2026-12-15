@@ -57,6 +57,52 @@ describe('POST /ai/chat with no provider configured', () => {
   });
 });
 
+describe('POST /ai/chat card focus', () => {
+  it('accepts a focus on every turn and reports the answer kind', async () => {
+    const focus = {
+      card_id: 'gd_bridge',
+      title: 'Goal difference bridge',
+      scope: { view: 'team', id: 3, comp: '2/27', window: 'season' },
+    };
+    const res = await http()
+      .post('/ai/chat')
+      .send({
+        messages: [
+          { role: 'user', content: 'Explain this card' },
+          { role: 'assistant', content: 'It shows how the goal difference was built.' },
+          { role: 'user', content: 'Why is finishing negative?' },
+        ],
+        focus,
+      })
+      .expect(200);
+    expect(res.body.kind).toBe('data');
+  });
+});
+
+describe('POST /ai/chat focus validation', () => {
+  let strict: INestApplication;
+  beforeAll(async () => {
+    strict = await createTestApp({ AI_ENABLED: '1' });
+  });
+  afterAll(async () => {
+    await strict.close();
+  });
+  const post = () => request(strict.getHttpServer()).post('/ai/chat');
+  const messages = [{ role: 'user', content: 'Explain this card' }];
+
+  it('400s on a malformed focus', async () => {
+    await post()
+      .send({ messages, focus: { card_id: 'has space', title: 'x', scope: { view: 'team' } } })
+      .expect(400);
+    await post()
+      .send({ messages, focus: { card_id: 'a', title: '', scope: { view: 'team' } } })
+      .expect(400);
+    await post()
+      .send({ messages, focus: { card_id: 'a', title: 'x', scope: { view: 'nowhere' } } })
+      .expect(400);
+  });
+});
+
 /** A separate app: the chat route is throttled at 6 a minute and rejected bodies count too. */
 describe('POST /ai/chat validation', () => {
   let strict: INestApplication;

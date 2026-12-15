@@ -302,6 +302,20 @@
             }
           },
           {
+            "name": "basis",
+            "required": false,
+            "in": "query",
+            "description": "For a metric sort: order by the season total or by the per-90 value, across positions.",
+            "schema": {
+              "default": "total",
+              "type": "string",
+              "enum": [
+                "total",
+                "per90"
+              ]
+            }
+          },
+          {
             "name": "dir",
             "required": false,
             "in": "query",
@@ -1592,6 +1606,80 @@
               "view"
             ]
           },
+          "focus": {
+            "description": "The card the user is asking about. Resend it on every turn so follow-ups keep the card in view.",
+            "type": "object",
+            "properties": {
+              "card_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9_.:-]{1,60}$",
+                "description": "The card id, as the dashboards and replay panels use it."
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "The card title the user sees."
+              },
+              "scope": {
+                "type": "object",
+                "properties": {
+                  "view": {
+                    "type": "string",
+                    "enum": [
+                      "home",
+                      "player",
+                      "team",
+                      "compare",
+                      "similar",
+                      "shortlist",
+                      "squad_lab",
+                      "replay",
+                      "match",
+                      "report"
+                    ]
+                  },
+                  "id": {
+                    "type": "integer",
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991,
+                    "minimum": 0
+                  },
+                  "ids": {
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "exclusiveMinimum": true,
+                      "maximum": 9007199254740991,
+                      "minimum": 0
+                    }
+                  },
+                  "comp": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "window": {
+                    "type": "string",
+                    "enum": [
+                      "last_5",
+                      "last_10",
+                      "season"
+                    ]
+                  }
+                },
+                "required": [
+                  "view"
+                ]
+              }
+            },
+            "required": [
+              "card_id",
+              "title",
+              "scope"
+            ]
+          },
           "persona": {
             "description": "The framing the user chose: scouting, opposition, match or season. Changes the brief, never the grounding rules.",
             "type": "string",
@@ -1887,6 +1975,15 @@
             "maximum": 9007199254740991,
             "description": "Model calls made for this turn."
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "data",
+              "glossary",
+              "general"
+            ],
+            "description": "data: built from tool results. glossary: a ScoutLens term defined from the glossary. general: general football knowledge, not from the data (the web labels it so)."
+          },
           "follow_ups": {
             "type": "array",
             "description": "Up to three questions about the players and teams the answer cited, built from templates; send one as the next user message.",
@@ -1907,7 +2004,8 @@
           "evidenced",
           "tools_used",
           "cards",
-          "rounds"
+          "rounds",
+          "kind"
         ],
         "additionalProperties": false
       },
@@ -2316,7 +2414,7 @@
                   "description": "The key metrics of the player's position group, in catalog order."
                 },
                 "sort_metric": {
-                  "description": "Present only when the list is sorted by a metric that is not one of `key_metrics`, so the sorted value is always visible.",
+                  "description": "Present whenever the list is sorted by a metric (even a key metric), so the sorted value is always visible; the web de-duplicates it.",
                   "type": "object",
                   "properties": {
                     "metric_id": {

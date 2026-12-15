@@ -7,6 +7,34 @@ const MAX_USER_CHARS = TUNABLES.ai.userInputMaxChars.value;
 /** Our own earlier answers come back as history; they may be longer than a question. */
 const MAX_ASSISTANT_CHARS = 1_500;
 
+/** A card the user asked about ("Ask Scout Desk about this"); the client resends it on every turn. */
+export const chatFocusSchema = z.object({
+  card_id: z
+    .string()
+    .regex(/^[a-z0-9_.:-]{1,60}$/i)
+    .describe('The card id, as the dashboards and replay panels use it.'),
+  title: z.string().trim().min(1).max(80).describe('The card title the user sees.'),
+  scope: z.object({
+    view: z.enum([
+      'home',
+      'player',
+      'team',
+      'compare',
+      'similar',
+      'shortlist',
+      'squad_lab',
+      'replay',
+      'match',
+      'report',
+    ]),
+    id: z.number().int().positive().optional(),
+    ids: z.array(z.number().int().positive()).max(3).optional(),
+    comp: z.string().min(1).max(40).optional(),
+    window: z.enum(['last_5', 'last_10', 'season']).optional(),
+  }),
+});
+export type ChatFocus = z.infer<typeof chatFocusSchema>;
+
 export const chatRequestSchema = z
   .object({
     messages: z
@@ -39,6 +67,11 @@ export const chatRequestSchema = z
       })
       .optional()
       .describe('The page the drawer is open on, so "this player" can be resolved.'),
+    focus: chatFocusSchema
+      .optional()
+      .describe(
+        'The card the user is asking about. Resend it on every turn so follow-ups keep the card in view.',
+      ),
     persona: personaSchema
       .optional()
       .describe(
@@ -93,6 +126,11 @@ export const chatResponseSchema = z.object({
     .array(CardSchema)
     .describe('Cards the agent chose to show, built by the server from tool results.'),
   rounds: z.number().int().describe('Model calls made for this turn.'),
+  kind: z
+    .enum(['data', 'glossary', 'general'])
+    .describe(
+      'data: built from tool results. glossary: a ScoutLens term defined from the glossary. general: general football knowledge, not from the data (the web labels it so).',
+    ),
   follow_ups: z
     .array(z.string())
     .optional()

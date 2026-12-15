@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { CardBuilder } from '../../../cards/card';
-import { SLOT_IDS } from '../../../squad-lab/formation';
 import { whatIfBodySchema } from '../../../squad-lab/squad-lab.schemas';
 import { defineTool } from './types';
 
@@ -8,8 +7,10 @@ const schema = z.object({
   team_id: z.number().int().positive(),
   comp: z.string().max(40).optional(),
   slot: z
-    .enum(SLOT_IDS as [string, ...string[]])
-    .describe('Formation slot the outgoing player fills.'),
+    .string()
+    .min(1)
+    .max(30)
+    .describe('Formation slot id the outgoing player fills, as the team XI returns it.'),
   outgoing_id: z.number().int().positive().describe('Player id of the player in that slot.'),
   incoming_id: z.number().int().positive().describe('Player id of the replacement.'),
   incoming_comp: z.string().max(40).optional(),

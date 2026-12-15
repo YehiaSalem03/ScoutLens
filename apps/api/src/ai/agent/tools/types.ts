@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type { CompareService } from '../../../compare/compare.service';
+import type { MatchesService } from '../../../matches/matches.service';
 import type { PlayersService } from '../../../players/players.service';
 import type { SearchService } from '../../../search/search.service';
 import type { SimilarityService } from '../../../similarity/similarity.service';
@@ -19,6 +20,7 @@ export interface AgentDeps {
   similarity: Pick<SimilarityService, 'similar'>;
   teams: Pick<TeamsService, 'leagueTable' | 'header' | 'dashboard'>;
   squadLab: Pick<SquadLabService, 'whatIf'>;
+  matches: Pick<MatchesService, 'detail' | 'stats'>;
 }
 
 export interface ToolDef {
