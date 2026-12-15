@@ -1,10 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { parseAsStringLiteral, useQueryState } from 'nuqs';
 import { notifyUndo } from '@/components/layout/toasts';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MagnetToken, initialsOf } from '@/components/ui/MagnetToken';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { useShortlist } from '@/lib/storage/use-shortlist';
 import { entryKey, type ShortlistData } from '@/lib/storage/shortlist-schema';
 import {
@@ -21,6 +23,7 @@ import {
 import { strings } from '@/lib/strings';
 import { Board } from './Board';
 import { ExportImport } from './ExportImport';
+import { ShadowTeam } from './ShadowTeam';
 import type { MiniActions } from './PlayerCardMini';
 import { StorageBanner } from './StorageBanner';
 
@@ -76,6 +79,10 @@ function startWith(players: readonly NewEntry[]) {
 export function ShortlistView({ starters = null }: { starters?: readonly NewEntry[] | null }) {
   const { data, persistent, loadWarning } = useShortlist();
   const T = strings.shortlist;
+  const [view, setView] = useQueryState(
+    'view',
+    parseAsStringLiteral(['board', 'shadow'] as const).withDefault('board'),
+  );
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       <div>
@@ -116,7 +123,18 @@ export function ShortlistView({ starters = null }: { starters?: readonly NewEntr
           )}
         </EmptyState>
       ) : (
-        <Board entries={data.entries} actions={actions} />
+        <Tabs value={view} onValueChange={(v) => void setView(v === 'shadow' ? 'shadow' : null)}>
+          <TabsList aria-label={T.views.label}>
+            <TabsTrigger value="board">{T.views.board}</TabsTrigger>
+            <TabsTrigger value="shadow">{T.views.shadow}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="board">
+            <Board entries={data.entries} actions={actions} />
+          </TabsContent>
+          <TabsContent value="shadow">
+            <ShadowTeam data={data} />
+          </TabsContent>
+        </Tabs>
       )}
       <ExportImport data={data} onImport={(d) => shortlistStore.replace(d)} />
     </div>

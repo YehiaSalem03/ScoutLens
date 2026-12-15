@@ -1,10 +1,18 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
+import type { ReactElement } from 'react';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AddToShortlist } from '@/components/profile/AddToShortlist';
 import { EMPTY_SHORTLIST, parseShortlistImport } from '@/lib/storage/shortlist-schema';
-import { addEntry, addTag, setNotes, shortlistStore } from '@/lib/storage/shortlist-store';
+import {
+  addEntry,
+  addTag,
+  removeEntry,
+  setNotes,
+  shortlistStore,
+} from '@/lib/storage/shortlist-store';
 import { columnKeyboardCoordinates } from './Board';
 import { ExportImport } from './ExportImport';
 import { RatingInput } from './RatingInput';
@@ -38,18 +46,22 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+function renderShortlist(ui: ReactElement, searchParams: Record<string, string> = {}) {
+  return render(<NuqsTestingAdapter searchParams={searchParams}>{ui}</NuqsTestingAdapter>);
+}
+
 const seed = () => act(() => shortlistStore.update((d) => addEntry(addEntry(d, alpha), beta)));
 
 describe('ShortlistView', () => {
   it('shows an empty state with a way forward', () => {
-    render(<ShortlistView />);
+    renderShortlist(<ShortlistView />);
     expect(screen.getByText('Your shortlist is empty.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Find players' })).toHaveAttribute('href', '/');
   });
 
   it('moves a player between stages with the Stage select and persists it', async () => {
     seed();
-    render(<ShortlistView />);
+    renderShortlist(<ShortlistView />);
     const watching = screen.getByTestId('column-watching');
     expect(within(watching).getAllByTestId('shortlist-card')).toHaveLength(2);
     const card = within(watching).getByText('Alpha Striker').closest('li') as HTMLElement;
@@ -66,7 +78,7 @@ describe('ShortlistView', () => {
 
   it('saves notes on blur and adds a tag with Enter', async () => {
     seed();
-    render(<ShortlistView />);
+    renderShortlist(<ShortlistView />);
     const card = screen.getByText('Alpha Striker').closest('li') as HTMLElement;
     await userEvent.click(within(card).getByRole('button', { name: 'Edit Alpha Striker' }));
     await userEvent.type(within(card).getByLabelText('Notes'), 'Fast');
@@ -79,7 +91,7 @@ describe('ShortlistView', () => {
 
   it('picks a card up with the keyboard and announces it', async () => {
     seed();
-    render(<ShortlistView />);
+    renderShortlist(<ShortlistView />);
     const handle = within(
       screen.getByText('Alpha Striker').closest('li') as HTMLElement,
     ).getByTestId('drag-handle');
@@ -92,7 +104,7 @@ describe('ShortlistView', () => {
 
   it('removes a player', async () => {
     seed();
-    render(<ShortlistView />);
+    renderShortlist(<ShortlistView />);
     await userEvent.click(
       screen.getByRole('button', { name: 'Remove Beta Keeper from the shortlist' }),
     );
@@ -101,7 +113,7 @@ describe('ShortlistView', () => {
 
   it('says a removal in a toast, and Undo puts the card back where it was', async () => {
     seed();
-    render(<ShortlistView />);
+    renderShortlist(<ShortlistView />);
     await userEvent.click(
       screen.getByRole('button', { name: 'Remove Alpha Striker from the shortlist' }),
     );
@@ -118,7 +130,7 @@ describe('ShortlistView', () => {
 
   it('undoes a stage change from the toast', async () => {
     seed();
-    render(<ShortlistView />);
+    renderShortlist(<ShortlistView />);
     const card = screen.getByText('Alpha Striker').closest('li') as HTMLElement;
     await userEvent.click(within(card).getByRole('button', { name: 'Edit Alpha Striker' }));
     await userEvent.selectOptions(within(card).getByRole('combobox'), 'analysing');
@@ -132,7 +144,7 @@ describe('ShortlistView', () => {
   });
 
   it('offers three starters on an empty shortlist, and adds them with one click', async () => {
-    render(<ShortlistView starters={[alpha, beta]} />);
+    renderShortlist(<ShortlistView starters={[alpha, beta]} />);
     expect(within(screen.getByTestId('starters')).getAllByText(/Striker|Keeper/)).toHaveLength(2);
     await userEvent.click(screen.getByRole('button', { name: 'Start with these' }));
     expect(shortlistStore.getSnapshot().data.entries).toHaveLength(2);
@@ -262,7 +274,7 @@ describe('shortlist card', () => {
       shortlistStore.update((d) => setNotes(d, '1:9001_1', 'Line one\nLine two\nLine three'));
       shortlistStore.update((d) => addTag(addTag(d, '1:9001_1', 'loan'), '1:9001_1', 'left foot'));
     });
-    render(<ShortlistView />);
+    renderShortlist(<ShortlistView />);
     const card = screen.getByTestId('shortlist-card');
     expect(within(card).getByRole('radiogroup', { name: 'Rating, not rated' })).toBeInTheDocument();
     expect(within(card).getByTestId('card-note')).toHaveClass('line-clamp-2');
@@ -276,13 +288,100 @@ describe('shortlist card', () => {
   });
 });
 
+describe('shadow team', () => {
+  const stored = () => JSON.parse(window.localStorage.getItem('scoutlens.shortlist.v1') ?? '{}');
+
+  it('switches to the shadow team view and starts in the default formation', async () => {
+    seed();
+    renderShortlist(<ShortlistView />);
+    expect(screen.getByRole('tab', { name: 'Board' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(screen.getByRole('tab', { name: 'Shadow team' }));
+    expect(screen.getByTestId('shadow-team')).toBeInTheDocument();
+    expect(screen.getByLabelText('Formation')).toHaveValue('4-2-3-1');
+    expect(screen.getByTestId('shadow-slot-GK1')).toBeInTheDocument();
+  });
+
+  it('opens on the shadow team from ?view=shadow', () => {
+    seed();
+    renderShortlist(<ShortlistView />, { view: 'shadow' });
+    expect(screen.getByTestId('shadow-team')).toBeInTheDocument();
+  });
+
+  it('places, ranks and removes players with the keyboard controls, and saves them', async () => {
+    seed();
+    renderShortlist(<ShortlistView />, { view: 'shadow' });
+    await userEvent.selectOptions(screen.getByLabelText('Assign Alpha Striker to slot'), 'ST1');
+    await userEvent.selectOptions(screen.getByLabelText('Assign Beta Keeper to slot'), 'ST1');
+    expect(stored().shadow).toEqual({
+      formation: '4-2-3-1',
+      slots: { ST1: ['1:9001_1', '2:9001_1'] },
+    });
+    const ranked = within(screen.getByTestId('shadow-ranked'));
+    expect(ranked.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Alpha Striker'),
+      expect.stringContaining('Beta Keeper'),
+    ]);
+    await userEvent.click(ranked.getByRole('button', { name: 'Rank Beta Keeper higher' }));
+    expect(stored().shadow.slots.ST1).toEqual(['2:9001_1', '1:9001_1']);
+    await userEvent.click(
+      ranked.getByRole('button', { name: 'Take Beta Keeper out of this slot' }),
+    );
+    expect(stored().shadow.slots.ST1).toEqual(['1:9001_1']);
+  });
+
+  it('shows the saved shadow team again after a reload', async () => {
+    seed();
+    renderShortlist(<ShortlistView />, { view: 'shadow' });
+    await userEvent.selectOptions(screen.getByLabelText('Assign Alpha Striker to slot'), 'ST1');
+    cleanup();
+    renderShortlist(<ShortlistView />, { view: 'shadow' });
+    expect(screen.getByTestId('shadow-slot-ST1')).toHaveTextContent('Alpha Striker');
+    expect(screen.getByLabelText('Assign Alpha Striker to slot')).toHaveValue('ST1');
+  });
+
+  it('refuses a fourth player in a slot and says why', async () => {
+    act(() => {
+      for (const id of [1, 2, 3, 4])
+        shortlistStore.update((d) =>
+          addEntry(d, { ...alpha, player_id: id, name: `Player ${id}` }),
+        );
+    });
+    renderShortlist(<ShortlistView />, { view: 'shadow' });
+    for (const id of [1, 2, 3, 4])
+      await userEvent.selectOptions(screen.getByLabelText(`Assign Player ${id} to slot`), 'ST1');
+    expect(stored().shadow.slots.ST1).toHaveLength(3);
+    expect(vi.mocked(toast.info)).toHaveBeenCalledWith(expect.stringContaining('already has 3'));
+  });
+
+  it('keeps slots that exist when the formation changes, and links to the lab with the player', async () => {
+    seed();
+    renderShortlist(<ShortlistView />, { view: 'shadow' });
+    await userEvent.selectOptions(screen.getByLabelText('Assign Alpha Striker to slot'), 'ST1');
+    const link = screen.getByRole('link', { name: 'Try Alpha Striker in Squad lab' });
+    expect(link).toHaveAttribute('href', '/squad-lab?a=ST1.1.9001_1');
+    await userEvent.selectOptions(screen.getByLabelText('Formation'), '4-4-2');
+    expect(stored().shadow.formation).toBe('4-4-2');
+    expect(stored().shadow.slots.ST1).toEqual(['1:9001_1']);
+    await userEvent.selectOptions(screen.getByLabelText('Formation'), '4-3-3');
+    expect(stored().shadow.slots).toEqual({ ST1: ['1:9001_1'] });
+  });
+
+  it('drops a removed player from the shadow team', async () => {
+    seed();
+    renderShortlist(<ShortlistView />, { view: 'shadow' });
+    await userEvent.selectOptions(screen.getByLabelText('Assign Alpha Striker to slot'), 'ST1');
+    act(() => shortlistStore.update((d) => removeEntry(d, '1:9001_1')));
+    expect(stored().shadow.slots).toEqual({});
+  });
+});
+
 // Last: it degrades the shared store to memory for the rest of the file.
 describe('storage unavailable', () => {
   it('keeps the board working and shows the banner', async () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('SecurityError');
     });
-    render(<ShortlistView />);
+    renderShortlist(<ShortlistView />);
     act(() => shortlistStore.update((d) => addEntry(d, alpha)));
     expect(await screen.findByTestId('storage-banner')).toHaveTextContent(/kept in memory only/);
     expect(screen.getByText('Alpha Striker')).toBeInTheDocument();

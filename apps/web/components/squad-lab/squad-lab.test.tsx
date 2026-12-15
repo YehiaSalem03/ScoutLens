@@ -19,7 +19,7 @@ import {
 import { EMPTY_SHORTLIST } from '@/lib/storage/shortlist-schema';
 import { addEntry, shortlistStore } from '@/lib/storage/shortlist-store';
 import { EstimatePanel } from './EstimatePanel';
-import { SquadLabView, type ExampleSwap } from './SquadLabView';
+import { placeLinkRefs, SquadLabView, type ExampleSwap } from './SquadLabView';
 import { WhatIfSliders } from './WhatIfSliders';
 
 vi.mock('next/link', () => ({
@@ -409,5 +409,21 @@ describe('scenario link on an empty shortlist', () => {
     vi.spyOn(api, 'fetchPlayerHeader').mockResolvedValue(null);
     renderView(2, null, { a: 'ST1.2.9002_1' });
     expect(await screen.findByText('One player in this link could not be loaded.')).toBeVisible();
+  });
+});
+
+describe('placeLinkRefs', () => {
+  const ref = (slot: string, id: number) => ({ slot, player_id: id, comp: '9001_1' });
+
+  it('keeps a slot the lineup has, and moves one it lacks to a free slot of the same group', () => {
+    const lineup = ['GK1', 'ST1', 'AM_W1', 'AM_W2'];
+    expect(placeLinkRefs([ref('ST1', 1), ref('AM_W3', 2), ref('ST2', 3)], lineup)).toEqual({
+      ST1: '1:9001_1',
+      AM_W1: '2:9001_1',
+    });
+  });
+
+  it('drops a player whose group has no slot', () => {
+    expect(placeLinkRefs([ref('CB1', 1)], ['GK1', 'ST1'])).toEqual({});
   });
 });
