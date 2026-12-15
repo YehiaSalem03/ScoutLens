@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 /** The first team page of the fixture league. */
-async function openFirstTeam(page: import('@playwright/test').Page) {
+async function openFirstTeam(page: Page) {
   await page.goto('/teams');
   await page.getByTestId('team-row').first().getByRole('link').click();
   await expect(page).toHaveURL(/\/teams\/\d+/);
