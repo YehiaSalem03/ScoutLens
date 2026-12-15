@@ -4,6 +4,7 @@ import { shortName, type Card } from '@scoutlens/shared';
 import { seriesColor } from '@/lib/chart-theme';
 import { strings } from '@/lib/strings';
 import { CATEGORY_ORDER, categoryOf, type MetricCategory } from './metric-categories';
+import { TermLabel } from '@/components/ui/Term';
 
 export interface ComparedPlayerInfo {
   playerId: number;
@@ -163,7 +164,7 @@ export function MetricTable({ card }: { card: Card }) {
             {group.map((row) => (
               <div key={row.id} data-testid="metric-row" className="border-t border-line py-3">
                 <p className={`text-base ${row.key ? 'font-semibold text-chalk' : 'text-chalk-2'}`}>
-                  {row.label}
+                  <TermLabel label={row.label} />
                   {row.polarity === 'lower_better' && (
                     <span className="ml-2 text-sm font-normal text-chalk-2">
                       ({strings.compare.lowerBetter})

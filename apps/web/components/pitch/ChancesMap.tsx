@@ -9,6 +9,7 @@ import { useMarks } from './marks';
 import { Pitch, usePitch } from './Pitch';
 import { readChances, type ChancePoint } from './parse';
 import { ShapeMark } from './shapes';
+import { Term } from '@/components/ui/Term';
 
 const MIN_RADIUS = 0.9;
 const RADIUS_AT_ONE_XG = 4;
@@ -169,7 +170,9 @@ export function ChancesMap({
         aria-label={T.totalsLabel}
       >
         <div>
-          <dt className="inline text-chalk-2">{T.keyPasses}: </dt>
+          <dt className="inline text-chalk-2">
+            <Term id="key_pass">{T.keyPasses}</Term>:{' '}
+          </dt>
           <dd className="inline tabular-nums">{totals.keyPasses}</dd>
         </div>
         <div>
@@ -177,11 +180,15 @@ export function ChancesMap({
           <dd className="inline tabular-nums">{totals.assists}</dd>
         </div>
         <div>
-          <dt className="inline text-chalk-2">{T.xa}: </dt>
+          <dt className="inline text-chalk-2">
+            <Term id="xa">{T.xa}</Term>:{' '}
+          </dt>
           <dd className="inline tabular-nums">{totals.xa.toFixed(2)}</dd>
         </div>
         <div>
-          <dt className="inline text-chalk-2">{T.bigChances}: </dt>
+          <dt className="inline text-chalk-2">
+            <Term id="big_chance">{T.bigChances}</Term>:{' '}
+          </dt>
           <dd className="inline tabular-nums">{totals.bigChances}</dd>
         </div>
       </dl>

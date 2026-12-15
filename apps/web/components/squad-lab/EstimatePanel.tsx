@@ -5,6 +5,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import type { WhatIfResult } from '@/lib/api';
 import { signed } from '@/lib/squad-lab-params';
 import { strings } from '@/lib/strings';
+import { Term } from '@/components/ui/Term';
+import { TermInfo } from '@/components/ui/TermHint';
 
 export type EstimateState =
   | { kind: 'idle'; message: string }
@@ -83,6 +85,7 @@ function Body({
       </p>
       <p className="text-sm" data-testid="estimate-per-match">
         {T.perMatch(signed(r.delta.xg_for_per_match, 1))}
+        <TermInfo term="xg" />
       </p>
       {current != null && projected != null && (
         <p className="text-sm text-chalk-2">
@@ -96,7 +99,9 @@ function Body({
       </p>
       {r.range && <p className="text-sm text-chalk-2">{r.range.method}</p>}
       <p className="text-sm" data-testid="estimate-xga">
-        <span className="font-medium">{T.xgAgainst}: </span>
+        <span className="font-medium">
+          <Term id="xg">{T.xgAgainst}</Term>:{' '}
+        </span>
         {r.delta.xg_against.reason}
       </p>
       <div>

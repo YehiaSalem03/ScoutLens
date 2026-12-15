@@ -10,13 +10,19 @@ import { Textarea } from '@/components/ui/Input';
 import {
   postChat,
   type ChatContext,
+  type ChatFocus,
   type ChatMessage,
   type ChatPersona,
   type ChatResponse,
 } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { AiBadge, type AiBadgeKind } from './AiBadge';
-import { CHAT_TOGGLE_EVENT } from './chat-events';
+import {
+  ASK_CARD_EVENT,
+  CHAT_TOGGLE_EVENT,
+  type AskCardDetail,
+  type AskScope,
+} from './chat-events';
 import { FactText } from './FactText';
 import { ToolTrace } from './ToolTrace';
 
@@ -77,8 +83,25 @@ export function startersFor(
   return strings.chat.starters[persona];
 }
 
+/** The scope of a card with no scope of its own: the page the panel is open on. */
+function scopeFromContext(context: ChatContext | undefined): AskScope {
+  return context
+    ? { view: context.view, ...(context.id ? { id: context.id } : {}) }
+    : { view: 'home' };
+}
+
+/** What the API takes as `focus`: the card, and where its figures come from. */
+export function focusFrom(detail: AskCardDetail, context: ChatContext | undefined): ChatFocus {
+  return {
+    card_id: detail.card_id,
+    title: detail.title,
+    scope: detail.scope ?? scopeFromContext(context),
+  };
+}
+
 function badgeKind(r: ChatResponse): AiBadgeKind {
   if (r.insight_source !== 'ai') return 'computed';
+  if (r.kind === 'general') return 'general';
   return r.evidenced ? 'evidenced' : 'ai';
 }
 
@@ -110,8 +133,8 @@ export function ChatPanel() {
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [chosen, setChosen] = useState<ChatPersona | null>(null);
+  const [focus, setFocus] = useState<ChatFocus | null>(null);
   const docked = useSyncExternalStore(subscribeDock, dockedNow, () => false);
-  const pathname = usePathname();
   const panelId = useId();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -121,11 +144,30 @@ export function ChatPanel() {
     window.addEventListener(CHAT_TOGGLE_EVENT, toggle);
     return () => window.removeEventListener(CHAT_TOGGLE_EVENT, toggle);
   }, []);
+  const pathname = usePathname();
+  const context = contextFromPath(pathname);
+  const contextRef = useRef(context);
+  contextRef.current = context;
+  // A card asks: open the panel with that card in focus and a first question ready to send.
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const detail = (e as CustomEvent<AskCardDetail>).detail;
+      if (!detail) return;
+      setFocus(focusFrom(detail, contextRef.current));
+      setDraft(strings.chat.askAbout.seed);
+      setOpen(true);
+    };
+    window.addEventListener(ASK_CARD_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_CARD_EVENT, onAsk);
+  }, []);
+  // A card belongs to the page it was on; leaving the page drops it.
+  useEffect(() => {
+    setFocus(null);
+  }, [pathname]);
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: 'end' });
   }, [turns, pending]);
 
-  const context = contextFromPath(pathname);
   const persona = chosen ?? defaultPersona(context);
 
   async function ask(question: string): Promise<void> {
@@ -140,7 +182,7 @@ export function ChatPanel() {
       const history: ChatMessage[] = next
         .slice(-MAX_HISTORY)
         .map((t) => ({ role: t.role, content: t.content }));
-      const response = await postChat(history, context, persona);
+      const response = await postChat(history, context, persona, focus ?? undefined);
       setTurns([...next, { role: 'assistant', content: response.text, response }]);
     } catch {
       setFailed(true);
@@ -204,6 +246,22 @@ export function ChatPanel() {
           </Button>
         ))}
       </div>
+      {focus && (
+        <div className="flex items-center gap-2 border-b border-line px-3 py-2">
+          <span
+            data-testid="chat-focus"
+            className="min-w-0 truncate rounded-full border border-line-strong px-2 py-0.5 text-sm text-chalk"
+          >
+            {strings.chat.askAbout.chip(focus.title)}
+          </span>
+          <IconButton
+            label={strings.chat.askAbout.removeChip(focus.title)}
+            onClick={() => setFocus(null)}
+          >
+            <X aria-hidden="true" className="size-4" />
+          </IconButton>
+        </div>
+      )}
       <div
         className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 text-base"
         aria-live="polite"
@@ -318,7 +376,7 @@ function Message({
       {r && r.cards.length > 0 && (
         <div className="mt-2 space-y-2">
           {r.cards.map((c, i) => (
-            <DataCard key={`${c.id}-${i}`} card={c} />
+            <DataCard key={`${c.id}-${i}`} card={c} noAsk />
           ))}
         </div>
       )}

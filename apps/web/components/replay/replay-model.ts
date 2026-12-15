@@ -20,6 +20,15 @@ export function formatClock(minute: number, second: number): string {
   return `${minute}:${String(second).padStart(2, '0')}`;
 }
 
+/**
+ * Minutes played as m:ss ("77:55"). The match data holds fractional minutes, and a float on a
+ * stats table reads as noise; the seconds are rounded, never truncated, so 59.99 is "60:00".
+ */
+export function formatMinutes(minutes: number): string {
+  const total = Math.round(Math.max(0, minutes) * 60);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
 /** Shot rows in the shape ShotMap reads (the same columns the profile pitch endpoint returns). */
 export function shotRows(frames: readonly ReplayFrame[]): Record<string, unknown>[] {
   return frames
@@ -86,6 +95,29 @@ export function momentumSeries(frames: readonly ReplayFrame[]): MomentumPoint[] 
     byMinute.set(f.minute, { minute: f.minute, home: f.momentum.home, away: f.momentum.away });
   }
   return [...byMinute.values()].sort((a, b) => a.minute - b.minute);
+}
+
+export interface MomentumGoal {
+  minute: number;
+  side: Side;
+  /** The scorer; null for an own goal (the data names the beneficiary side, not the player) or when unnamed. */
+  name: string | null;
+  ownGoal: boolean;
+}
+
+/**
+ * Every goal so far, for the momentum chart: a shot with outcome Goal, or an own goal, on the side
+ * the goal counts for. Shoot-out kicks (period 5) are not goals of the match and are left out.
+ */
+export function momentumGoals(frames: readonly ReplayFrame[]): MomentumGoal[] {
+  return frames.flatMap((f): MomentumGoal[] => {
+    if (f.period > 4) return [];
+    if (f.event.type === 'Shot' && f.event.outcome === 'Goal')
+      return [{ minute: f.minute, side: f.event.side, name: f.event.player_name, ownGoal: false }];
+    if (f.event.type === 'Own Goal For')
+      return [{ minute: f.minute, side: f.event.side, name: null, ownGoal: true }];
+    return [];
+  });
 }
 
 /** Newest-first slice of events for the feed. */

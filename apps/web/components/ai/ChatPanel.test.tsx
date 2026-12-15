@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatResponse } from '@/lib/api';
 import { makeCard } from '@/test/factories';
-import { CHAT_TOGGLE_EVENT } from './chat-events';
+import { ASK_CARD_EVENT, CHAT_TOGGLE_EVENT, askAboutCard } from './chat-events';
 import { ChatPanel, contextFromPath, defaultPersona, startersFor } from './ChatPanel';
 import { ToolTrace } from './ToolTrace';
 
@@ -108,6 +108,7 @@ describe('ChatPanel', () => {
       [{ role: 'user', content: 'How much has Alex played?' }],
       { view: 'player', id: 7 },
       'scouting',
+      undefined,
     );
     const answer = screen.getByTestId('chat-answer');
     const value = within(answer).getByText('1200');
@@ -281,6 +282,7 @@ describe('ChatPanel personas and follow-ups', () => {
       [{ role: 'user', content: 'How did Aston Villa do this season?' }],
       { view: 'player', id: 7 },
       'season',
+      undefined,
     );
   });
 
@@ -322,5 +324,70 @@ describe('ToolTrace', () => {
     expect(container.textContent).toContain('failed');
     rerender(<ToolTrace tools={[]} />);
     expect(container.textContent).toBe('');
+  });
+});
+
+describe('Ask Scout Desk about this', () => {
+  const detail = {
+    card_id: 'gd_bridge',
+    title: 'Goal difference bridge',
+    scope: { view: 'team' as const, id: 901, comp: '9001_1' },
+  };
+
+  it('opens the chat with an About chip and a seeded question', async () => {
+    render(<ChatPanel />);
+    act(() => askAboutCard(detail));
+    expect(await screen.findByTestId('chat-focus')).toHaveTextContent(
+      'About: Goal difference bridge',
+    );
+    expect(screen.getByLabelText('Your question')).toHaveValue('Explain this card');
+  });
+
+  it('sends the focus on every turn, so follow-ups keep the card', async () => {
+    postChat.mockResolvedValue(reply({ follow_ups: ['And the second half?'] }));
+    const user = userEvent.setup();
+    render(<ChatPanel />);
+    act(() => {
+      window.dispatchEvent(new CustomEvent(ASK_CARD_EVENT, { detail }));
+    });
+    await user.click(await screen.findByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(postChat).toHaveBeenCalledTimes(1));
+    const focus = { card_id: 'gd_bridge', title: 'Goal difference bridge', scope: detail.scope };
+    expect(postChat.mock.calls[0]?.[3]).toEqual(focus);
+    await user.click(await screen.findByRole('button', { name: 'And the second half?' }));
+    await waitFor(() => expect(postChat).toHaveBeenCalledTimes(2));
+    expect(postChat.mock.calls[1]?.[3]).toEqual(focus);
+  });
+
+  it('falls back to the page when the card has no scope, and the chip can be removed', async () => {
+    postChat.mockResolvedValue(reply());
+    const user = userEvent.setup();
+    render(<ChatPanel />);
+    act(() => askAboutCard({ card_id: 'form_trend', title: 'Form' }));
+    await user.click(await screen.findByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(postChat).toHaveBeenCalledTimes(1));
+    expect(postChat.mock.calls[0]?.[3]).toEqual({
+      card_id: 'form_trend',
+      title: 'Form',
+      scope: { view: 'player', id: 7 },
+    });
+    await user.click(screen.getByRole('button', { name: 'Stop asking about Form' }));
+    expect(screen.queryByTestId('chat-focus')).toBeNull();
+  });
+
+  it('labels a general-football answer as not from the data', async () => {
+    postChat.mockResolvedValue(
+      reply({
+        kind: 'general',
+        text: 'A false nine is a striker who drops deep.',
+        template: 'A false nine is a striker who drops deep.',
+        facts: [],
+        insight_basis: 'General football knowledge, not from the data.',
+      }),
+    );
+    await openAndAsk('What is a false 9?');
+    expect(await screen.findByTestId('ai-badge')).toHaveTextContent(
+      'General football knowledge, not from the data',
+    );
   });
 });

@@ -117,6 +117,7 @@ export const strings = {
         `They won ${pts} points from chances worth ${xpts.toFixed(1)} expected points (xPts).`,
       won: 'Points won',
       worth: 'Chances were worth',
+      xptsNote: 'Expected points (xPts) are what the chances were worth.',
       open: (team: string) => `See how ${team} did it`,
       figureLabel: (team: string, pts: number, xpts: number) =>
         `${team}: ${pts} points won, ${xpts.toFixed(1)} expected points`,
@@ -180,6 +181,9 @@ export const strings = {
     minMinutesReason: (n: number) =>
       `Players under ${n} minutes are hidden: their per-90 figures swing too much to compare.`,
     sortBy: 'Sort by',
+    basisLabel: 'Rank by',
+    basisTotal: 'Total',
+    basisPer90: 'Per 90',
     competition: 'Competition',
     resultCount: (total: number) => `${total} ${total === 1 ? 'player' : 'players'}`,
     totalAndRate: (total: string, rate: string) => `${total} total · ${rate}`,
@@ -214,6 +218,7 @@ export const strings = {
     badgeAi: 'AI',
     badgeEvidenced: 'AI · evidenced',
     badgeComputed: 'Computed',
+    badgeGeneral: 'General football knowledge, not from the data',
     badgeAiHint:
       'Written by a model around figures computed by ScoutLens. Hover a highlighted figure to see where it came from.',
     badgeComputedHint: 'Computed by ScoutLens from the card figures; no model wrote this.',
@@ -282,6 +287,12 @@ export const strings = {
         'Did Arsenal over or under perform their chances?',
       ],
     },
+    askAbout: {
+      menu: 'Ask Scout Desk about this',
+      chip: (title: string) => `About: ${title}`,
+      removeChip: (title: string) => `Stop asking about ${title}`,
+      seed: 'Explain this card',
+    },
     /** Starters for a player or team page, so "this player" resolves to the page being viewed. */
     pageStarters: {
       player: [
@@ -333,8 +344,15 @@ export const strings = {
     defensiveTooltip: (p: { minute: number; kind: string; outcome: string | null }) =>
       `${p.minute}' ${p.kind}${p.outcome ? `, ${p.outcome.toLowerCase()}` : ''}`,
     binTooltip: (touches: number) => `${touches} ${touches === 1 ? 'touch' : 'touches'}`,
-    radarTooltip: (series: string, axis: string, value: number | null) =>
-      `${series}: ${axis}, ${value === null ? 'not available' : `${ordinal(Math.round(value))} percentile`}`,
+    radarTooltip: (
+      series: string,
+      axis: string,
+      percentile: number | null,
+      readout: string | null,
+    ) =>
+      percentile === null
+        ? `${series}, ${axis}: not available`
+        : `${series}, ${axis}: ${readout ? `${readout} · ` : ''}${ordinal(Math.round(percentile))} percentile`,
     timelineTooltip: (p: {
       series: string;
       minute: number;
@@ -554,9 +572,17 @@ export const strings = {
       age: (age: number) => `Aged ${Math.floor(age)} at the start of the season.`,
       penalties: (n: number) =>
         n === 0 ? 'Took no penalties.' : `Took ${n} ${n === 1 ? 'penalty' : 'penalties'}.`,
-      smallSample: (labels: string[]) =>
-        `Small sample: ${labels.join(', ')} rest on few minutes, so they can swing.`,
-      enoughSample: 'Every metric shown rests on enough minutes.',
+      smallSample: (items: { label: string; need: number | null }[], minutes: number | null) =>
+        `Small sample: ${items
+          .map((i) =>
+            i.need === null ? i.label : `${i.label} needs about ${Math.round(i.need)} minutes`,
+          )
+          .join(
+            '; ',
+          )}${minutes === null ? '' : `; he has ${Math.round(minutes)}`}. Until then these can swing.`,
+      enoughSample: 'Enough minutes behind every metric a single season can settle.',
+      luckHeavy: (labels: string[]) =>
+        `${labels.join(', ')} swing a lot by luck within one season; lean on xG and xA.`,
       stateTitle: 'Per 90 by game state',
       stateNote:
         'Per 90 while his team was winning, drawing or losing. Few minutes means a noisy figure.',
@@ -674,8 +700,11 @@ export const strings = {
           : 'In line with expected',
     xi: {
       label: (team: string) => `${team}: the players with the most minutes in each position`,
-      caption: (formation: string) =>
-        `Most-used player in each position, drawn as a ${formation}. The shape is a display convention, not read from the data.`,
+      formationLabel: (formation: string) => `Formation ${formation}`,
+      caption: (formation: string, matches: number) =>
+        `The most-used formation (${formation}), with the player who played most minutes in each position, over ${matches} ${matches === 1 ? 'match' : 'matches'}.`,
+      captionFixed:
+        "The source did not record this team's formation, so the players are placed in a standard shape.",
       open: (name: string) => `Open ${name}'s profile`,
     },
     leagueErrorTitle: 'The league table could not be loaded',
@@ -832,6 +861,22 @@ export const strings = {
       cta: 'Open in Squad lab',
     },
     heroStatsLabel: 'Headline figures',
+    glance: {
+      title: 'Season at a glance',
+      record: 'Record',
+      recordValue: (w: number, d: number, l: number) => `${w}-${d}-${l}`,
+      recordNote: 'Won, drawn, lost',
+      goals: 'Goals for and against',
+      goalsValue: (gf: number, ga: number) => `${gf} for, ${ga} against`,
+      chances: 'Chances for and against',
+      chancesValue: (xf: number, xa: number) => `${xf.toFixed(1)} for, ${xa.toFixed(1)} against`,
+      chancesNote: 'Expected goals (xG)',
+      topScorer: 'Top scorer',
+      topCreator: 'Top creator',
+      scorerValue: (n: number) => `${n} ${n === 1 ? 'goal' : 'goals'}`,
+      creatorValue: (n: number) => `${n} ${n === 1 ? 'assist' : 'assists'}`,
+      none: 'Nobody yet',
+    },
     heroNoData: 'The season figures could not be loaded; the cards below may still work.',
     investigate: {
       title: 'Investigate',
@@ -1073,6 +1118,7 @@ export const strings = {
       intro:
         'Both starting line-ups are on the board. Press play and the match unfolds event by event, with the score, expected goals and momentum building as it goes.',
       xiLabel: (team: string) => `${team} starting line-up`,
+      formation: (formation: string) => `Formation ${formation}`,
       noLineup: 'No line-up is recorded for this team.',
       openProfile: (name: string) => `Open profile of ${name}`,
     },
@@ -1100,6 +1146,14 @@ export const strings = {
     momentumWaiting: 'Momentum appears once the first minutes are played.',
     momentumNote:
       'Expected threat (xT) added over the previous 5 minutes. Higher means more of the ball is going forward.',
+    momentumGoalLegend: 'Goal',
+    momentumGoalTitle: (p: { name: string | null; ownGoal: boolean; minute: number }) =>
+      p.ownGoal
+        ? `Own goal, ${p.minute}'`
+        : p.name
+          ? `Goal, ${p.name} ${p.minute}'`
+          : `Goal, ${p.minute}'`,
+    momentumGoalsHeader: 'Goals',
     momentumUnavailable: 'Momentum is not available: the xT grid was not applied to this match.',
     momentumLabel: (home: string, away: string, hv: number, av: number) =>
       `Momentum, rolling 5-minute xT: ${home} ${hv.toFixed(2)}, ${away} ${av.toFixed(2)} at the latest point`,

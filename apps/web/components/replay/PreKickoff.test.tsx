@@ -87,6 +87,63 @@ describe('layoutXi', () => {
   });
 });
 
+const FOUR_FOUR_TWO = [
+  'Goalkeeper',
+  'Right Back',
+  'Right Center Back',
+  'Left Center Back',
+  'Left Back',
+  'Right Midfield',
+  'Right Center Midfield',
+  'Left Center Midfield',
+  'Left Midfield',
+  'Right Center Forward',
+  'Left Center Forward',
+];
+
+function withPositions(players: LineupPlayer[], positions: string[]): LineupPlayer[] {
+  return players.map((p, i) => ({ ...p, position: positions[i] ?? null }));
+}
+
+describe('layoutXi by position', () => {
+  const placed = layoutXi(withPositions(xi('Alpha', 100), FOUR_FOUR_TWO));
+  const at = (position: string) => placed.find((p) => p.player.position === position)!;
+
+  it('puts each side of the pitch on the side the position names', () => {
+    expect(at('Left Back').x).toBeLessThan(at('Right Back').x);
+    expect(at('Left Midfield').x).toBeLessThan(at('Right Midfield').x);
+    expect(at('Left Center Forward').x).toBeLessThan(at('Right Center Forward').x);
+    expect(at('Goalkeeper').y).toBeGreaterThan(at('Left Back').y);
+    expect(at('Left Center Forward').y).toBeLessThan(at('Left Midfield').y);
+  });
+
+  it('falls back to the standard shape when a starter has no known position', () => {
+    const partial = withPositions(xi('Alpha', 100), [...FOUR_FOUR_TWO.slice(0, 10), 'Substitute']);
+    const out = layoutXi(partial);
+    expect(out).toHaveLength(11);
+    expect(out.find((p) => p.player.position_group === 'GK')!.y).toBe(90);
+  });
+
+  it('falls back when two starters would stand on the same spot', () => {
+    const doubled = withPositions(xi('Alpha', 100), [...FOUR_FOUR_TWO.slice(0, 10), 'Left Back']);
+    expect(layoutXi(doubled).find((p) => p.player.position_group === 'GK')!.y).toBe(90);
+  });
+});
+
+describe('LineupBoards formation', () => {
+  it("names each side's formation when the source gave one, and omits it otherwise", () => {
+    const m: MatchDetail = {
+      ...match,
+      lineups: { home: withPositions(xi('Alpha', 100), FOUR_FOUR_TWO), away: xi('Beta', 300) },
+      formations: { home: '4-4-2', away: null },
+    };
+    render(<LineupBoards match={m} />);
+    const [home, away] = screen.getAllByTestId('prematch-team');
+    expect(within(home!).getByTestId('prematch-formation')).toHaveTextContent('Formation 4-4-2');
+    expect(within(away!).queryByTestId('prematch-formation')).toBeNull();
+  });
+});
+
 function Kickoff({ match: m, onStart }: { match: MatchDetail; onStart: () => void }) {
   return (
     <PreKickoff

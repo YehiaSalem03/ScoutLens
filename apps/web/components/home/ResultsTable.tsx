@@ -17,7 +17,7 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { PercentileBar, PercentileLegend } from '@/components/ui/PercentileBar';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { TermHint } from '@/components/ui/TermHint';
+import { Term } from '@/components/ui/Term';
 import { addEntry, shortlistStore } from '@/lib/storage/shortlist-store';
 import { FilterBar } from './FilterBar';
 
@@ -58,6 +58,22 @@ function metricFigure(m: RowMetric): string | undefined {
   if (m.per90 !== null) return formatPer90(m.per90, m.unit);
   if (m.total !== null) return formatPer90(m.total, m.unit || '%');
   return undefined;
+}
+
+/**
+ * The metric bars of a row: the metric the list is sorted by comes first (it is why the row is
+ * where it is), then the position's key metrics without it, so no bar appears twice. A sort that
+ * is already one of the key metrics is lifted out of them; an older response with no
+ * `sort_metric` still finds it there.
+ */
+export function rowMetrics(
+  row: PlayerSearchRow,
+  sort: string,
+  limit = ROW_METRICS,
+): { sorted: RowMetric | null; rest: RowMetric[] } {
+  const sorted = row.sort_metric ?? row.key_metrics.find((m) => m.metric_id === sort) ?? null;
+  const rest = row.key_metrics.filter((m) => m.metric_id !== sorted?.metric_id).slice(0, limit);
+  return { sorted, rest };
 }
 
 function profileHref(row: PlayerSearchRow): string {
@@ -241,7 +257,7 @@ export function ResultsTable({
                     onSort={() => sortBy('matches')}
                   />
                   <th role="columnheader" scope="col" className="px-3 py-2 font-medium">
-                    <TermHint term="percentile">{strings.home.columns.keyMetrics}</TermHint>
+                    <Term id="percentile">{strings.home.columns.keyMetrics}</Term>
                   </th>
                 </tr>
               </thead>
@@ -259,6 +275,7 @@ export function ResultsTable({
                   ))}
                 {page?.items.map((row) => {
                   const position = positionLabel(row.position_group);
+                  const { sorted, rest } = rowMetrics(row, currentSort);
                   return (
                     <tr
                       key={`${row.player_id}-${row.comp_season}`}
@@ -313,23 +330,22 @@ export function ResultsTable({
                         role="cell"
                         className="min-w-72 space-y-1 px-3 py-2 max-md:mt-3 max-md:w-full max-md:min-w-0 max-md:p-0"
                       >
-                        {row.sort_metric && (
+                        {sorted && (
                           <PercentileBar
-                            key={`sort-${row.sort_metric.metric_id}`}
-                            label={row.sort_metric.label}
-                            percentile={row.sort_metric.percentile}
-                            display={metricFigure(row.sort_metric)}
-                            term={row.sort_metric.metric_id}
+                            key={`sort-${sorted.metric_id}`}
+                            label={sorted.label}
+                            percentile={sorted.percentile}
+                            display={metricFigure(sorted)}
+                            term={sorted.metric_id}
                             sortedBy
                           />
                         )}
-                        {row.key_metrics.slice(0, ROW_METRICS).map((m) => (
+                        {rest.map((m) => (
                           <PercentileBar
                             key={m.metric_id}
                             label={m.label}
                             percentile={m.percentile}
                             display={metricFigure(m)}
-                            sortedBy={m.metric_id === currentSort}
                           />
                         ))}
                       </td>

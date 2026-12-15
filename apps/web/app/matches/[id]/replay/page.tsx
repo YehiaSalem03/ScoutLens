@@ -48,7 +48,14 @@ export default async function ReplayPage({
           match={match}
           initialSpeed={speed}
           score={<FinalScore match={match} />}
-          fullTime={<FullTimeStats stats={stats} home={match.home.name} away={match.away.name} />}
+          fullTime={
+            <FullTimeStats
+              stats={stats}
+              home={match.home.name}
+              away={match.away.name}
+              matchId={matchId}
+            />
+          }
           stats={stats}
           boards={<LineupBoards match={match} />}
         />

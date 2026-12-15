@@ -177,8 +177,11 @@ describe('DataCard commentary', () => {
   it('outside a narration scope shows only the computed insight and asks for nothing', async () => {
     renderCard(false);
     expect(screen.getByText('Computed bridge insight.')).toBeInTheDocument();
-    // Nothing to do on this card, so it has no options menu either.
-    expect(screen.queryByRole('button', { name: 'Options for Bridge' })).toBeNull();
+    // The one thing to do here is ask Scout Desk about the card.
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Options for Bridge' }));
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
+      'Ask Scout Desk about this',
+    ]);
     expect(screen.queryByTestId('ai-badge')).toBeNull();
     expect(fetchNarration).not.toHaveBeenCalled();
   });

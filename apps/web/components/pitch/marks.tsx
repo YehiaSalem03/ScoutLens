@@ -12,6 +12,8 @@
  */
 import {
   useCallback,
+  useLayoutEffect,
+  useRef,
   useState,
   type FocusEvent,
   type KeyboardEvent,
@@ -90,19 +92,45 @@ export function useMarks() {
   return { tip, markProps, svgProps };
 }
 
-/** Positions the tooltip over the drawing; `box` is the SVG view box the anchor lives in. */
+/** Space kept between a tooltip and the edge of the card it sits in, in px. */
+const EDGE_GAP = 4;
+
+/**
+ * Positions the tooltip over the drawing; `box` is the SVG view box the anchor lives in. After it
+ * is laid out, it is shifted in px so its whole width stays inside the element it is positioned
+ * against: a percentage clamp cannot know how wide the text is, and a mark near either edge used
+ * to push the tooltip out of the card, where the card's overflow cut it off.
+ */
 export function MarkTooltip({ tip, box }: { tip: Tip | null; box: ViewBox }): ReactNode {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shift, setShift] = useState(0);
+  const anchorPct = tip ? ((tip.x - box.minX) / box.width) * 100 : 0;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const parent = el?.offsetParent;
+    if (!el || !(parent instanceof HTMLElement) || parent.clientWidth === 0) {
+      setShift(0);
+      return;
+    }
+    const half = el.offsetWidth / 2;
+    const anchor = (anchorPct / 100) * parent.clientWidth;
+    const min = half + EDGE_GAP;
+    const max = parent.clientWidth - half - EDGE_GAP;
+    const placed = max < min ? parent.clientWidth / 2 : Math.min(max, Math.max(min, anchor));
+    setShift(placed - anchor);
+  }, [tip, anchorPct]);
   if (!tip) return null;
-  const left = ((tip.x - box.minX) / box.width) * 100;
+  const left = anchorPct;
   const top = ((tip.y - box.minY) / box.height) * 100;
   // Flip below the mark near the top edge so the text is never cut off by the card.
   const below = top < 18;
   return (
     <div
+      ref={ref}
       role="tooltip"
-      className={`pointer-events-none absolute z-10 max-w-56 ${CHART_TOOLTIP_CLASS}`}
+      className={`pointer-events-none absolute z-10 w-max max-w-56 ${CHART_TOOLTIP_CLASS}`}
       style={{
-        left: `${Math.min(88, Math.max(12, left))}%`,
+        left: `calc(${left}% + ${shift}px)`,
         top: `${top}%`,
         transform: below ? 'translate(-50%, 12px)' : 'translate(-50%, calc(-100% - 8px))',
       }}

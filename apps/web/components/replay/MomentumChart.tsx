@@ -3,7 +3,7 @@
 import { scaleLinear } from 'd3-scale';
 import { seriesColor } from '@/lib/chart-theme';
 import { strings } from '@/lib/strings';
-import type { MomentumPoint } from './replay-model';
+import type { MomentumGoal, MomentumPoint } from './replay-model';
 
 const W = 520;
 const H = 200;
@@ -12,14 +12,19 @@ const REGULATION_MINUTES = 90;
 
 /**
  * Rolling 5-minute xT per side, one point per match minute. Both lines share one axis (not a
- * mirrored one) so a team's own level reads directly; the hidden table has every point.
+ * mirrored one) so a team's own level reads directly; the hidden table has every point. A goal is
+ * a ring on the scoring team's line at its minute, with the scorer and minute in its hover tooltip
+ * and in the hidden list below, so the marker never rides on hover alone (the drawing is one
+ * labelled image, so the rings are not tab stops of their own).
  */
 export function MomentumChart({
   points,
   names,
+  goals = [],
 }: {
   points: readonly MomentumPoint[];
   names: Record<'home' | 'away', string>;
+  goals?: readonly MomentumGoal[];
 }) {
   const R = strings.replay;
   if (points.length === 0) {
@@ -36,6 +41,11 @@ export function MomentumChart({
     .range([H - M.bottom, M.top])
     .nice();
   const label = R.momentumLabel(names.home, names.away, last?.home ?? 0, last?.away ?? 0);
+  // The line's level at the goal's minute: the latest point at or before it, else the baseline.
+  const levelAt = (goal: MomentumGoal) => {
+    const at = [...points].reverse().find((p) => p.minute <= goal.minute);
+    return y(at ? at[goal.side] : 0);
+  };
   const path = (key: 'home' | 'away') =>
     points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.minute)} ${y(p[key])}`).join('');
   return (
@@ -71,6 +81,23 @@ export function MomentumChart({
             strokeDasharray="6 3"
           />
         </g>
+        {goals.map((g, i) => {
+          const text = R.momentumGoalTitle(g);
+          return (
+            <g key={`${g.side}-${g.minute}-${i}`} data-testid="momentum-goal" aria-hidden="true">
+              <circle
+                cx={x(Math.min(g.minute, lastMinute))}
+                cy={levelAt(g)}
+                r={6}
+                fill="var(--slate)"
+                stroke={seriesColor(g.side === 'home' ? 0 : 1)}
+                strokeWidth={3}
+              >
+                <title>{text}</title>
+              </circle>
+            </g>
+          );
+        })}
       </svg>
       <figcaption className="space-y-1 text-sm text-chalk-2">
         <p className="flex flex-wrap gap-x-4">
@@ -86,6 +113,14 @@ export function MomentumChart({
             </span>{' '}
             {names.away}
           </span>
+          {goals.length > 0 && (
+            <span>
+              <span aria-hidden="true" className="text-chalk">
+                ◉
+              </span>{' '}
+              {R.momentumGoalLegend}
+            </span>
+          )}
         </p>
         <p>{R.momentumNote}</p>
       </figcaption>
@@ -109,6 +144,15 @@ export function MomentumChart({
             ))}
           </tbody>
         </table>
+        {goals.length > 0 && (
+          <ul aria-label={R.momentumGoalsHeader}>
+            {goals.map((g, i) => (
+              <li
+                key={i}
+              >{`${g.side === 'home' ? names.home : names.away}: ${R.momentumGoalTitle(g)}`}</li>
+            ))}
+          </ul>
+        )}
       </div>
     </figure>
   );

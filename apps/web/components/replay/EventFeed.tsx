@@ -5,6 +5,7 @@ import { strings } from '@/lib/strings';
 import { EventIcon } from './EventIcon';
 import { playerHref } from './follow-model';
 import { recentFrames } from './replay-model';
+import { ReplayAsk } from './ReplayAsk';
 
 /**
  * The newest events first. Not a live region: at 20x a polite region would queue a sentence every
@@ -25,9 +26,12 @@ export function EventFeed({
   const recent = recentFrames(frames);
   return (
     <section aria-labelledby="feed-title" className="space-y-2">
-      <h2 id="feed-title" className="text-lg">
-        {strings.replay.feedTitle}
-      </h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="feed-title" className="text-lg">
+          {strings.replay.feedTitle}
+        </h2>
+        <ReplayAsk cardId="replay_feed" title={strings.replay.feedTitle} />
+      </div>
       <ol
         aria-label={strings.replay.feedLabel}
         data-testid="event-feed"

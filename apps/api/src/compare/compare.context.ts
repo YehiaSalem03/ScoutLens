@@ -51,6 +51,8 @@ export interface PlayerContext {
   state: Record<GameState, Record<string, number | null>>;
   state_minutes: Record<GameState, number>;
   small_sample: string[];
+  /** metric_id -> minutes needed before its per-90 is reliable, for each id in `small_sample`. */
+  small_sample_need: Record<string, number>;
 }
 
 const round = (v: number, dp: number): number => {
@@ -103,6 +105,10 @@ export function buildPlayerContext(
   );
   const state = (s: GameState): Record<string, number | null> =>
     Object.fromEntries(keys.map((id) => [id, f.state[s].get(id) ?? null]));
+  const small = shown.filter((id) => {
+    const need = f.minutesToReliable.get(id);
+    return need !== null && need !== undefined && need <= SEASON_MINUTES && need > p.minutes;
+  });
   return {
     apps: f.apps,
     starts: f.starts,
@@ -120,10 +126,10 @@ export function buildPlayerContext(
       drawing: round(f.stateMinutes.drawing, 0),
       losing: round(f.stateMinutes.losing, 0),
     },
-    small_sample: shown.filter((id) => {
-      const need = f.minutesToReliable.get(id);
-      return need !== null && need !== undefined && need <= SEASON_MINUTES && need > p.minutes;
-    }),
+    small_sample: small,
+    small_sample_need: Object.fromEntries(
+      small.map((id) => [id, Math.round(f.minutesToReliable.get(id) as number)]),
+    ),
   };
 }
 

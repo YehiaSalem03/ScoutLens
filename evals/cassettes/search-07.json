@@ -2,7 +2,7 @@
   "id": "search-07",
   "source": "scripted",
   "entries": {
-    "e032b7f276ba2bf64783554425a91443108692d64a6ca3990703c25be7496d10": {
+    "ae9b23c9e959b3678cc8c5249b524e78b9d35693eaecc21cd1e8635149ba9104": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "a1739574134aa82cd49233a337f14fdd8f6a024b0ac71d34d79b76cb2a97dd3b": {
+    "8c5a51f102696f3f1b1872d382b1b2eda4a68d62e2850b127dfddea7b30eab87": {
       "content": "Centre-backs found include {f1}.",
       "toolCalls": []
     }

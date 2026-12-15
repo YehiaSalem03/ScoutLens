@@ -1,5 +1,7 @@
 import type { Card } from '@scoutlens/shared';
+import { Term } from '@/components/ui/Term';
 import { strings } from '@/lib/strings';
+import { TEAM_STAT_TERMS } from '@/lib/term-for';
 import { formatStat, num, str } from './read';
 
 /**
@@ -20,7 +22,13 @@ export function HeroKpis({ card }: { card: Card }) {
         const of = num(k.of);
         return (
           <div key={str(k.id, String(i))} className="space-y-1 py-4 sm:px-5 sm:first:pl-0">
-            <dt className="text-base text-chalk-2">{str(k.label)}</dt>
+            <dt className="text-base text-chalk-2">
+              {TEAM_STAT_TERMS[str(k.id)] ? (
+                <Term id={TEAM_STAT_TERMS[str(k.id)] as string}>{str(k.label)}</Term>
+              ) : (
+                str(k.label)
+              )}
+            </dt>
             <dd className="type-display num text-3xl leading-none">
               {value === null ? 'n/a' : formatStat(value, str(k.unit), str(k.id))}
             </dd>

@@ -2,7 +2,7 @@
   "id": "team-01",
   "source": "scripted",
   "entries": {
-    "2d0c54f68baa8320faafa9b790c3fc60a92437de700998e069deeb1461ad6138": {
+    "8c0ab717c9404fed31d914539c4ec812e82e00090a3a2d3fbe9fc8c240d8cdf7": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "1f81d72fa2ff700d7e0787ebdd09c4d199348b8cf13926b8b4a0c26b60bcae88": {
+    "bc711a23b9991df72e7ccd307b72f89d3493807e822d8a65d3334f9015109d2b": {
       "content": "{f1} are {f2} in the table with {f3} points.",
       "toolCalls": []
     }

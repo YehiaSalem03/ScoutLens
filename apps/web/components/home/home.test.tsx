@@ -92,6 +92,30 @@ describe('ResultsTable', () => {
   });
 });
 
+describe('FilterBar basis switch', () => {
+  it('offers Total and Per 90 for a metric sort and writes the choice to the URL', async () => {
+    const updates: string[] = [];
+    wrap(<FilterBar ageUnknownExcluded={null} />, {
+      searchParams: '?sort=assists',
+      onUrlUpdate: ({ queryString }) => updates.push(queryString),
+    });
+    const group = screen.getByRole('group', { name: 'Rank by' });
+    expect(within(group).getByRole('button', { name: 'Total' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await userEvent.click(within(group).getByRole('button', { name: 'Per 90' }));
+    await waitFor(() => expect(updates.at(-1)).toContain('basis=per90'));
+    await userEvent.click(within(group).getByRole('button', { name: 'Total' }));
+    await waitFor(() => expect(updates.at(-1) ?? '').not.toContain('basis'));
+  });
+
+  it('is hidden when the list is sorted by a column that is not a metric', () => {
+    wrap(<FilterBar ageUnknownExcluded={null} />, { searchParams: '?sort=minutes' });
+    expect(screen.queryByRole('group', { name: 'Rank by' })).toBeNull();
+  });
+});
+
 describe('FilterBar', () => {
   it('round-trips position, age and minutes through the URL', async () => {
     const updates: string[] = [];

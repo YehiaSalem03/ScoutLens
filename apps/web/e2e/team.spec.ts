@@ -72,6 +72,11 @@ test.describe('Teams', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Synthetic FC Alpha');
     await expect(page.getByTestId('headline-figure')).toContainText('pts');
     await expect(page.getByTestId('xi-board').getByRole('link').first()).toBeVisible();
+    // The hero's left column carries the season at a glance, with the record and a way to explain xG.
+    const glance = page.getByTestId('season-glance');
+    await expect(glance.getByRole('heading', { name: 'Season at a glance' })).toBeVisible();
+    await expect(glance).toContainText('Top scorer');
+    await expect(glance.getByRole('button', { name: 'What is xG?' })).toBeVisible();
     // The window switch sits on the table it controls.
     await page.getByRole('link', { name: 'Last 10' }).click();
     await expect(page).toHaveURL(/window=last_10/);

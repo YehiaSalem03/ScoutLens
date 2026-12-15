@@ -2,7 +2,7 @@
   "id": "team-06",
   "source": "scripted",
   "entries": {
-    "305631a20790e957c1275f86697e7551a974276fbc5e13954f204f2848ffe802": {
+    "bc9260f6f7ceb548517f9bdfeaa5db59a4b4f76796271724a86ae002a5d1092f": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "f75dd7d2dfe5cecb567b2b2f80b6421636c94b7306519686000842a1390fe965": {
+    "929c8965fe6377caf95b8e19c0aee209238d6abad3b608a7da1b93f9bb4e645c": {
       "content": "{f1} have an expected goal difference of {f7}.",
       "toolCalls": []
     }

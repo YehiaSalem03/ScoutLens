@@ -4,12 +4,12 @@ import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { strings } from '@/lib/strings';
 import { cn } from './cn';
-import { TermHint } from './TermHint';
+import { Term, TermLabel } from './Term';
 
 export interface Column<T> {
   key: string;
   header: string;
-  /** Glossary key: the header gets a dotted-underline hint. */
+  /** Glossary key: the header gets an (i). Absent = the header's own name is looked up. */
   term?: string;
   cell: (row: T) => ReactNode;
   /** Present = the column is sortable by this value (null sorts last). */
@@ -84,7 +84,11 @@ export function DataTable<T>({
           <tr>
             {columns.map((c) => {
               const active = sort?.key === c.key;
-              const label = c.term ? <TermHint term={c.term}>{c.header}</TermHint> : c.header;
+              const label = c.term ? (
+                <Term id={c.term}>{c.header}</Term>
+              ) : (
+                <TermLabel label={c.header} />
+              );
               return (
                 <th
                   key={c.key}

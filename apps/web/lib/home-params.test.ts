@@ -9,6 +9,7 @@ const base = {
   ageMax: null,
   minMinutes: DEFAULT_MIN_MINUTES,
   sort: null,
+  basis: 'total',
   dir: 'desc',
   page: 1,
 } as const;
@@ -31,5 +32,11 @@ describe('home defaults', () => {
     expect(homeParsers.minMinutes.defaultValue).toBe(900);
     expect(toSearchParams({ ...base }).minMinutes).toBe(900);
     expect(toSearchParams({ ...base }).sort).toBe('npxg');
+  });
+
+  it('ranks by the season total unless the per-90 rate is chosen', () => {
+    expect(homeParsers.basis.defaultValue).toBe('total');
+    expect(toSearchParams({ ...base }).basis).toBeUndefined();
+    expect(toSearchParams({ ...base, basis: 'per90' }).basis).toBe('per90');
   });
 });

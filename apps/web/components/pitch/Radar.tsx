@@ -8,6 +8,11 @@ export interface RadarSeries {
   name: string;
   /** Percentiles 0-100, one per axis; null = not published (drawn at the centre, said so in the tooltip). */
   values: (number | null)[];
+  /**
+   * The figure behind each percentile (per 90, or the season total for a count), pre-formatted
+   * like "0.35 per 90". Absent or null = the tooltip shows the percentile alone.
+   */
+  readouts?: (string | null)[];
 }
 
 /** The PLAN caps overlays at three: more polygons stop being comparable. */
@@ -149,40 +154,53 @@ export function Radar({
               );
             })}
           </g>
-          {shown.map((s, si) => {
-            const color = seriesColor(si);
-            const points = axes.map((_, i) => polar(i, n, s.values[i] ?? 0));
-            return (
-              <g key={s.name}>
-                <polygon
-                  points={points.map((p) => `${p.x},${p.y}`).join(' ')}
-                  fill={color}
-                  fillOpacity={0.18}
-                  stroke={color}
-                  strokeWidth={2}
-                  strokeDasharray={DASH[si]}
-                  aria-hidden="true"
-                />
-                {points.map((p, i) => (
+          {/* Polygons first, none of them pointer targets: a later series must never cover an earlier one's dots. */}
+          {shown.map((s, si) => (
+            <polygon
+              key={s.name}
+              points={axes
+                .map((_, i) => polar(i, n, s.values[i] ?? 0))
+                .map((p) => `${p.x},${p.y}`)
+                .join(' ')}
+              fill={seriesColor(si)}
+              fillOpacity={0.18}
+              stroke={seriesColor(si)}
+              strokeWidth={2}
+              strokeDasharray={DASH[si]}
+              pointerEvents="none"
+              aria-hidden="true"
+            />
+          ))}
+          {/* Every hit target sits above every polygon, so all series can be hovered and focused. */}
+          {shown.map((s, si) => (
+            <g key={s.name}>
+              {axes.map((axis, i) => {
+                const p = polar(i, n, s.values[i] ?? 0);
+                return (
                   <circle
-                    key={axes[i]}
+                    key={axis}
                     cx={p.x}
                     cy={p.y}
-                    r={4}
-                    fill={color}
+                    r={5}
+                    fill={seriesColor(si)}
                     stroke={CHART_NEUTRAL.surface}
                     strokeWidth={1}
-                    className="outline-none focus-visible:stroke-[var(--chalk)] focus-visible:stroke-2"
+                    className="cursor-pointer outline-none focus-visible:stroke-[var(--chalk)] focus-visible:stroke-2"
                     {...markProps(
                       markIndex++,
                       p,
-                      strings.pitch.radarTooltip(s.name, axes[i] ?? '', s.values[i] ?? null),
+                      strings.pitch.radarTooltip(
+                        s.name,
+                        axis,
+                        s.values[i] ?? null,
+                        s.readouts?.[i] ?? null,
+                      ),
                     )}
                   />
-                ))}
-              </g>
-            );
-          })}
+                );
+              })}
+            </g>
+          ))}
         </svg>
         <MarkTooltip tip={tip} box={box} />
       </div>
