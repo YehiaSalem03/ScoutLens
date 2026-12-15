@@ -5,6 +5,7 @@ export * from './bands';
 export * from './card';
 export * from './dashboard';
 export * from './facts';
+export * from './glossary';
 export * from './metrics-catalog';
 export * from './names';
 export * from './ordinal';
