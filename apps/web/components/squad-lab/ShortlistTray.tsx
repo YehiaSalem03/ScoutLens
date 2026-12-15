@@ -3,6 +3,7 @@
 import { useDraggable } from '@dnd-kit/core';
 import { Search } from 'lucide-react';
 import Link from 'next/link';
+import { useId } from 'react';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input, Select } from '@/components/ui/Input';
@@ -16,20 +17,36 @@ import { strings } from '@/lib/strings';
 /** A shortlist entry, or the sample player of `?example=1` (never saved to the shortlist). */
 export type TrayEntry = ShortlistEntry & { example?: boolean };
 
+/** True when the entry plays for the selected team (names match, as the shortlist keeps no team id). */
+export function isOwnPlayer(entry: Pick<ShortlistEntry, 'team_name'>, teamName: string): boolean {
+  return entry.team_name !== null && entry.team_name === teamName;
+}
+
 function TrayItem({
   entry,
   slots,
   assignedSlot,
+  teamName,
   onAssign,
+  onAdd,
 }: {
   entry: TrayEntry;
   slots: readonly LineupSlot[];
   assignedSlot: string;
+  /** The selected team: a player already there cannot come in for a teammate. */
+  teamName: string;
   onAssign: (slotId: string | null) => void;
+  /** Set for a player who came from a link and is not on the shortlist yet. */
+  onAdd?: () => void;
 }) {
   const key = entryKey(entry);
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: key });
+  const own = isOwnPlayer(entry, teamName);
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: key,
+    disabled: own,
+  });
   const T = strings.squadLab;
+  const reasonId = `${useId()}-own`;
   return (
     <li
       ref={setNodeRef}
@@ -44,9 +61,10 @@ function TrayItem({
     >
       <button
         type="button"
+        disabled={own}
         data-testid="tray-drag-handle"
         aria-label={T.dragHandle(entry.name)}
-        className="cursor-grab touch-none rounded-token outline-none focus-visible:ring-2 focus-visible:ring-magnet-blue focus-visible:ring-offset-2 focus-visible:ring-offset-board"
+        className="cursor-grab touch-none rounded-token outline-none disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-magnet-blue focus-visible:ring-offset-2 focus-visible:ring-offset-board"
         {...attributes}
         {...listeners}
       >
@@ -54,7 +72,13 @@ function TrayItem({
       </button>
       <span className="min-w-0 flex-1 space-y-1">
         <span className="block">
-          <span className="line-clamp-2 break-words font-medium text-chalk" title={entry.name}>
+          <span
+            className={cn(
+              'line-clamp-2 break-words font-medium',
+              own ? 'text-chalk-2' : 'text-chalk',
+            )}
+            title={entry.name}
+          >
             {entry.name}
           </span>
           <span className="block text-sm text-chalk-2">
@@ -68,9 +92,16 @@ function TrayItem({
               .join(', ')}
           </span>
         </span>
+        {own && (
+          <span id={reasonId} data-testid="tray-own-reason" className="block text-sm text-chalk">
+            {T.alreadyAt(teamName)}
+          </span>
+        )}
         <Select
           aria-label={T.assignLabel(entry.name)}
-          value={assignedSlot}
+          aria-describedby={own ? reasonId : undefined}
+          disabled={own}
+          value={own ? '' : assignedSlot}
           onChange={(e) => onAssign(e.target.value === '' ? null : e.target.value)}
           className="w-full py-1 text-sm"
         >
@@ -82,6 +113,16 @@ function TrayItem({
             </option>
           ))}
         </Select>
+        {onAdd && (
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-label={T.addToShortlist(entry.name)}
+            onClick={onAdd}
+          >
+            {T.addToShortlistShort}
+          </Button>
+        )}
       </span>
     </li>
   );
@@ -96,13 +137,25 @@ export function ShortlistTray({
   entries,
   slots,
   slotOfEntry,
+  teamName,
+  linkEntries = [],
+  linkStatus = 'ready',
+  linkFailed = 0,
   onAssign,
+  onAdd,
   exampleHref,
 }: {
   entries: readonly TrayEntry[];
   slots: readonly LineupSlot[];
+  /** The selected team's name, to mark its own players. */
+  teamName: string;
   slotOfEntry: Readonly<Record<string, string>>;
+  /** Players named by the link that are not on the shortlist; they can be added from here. */
+  linkEntries?: readonly TrayEntry[];
+  linkStatus?: 'loading' | 'ready';
+  linkFailed?: number;
   onAssign: (entryKey: string, slotId: string | null) => void;
+  onAdd?: (entry: TrayEntry) => void;
   /** Where "Try an example swap" goes (the same team with `?example=1`). */
   exampleHref: string;
 }) {
@@ -110,7 +163,7 @@ export function ShortlistTray({
   return (
     <section aria-label={T.trayTitle} className="space-y-1">
       <h2 className="text-lg">{T.trayTitle}</h2>
-      {entries.length === 0 ? (
+      {entries.length === 0 && linkEntries.length === 0 && linkStatus === 'ready' ? (
         <EmptyState
           title={T.trayEmptyTitle}
           action={
@@ -145,10 +198,39 @@ export function ShortlistTray({
               entry={e}
               slots={slots}
               assignedSlot={slotOfEntry[entryKey(e)] ?? ''}
+              teamName={teamName}
               onAssign={(slot) => onAssign(entryKey(e), slot)}
             />
           ))}
         </ul>
+      )}
+      {(linkEntries.length > 0 || linkStatus === 'loading' || linkFailed > 0) && (
+        <div className="space-y-1 pt-3" data-testid="tray-from-link">
+          <h3 className="text-base font-medium">{T.fromLinkTitle}</h3>
+          {linkStatus === 'loading' && (
+            <p role="status" className="text-sm text-chalk-2">
+              {T.fromLinkLoading}
+            </p>
+          )}
+          {linkFailed > 0 && (
+            <p role="alert" className="text-sm text-chalk">
+              {T.fromLinkError(linkFailed)}
+            </p>
+          )}
+          <ul>
+            {linkEntries.map((e) => (
+              <TrayItem
+                key={entryKey(e)}
+                entry={e}
+                slots={slots}
+                assignedSlot={slotOfEntry[entryKey(e)] ?? ''}
+                teamName={teamName}
+                onAssign={(slot) => onAssign(entryKey(e), slot)}
+                onAdd={() => onAdd?.(e)}
+              />
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );

@@ -2,11 +2,20 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
+import { createLoader } from 'nuqs/server';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/lib/api';
 import type { SquadLineup, WhatIfResult } from '@/lib/api';
-import { buildWhatIfBody, DEFAULT_ASSUMPTIONS, signed } from '@/lib/squad-lab-params';
+import {
+  buildWhatIfBody,
+  DEFAULT_ASSUMPTIONS,
+  formatAssignment,
+  parseAssignment,
+  scenarioHref,
+  signed,
+  squadLabParsers,
+} from '@/lib/squad-lab-params';
 import { EMPTY_SHORTLIST } from '@/lib/storage/shortlist-schema';
 import { addEntry, shortlistStore } from '@/lib/storage/shortlist-store';
 import { EstimatePanel } from './EstimatePanel';
@@ -84,10 +93,16 @@ const RESULT: WhatIfResult = {
   badge: 'Estimate',
 };
 
-function renderView(competitionCount = 2, example: ExampleSwap | null = null) {
+function renderView(
+  competitionCount = 2,
+  example: ExampleSwap | null = null,
+  extra: Record<string, string> = {},
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <NuqsTestingAdapter searchParams={example ? { team: '10', example: '1' } : { team: '10' }}>
+    <NuqsTestingAdapter
+      searchParams={example ? { team: '10', example: '1', ...extra } : { team: '10', ...extra }}
+    >
       <QueryClientProvider client={client}>
         <SquadLabView
           dataVersion="dv1"
@@ -295,5 +310,104 @@ describe('SquadLabView', () => {
   it('hides the adjustment slider with one competition', () => {
     renderView(1);
     expect(screen.queryByTestId('adjustment-control')).toBeNull();
+  });
+});
+
+describe('scenario params', () => {
+  const load = createLoader(squadLabParsers);
+
+  it('round-trips an assignment and rejects malformed ones', () => {
+    const a = { slot: 'DM_CM2', player_id: 42, comp: '9002_1' };
+    expect(formatAssignment(a)).toBe('DM_CM2.42.9002_1');
+    expect(parseAssignment('DM_CM2.42.9002_1')).toEqual(a);
+    for (const bad of ['', 'ST1.42', 'ST1.x.9001_1', 'st1.4.9001_1', 'ST1.4.a.b', 'ST1.-3.9001_1'])
+      expect(parseAssignment(bad)).toBeNull();
+  });
+
+  it('reads a whole scenario from a link and builds one back', () => {
+    const href = scenarioHref({
+      team: 10,
+      comp: '9001_1',
+      assignments: [
+        { slot: 'ST1', player_id: 2, comp: '9002_1' },
+        { slot: 'CB1', player_id: 3, comp: '9001_1' },
+      ],
+    });
+    expect(href).toBe('/squad-lab?team=10&comp=9001_1&a=ST1.2.9002_1%2CCB1.3.9001_1');
+    const parsed = load(href.split('?')[1] ?? '');
+    expect(parsed.team).toBe(10);
+    expect(parsed.a).toEqual([
+      { slot: 'ST1', player_id: 2, comp: '9002_1' },
+      { slot: 'CB1', player_id: 3, comp: '9001_1' },
+    ]);
+    expect(load('ms=0.55&fr=1')).toMatchObject({ ms: 0.55, fr: true });
+    expect(load('ms=banana').ms).toBeNull();
+    expect(load('ms=5').ms).toBe(1);
+  });
+});
+
+describe('own players in the tray', () => {
+  it('greys a player already at the selected team, says so in text and blocks assignment', async () => {
+    act(() => shortlistStore.update((d) => addEntry(d, { ...newStriker, team_name: 'Alpha FC' })));
+    const post = vi.spyOn(api, 'postWhatIf').mockResolvedValue(RESULT);
+    renderView();
+    const item = screen.getByTestId('tray-item');
+    expect(within(item).getByTestId('tray-own-reason')).toHaveTextContent('Already at Alpha FC');
+    const select = screen.getByLabelText('Assign New Striker to slot');
+    expect(select).toBeDisabled();
+    expect(select).toHaveAccessibleDescription('Already at Alpha FC');
+    expect(within(item).getByTestId('tray-drag-handle')).toBeDisabled();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('leaves players from other teams assignable', () => {
+    act(() => shortlistStore.update((d) => addEntry(d, newStriker)));
+    renderView();
+    expect(screen.queryByTestId('tray-own-reason')).toBeNull();
+    expect(screen.getByLabelText('Assign New Striker to slot')).toBeEnabled();
+  });
+});
+
+describe('scenario link on an empty shortlist', () => {
+  const header = {
+    player_id: 2,
+    name: 'New Striker',
+    nickname: null,
+    comp_season: '9002_1',
+    team_id: 20,
+    team_name: 'Beta FC',
+    position_group: 'ST',
+    minutes: 1800,
+  } as unknown as Awaited<ReturnType<typeof api.fetchPlayerHeader>>;
+
+  it('loads the player under From the link, runs the estimate and offers Add to shortlist', async () => {
+    const fetchHeader = vi.spyOn(api, 'fetchPlayerHeader').mockResolvedValue(header);
+    const post = vi.spyOn(api, 'postWhatIf').mockResolvedValue(RESULT);
+    renderView(2, null, { a: 'ST1.2.9002_1', ms: '0.5', fr: '1' });
+    expect(await screen.findByTestId('incoming-ST1')).toHaveTextContent('In: New Striker');
+    expect(fetchHeader).toHaveBeenCalledWith(2, '9002_1');
+    const section = screen.getByTestId('tray-from-link');
+    expect(within(section).getByText('From the link')).toBeInTheDocument();
+    await waitFor(() => expect(post).toHaveBeenCalledOnce());
+    expect(post.mock.calls[0]?.[0]).toMatchObject({
+      slot: 'ST1',
+      incomingId: 2,
+      incomingComp: '9002_1',
+      minutesShare: 0.5,
+      finishingRegresses: true,
+    });
+    expect(await screen.findByTestId('estimate-season-goals')).toBeInTheDocument();
+    expect(shortlistStore.getSnapshot().data.entries).toHaveLength(0);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add New Striker to shortlist' }));
+    expect(shortlistStore.getSnapshot().data.entries).toHaveLength(1);
+    await waitFor(() => expect(screen.queryByTestId('tray-from-link')).toBeNull());
+    expect(screen.getByTestId('incoming-ST1')).toBeInTheDocument();
+  });
+
+  it('says so when a player in the link cannot be loaded', async () => {
+    vi.spyOn(api, 'fetchPlayerHeader').mockResolvedValue(null);
+    renderView(2, null, { a: 'ST1.2.9002_1' });
+    expect(await screen.findByText('One player in this link could not be loaded.')).toBeVisible();
   });
 });

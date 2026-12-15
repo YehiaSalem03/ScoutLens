@@ -9,7 +9,7 @@ import {
   type Announcements,
   type DragEndEvent,
 } from '@dnd-kit/core';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useQueryStates } from 'nuqs';
 import { useEffect, useId, useState } from 'react';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -17,20 +17,29 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Select } from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { displayName } from '@/lib/format';
-import { fetchLineup, postWhatIf, type SquadLineup, type WhatIfBody } from '@/lib/api';
 import {
+  fetchLineup,
+  fetchPlayerHeader,
+  postWhatIf,
+  type SquadLineup,
+  type WhatIfBody,
+} from '@/lib/api';
+import {
+  assignmentKey,
+  assignmentsFromKeys,
   buildWhatIfBody,
   DEFAULT_ASSUMPTIONS,
   squadLabParsers,
   type Assumptions,
+  type ScenarioAssignment,
 } from '@/lib/squad-lab-params';
 import { entryKey } from '@/lib/storage/shortlist-schema';
-import type { NewEntry } from '@/lib/storage/shortlist-store';
+import { addEntry, shortlistStore, type NewEntry } from '@/lib/storage/shortlist-store';
 import { useShortlist } from '@/lib/storage/use-shortlist';
 import { strings } from '@/lib/strings';
 import { EstimatePanel, type EstimateState } from './EstimatePanel';
 import { Formation } from './Formation';
-import { ShortlistTray, type TrayEntry } from './ShortlistTray';
+import { isOwnPlayer, ShortlistTray, type TrayEntry } from './ShortlistTray';
 import { WhatIfSliders } from './WhatIfSliders';
 
 /** Quiet period before a slider drag becomes a request. */
@@ -58,7 +67,15 @@ export interface ExampleSwap {
 
 /** The sample player as a tray entry. He is never written to the shortlist. */
 function exampleEntry(swap: ExampleSwap): TrayEntry {
-  return { ...swap.entry, column: 'watching', notes: '', tags: [], added_at: '', example: true };
+  return {
+    ...swap.entry,
+    column: 'watching',
+    notes: '',
+    tags: [],
+    added_at: '',
+    rating: null,
+    example: true,
+  };
 }
 
 /**
@@ -113,6 +130,8 @@ export function SquadLabView({
               team: e.target.value === '' ? null : Number(e.target.value),
               comp: null,
               example: null,
+              // A scenario from a link waits for a first team; moving between teams starts clean.
+              ...(team === null ? {} : { a: null, ms: null, fr: null }),
             })
           }
         >
@@ -125,7 +144,14 @@ export function SquadLabView({
         </Select>
       </div>
       {team === null ? (
-        <EmptyState title={T.noTeamTitle}>{T.noTeamBody}</EmptyState>
+        <EmptyState title={T.noTeamTitle}>
+          {T.noTeamBody}
+          {params.a && params.a.length > 0 && (
+            <span className="mt-2 block" data-testid="link-pending">
+              {T.fromLinkPending(params.a.length)}
+            </span>
+          )}
+        </EmptyState>
       ) : lineup.data === undefined ? (
         lineup.isError ? (
           <ErrorState
@@ -174,44 +200,128 @@ function Lab({
 }) {
   const { data } = useShortlist();
   const T = strings.squadLab;
+  const [params, setParams] = useQueryStates(squadLabParsers, { history: 'replace' });
   const sample = example ? exampleEntry(example) : null;
-  const entries: TrayEntry[] = sample ? [sample, ...data.entries] : data.entries;
-  const byKey = new Map<string, TrayEntry>(entries.map((e) => [entryKey(e), e]));
-  // slot id -> shortlist entry key. The example opens with its swap already made.
-  const [assigned, setAssigned] = useState<Record<string, string>>(
-    example && sample ? { [example.slotId]: entryKey(sample) } : {},
+  const shortlisted: TrayEntry[] = sample ? [sample, ...data.entries] : data.entries;
+
+  // The link's players, fixed when the lab opens so unassigning one does not make it vanish.
+  const [linkRefs] = useState<ScenarioAssignment[]>(() => (example ? [] : (params.a ?? [])));
+  const missing = [
+    ...new Map(
+      linkRefs
+        .filter((r) => !data.entries.some((e) => entryKey(e) === assignmentKey(r)))
+        .map((r) => [assignmentKey(r), r]),
+    ).values(),
+  ];
+  const linkQueries = useQueries({
+    queries: missing.map((r) => ({
+      queryKey: ['player-header', dataVersion, r.player_id, r.comp],
+      queryFn: () => fetchPlayerHeader(r.player_id, r.comp),
+      staleTime: Infinity,
+    })),
+  });
+  const linkEntries: TrayEntry[] = [];
+  let linkFailed = 0;
+  missing.forEach((r, i) => {
+    const q = linkQueries[i];
+    if (!q || q.isPending) return;
+    const h = q.data;
+    if (q.isError || !h || h.comp_season !== r.comp) {
+      linkFailed += 1;
+      return;
+    }
+    linkEntries.push({
+      player_id: h.player_id,
+      comp_season: h.comp_season,
+      name: h.name,
+      team_name: h.team_name,
+      position_group: h.position_group,
+      minutes: h.minutes,
+      column: 'watching',
+      notes: '',
+      tags: [],
+      added_at: '',
+      rating: null,
+    });
+  });
+  const linkLoading = linkQueries.some((q) => q.isPending);
+  const entries: TrayEntry[] = shortlisted;
+  const byKey = new Map<string, TrayEntry>(
+    [...shortlisted, ...linkEntries].map((e) => [entryKey(e), e]),
   );
-  const [selected, setSelected] = useState<string | null>(example?.slotId ?? null);
-  const [assumptions, setAssumptions] = useState<Assumptions>(DEFAULT_ASSUMPTIONS);
+  const slotIds = new Set(lineup.slots.map((s) => s.slot_id));
+  // slot id -> entry key. The example opens with its swap already made; a scenario link with its own.
+  const [assigned, setAssigned] = useState<Record<string, string>>(() => {
+    if (example && sample) return { [example.slotId]: entryKey(sample) };
+    return Object.fromEntries(
+      linkRefs.filter((r) => slotIds.has(r.slot)).map((r) => [r.slot, assignmentKey(r)]),
+    );
+  });
+  const [selected, setSelected] = useState<string | null>(
+    example?.slotId ?? Object.keys(assigned)[0] ?? null,
+  );
+  const [assumptions, setAssumptions] = useState<Assumptions>({
+    ...DEFAULT_ASSUMPTIONS,
+    minutesShare: params.ms ?? DEFAULT_ASSUMPTIONS.minutesShare,
+    finishingRegresses: params.fr ?? false,
+  });
   const settled = useDebounced(assumptions, DEBOUNCE_MS);
+
+  // A teammate cannot come in for a teammate, so such an assignment is left out everywhere.
+  const usable = Object.fromEntries(
+    Object.entries(assigned).filter(([, k]) => {
+      const e = byKey.get(k);
+      return !e || !isOwnPlayer(e, lineup.name);
+    }),
+  );
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor),
   );
-  const slotIds = new Set(lineup.slots.map((s) => s.slot_id));
 
-  function assign(key: string, slotId: string | null) {
-    setAssigned((prev) => {
-      const next = Object.fromEntries(Object.entries(prev).filter(([, k]) => k !== key));
-      if (slotId) next[slotId] = key;
-      return next;
+  /** The scenario in the address bar: assignments of real players (never the sample) and the toggles. */
+  function writeScenario(nextAssigned: Record<string, string>, a: Assumptions) {
+    const list = assignmentsFromKeys(
+      Object.fromEntries(Object.entries(nextAssigned).filter(([, k]) => !byKey.get(k)?.example)),
+    );
+    void setParams({
+      a: list.length > 0 ? list : null,
+      ms: a.minutesShare === DEFAULT_ASSUMPTIONS.minutesShare ? null : a.minutesShare,
+      fr: a.finishingRegresses ? true : null,
     });
-    setSelected(slotId);
   }
 
-  const slotOfEntry = Object.fromEntries(
-    Object.entries(assigned).map(([slot, key]) => [key, slot]),
-  );
+  function assign(key: string, slotId: string | null) {
+    const entry = byKey.get(key);
+    if (slotId && entry && isOwnPlayer(entry, lineup.name)) return;
+    const next = Object.fromEntries(Object.entries(assigned).filter(([, k]) => k !== key));
+    if (slotId) next[slotId] = key;
+    setAssigned(next);
+    setSelected(slotId);
+    writeScenario(next, settled);
+  }
+
+  // The sliders reach the address bar once they settle, like the request they drive.
+  const urlMs = params.ms ?? DEFAULT_ASSUMPTIONS.minutesShare;
+  const urlFr = params.fr ?? false;
+  useEffect(() => {
+    if (settled.minutesShare !== urlMs || settled.finishingRegresses !== urlFr)
+      writeScenario(assigned, settled);
+    // Only a settled slider change writes; the URL values are what it is compared with.
+  }, [settled.minutesShare, settled.finishingRegresses]);
+
+  const slotOfEntry = Object.fromEntries(Object.entries(usable).map(([slot, key]) => [key, slot]));
   const incomingBySlot = Object.fromEntries(
-    Object.entries(assigned).flatMap(([slot, key]) => {
+    Object.entries(usable).flatMap(([slot, key]) => {
       const entry = byKey.get(key);
       return entry ? [[slot, entry.name]] : [];
     }),
   );
 
   const slot = lineup.slots.find((s) => s.slot_id === selected) ?? null;
-  const incoming = selected ? byKey.get(assigned[selected] ?? '') : undefined;
+  const incoming = selected ? byKey.get(usable[selected] ?? '') : undefined;
+  const incomingPending = Boolean(selected && usable[selected] && !incoming && linkLoading);
   const outgoing = slot?.player ?? null;
   const body =
     slot && incoming && outgoing
@@ -232,7 +342,8 @@ function Lab({
   });
 
   let state: EstimateState;
-  if (!slot || !incoming) state = { kind: 'idle', message: T.chooseSlotBody };
+  if (incomingPending) state = { kind: 'loading' };
+  else if (!slot || !incoming) state = { kind: 'idle', message: T.chooseSlotBody };
   else if (!outgoing) state = { kind: 'idle', message: T.slotNoPlayer };
   else if (estimate.isError) state = { kind: 'error', retry: () => void estimate.refetch() };
   else if (estimate.data) state = { kind: 'ready', result: estimate.data };
@@ -267,7 +378,12 @@ function Lab({
             entries={entries}
             slots={lineup.slots}
             slotOfEntry={slotOfEntry}
+            teamName={lineup.name}
+            linkEntries={linkEntries}
+            linkStatus={linkLoading ? 'loading' : 'ready'}
+            linkFailed={linkFailed}
             onAssign={assign}
+            onAdd={(entry) => shortlistStore.update((d) => addEntry(d, entry))}
             exampleHref={`/squad-lab?team=${lineup.team_id}&example=1&comp=${encodeURIComponent(lineup.comp_season)}`}
           />
           <WhatIfSliders

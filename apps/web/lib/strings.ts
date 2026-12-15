@@ -1018,6 +1018,19 @@ export const strings = {
     assignLabel: (name: string) => `Assign ${name} to slot`,
     assignPlaceholder: 'Assign to slot',
     unassign: 'Remove from slot',
+    alreadyAt: (team: string) => `Already at ${team}`,
+    fromLinkTitle: 'From the link',
+    fromLinkLoading: 'Loading the players in this link',
+    fromLinkError: (n: number) =>
+      n === 1
+        ? 'One player in this link could not be loaded.'
+        : `${n} players in this link could not be loaded.`,
+    fromLinkPending: (n: number) =>
+      n === 1
+        ? 'This link has one player waiting. Choose a team to place them.'
+        : `This link has ${n} players waiting. Choose a team to place them.`,
+    addToShortlist: (name: string) => `Add ${name} to shortlist`,
+    addToShortlistShort: 'Add to shortlist',
     dragHandle: (name: string) => `Drag ${name} onto a slot`,
     announce: {
       pickedUp: (name: string) => `Picked up ${name}.`,
