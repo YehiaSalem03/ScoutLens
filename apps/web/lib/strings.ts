@@ -117,6 +117,7 @@ export const strings = {
         `They won ${pts} points from chances worth ${xpts.toFixed(1)} expected points (xPts).`,
       won: 'Points won',
       worth: 'Chances were worth',
+      xptsNote: 'Expected points (xPts) are what the chances were worth.',
       open: (team: string) => `See how ${team} did it`,
       figureLabel: (team: string, pts: number, xpts: number) =>
         `${team}: ${pts} points won, ${xpts.toFixed(1)} expected points`,

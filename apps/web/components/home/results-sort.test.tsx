@@ -52,7 +52,7 @@ describe('ResultsTable metric bars', () => {
     view('?sort=shots_per90', row);
     const bars = within(screen.getByTestId('player-row')).getAllByRole('meter');
     expect(bars[0]).toHaveAccessibleName('Sorted by Shots / 90');
-    expect(bars[0]).toHaveTextContent('Sorted by');
+    expect(bars[0]?.parentElement).toHaveTextContent('Sorted by');
     expect(bars[0]).toHaveTextContent('90 total · 3.51 per 90');
     expect(bars[0]).toHaveTextContent('97');
   });
@@ -80,7 +80,7 @@ describe('ResultsTable metric bars', () => {
   it('marks the key metric the list is sorted by when it is already a row', () => {
     view('?sort=npxg_per90');
     const bars = within(screen.getByTestId('player-row')).getAllByRole('meter');
-    expect(bars[0]).toHaveTextContent('Sorted by');
+    expect(bars[0]?.parentElement).toHaveTextContent('Sorted by');
   });
 });
 

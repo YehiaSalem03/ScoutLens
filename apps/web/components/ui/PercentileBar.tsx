@@ -1,6 +1,7 @@
 import { cn } from '@/components/ui/cn';
 import { strings } from '@/lib/strings';
-import { Term, TermLabel } from './Term';
+import { termForLabel } from '@/lib/term-for';
+import { TermInfo } from './TermHint';
 
 /** Strength and the ordinary case fill magnet-blue; a weakness fills neutral. Never green. */
 export type PercentileTone = 'normal' | 'weak';
@@ -41,51 +42,60 @@ export function PercentileBar({
   const known = percentile !== null;
   const name = sortedBy ? strings.home.sortedByAria(label) : label;
   const text = known ? String(Math.round(percentile)) : strings.home.noPercentile;
+  const info = term ?? termForLabel(label);
   return (
     <div
-      // A meter must carry a value; with no percentile it is a plain labelled figure instead.
-      {...(known
-        ? {
-            role: 'meter',
-            'aria-label': name,
-            'aria-valuemin': 0,
-            'aria-valuemax': 100,
-            'aria-valuenow': percentile,
-            'aria-valuetext': rank && display ? display : strings.profile.percentile(percentile),
-          }
-        : { role: 'img', 'aria-label': `${name}: ${strings.home.noPercentile}` })}
       className={cn(
         'flex flex-wrap items-center gap-x-3 gap-y-1 text-sm min-[480px]:flex-nowrap',
         sortedBy && 'rounded-token bg-slate-2 px-2 py-1 ring-1 ring-line-strong',
         className,
       )}
     >
+      {/* The name is on the meter below; the (i) is a button, so it sits outside the meter. */}
       <span className="w-full text-chalk min-[480px]:w-40 min-[480px]:shrink-0">
-        {sortedBy && (
-          <span className="block text-sm font-medium text-chalk-2">{strings.home.sortedBy}</span>
-        )}
-        {term ? <Term id={term}>{label}</Term> : <TermLabel label={label} />}
-      </span>
-      <span className="relative h-2 min-w-0 flex-1 rounded-token bg-slate-2">
-        <span
-          className={cn(
-            'block h-2 rounded-token',
-            tone === 'weak' ? 'bg-magnet-neutral' : 'bg-magnet-blue',
+        <span aria-hidden="true">
+          {sortedBy && (
+            <span className="block text-sm font-medium text-chalk-2">{strings.home.sortedBy}</span>
           )}
-          style={{ width: `${known ? Math.max(0, Math.min(100, percentile)) : 0}%` }}
-        />
-      </span>
-      {!rank && <span className="num w-8 shrink-0 text-end text-chalk">{text}</span>}
-      {display && (
-        <span
-          className={cn(
-            'num shrink-0 text-chalk-2',
-            rank ? 'w-36 min-[480px]:w-40' : 'w-24 min-[480px]:w-28',
-          )}
-        >
-          {display}
+          {label}
         </span>
-      )}
+        {info && <TermInfo term={info} />}
+      </span>
+      <div
+        // A meter must carry a value; with no percentile it is a plain labelled figure instead.
+        {...(known
+          ? {
+              role: 'meter',
+              'aria-label': name,
+              'aria-valuemin': 0,
+              'aria-valuemax': 100,
+              'aria-valuenow': percentile,
+              'aria-valuetext': rank && display ? display : strings.profile.percentile(percentile),
+            }
+          : { role: 'img', 'aria-label': `${name}: ${strings.home.noPercentile}` })}
+        className="flex min-w-0 flex-1 items-center gap-x-3"
+      >
+        <span className="relative h-2 min-w-0 flex-1 rounded-token bg-slate-2">
+          <span
+            className={cn(
+              'block h-2 rounded-token',
+              tone === 'weak' ? 'bg-magnet-neutral' : 'bg-magnet-blue',
+            )}
+            style={{ width: `${known ? Math.max(0, Math.min(100, percentile)) : 0}%` }}
+          />
+        </span>
+        {!rank && <span className="num w-8 shrink-0 text-end text-chalk">{text}</span>}
+        {display && (
+          <span
+            className={cn(
+              'num shrink-0 text-chalk-2',
+              rank ? 'w-36 min-[480px]:w-40' : 'w-24 min-[480px]:w-28',
+            )}
+          >
+            {display}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

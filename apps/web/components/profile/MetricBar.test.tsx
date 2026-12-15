@@ -14,8 +14,8 @@ describe('MetricBar', () => {
   it('keeps the whole label and puts it on its own line below 480px', () => {
     render(<MetricBar label="Expected assists (xA)" percentile={91} display="0.26 per 90" />);
     const label = screen.getByText('Expected assists (xA)');
-    expect(label.className).toContain('w-full');
-    expect(label.className).not.toContain('truncate');
+    expect(label.parentElement?.className).toContain('w-full');
+    expect(label.parentElement?.className).not.toContain('truncate');
     expect(screen.getByRole('meter', { name: 'Expected assists (xA)' })).toHaveAttribute(
       'aria-valuenow',
       '91',
