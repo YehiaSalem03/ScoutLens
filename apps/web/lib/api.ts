@@ -40,6 +40,9 @@ export type WhatIfResult = components['schemas']['WhatIfResultDto_Output'];
 export type NarrationResult = components['schemas']['NarrationResultDto_Output'];
 export type NarrationFact = NarrationResult['facts'][number];
 
+/** What POST /ai/search-intent made of a typed description: filters, notes and how it was read. */
+export type SearchIntent = components['schemas']['SearchIntentResponseDto_Output'];
+
 /** Which dashboard card an AI request is about; the server rebuilds the card, the client sends no figures. */
 export interface CardScope {
   view: 'player' | 'team' | 'compare';
@@ -333,6 +336,18 @@ export async function fetchWhy(
       card_id: cardId,
       ...(question ? { question } : {}),
     },
+  });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data;
+}
+
+/**
+ * Reads a typed description into search filters. Always resolves for a reachable API: the AI being
+ * off is `source: "rules"`, not an error. The sentence is sent once and never stored in a URL.
+ */
+export async function fetchSearchIntent(text: string, comp?: string): Promise<SearchIntent> {
+  const { data, error, response } = await client().POST('/ai/search-intent', {
+    body: { text, ...(comp ? { comp } : {}) },
   });
   if (!data) throw new ApiError(JSON.stringify(error), response.status);
   return data;

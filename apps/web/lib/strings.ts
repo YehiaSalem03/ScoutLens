@@ -236,6 +236,36 @@ export const strings = {
       hint: 'Pick a style of player. ScoutLens fills in the position, the metrics and how much each one counts. You can change any of it.',
       group: 'Player profiles',
     },
+    describe: {
+      modeLabel: 'Search by',
+      modeName: 'Name',
+      modeDescribe: 'Describe',
+      label: 'Describe the player you want',
+      placeholder: 'For example: young ball-playing centre-back',
+      examplesLabel: 'Try one of these',
+      examples: [
+        'Young ball-playing centre-back',
+        'Press-resistant midfielder, at least 1500 minutes',
+        'Striker under 24 who presses a lot',
+      ],
+      submit: 'Find players',
+      reading: 'Reading your description…',
+      readByAi: 'Read by AI',
+      readByRules: 'Matched without AI',
+      aiOffNote: (reason: string | null) =>
+        `${reason ? `${reason} ` : ''}ScoutLens matched the words it knows: profile names, positions, ages and minutes.`,
+      fallbackNote: (reason: string | null) =>
+        `${reason ? `${reason} ` : ''}ScoutLens matched the words it knows instead.`,
+      notInData: (words: string[]) => `Not in this data: ${words.join(', ')}.`,
+      appliedNote: 'The filters and chips below are now set. Change any of them.',
+      nothingFound:
+        'No filter could be made from that. Name a position or a profile, or add an age or minutes.',
+      tooFast: 'Too many descriptions in a minute. Wait a moment and try again.',
+      failedTitle: 'Could not read your description',
+      failedBody: 'The request did not go through. Your filters are unchanged.',
+      refusedTitle: 'ScoutLens cannot search for that',
+      notesLabel: 'What changed',
+    },
     criteria: {
       label: 'Search criteria',
       weightsTitle: 'Metrics that count',
