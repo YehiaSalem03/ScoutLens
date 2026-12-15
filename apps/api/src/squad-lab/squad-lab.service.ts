@@ -6,8 +6,8 @@
  * `contribution.ts`. A question the data cannot answer (unknown minutes, same player, xG model not
  * applied) is a 200 with `available: false` and a reason, not an error: the panel shows the reason.
  */
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { TUNABLES } from '@scoutlens/shared';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { TUNABLES, formationLabel } from '@scoutlens/shared';
 import { DuckDbService, type Db } from '../data/duckdb.service';
 import { POSITION_LABELS } from '../teams/context';
 import {
@@ -19,6 +19,15 @@ import {
   type PlayerRates,
 } from './contribution';
 import { FORMATION_NAME, FORMATION_SLOTS } from './formation';
+import {
+  buildXi,
+  modalShape,
+  mostUsedFormation,
+  type FormationMatch,
+  type PositionMinutes,
+  type StarterRow,
+  type Xi,
+} from './xi';
 import { XG_AGAINST_REASON, type SquadLineup, type WhatIfResult } from './squad-lab.schemas';
 
 interface WhatIfRequest {
@@ -59,7 +68,11 @@ export class SquadLabService {
   constructor(@Inject(DuckDbService) private readonly duck: DuckDbService) {}
 
   lineup(teamId: number, comp?: string): Promise<SquadLineup> {
-    return this.duck.withConnection(async (db) => {
+    return this.duck.withConnection((db) => this.buildLineup(db, teamId, comp));
+  }
+
+  private async buildLineup(db: Db, teamId: number, comp?: string): Promise<SquadLineup> {
+    {
       const team = await this.team(db, teamId, comp);
       const players = await db.all<PlayerSeason & { position_group: string | null }>(
         `SELECT ps.player_id::INTEGER AS player_id, p.name, p.nickname, ps.comp_season, ps.minutes, ps.position_group
@@ -69,41 +82,122 @@ export class SquadLabService {
         [teamId, team.comp_season],
       );
       const available = Math.max(team.matches * 90, 1);
+      const slotPlayer = (p: (typeof players)[number] | undefined) =>
+        p
+          ? {
+              player_id: p.player_id,
+              name: p.name,
+              nickname: p.nickname ?? null,
+              minutes: p.minutes,
+              minutes_share: Math.min(p.minutes / available, 1),
+            }
+          : null;
+
+      const xi = await this.formationXi(db, teamId, team.comp_season, players);
+      if (xi) {
+        const byId = new Map(players.map((p) => [p.player_id, p]));
+        const fallbacks = xi.slots.filter((s) => s.fallback).length;
+        return {
+          team_id: teamId,
+          name: team.name,
+          comp_season: team.comp_season,
+          matches: team.matches,
+          formation: formationLabel(xi.formation),
+          slots: xi.slots.map((s) => ({
+            slot_id: s.slot_id,
+            position_group: s.position_group,
+            position: s.position,
+            label: s.label,
+            x: s.x,
+            y: s.y,
+            player: slotPlayer(s.player_id === null ? undefined : byId.get(s.player_id)),
+          })),
+          caveats: [
+            `${formationLabel(xi.formation)} is ${team.name}'s most-used starting formation (${xi.used} of ${xi.of} matches). Each slot shows the player with the most minutes in that exact position.`,
+            ...(fallbacks > 0
+              ? [
+                  `${fallbacks === 1 ? 'One slot shows' : `${fallbacks} slots show`} the closest player from the same side or role, because nobody has minutes in that exact position.`,
+                ]
+              : []),
+          ],
+        };
+      }
+
       return {
         team_id: teamId,
         name: team.name,
         comp_season: team.comp_season,
         matches: team.matches,
         formation: FORMATION_NAME,
-        slots: FORMATION_SLOTS.map((s) => {
-          const occupant = players.filter((p) => p.position_group === s.position_group)[s.rank];
-          return {
-            slot_id: s.slot_id,
-            position_group: s.position_group,
-            label: POSITION_LABELS[s.position_group],
-            x: s.x,
-            y: s.y,
-            player: occupant
-              ? {
-                  player_id: occupant.player_id,
-                  name: occupant.name,
-                  nickname: occupant.nickname ?? null,
-                  minutes: occupant.minutes,
-                  minutes_share: Math.min(occupant.minutes / available, 1),
-                }
-              : null,
-          };
-        }),
+        slots: FORMATION_SLOTS.map((s) => ({
+          slot_id: s.slot_id,
+          position_group: s.position_group,
+          position: null,
+          label: POSITION_LABELS[s.position_group],
+          x: s.x,
+          y: s.y,
+          player: slotPlayer(players.filter((p) => p.position_group === s.position_group)[s.rank]),
+        })),
         caveats: [
-          `${FORMATION_NAME} is a display layout, not the team's recorded shape: each slot shows the team's n-th player in that position group by minutes.`,
+          `${FORMATION_NAME} is a display layout, not the team's recorded shape (no formation data for this team): each slot shows the team's n-th player in that position group by minutes.`,
         ],
       };
-    });
+    }
+  }
+
+  /**
+   * The team's most-used formation filled with exact positions, or null when the source recorded
+   * no formation (or no full eleven) so the caller draws the fixed layout instead.
+   */
+  private async formationXi(
+    db: Db,
+    teamId: number,
+    compSeason: string,
+    players: { player_id: number }[],
+  ): Promise<Xi | null> {
+    const formations = await db.all<FormationMatch>(
+      `SELECT f.match_id::INTEGER AS match_id, f.formation
+       FROM team_match_formation f JOIN matches m ON m.match_id = f.match_id
+       WHERE f.team_id = ? AND m.comp_season = ?`,
+      [teamId, compSeason],
+    );
+    const top = mostUsedFormation(formations);
+    if (!top) return null;
+    const used = new Set(
+      formations.filter((f) => f.formation === top.formation).map((f) => f.match_id),
+    );
+    const starters = await db.all<StarterRow>(
+      `SELECT pm.match_id::INTEGER AS match_id, pm.start_position
+       FROM player_match pm JOIN matches m ON m.match_id = pm.match_id
+       WHERE pm.team_id = ? AND m.comp_season = ? AND pm.started AND pm.start_position IS NOT NULL`,
+      [teamId, compSeason],
+    );
+    const shape = modalShape(starters, used);
+    if (!shape) return null;
+    const spells = await db.all<PositionMinutes>(
+      `SELECT s.player_id::INTEGER AS player_id, s.position, sum(s.minutes) AS minutes
+       FROM player_match_position s JOIN matches m ON m.match_id = s.match_id
+       WHERE s.team_id = ? AND m.comp_season = ?
+       GROUP BY s.player_id, s.position`,
+      [teamId, compSeason],
+    );
+    return buildXi(
+      top.formation,
+      used.size,
+      formations.length,
+      shape,
+      new Set(players.map((p) => p.player_id)),
+      spells,
+    );
   }
 
   whatIf(req: WhatIfRequest): Promise<WhatIfResult> {
     return this.duck.withConnection(async (db) => {
       const team = await this.team(db, req.teamId, req.comp);
+      // The slot ids depend on the team's formation, so a slot is checked against its own lineup.
+      const lineup = await this.buildLineup(db, req.teamId, team.comp_season);
+      if (!lineup.slots.some((s) => s.slot_id === req.slot))
+        throw new BadRequestException(`Unknown slot "${req.slot}" for team ${req.teamId}.`);
       const outgoing = await this.playerSeason(db, req.outgoingId, team.comp_season, req.teamId);
       const incoming = await this.playerSeason(db, req.incomingId, req.incomingComp);
       const unavailable = (reason: string): WhatIfResult => ({

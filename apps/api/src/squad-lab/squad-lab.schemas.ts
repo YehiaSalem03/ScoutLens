@@ -1,7 +1,6 @@
 import { POSITION_GROUPS, TUNABLES } from '@scoutlens/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-import { SLOT_IDS } from './formation';
 
 const T = TUNABLES.squadLab;
 
@@ -32,11 +31,19 @@ export const lineupSchema = z.object({
   name: z.string(),
   comp_season: z.string(),
   matches: z.number().int(),
-  formation: z.string().describe('A display convention, not an inference from the data.'),
+  formation: z
+    .string()
+    .describe(
+      "The team's most-used starting formation, e.g. '4-2-3-1'. A fixed '4-2-3-1' display layout when the source recorded no formation.",
+    ),
   slots: z.array(
     z.object({
       slot_id: z.string(),
       position_group: z.enum(POSITION_GROUPS),
+      position: z
+        .string()
+        .nullable()
+        .describe('The StatsBomb position name the slot stands for; null in the fixed layout.'),
       label: z.string(),
       x: z.number().describe('Percent from the left of the drawn pitch.'),
       y: z.number().describe('Percent from the top of the drawn pitch; own goal at the bottom.'),
@@ -53,7 +60,7 @@ export class SquadLineupDto extends createZodDto(lineupSchema) {}
 export const whatIfBodySchema = z.object({
   teamId: z.number().int().positive(),
   comp: compField,
-  slot: z.enum(SLOT_IDS as [string, ...string[]]),
+  slot: z.string().min(1).max(20).describe("A slot id from the team's lineup, e.g. 'ST1'."),
   outgoingId: z.number().int().positive(),
   incomingId: z.number().int().positive(),
   incomingComp: z

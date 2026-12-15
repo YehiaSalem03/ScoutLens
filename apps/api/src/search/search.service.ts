@@ -67,8 +67,17 @@ export class SearchService {
 
     const sortMetric = metricById(query.sort) ? query.sort : null;
     const dir = query.dir === 'asc' ? 'ASC' : 'DESC';
+    // A metric sort orders by the raw value across positions, as a season total or per 90. A
+    // player under the per-90 minutes bar has a NULL per-90, which sorts last. A rate metric has
+    // no per-90 (its percentage is its total) and a handful of attempts makes a meaningless 100%,
+    // so only players who qualified for a percentile are ranked.
+    const sortKind = sortMetric ? metricById(sortMetric)?.kind : undefined;
     const sortExpr = sortMetric
-      ? 'sm.percentile'
+      ? sortKind === 'rate'
+        ? 'CASE WHEN sm.percentile IS NULL THEN NULL ELSE sm.total END'
+        : query.basis === 'per90'
+          ? 'sm.per90'
+          : 'sm.total'
       : {
           name: 'lower(strip_accents(p.name))',
           minutes: 'ps.minutes',
@@ -209,8 +218,7 @@ function toRow(
 ): PlayerSearchPage['items'][number] {
   const keyIds = r.position_group ? keyMetricIds(r.position_group) : [];
   const keyMetrics = keyIds.flatMap((id) => toKeyMetric(r, metrics, id));
-  const [sorted] =
-    sortMetric && !keyIds.includes(sortMetric) ? toKeyMetric(r, metrics, sortMetric) : [];
+  const [sorted] = sortMetric ? toKeyMetric(r, metrics, sortMetric) : [];
   return {
     player_id: r.player_id,
     name: r.name,

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CompareModule } from '../../compare/compare.module';
+import { MatchesModule } from '../../matches/matches.module';
 import { PlayersModule } from '../../players/players.module';
 import { SearchModule } from '../../search/search.module';
 import { SimilarityModule } from '../../similarity/similarity.module';
@@ -22,6 +23,7 @@ import { InvestigateService } from './investigate.service';
     SimilarityModule,
     TeamsModule,
     SquadLabModule,
+    MatchesModule,
   ],
   controllers: [ChatController, InvestigateController],
   providers: [AgentService, InvestigateService],

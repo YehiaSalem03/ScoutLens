@@ -354,3 +354,31 @@ describe('word rules are opt-in', () => {
     ).toEqual([9, 10]);
   });
 });
+
+describe('general profile', () => {
+  const registry = new FactRegistry();
+  const names = [{ name: 'Alex Example', kind: 'player' as const }];
+  const general = (text: string) => validate(text, { registry, names, profile: 'general' });
+
+  it('accepts plain football explanation, formation strings and role numbers', () => {
+    expect(
+      general('A false 9 drops deep, often in a 4-3-3 or a 4-2-3-1, because it creates space.').ok,
+    ).toBe(true);
+    expect(general('A number 10 plays between the lines, and a back three is common.').ok).toBe(
+      true,
+    );
+  });
+
+  it('refuses stat-like numbers, placeholders and corpus names', () => {
+    expect(general('He scores 25 goals a season.').violations.map((v) => v.rule)).toContain(1);
+    expect(general('A striker scores 0.4 per game.').ok).toBe(false);
+    expect(general('Fact {f1} says so.').violations.map((v) => v.rule)).toContain(3);
+    expect(general('Alex Example plays false nine.').violations.map((v) => v.rule)).toContain(4);
+  });
+
+  it('keeps the betting, fee and certainty rules', () => {
+    expect(general('Place a bet on a false nine.').ok).toBe(false);
+    expect(general('A good false nine commands a huge fee.').ok).toBe(false);
+    expect(general('A false nine will definitely score.').ok).toBe(false);
+  });
+});

@@ -18,6 +18,7 @@ vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
 function reply(over: Partial<ChatResponse> = {}): ChatResponse {
   return {
     insight_source: 'ai',
+    kind: 'data',
     insight_basis: 'Written by AI from tool results.',
     text: 'Alex Example played 1200 minutes.',
     template: '{f1} played {f2} minutes.',

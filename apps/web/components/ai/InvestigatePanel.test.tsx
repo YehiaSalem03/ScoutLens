@@ -18,6 +18,7 @@ vi.mock('@/lib/api', async (orig) => ({
 function response(over: Partial<ChatResponse> = {}): ChatResponse {
   return {
     insight_source: 'ai',
+    kind: 'data',
     insight_basis: 'Written by AI from tool results.',
     text: 'Alpha FC fell away across 10 matches.',
     template: '{f1} fell away across {f2} matches.',

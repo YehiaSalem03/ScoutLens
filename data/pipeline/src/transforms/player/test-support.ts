@@ -141,7 +141,7 @@ export async function addCompetition(duck: Duck, f: Fixture): Promise<void> {
     const team = a.team ?? 10;
     const groups = a.spells?.map(([g]) => g);
     await c.run(
-      `INSERT INTO player_match VALUES (${a.match}, ${a.player}, ${team}, ${num(a.minutes)}, ${a.started === false ? 'FALSE' : 'TRUE'}, ${str(groups?.[0])})`,
+      `INSERT INTO player_match (match_id, player_id, team_id, minutes, started, position_group) VALUES (${a.match}, ${a.player}, ${team}, ${num(a.minutes)}, ${a.started === false ? 'FALSE' : 'TRUE'}, ${str(groups?.[0])})`,
     );
     for (const [g, mins] of a.spells ?? [])
       await c.run(

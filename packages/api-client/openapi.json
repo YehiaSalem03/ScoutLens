@@ -302,6 +302,20 @@
             }
           },
           {
+            "name": "basis",
+            "required": false,
+            "in": "query",
+            "description": "For a metric sort: order by the season total or by the per-90 value, across positions.",
+            "schema": {
+              "default": "total",
+              "type": "string",
+              "enum": [
+                "total",
+                "per90"
+              ]
+            }
+          },
+          {
             "name": "dir",
             "required": false,
             "in": "query",
@@ -1592,6 +1606,80 @@
               "view"
             ]
           },
+          "focus": {
+            "description": "The card the user is asking about. Resend it on every turn so follow-ups keep the card in view.",
+            "type": "object",
+            "properties": {
+              "card_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9_.:-]{1,60}$",
+                "description": "The card id, as the dashboards and replay panels use it."
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "The card title the user sees."
+              },
+              "scope": {
+                "type": "object",
+                "properties": {
+                  "view": {
+                    "type": "string",
+                    "enum": [
+                      "home",
+                      "player",
+                      "team",
+                      "compare",
+                      "similar",
+                      "shortlist",
+                      "squad_lab",
+                      "replay",
+                      "match",
+                      "report"
+                    ]
+                  },
+                  "id": {
+                    "type": "integer",
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991,
+                    "minimum": 0
+                  },
+                  "ids": {
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "exclusiveMinimum": true,
+                      "maximum": 9007199254740991,
+                      "minimum": 0
+                    }
+                  },
+                  "comp": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "window": {
+                    "type": "string",
+                    "enum": [
+                      "last_5",
+                      "last_10",
+                      "season"
+                    ]
+                  }
+                },
+                "required": [
+                  "view"
+                ]
+              }
+            },
+            "required": [
+              "card_id",
+              "title",
+              "scope"
+            ]
+          },
           "persona": {
             "description": "The framing the user chose: scouting, opposition, match or season. Changes the brief, never the grounding rules.",
             "type": "string",
@@ -1887,6 +1975,15 @@
             "maximum": 9007199254740991,
             "description": "Model calls made for this turn."
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "data",
+              "glossary",
+              "general"
+            ],
+            "description": "data: built from tool results. glossary: a ScoutLens term defined from the glossary. general: general football knowledge, not from the data (the web labels it so)."
+          },
           "follow_ups": {
             "type": "array",
             "description": "Up to three questions about the players and teams the answer cited, built from templates; send one as the next user message.",
@@ -1907,7 +2004,8 @@
           "evidenced",
           "tools_used",
           "cards",
-          "rounds"
+          "rounds",
+          "kind"
         ],
         "additionalProperties": false
       },
@@ -2316,7 +2414,7 @@
                   "description": "The key metrics of the player's position group, in catalog order."
                 },
                 "sort_metric": {
-                  "description": "Present only when the list is sorted by a metric that is not one of `key_metrics`, so the sorted value is always visible.",
+                  "description": "Present whenever the list is sorted by a metric (even a key metric), so the sorted value is always visible; the web de-duplicates it.",
                   "type": "object",
                   "properties": {
                     "metric_id": {
@@ -4472,6 +4570,113 @@
               ],
               "additionalProperties": false
             }
+          },
+          "glance": {
+            "type": "object",
+            "properties": {
+              "wins": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "draws": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "losses": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "gf": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "ga": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "xg_for": {
+                "type": "number"
+              },
+              "xg_against": {
+                "type": "number"
+              },
+              "top_scorer": {
+                "type": "object",
+                "properties": {
+                  "player_id": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "nickname": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "value": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "player_id",
+                  "name",
+                  "nickname",
+                  "value"
+                ],
+                "additionalProperties": false,
+                "description": "Most goals in the season, penalties included.",
+                "nullable": true
+              },
+              "top_creator": {
+                "type": "object",
+                "properties": {
+                  "player_id": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "nickname": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "value": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "player_id",
+                  "name",
+                  "nickname",
+                  "value"
+                ],
+                "additionalProperties": false,
+                "description": "Most assists in the season.",
+                "nullable": true
+              }
+            },
+            "required": [
+              "wins",
+              "draws",
+              "losses",
+              "gf",
+              "ga",
+              "xg_for",
+              "xg_against",
+              "top_scorer",
+              "top_creator"
+            ],
+            "additionalProperties": false,
+            "description": "The season in brief: record, goals, chances and the standout players."
           }
         },
         "required": [
@@ -4484,7 +4689,8 @@
           "rank",
           "teams",
           "caveats",
-          "seasons"
+          "seasons",
+          "glance"
         ],
         "additionalProperties": false
       },
@@ -4770,7 +4976,7 @@
           },
           "formation": {
             "type": "string",
-            "description": "A display convention, not an inference from the data."
+            "description": "The team's most-used starting formation, e.g. '4-2-3-1'. A fixed '4-2-3-1' display layout when the source recorded no formation."
           },
           "slots": {
             "type": "array",
@@ -4790,6 +4996,11 @@
                     "AM_W",
                     "ST"
                   ]
+                },
+                "position": {
+                  "description": "The StatsBomb position name the slot stands for; null in the fixed layout.",
+                  "type": "string",
+                  "nullable": true
                 },
                 "label": {
                   "type": "string"
@@ -4840,6 +5051,7 @@
               "required": [
                 "slot_id",
                 "position_group",
+                "position",
                 "label",
                 "x",
                 "y",
@@ -4883,19 +5095,9 @@
           },
           "slot": {
             "type": "string",
-            "enum": [
-              "GK1",
-              "FB1",
-              "CB1",
-              "CB2",
-              "FB2",
-              "DM_CM1",
-              "DM_CM2",
-              "AM_W1",
-              "AM_W2",
-              "AM_W3",
-              "ST1"
-            ]
+            "minLength": 1,
+            "maxLength": 20,
+            "description": "A slot id from the team's lineup, e.g. 'ST1'."
           },
           "outgoingId": {
             "type": "integer",
@@ -5368,6 +5570,11 @@
                         null
                       ],
                       "nullable": true
+                    },
+                    "position": {
+                      "description": "The StatsBomb position name: the Starting XI position for a starter, the first position played for a substitute. Null when the source gave none.",
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -5376,7 +5583,8 @@
                     "nickname",
                     "started",
                     "minutes",
-                    "position_group"
+                    "position_group",
+                    "position"
                   ],
                   "additionalProperties": false
                 }
@@ -5417,6 +5625,11 @@
                         null
                       ],
                       "nullable": true
+                    },
+                    "position": {
+                      "description": "The StatsBomb position name: the Starting XI position for a starter, the first position played for a substitute. Null when the source gave none.",
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -5425,7 +5638,8 @@
                     "nickname",
                     "started",
                     "minutes",
-                    "position_group"
+                    "position_group",
+                    "position"
                   ],
                   "additionalProperties": false
                 }
@@ -5436,6 +5650,25 @@
               "away"
             ],
             "additionalProperties": false
+          },
+          "formations": {
+            "type": "object",
+            "properties": {
+              "home": {
+                "type": "string",
+                "nullable": true
+              },
+              "away": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "home",
+              "away"
+            ],
+            "additionalProperties": false,
+            "description": "Each side's announced formation, e.g. '4-2-3-1'; null when the source gave none."
           },
           "substitutions": {
             "type": "array",
@@ -5541,6 +5774,7 @@
           "season_name",
           "duration_ms",
           "lineups",
+          "formations",
           "substitutions",
           "replay_enabled"
         ],

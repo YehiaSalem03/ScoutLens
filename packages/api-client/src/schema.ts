@@ -517,6 +517,22 @@ export interface components {
                 id?: number;
                 comp?: string;
             };
+            /** @description The card the user is asking about. Resend it on every turn so follow-ups keep the card in view. */
+            focus?: {
+                /** @description The card id, as the dashboards and replay panels use it. */
+                card_id: string;
+                /** @description The card title the user sees. */
+                title: string;
+                scope: {
+                    /** @enum {string} */
+                    view: "home" | "player" | "team" | "compare" | "similar" | "shortlist" | "squad_lab" | "replay" | "match" | "report";
+                    id?: number;
+                    ids?: number[];
+                    comp?: string;
+                    /** @enum {string} */
+                    window?: "last_5" | "last_10" | "season";
+                };
+            };
             /**
              * @description The framing the user chose: scouting, opposition, match or season. Changes the brief, never the grounding rules.
              * @enum {string}
@@ -592,6 +608,11 @@ export interface components {
             }[];
             /** @description Model calls made for this turn. */
             rounds: number;
+            /**
+             * @description data: built from tool results. glossary: a ScoutLens term defined from the glossary. general: general football knowledge, not from the data (the web labels it so).
+             * @enum {string}
+             */
+            kind: "data" | "glossary" | "general";
             /** @description Up to three questions about the players and teams the answer cited, built from templates; send one as the next user message. */
             follow_ups?: string[];
         };
@@ -702,7 +723,7 @@ export interface components {
                     /** @description 0-100 within the position group, direction-adjusted (high = good). NULL when the pool is too small. */
                     percentile: number | null;
                 }[];
-                /** @description Present only when the list is sorted by a metric that is not one of `key_metrics`, so the sorted value is always visible. */
+                /** @description Present whenever the list is sorted by a metric (even a key metric), so the sorted value is always visible; the web de-duplicates it. */
                 sort_metric?: {
                     metric_id: string;
                     label: string;
@@ -1174,6 +1195,30 @@ export interface components {
                 season_name: string | null;
                 matches: number;
             }[];
+            /** @description The season in brief: record, goals, chances and the standout players. */
+            glance: {
+                wins: number;
+                draws: number;
+                losses: number;
+                gf: number;
+                ga: number;
+                xg_for: number;
+                xg_against: number;
+                /** @description Most goals in the season, penalties included. */
+                top_scorer: {
+                    player_id: number;
+                    name: string;
+                    nickname: string | null;
+                    value: number;
+                } | null;
+                /** @description Most assists in the season. */
+                top_creator: {
+                    player_id: number;
+                    name: string;
+                    nickname: string | null;
+                    value: number;
+                } | null;
+            };
         };
         TeamDashboardDto_Output: {
             view: string;
@@ -1235,12 +1280,14 @@ export interface components {
             name: string;
             comp_season: string;
             matches: number;
-            /** @description A display convention, not an inference from the data. */
+            /** @description The team's most-used starting formation, e.g. '4-2-3-1'. A fixed '4-2-3-1' display layout when the source recorded no formation. */
             formation: string;
             slots: {
                 slot_id: string;
                 /** @enum {string} */
                 position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST";
+                /** @description The StatsBomb position name the slot stands for; null in the fixed layout. */
+                position: string | null;
                 label: string;
                 /** @description Percent from the left of the drawn pitch. */
                 x: number;
@@ -1262,8 +1309,8 @@ export interface components {
             teamId: number;
             /** @description Competition-season id; defaults to the team's fullest season. */
             comp?: string;
-            /** @enum {string} */
-            slot: "GK1" | "FB1" | "CB1" | "CB2" | "FB2" | "DM_CM1" | "DM_CM2" | "AM_W1" | "AM_W2" | "AM_W3" | "ST1";
+            /** @description A slot id from the team's lineup, e.g. 'ST1'. */
+            slot: string;
             outgoingId: number;
             incomingId: number;
             /** @description The incoming player's competition-season; defaults to the one with most minutes. */
@@ -1376,6 +1423,8 @@ export interface components {
                     minutes: number | null;
                     /** @enum {string|null} */
                     position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
+                    /** @description The StatsBomb position name: the Starting XI position for a starter, the first position played for a substitute. Null when the source gave none. */
+                    position: string | null;
                 }[];
                 away: {
                     player_id: number;
@@ -1385,7 +1434,14 @@ export interface components {
                     minutes: number | null;
                     /** @enum {string|null} */
                     position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
+                    /** @description The StatsBomb position name: the Starting XI position for a starter, the first position played for a substitute. Null when the source gave none. */
+                    position: string | null;
                 }[];
+            };
+            /** @description Each side's announced formation, e.g. '4-2-3-1'; null when the source gave none. */
+            formations: {
+                home: string | null;
+                away: string | null;
             };
             substitutions: {
                 team_id: number;
@@ -1746,6 +1802,8 @@ export interface operations {
                 ageMax?: number;
                 minMinutes?: number;
                 sort?: "name" | "minutes" | "matches" | "age" | "np_goals" | "np_shots" | "npxg" | "xa" | "key_passes" | "assists" | "box_touches" | "dribbles_completed" | "dribble_success_pct" | "progressive_passes" | "progressive_carries" | "pass_completion_pct" | "xt_added" | "tackles_won" | "tackle_win_pct" | "interceptions" | "blocks" | "clearances" | "ball_recoveries" | "pressures" | "fouls_committed" | "fouls_won" | "dispossessed" | "miscontrols" | "dribbled_past" | "gk_actions";
+                /** @description For a metric sort: order by the season total or by the per-90 value, across positions. */
+                basis?: "total" | "per90";
                 dir?: "asc" | "desc";
                 page?: number;
                 pageSize?: number;

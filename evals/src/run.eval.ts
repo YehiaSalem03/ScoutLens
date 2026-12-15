@@ -31,6 +31,7 @@ import { PlayersService } from '../../apps/api/src/players/players.service';
 import { SearchService } from '../../apps/api/src/search/search.service';
 import { SimilarityService } from '../../apps/api/src/similarity/similarity.service';
 import { SquadLabService } from '../../apps/api/src/squad-lab/squad-lab.service';
+import { MatchesService } from '../../apps/api/src/matches/matches.service';
 import { TeamsService } from '../../apps/api/src/teams/teams.service';
 import {
   loadCassette,
@@ -115,6 +116,7 @@ it(
       similarity: get(SimilarityService),
       teams: get(TeamsService),
       squadLab: get(SquadLabService),
+      matches: get(MatchesService),
     } as unknown as AgentDeps;
     const live = get(LlmClient) as unknown as EvalLlm;
 

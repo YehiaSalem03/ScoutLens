@@ -15,6 +15,7 @@ import type { LlmToolSpec } from '../../llm/types';
 import { AgentState } from '../agent-state';
 import { EMIT_CHART_DESCRIPTION, emitChart, emitChartSchema } from '../emit-chart';
 import { comparePlayersTool } from './compare-players';
+import { defineTermTool } from './define-term';
 import { findSimilarTool } from './find-similar';
 import { flagSeriesTool } from './flag-series';
 import { getCardTool } from './get-card';
@@ -28,6 +29,7 @@ import { ToolInputError, type AgentDeps, type ToolDef } from './types';
 
 /** Data tools, including the two investigate tools (`flag_series`, `query_matches`). */
 export const DATA_TOOLS: readonly ToolDef[] = [
+  defineTermTool,
   searchPlayersTool,
   playerProfileTool,
   comparePlayersTool,

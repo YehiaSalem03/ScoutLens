@@ -39,6 +39,7 @@ function xi(prefix: string, base: number, started = true): LineupPlayer[] {
     started,
     minutes: 90,
     position_group,
+    position: null,
   }));
 }
 
@@ -59,6 +60,7 @@ const match: MatchDetail = {
     home: [...xi('Alpha', 100), { ...xi('Alpha', 200)[0]!, name: 'Alpha Bench', started: false }],
     away: xi('Beta', 300),
   },
+  formations: { home: null, away: null },
   substitutions: [],
   replay_enabled: true,
 };

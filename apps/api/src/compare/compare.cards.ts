@@ -192,6 +192,7 @@ export function buildRadarOverlay(ctx: CompareCtx): CardBuilder {
         player_id: p.playerId,
         percentile: p.metrics.get(a.id)?.percentile ?? null,
         per90: p.metrics.get(a.id)?.per90 ?? null,
+        total: p.metrics.get(a.id)?.total ?? null,
       })),
     })),
   });

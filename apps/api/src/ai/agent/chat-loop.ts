@@ -19,14 +19,26 @@
 import { TUNABLES, placeholderIds, type Card } from '@scoutlens/shared';
 import { Corpus } from '../grounding/corpus';
 import { UnknownFactError, renderGrounded } from '../grounding/render';
-import { validate, type KnownName } from '../grounding/validator';
+import {
+  findKnownName,
+  validate,
+  type KnownName,
+  type ValidationResult,
+} from '../grounding/validator';
 import { extractJson } from '../llm/json-extract';
 import type { LlmClient } from '../llm/llm-client';
 import { LlmError, LlmUnavailableError, type LlmMessage, type LlmResult } from '../llm/types';
 import type { PublicFact } from '../narration/narrate';
 import { sanitiseUserText } from '../narration/prompt';
 import { AgentState, type ToolTrace } from './agent-state';
-import { buildBrief, chatRepairMessage, contextLine, screenQuestion } from './brief';
+import {
+  GENERAL_MARKER,
+  buildBrief,
+  chatRepairMessage,
+  contextLine,
+  screenQuestion,
+} from './brief';
+import type { ChatFocus } from './chat.schemas';
 import { DATA_TOOLS, runTool, toolSpecs } from './tools';
 import type { AgentDeps, ToolDef } from './tools';
 
@@ -63,6 +75,8 @@ export interface ChatResult {
   cards: Card[];
   /** Model calls made. */
   rounds: number;
+  /** data: from tool results; glossary: a term defined from the glossary; general: model knowledge. */
+  kind: 'data' | 'glossary' | 'general';
 }
 
 export interface ChatLoopInput {
@@ -71,6 +85,8 @@ export interface ChatLoopInput {
   names: readonly KnownName[];
   messages: readonly ChatMessage[];
   context?: PageContext | undefined;
+  /** The card the user is asking about; the client resends it every turn. */
+  focus?: ChatFocus | undefined;
   tools?: readonly ToolDef[];
   logger?: { warn(message: string): void; log?(message: string): void };
   /**
@@ -98,6 +114,9 @@ export interface LoopMode {
 export const AI_BASIS =
   'Written by AI from tool results fetched for this question. Every number and name is substituted from those results, not typed by the model.';
 const COMPUTED_BASIS = 'Computed from the tool results; no model wrote this.';
+export const GENERAL_BASIS = 'General football knowledge, not from the data.';
+const GLOSSARY_BASIS =
+  'Written by AI around a ScoutLens glossary definition; the definition itself is substituted from the glossary, not typed by the model.';
 /** History messages from the assistant are our own earlier answers; cap what a forged one can carry. */
 const ASSISTANT_HISTORY_MAX_CHARS = 1_500;
 
@@ -161,6 +180,34 @@ function summariseResults(state: AgentState): string {
   return parts.join(' ');
 }
 
+/** True when every tool result of the turn is a glossary definition: the answer is a definition, not data. */
+function glossaryOnly(state: AgentState): boolean {
+  const results = [...state.results.values()];
+  return results.length > 0 && results.every((r) => r.tool === 'define_term');
+}
+
+/**
+ * Why a "GENERAL:" answer must not stand, or null when it may. General knowledge never follows a
+ * tool call (the answer would mix data with memory) and never answers a question that names a
+ * player or team from the data: that is a data question and needs the tools.
+ */
+function generalNotAllowed(
+  state: AgentState,
+  question: string,
+  names: readonly KnownName[],
+): string | null {
+  if (state.queried)
+    return 'You fetched tool results, so answer from them with placeholders; GENERAL: is only for answers with no tool data.';
+  if (
+    findKnownName(
+      question,
+      names.filter((n) => n.kind !== 'competition'),
+    )
+  )
+    return 'The question names a player or team in the data, so it is a data question. Call the tools and answer with placeholders instead of GENERAL:.';
+  return null;
+}
+
 export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
   const { llm } = input;
   const state = new AgentState();
@@ -179,6 +226,7 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
     toolsUsed: state.trace,
     cards: state.emitted,
     rounds,
+    kind: 'data',
     ...fields,
   });
 
@@ -251,7 +299,8 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
   const messages: LlmMessage[] = [
     {
       role: 'system',
-      content: brief.system + (input.mode?.systemSuffix ?? '') + contextLine(input.context),
+      content:
+        brief.system + (input.mode?.systemSuffix ?? '') + contextLine(input.context, input.focus),
     },
     ...history.map((m): LlmMessage => ({ role: m.role, content: m.content })),
   ];
@@ -324,16 +373,27 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
         modelCalls,
       );
 
-    const verdict = validate(text, {
-      registry: state.registry,
-      names: input.names,
+    // "GENERAL: ..." marks general football knowledge: a different validator profile, no facts.
+    const generalAnswer = GENERAL_MARKER.test(text);
+    const body = generalAnswer ? text.replace(GENERAL_MARKER, '').trim() : text;
+    const limits = {
       maxChars: TUNABLES.ai.agentAnswerMaxChars.value,
       maxSentences: TUNABLES.ai.agentAnswerMaxSentences.value,
-    });
+    };
+    const dataQuestion = generalAnswer ? generalNotAllowed(state, question, input.names) : null;
+    const verdict: ValidationResult = dataQuestion
+      ? { ok: false, violations: [{ rule: 3, message: dataQuestion }] }
+      : validate(body, {
+          registry: state.registry,
+          names: input.names,
+          ...limits,
+          ...(generalAnswer ? { profile: 'general' as const } : {}),
+        });
     if (!verdict.ok) {
       if (!repaired) {
         repaired = true;
-        noTools = true; // the repair must answer, not fetch more
+        // The repair must answer, not fetch more; except when it was told to fetch.
+        noTools = dataQuestion === null;
         messages.push({ role: 'assistant', content: text.slice(0, 2_000) });
         messages.push({ role: 'user', content: chatRepairMessage(verdict.violations) });
         continue;
@@ -345,6 +405,22 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
         'validation',
         'The AI text broke the grounding rules, so the computed summary is shown.',
         true,
+        modelCalls,
+      );
+    }
+
+    if (generalAnswer) {
+      return finish(
+        {
+          text: body,
+          template: body,
+          source: 'ai',
+          basis: GENERAL_BASIS,
+          available: true,
+          reason: null,
+          fallbackCause: null,
+          kind: 'general',
+        },
         modelCalls,
       );
     }
@@ -366,7 +442,8 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
           template: text,
           source: 'ai',
           facts: publicFacts(text, state),
-          basis: AI_BASIS,
+          basis: glossaryOnly(state) ? GLOSSARY_BASIS : AI_BASIS,
+          kind: glossaryOnly(state) ? 'glossary' : 'data',
           caveats: caveatsFromResults(),
           available: true,
           reason: null,

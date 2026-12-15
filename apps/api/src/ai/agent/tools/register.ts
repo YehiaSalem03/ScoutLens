@@ -96,12 +96,28 @@ export function registerOutcome(
     });
   }
 
+  const evidence: unknown[] = [];
+  for (const d of outcome.definitions ?? []) {
+    const fact = registry.register({
+      kind: 'metric',
+      value: d.text,
+      display: d.text,
+      evidence: { toolHandle: handle, field: `glossary.${d.key}` },
+    });
+    lines.push({
+      id: fact.id,
+      kind: 'metric',
+      label: `the definition of ${d.term}`,
+      display: d.text,
+    });
+    evidence.push(d.text);
+  }
+
   const rowCap = TUNABLES.ai.agentToolMaxRows.value;
   const maxFacts = TUNABLES.ai.narrationMaxFacts.value;
   const truncated: ModelView['truncated'] = [];
   // The entity names are shown to the model too, so a digit inside a name is evidence, not an invented figure.
-  const evidence: unknown[] =
-    outcome.entities.length > 0 ? [outcome.entities.map((e) => e.name)] : [];
+  if (outcome.entities.length > 0) evidence.push(outcome.entities.map((e) => e.name));
   let figures = 0;
 
   const addFigure = (

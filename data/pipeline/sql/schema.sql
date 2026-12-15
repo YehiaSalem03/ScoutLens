@@ -34,7 +34,15 @@ CREATE TABLE matches (
 
 CREATE TABLE player_match (
   match_id INT, player_id INT, team_id INT, minutes DOUBLE NULL, started BOOLEAN,
-  position_group TEXT, PRIMARY KEY (match_id, player_id)
+  position_group TEXT,
+  -- Starting XI position name for starters (new columns go last: positional inserts); NULL for substitutes.
+  start_position TEXT NULL,
+  PRIMARY KEY (match_id, player_id)
+);
+
+-- The formation each team announced in a match, digits only ("4231"). Absent where the source has none.
+CREATE TABLE team_match_formation (
+  match_id INT, team_id INT, formation TEXT, PRIMARY KEY (match_id, team_id)
 );
 
 -- Not in the plan's list: one row per position spell, so the SEASON position group can be

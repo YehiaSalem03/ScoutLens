@@ -13,6 +13,12 @@
  * 9. evaluative words (strong, weak) without a fact whose band allows them
  * 10. trend words and comparatives that disagree with the cited facts' trend or order
  *
+ * A second profile, `general`, checks a labelled "general football knowledge" answer (what a false
+ * nine is, how an offside is judged). It has no facts to cite, so it drops the rules that need
+ * them (placeholders, number words, causal words) and instead forbids what could pass as a data
+ * claim: any corpus name, any digit that is not part of a formation string (4-3-3) or a role
+ * number ("false 9"), and everything rules 6 and 7 already refuse (betting, fees, certainty).
+ *
  * The validator reports every violation (not just the first) as a message the
  * repair prompt can quote back to the model. It never edits the text: edited
  * model text is text nobody wrote.
@@ -48,6 +54,8 @@ export interface ValidationContext {
    * band or trend, which card narration and Ask-why build and the chat tools do not yet.
    */
   readonly wordRules?: boolean;
+  /** `general`: an answer with no facts behind it; see the file header. Default: grounded. */
+  readonly profile?: 'grounded' | 'general';
 }
 
 export interface ValidationResult {
@@ -143,24 +151,42 @@ function nameForms(known: KnownName): string[] {
   return [...new Set(forms.filter((f) => f.length > 0))];
 }
 
+/** The first known name written in `text`, or null. Used by the validator and to spot data questions. */
+export function findKnownName(text: string, names: readonly KnownName[]): KnownName | null {
+  const folded = foldName(text);
+  for (const known of names) {
+    const hit = nameForms(known).some((form) =>
+      new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(form)}(?![\\p{L}\\p{N}])`, 'u').test(folded),
+    );
+    if (hit) return known;
+  }
+  return null;
+}
+
+/** Digits a general answer may use: formation strings (4-3-3) and role numbers ("false 9", "number 10"). */
+const GENERAL_DIGITS_OK = /\b\d(?:-\d){1,4}\b|\b(?:false|number|no\.?|shirt)\s*\d{1,2}\b/gi;
+
 export function validate(text: string, ctx: ValidationContext): ValidationResult {
+  const general = ctx.profile === 'general';
   const violations: Violation[] = [];
   const maxChars = ctx.maxChars ?? TUNABLES.narration.maxChars.value;
   const maxSentences = ctx.maxSentences ?? TUNABLES.narration.maxSentences.value;
-  const prose = stripPlaceholders(text);
+  const prose = stripPlaceholders(general ? text.replace(GENERAL_DIGITS_OK, ' ') : text);
 
   // Rule 1: no digits outside placeholders.
   const digitMatch = prose.match(/\d+(?:[.,]\d+)*/);
   if (digitMatch) {
     violations.push({
       rule: 1,
-      message: `Digits are not allowed outside {fact_id} placeholders; found "${digitMatch[0]}". Refer to figures only by placeholder.`,
+      message: general
+        ? `A general football answer may not state figures; found "${digitMatch[0]}". Only formation strings such as 4-3-3 are allowed.`
+        : `Digits are not allowed outside {fact_id} placeholders; found "${digitMatch[0]}". Refer to figures only by placeholder.`,
       excerpt: digitMatch[0],
     });
   }
 
   // Rule 2: no number words.
-  const numberWord = findNumberWord(prose);
+  const numberWord = general ? null : findNumberWord(prose);
   if (numberWord) {
     violations.push({
       rule: 2,
@@ -170,7 +196,9 @@ export function validate(text: string, ctx: ValidationContext): ValidationResult
   }
 
   // Rule 3: every placeholder exists in this turn's registry.
-  const unknown = [...new Set(placeholderIds(text).filter((id) => !ctx.registry.has(id)))];
+  const unknown = [
+    ...new Set(placeholderIds(text).filter((id) => general || !ctx.registry.has(id))),
+  ];
   if (unknown.length > 0) {
     violations.push({
       rule: 3,
@@ -202,7 +230,7 @@ export function validate(text: string, ctx: ValidationContext): ValidationResult
     const plain = stripPlaceholders(sentence);
 
     // Rule 5: causal language needs a cause fact in the same sentence.
-    const causal = CAUSAL_RE.exec(plain);
+    const causal = general ? null : CAUSAL_RE.exec(plain);
     if (causal && !cites('cause')) {
       violations.push({
         rule: 5,

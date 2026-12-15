@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { TUNABLES } from '@scoutlens/shared';
 import { CompareService } from '../../compare/compare.service';
+import { MatchesService } from '../../matches/matches.service';
 import { PlayersService } from '../../players/players.service';
 import { SearchService } from '../../search/search.service';
 import { SimilarityService } from '../../similarity/similarity.service';
@@ -37,6 +38,7 @@ export class AgentService {
     @Inject(SimilarityService) private readonly similarity: SimilarityService,
     @Inject(TeamsService) private readonly teams: TeamsService,
     @Inject(SquadLabService) private readonly squadLab: SquadLabService,
+    @Inject(MatchesService) private readonly matches: MatchesService,
   ) {}
 
   async chat(body: ChatRequestDto): Promise<ChatResponse> {
@@ -45,6 +47,7 @@ export class AgentService {
         ...deps,
         messages: body.messages,
         context: body.context,
+        focus: body.focus,
         mode: { systemSuffix: personaSuffix(body.persona) },
         logger: { warn: (m) => this.logger.warn(m), log: (m) => this.logger.log(m) },
       }),
@@ -69,6 +72,7 @@ export class AgentService {
           similarity: this.similarity,
           teams: this.teams,
           squadLab: this.squadLab,
+          matches: this.matches,
         },
         names,
       }),
@@ -92,6 +96,7 @@ export function toResponse(r: ChatResult, followUps: string[] = []): ChatRespons
     tools_used: r.toolsUsed,
     cards: r.cards,
     rounds: r.rounds,
+    kind: r.kind,
     follow_ups: followUps,
   };
 }

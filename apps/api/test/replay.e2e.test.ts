@@ -157,6 +157,13 @@ describe('matches', () => {
     expect(res.body.lineups.home.length).toBeGreaterThan(10);
     expect(res.body.lineups.home[0]).toMatchObject({ started: true });
     expect(res.body.lineups.home[0]).toHaveProperty('nickname');
+    // Starters carry their Starting XI position; a substitute carries the first position he played.
+    const byId = (id: number) =>
+      res.body.lineups.home.find((p: { player_id: number }) => p.player_id === id);
+    expect(byId(90101)).toMatchObject({ position: 'Goalkeeper' });
+    expect(byId(90102)).toMatchObject({ position: 'Right Back' });
+    expect(byId(90113)).toMatchObject({ started: false, position: expect.any(String) });
+    expect(res.body.formations).toEqual({ home: '4-3-3', away: '4-3-3' });
     expect(res.body.substitutions).toHaveLength(3);
     expect(res.body.substitutions[0]).toMatchObject({
       side: 'home',

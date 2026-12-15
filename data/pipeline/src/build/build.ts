@@ -60,7 +60,7 @@ export interface BuildResult {
 /** Splits the schema script into statements; no statement or string in it contains `;` or `--`. */
 export function schemaStatements(sql: string): string[] {
   return sql
-    .split('\n')
+    .split(/\r?\n/)
     .map((line) => line.replace(/--.*$/, ''))
     .join('\n')
     .split(';')
@@ -75,6 +75,7 @@ const LOAD_ORDER = [
   'matches',
   'player_match',
   'player_match_position',
+  'team_match_formation',
   'substitutions',
   'shots',
 ] as const;
@@ -170,6 +171,7 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       'players',
       'matches',
       'player_match',
+      'team_match_formation',
       'events',
       'shots',
       'substitutions',

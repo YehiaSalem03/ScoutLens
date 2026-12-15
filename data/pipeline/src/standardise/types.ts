@@ -100,6 +100,15 @@ export interface StdPlayerMatch {
   minutes: number | null;
   started: boolean;
   position_group: string | null;
+  /** Starting XI position name for starters (e.g. "Right Midfield"); NULL for substitutes. */
+  start_position?: string | null;
+}
+
+/** A team's announced starting formation in one match, e.g. "4231" (digits only). */
+export interface StdTeamFormation {
+  match_id: number;
+  team_id: number;
+  formation: string;
 }
 
 /** One position spell of one player in one match: the input for the season position mode. */
@@ -136,4 +145,6 @@ export interface StdMatchData {
   spells: StdPositionSpell[];
   players: StdPlayer[];
   substitutions: StdSubstitution[];
+  /** One row per team whose Starting XI carried a formation; empty for providers without one. */
+  formations: StdTeamFormation[];
 }

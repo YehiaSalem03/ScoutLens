@@ -47,6 +47,12 @@ const lineupPlayerSchema = z.object({
   started: z.boolean(),
   minutes: z.number().nullable(),
   position_group: z.enum(POSITION_GROUPS).nullable(),
+  position: z
+    .string()
+    .nullable()
+    .describe(
+      'The StatsBomb position name: the Starting XI position for a starter, the first position played for a substitute. Null when the source gave none.',
+    ),
 });
 
 const subPlayerSchema = z.object({
@@ -64,6 +70,9 @@ export const matchDetailSchema = matchSummarySchema.extend({
       'Elapsed play time of the last played event (periods stacked); the replay clock runs to here.',
     ),
   lineups: z.object({ home: z.array(lineupPlayerSchema), away: z.array(lineupPlayerSchema) }),
+  formations: z
+    .object({ home: z.string().nullable(), away: z.string().nullable() })
+    .describe("Each side's announced formation, e.g. '4-2-3-1'; null when the source gave none."),
   substitutions: z.array(
     z.object({
       team_id: z.number().int(),

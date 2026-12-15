@@ -79,6 +79,27 @@ export const leagueTableSchema = z.object({
 export type LeagueTable = z.infer<typeof leagueTableSchema>;
 export class LeagueTableDto extends createZodDto(leagueTableSchema) {}
 
+const glancePlayerSchema = z
+  .object({
+    player_id: z.number().int(),
+    name: z.string(),
+    nickname: z.string().nullable(),
+    value: z.number(),
+  })
+  .nullable();
+
+const glanceSchema = z.object({
+  wins: z.number().int(),
+  draws: z.number().int(),
+  losses: z.number().int(),
+  gf: z.number().int(),
+  ga: z.number().int(),
+  xg_for: z.number(),
+  xg_against: z.number(),
+  top_scorer: glancePlayerSchema.describe('Most goals in the season, penalties included.'),
+  top_creator: glancePlayerSchema.describe('Most assists in the season.'),
+});
+
 export const teamHeaderSchema = z.object({
   team_id: z.number().int(),
   name: z.string(),
@@ -100,6 +121,9 @@ export const teamHeaderSchema = z.object({
       season_name: z.string().nullable(),
       matches: z.number().int(),
     }),
+  ),
+  glance: glanceSchema.describe(
+    'The season in brief: record, goals, chances and the standout players.',
   ),
 });
 export type TeamHeader = z.infer<typeof teamHeaderSchema>;
