@@ -31,3 +31,26 @@ test.describe('Ask Scout Desk about this', () => {
     await expect(page.getByTestId('chat-focus')).toContainText('Season at a glance');
   });
 });
+
+test.describe('Scout Desk conversation', () => {
+  test('a streamed answer survives a reload and New chat forgets it', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Ask Scout Desk' }).click();
+    await page.getByLabel('Your question').fill('Who are the best strikers?');
+    const stream = page.waitForResponse((r) => r.url().includes('/ai/chat/stream'));
+    await page.getByRole('button', { name: 'Send' }).click();
+    expect((await stream).status()).toBe(200);
+    await expect(page.getByTestId('chat-answer')).toBeVisible();
+
+    await page.reload();
+    await page.getByRole('button', { name: 'Ask Scout Desk' }).click();
+    await expect(page.getByTestId('chat-answer')).toBeVisible();
+    await expect(page.getByTestId('chat-log')).toContainText('Who are the best strikers?');
+
+    await page.getByRole('button', { name: 'New chat' }).click();
+    await expect(page.getByTestId('chat-answer')).toHaveCount(0);
+    await page.reload();
+    await page.getByRole('button', { name: 'Ask Scout Desk' }).click();
+    await expect(page.getByTestId('chat-starters')).toBeVisible();
+  });
+});
