@@ -66,8 +66,8 @@ export function SeasonGlance({
           scope={{ view: 'team', id: teamId, comp }}
         />
       </div>
-      <dl className="divide-y-2 divide-line border-y-2 border-line">
-        <div className="grid grid-cols-3 divide-x-2 divide-line">
+      <div className="divide-y-2 divide-line border-y-2 border-line">
+        <dl className="grid grid-cols-3 divide-x-2 divide-line">
           <div className="space-y-1 py-3 pe-3">
             <dt className="text-base text-chalk-2">{G.record}</dt>
             <dd className="num text-2xl leading-none">
@@ -92,8 +92,8 @@ export function SeasonGlance({
             </dd>
             <dd className="sr-only">{G.chancesValue(glance.xg_for, glance.xg_against)}</dd>
           </div>
-        </div>
-        <div className="grid sm:grid-cols-2 sm:divide-x-2 sm:divide-line">
+        </dl>
+        <dl className="grid sm:grid-cols-2 sm:divide-x-2 sm:divide-line">
           <Standout
             label={G.topScorer}
             player={glance.top_scorer}
@@ -106,8 +106,8 @@ export function SeasonGlance({
             value={G.creatorValue}
             comp={comp}
           />
-        </div>
-      </dl>
+        </dl>
+      </div>
     </section>
   );
 }
