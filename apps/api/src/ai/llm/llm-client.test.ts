@@ -173,7 +173,7 @@ describe('LlmClient.complete', () => {
       .complete({ kind: 'chat', role: 'agent', messages: msgs })
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(LlmUnavailableError);
-    expect((err as LlmUnavailableError).reason).toBe('not_configured');
+    expect((err as LlmUnavailableError).code).toBe('not_configured');
     expect(groq).not.toHaveBeenCalled();
   });
 
