@@ -650,6 +650,31 @@ export const TUNABLES = {
       60,
       'Design choice (6b): a profile loads about 8 cards, so 60 allows several page loads a minute; cache hits still count.',
     ),
+    /** Describe-search requests per minute per IP. */
+    searchIntentPerMin: tunable(
+      10,
+      'Design choice (round 5): one typed description is one cheap model call and a scout rarely sends more than a few a minute; the PLAN section 7 rule is to throttle AI routes harder than reads.',
+    ),
+    /** Output cap for a description-search reply, in tokens. */
+    searchIntentMaxOutputTokens: tunable(
+      500,
+      'Design choice (round 5): the filter object is about 100 tokens (six metric ids with weights and floors at most); the rest is headroom for the JSON wrapper and gpt-oss reasoning.',
+    ),
+    /** Description-search answers kept in memory. */
+    searchIntentCacheEntries: tunable(
+      200,
+      'Design choice (round 5): an answer is a few hundred bytes, so 200 costs well under a megabyte and covers the repeats of a session; the key carries the prompt version and catalog hash, so nothing goes stale.',
+    ),
+    /** Weight given to a metric the model picked when the text states no weight. */
+    searchIntentDefaultWeight: tunable(
+      2,
+      'Design choice (round 5): the middle of the 1 to 3 scale, so a metric the scout named without a weight counts more than a nice-to-have and less than a defining one; shown in the notes.',
+    ),
+    /** Oldest age the word "young" means in the rules matcher. */
+    searchIntentYoungAgeMax: tunable(
+      23,
+      'Design choice (round 5): under-23 is the usual "young player" line in recruitment; the Home age filter is editable, so it is a starting point, not a verdict.',
+    ),
     /** Ask-why requests per minute per IP. */
     whyPerMin: tunable(
       12,
