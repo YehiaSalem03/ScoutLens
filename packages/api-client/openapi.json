@@ -146,6 +146,37 @@
         ]
       }
     },
+    "/ai/search-intent": {
+      "post": {
+        "operationId": "SearchIntentController_resolve",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchIntentRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchIntentResponseDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_health",
@@ -2068,6 +2099,168 @@
         "required": [
           "team_id"
         ]
+      },
+      "SearchIntentRequestDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "A short description of the player to find, e.g. \"young ball-playing centre-back\"."
+          },
+          "comp": {
+            "description": "Competition-season id the search is for; part of the cache key.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "SearchIntentResponseDto_Output": {
+        "type": "object",
+        "properties": {
+          "filters": {
+            "type": "object",
+            "properties": {
+              "pos": {
+                "type": "string",
+                "enum": [
+                  "GK",
+                  "CB",
+                  "FB",
+                  "DM_CM",
+                  "AM_W",
+                  "ST",
+                  null
+                ],
+                "nullable": true
+              },
+              "ageMin": {
+                "type": "number",
+                "nullable": true
+              },
+              "ageMax": {
+                "type": "number",
+                "nullable": true
+              },
+              "minMinutes": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "nullable": true
+              },
+              "archetype": {
+                "description": "The archetype preset id the weights started from.",
+                "type": "string",
+                "nullable": true
+              },
+              "weights": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "metric_id": {
+                      "type": "string"
+                    },
+                    "weight": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "1 (nice to have) to 3 (defines the profile)."
+                    }
+                  },
+                  "required": [
+                    "metric_id",
+                    "weight"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "min": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "metric_id": {
+                      "type": "string"
+                    },
+                    "min": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "A percentile floor, 0 to 99."
+                    }
+                  },
+                  "required": [
+                    "metric_id",
+                    "min"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "pos",
+              "ageMin",
+              "ageMax",
+              "minMinutes",
+              "archetype",
+              "weights",
+              "min"
+            ],
+            "additionalProperties": false
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What was dropped or defaulted, in plain words."
+          },
+          "unsupported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Words in the description that the data cannot answer."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "model",
+              "rules"
+            ],
+            "description": "`rules` when the matcher answered without a model."
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Whether the AI could be used for this request."
+          },
+          "reason": {
+            "description": "Why the AI was not used, when `source` is `rules` for that reason.",
+            "type": "string",
+            "nullable": true
+          },
+          "refusal": {
+            "description": "A fixed reply when the description asks for something the data cannot hold.",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "filters",
+          "notes",
+          "unsupported",
+          "source",
+          "available",
+          "reason",
+          "refusal"
+        ],
+        "additionalProperties": false
       },
       "HealthDto_Output": {
         "type": "object",

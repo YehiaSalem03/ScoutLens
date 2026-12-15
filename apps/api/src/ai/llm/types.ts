@@ -7,7 +7,8 @@
  */
 
 /** What an LLM call is for; the ledger's `kind` column, so spend answers "what is expensive here". */
-export type LlmKind = 'narration' | 'ask_why' | 'chat' | 'chat_tools' | 'investigation' | 'eval';
+export type LlmKind =
+  'narration' | 'ask_why' | 'chat' | 'chat_tools' | 'investigation' | 'search_intent' | 'eval';
 
 /** narrate = short structured prose (small model); agent = tool-calling loops (larger model). */
 export type LlmRole = 'narrate' | 'agent';

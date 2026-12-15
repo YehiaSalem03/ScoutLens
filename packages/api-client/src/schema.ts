@@ -84,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/search-intent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SearchIntentController_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -623,6 +639,48 @@ export interface components {
             comp?: string;
             /** @description What to look into. Defaults to "where did the season change". At most 500 characters. */
             question?: string;
+        };
+        SearchIntentRequestDto: {
+            /** @description A short description of the player to find, e.g. "young ball-playing centre-back". */
+            text: string;
+            /** @description Competition-season id the search is for; part of the cache key. */
+            comp?: string;
+        };
+        SearchIntentResponseDto_Output: {
+            filters: {
+                /** @enum {string|null} */
+                pos: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
+                ageMin: number | null;
+                ageMax: number | null;
+                minMinutes: number | null;
+                /** @description The archetype preset id the weights started from. */
+                archetype: string | null;
+                weights: {
+                    metric_id: string;
+                    /** @description 1 (nice to have) to 3 (defines the profile). */
+                    weight: number;
+                }[];
+                min: {
+                    metric_id: string;
+                    /** @description A percentile floor, 0 to 99. */
+                    min: number;
+                }[];
+            };
+            /** @description What was dropped or defaulted, in plain words. */
+            notes: string[];
+            /** @description Words in the description that the data cannot answer. */
+            unsupported: string[];
+            /**
+             * @description `rules` when the matcher answered without a model.
+             * @enum {string}
+             */
+            source: "model" | "rules";
+            /** @description Whether the AI could be used for this request. */
+            available: boolean;
+            /** @description Why the AI was not used, when `source` is `rules` for that reason. */
+            reason: string | null;
+            /** @description A fixed reply when the description asks for something the data cannot hold. */
+            refusal: string | null;
         };
         HealthDto_Output: {
             /** @enum {string} */
@@ -1763,6 +1821,29 @@ export interface operations {
                 };
                 content: {
                     "application/x-ndjson": string;
+                };
+            };
+        };
+    };
+    SearchIntentController_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchIntentRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchIntentResponseDto_Output"];
                 };
             };
         };

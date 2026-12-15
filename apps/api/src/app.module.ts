@@ -8,6 +8,7 @@ import { ResponseCacheInterceptor } from './cache/response-cache.interceptor';
 import { AgentModule } from './ai/agent/agent.module';
 import { AiStatusModule } from './ai/ai-status.module';
 import { NarrationModule } from './ai/narration/narration.module';
+import { SearchIntentModule } from './ai/search-intent/search-intent.module';
 import { StreamsModule } from './common/stream-registry';
 import { AllExceptionsFilter } from './common/http-exception.filter';
 import { APP_CONFIG, ConfigModule } from './config/config.module';
@@ -67,6 +68,7 @@ export class AppModule {
         AiStatusModule,
         NarrationModule,
         AgentModule,
+        SearchIntentModule,
         HealthModule,
         MetaModule,
         SearchModule,
