@@ -1,3 +1,5 @@
+import { AskAbout } from '@/components/ai/AskAbout';
+import { TermInfo } from '@/components/ui/TermHint';
 import type { MatchStats } from '@/lib/api';
 import { strings } from '@/lib/strings';
 
@@ -8,6 +10,8 @@ type Side = MatchStats['teams']['home'];
 interface Row {
   key: string;
   label: string;
+  /** Glossary key when the label is jargon. */
+  term?: string;
   home: number | null;
   away: number | null;
   format: (v: number) => string;
@@ -25,18 +29,19 @@ function rowsOf(home: Side, away: Side): Row[] {
     label: string,
     pick: (s: Side) => number | null,
     format: Row['format'],
-  ): Row => ({ key, label, home: pick(home), away: pick(away), format });
+    term?: string,
+  ): Row => ({ key, label, home: pick(home), away: pick(away), format, ...(term ? { term } : {}) });
   return [
-    row('xg', r.xg, (s) => s.xg, decimal),
-    row('npxg', r.npxg, (s) => s.npxg, decimal),
+    row('xg', r.xg, (s) => s.xg, decimal, 'xg'),
+    row('npxg', r.npxg, (s) => s.npxg, decimal, 'npxg'),
     row('shots', r.shots, (s) => s.shots, count),
     row('sot', r.shotsOnTarget, (s) => s.shots_on_target, count),
-    row('big', r.bigChances, (s) => s.big_chances, count),
-    row('poss', r.possession, (s) => s.possession_pct, percent),
+    row('big', r.bigChances, (s) => s.big_chances, count, 'big_chance'),
+    row('poss', r.possession, (s) => s.possession_pct, percent, 'possession'),
     row('passes', r.passes, (s) => s.passes, count),
     row('passpct', r.passPct, (s) => s.pass_pct, percent),
     row('final', r.finalThird, (s) => s.final_third_passes, count),
-    row('xt', r.xt, (s) => s.xt, decimal),
+    row('xt', r.xt, (s) => s.xt, decimal, 'xt'),
     row('def', r.defensive, (s) => s.tackles_interceptions, count),
     row('saves', r.saves, (s) => s.saves, count),
     row('corners', r.corners, (s) => s.corners, count),
@@ -75,10 +80,12 @@ export function FullTimeStats({
   stats,
   home,
   away,
+  matchId,
 }: {
   stats: MatchStats | null;
   home: string;
   away: string;
+  matchId: number;
 }) {
   if (!stats) {
     return (
@@ -98,9 +105,16 @@ export function FullTimeStats({
       className="space-y-3 rounded-board border border-line bg-slate p-4"
     >
       <div className="space-y-1">
-        <h2 id="fulltime-title" className="text-lg">
-          {T.title}
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="fulltime-title" className="text-lg">
+            {T.title}
+          </h2>
+          <AskAbout
+            cardId="full_time_stats"
+            title={T.title}
+            scope={{ view: 'match', id: matchId }}
+          />
+        </div>
         <p className="max-w-prose text-base text-chalk-2">{T.intro}</p>
       </div>
       <div
@@ -117,13 +131,18 @@ export function FullTimeStats({
           const av = r.away === null ? T.na : r.format(r.away);
           return (
             <li key={r.key} data-testid="fulltime-row" aria-label={T.rowValue(r.label, hv, av)}>
-              <div
-                aria-hidden="true"
-                className="num flex items-baseline justify-between gap-3 text-base"
-              >
-                <span className="w-14 shrink-0 font-semibold">{hv}</span>
-                <span className="min-w-0 flex-1 text-center text-chalk-2">{r.label}</span>
-                <span className="w-14 shrink-0 text-end font-semibold">{av}</span>
+              {/* The values read through the row's label; only the (i) is for the keyboard. */}
+              <div className="num flex items-baseline justify-between gap-3 text-base">
+                <span aria-hidden="true" className="w-14 shrink-0 font-semibold">
+                  {hv}
+                </span>
+                <span className="flex min-w-0 flex-1 items-center justify-center text-center text-chalk-2">
+                  <span aria-hidden="true">{r.label}</span>
+                  {r.term && <TermInfo term={r.term} />}
+                </span>
+                <span aria-hidden="true" className="w-14 shrink-0 text-end font-semibold">
+                  {av}
+                </span>
               </div>
               <div aria-hidden="true" className="mt-1 grid grid-cols-2 gap-1">
                 <div className="flex justify-end rounded-token bg-slate-2">

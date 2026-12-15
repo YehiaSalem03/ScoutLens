@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AskAbout } from '@/components/ai/AskAbout';
 import { TermInfo } from '@/components/ui/TermHint';
 import { displayName } from '@/lib/format';
 import type { TeamHeader } from '@/lib/api';
@@ -43,13 +44,28 @@ function Standout({
  * the two players who stand out. Every figure is a season total from the team header, so it can
  * never disagree with the table; a club with no goals or assists says so instead of a blank.
  */
-export function SeasonGlance({ glance, comp }: { glance: Glance; comp: string }) {
+export function SeasonGlance({
+  glance,
+  comp,
+  teamId,
+}: {
+  glance: Glance;
+  comp: string;
+  teamId: number;
+}) {
   const G = strings.teams.glance;
   return (
     <section aria-labelledby="season-glance" data-testid="season-glance" className="space-y-2">
-      <h2 id="season-glance" className="text-lg">
-        {G.title}
-      </h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="season-glance" className="text-lg">
+          {G.title}
+        </h2>
+        <AskAbout
+          cardId="season_glance"
+          title={G.title}
+          scope={{ view: 'team', id: teamId, comp }}
+        />
+      </div>
       <dl className="divide-y-2 divide-line border-y-2 border-line">
         <div className="grid grid-cols-3 divide-x-2 divide-line">
           <div className="space-y-1 py-3 pe-3">

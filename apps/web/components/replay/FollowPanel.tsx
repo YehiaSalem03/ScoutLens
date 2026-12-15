@@ -7,6 +7,8 @@ import type { MatchDetail } from '@/lib/api';
 import { displayName } from '@/lib/format';
 import { strings } from '@/lib/strings';
 import { MAX_FOLLOW, playerHref, type PlayerRow } from './follow-model';
+import { TermLabel } from '@/components/ui/Term';
+import { ReplayAsk } from './ReplayAsk';
 
 const F = strings.replay.follow;
 
@@ -71,7 +73,9 @@ function FollowCard({
       <dl className="num grid grid-cols-3 gap-x-3 gap-y-1.5 text-sm tabular-nums">
         {cells.map(([label, value]) => (
           <div key={label}>
-            <dt className="text-chalk-2">{label}</dt>
+            <dt className="text-chalk-2">
+              <TermLabel label={label} />
+            </dt>
             <dd className="text-base">{value}</dd>
           </div>
         ))}
@@ -106,9 +110,12 @@ export function FollowPanel({
   return (
     <section aria-labelledby="follow-title" className="space-y-3" data-testid="follow-panel">
       <div className="space-y-1">
-        <h2 id="follow-title" className="text-lg">
-          {F.title}
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="follow-title" className="text-lg">
+            {F.title}
+          </h2>
+          <ReplayAsk cardId="replay_follow" title={F.title} />
+        </div>
         <p className="max-w-prose text-sm text-chalk-2">{F.intro}</p>
       </div>
       <label className="flex flex-wrap items-center gap-2 text-sm">

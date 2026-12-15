@@ -172,7 +172,7 @@ describe('SeasonGlance', () => {
   };
 
   it('shows the record, goals, chances and the standout players, linked', () => {
-    render(<SeasonGlance glance={glance} comp="2/27" />);
+    render(<SeasonGlance glance={glance} comp="2/27" teamId={901} />);
     const strip = screen.getByTestId('season-glance');
     expect(within(strip).getByRole('heading', { name: 'Season at a glance' })).toBeInTheDocument();
     expect(strip).toHaveTextContent('23-12-3');

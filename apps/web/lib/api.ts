@@ -342,6 +342,8 @@ export interface ChatMessage {
 }
 export type ChatContext = NonNullable<components['schemas']['ChatRequestDto']['context']>;
 export type ChatPersona = NonNullable<components['schemas']['ChatRequestDto']['persona']>;
+/** The card the question is about; resent on every turn so follow-ups keep it in view. */
+export type ChatFocus = NonNullable<components['schemas']['ChatRequestDto']['focus']>;
 
 /**
  * One chat turn. The client resends the conversation (the server keeps none) and always gets a 200
@@ -351,9 +353,15 @@ export async function postChat(
   messages: ChatMessage[],
   context?: ChatContext,
   persona?: ChatPersona,
+  focus?: ChatFocus,
 ): Promise<ChatResponse> {
   const { data, error, response } = await client().POST('/ai/chat', {
-    body: { messages, ...(context ? { context } : {}), ...(persona ? { persona } : {}) },
+    body: {
+      messages,
+      ...(context ? { context } : {}),
+      ...(persona ? { persona } : {}),
+      ...(focus ? { focus } : {}),
+    },
   });
   if (!data) throw new ApiError(JSON.stringify(error), response.status);
   return data as ChatResponse;

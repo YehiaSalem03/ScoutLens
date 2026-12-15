@@ -7,6 +7,7 @@ import { Tooltip } from '@/components/ui/Tooltip';
 import { strings } from '@/lib/strings';
 import { MAX_FOLLOW, playerHref, type PlayerRow } from './follow-model';
 import { formatMinutes } from './replay-model';
+import { ReplayAsk } from './ReplayAsk';
 
 const P = strings.replay.players;
 
@@ -176,6 +177,7 @@ export function PlayerStatsPanel({
         P.cols.passPct,
         (r) => r.passPct,
         (r) => (r.passPct === null ? '–' : `${Math.round(r.passPct)}%`),
+        'pass_completion_pct',
       ),
       num(
         'touches',
@@ -232,9 +234,12 @@ export function PlayerStatsPanel({
 
   return (
     <section aria-labelledby="players-title" className="space-y-2" data-testid="player-stats">
-      <h2 id="players-title" className="text-lg">
-        {P.title}
-      </h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="players-title" className="text-lg">
+          {P.title}
+        </h2>
+        <ReplayAsk cardId="replay_players" title={P.title} />
+      </div>
       <p className="text-sm text-chalk-2">{final ? P.finalNote : P.liveNote(clock)}</p>
       <DataTable
         columns={columns}

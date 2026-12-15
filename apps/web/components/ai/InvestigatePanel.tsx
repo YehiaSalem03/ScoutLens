@@ -194,7 +194,7 @@ function Answer({ response: r }: { response: ChatResponse }) {
       {r.cards.length > 0 && (
         <div className="space-y-2">
           {r.cards.map((c, i) => (
-            <DataCard key={`${c.id}-${i}`} card={c} />
+            <DataCard key={`${c.id}-${i}`} card={c} noAsk />
           ))}
         </div>
       )}

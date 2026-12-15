@@ -12,10 +12,12 @@ import { Select } from '@/components/ui/Input';
 import type { MatchDetail, MatchStats } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { EventFeed } from './EventFeed';
+import { Term } from '@/components/ui/Term';
 import { FollowPanel } from './FollowPanel';
 import { finalRows, liveRows, playerHref, sanitiseFollow } from './follow-model';
 import { MomentumChart } from './MomentumChart';
 import { PlayerStatsPanel } from './PlayerStatsPanel';
+import { ReplayAsk, ReplayMatchProvider } from './ReplayAsk';
 import { PreKickoff } from './PreKickoff';
 import { ReplayControls } from './ReplayControls';
 import {
@@ -170,144 +172,159 @@ function ReplayStage({
   }, [followed, match, view, clockMinute]);
 
   return (
-    <div className="space-y-4">
-      <Scoreboard home={match.home.name} away={match.away.name} frame={current} />
-      <ReplayControls
-        status={replay.status}
-        paused={replay.paused}
-        speed={speed}
-        onSpeed={onSpeed}
-        onPlay={replay.play}
-        onPause={replay.pause}
-        onRestart={() => {
-          setCursor(null);
-          replay.restart();
-        }}
-        onRetry={replay.retry}
-        scrub={{
-          count: replay.frames.length,
-          index: cursor ?? lastIndex,
-          clock,
-          onChange: (i) => setCursor(i >= lastIndex ? null : i),
-        }}
-      />
-      {replay.status === 'error' && (
-        <p role="alert" className="text-sm text-danger">
-          {R.streamError}
-        </p>
-      )}
-      {cursor !== null && (
-        <p className="flex items-center gap-3 text-sm text-chalk-2">
-          <span>{R.viewingEarlier(clock)}</span>
-          <Button size="sm" onClick={() => setCursor(null)}>
-            {R.backToLive}
-          </Button>
-        </p>
-      )}
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <section
-          aria-labelledby="shots-title"
-          className="space-y-2 rounded-board border border-line bg-slate p-4"
-        >
-          <h2 id="shots-title" className="text-lg">
-            {R.shotsTitle}
-          </h2>
-          <ShotMap rows={shots} crop="full" />
-          <p className="text-sm text-chalk-2">{R.shotsCaveat}</p>
-        </section>
-        <section
-          aria-labelledby="xg-title"
-          className="space-y-2 rounded-board border border-line bg-slate p-4"
-        >
-          <h2 id="xg-title" className="text-lg">
-            {R.xgTitle}
-          </h2>
-          {hasXg ? (
-            <XgTimeline series={series} />
-          ) : (
-            <p className="text-sm text-chalk-2">{R.xgUnavailable}</p>
-          )}
-        </section>
-        <section
-          aria-labelledby="momentum-title"
-          className="space-y-2 rounded-board border border-line bg-slate p-4"
-        >
-          <h2 id="momentum-title" className="text-lg">
-            {R.momentumTitle}
-          </h2>
-          {view.some((f) => f.momentum !== null) || view.length === 0 ? (
-            <MomentumChart points={momentum} names={teamNames} goals={goals} />
-          ) : (
-            <p className="text-sm text-chalk-2">{R.momentumUnavailable}</p>
-          )}
-        </section>
-        <div className="space-y-4 rounded-board border border-line bg-slate p-4">
-          <EventFeed frames={view} teamNames={teamNames} names={names} comp={match.comp_season} />
-        </div>
-        <section
-          aria-labelledby="network-title"
-          className="space-y-2 rounded-board border border-line bg-slate p-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="network-title" className="text-lg">
-              {R.networkTitle}
-            </h2>
-            <label className="flex items-center gap-2 text-sm">
-              <span className="text-chalk-2">{R.networkTeam}</span>
-              <Select value={networkSide} onChange={(e) => setNetworkSide(e.target.value as Side)}>
-                <option value="home">{teamNames.home}</option>
-                <option value="away">{teamNames.away}</option>
-              </Select>
-            </label>
-          </div>
-          {network.nodes.length === 0 ? (
-            <p className="text-sm text-chalk-2">{R.networkEmpty}</p>
-          ) : (
-            <PassNetwork data={network} />
-          )}
-          {network.nodes.length > 0 && (
-            <ul aria-label={R.networkPlayers} className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              {network.nodes.map((n) => (
-                <li key={n.id}>
-                  <Link
-                    href={playerHref(n.id, match.comp_season)}
-                    aria-label={R.networkPlayerLink(n.name, n.touches)}
-                    className="underline decoration-chalk-2 decoration-dotted underline-offset-2 hover:decoration-solid"
-                  >
-                    {n.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="text-sm text-chalk-2">
-            {R.networkNote(TUNABLES.replay.passNetworkMinPasses.value)}
+    <ReplayMatchProvider matchId={match.match_id}>
+      <div className="space-y-4">
+        <Scoreboard home={match.home.name} away={match.away.name} frame={current} />
+        <ReplayControls
+          status={replay.status}
+          paused={replay.paused}
+          speed={speed}
+          onSpeed={onSpeed}
+          onPlay={replay.play}
+          onPause={replay.pause}
+          onRestart={() => {
+            setCursor(null);
+            replay.restart();
+          }}
+          onRetry={replay.retry}
+          scrub={{
+            count: replay.frames.length,
+            index: cursor ?? lastIndex,
+            clock,
+            onChange: (i) => setCursor(i >= lastIndex ? null : i),
+          }}
+        />
+        {replay.status === 'error' && (
+          <p role="alert" className="text-sm text-danger">
+            {R.streamError}
           </p>
-        </section>
-        <div className="space-y-4 rounded-board border border-line bg-slate p-4">
-          <FollowPanel
-            lineups={match.lineups}
-            teamNames={teamNames}
-            rows={followedRows}
-            followed={followed}
-            onChange={setFollowed}
-            comp={match.comp_season}
-          />
-        </div>
-        <div className="min-w-0 rounded-board border border-line bg-slate p-4 lg:col-span-2">
-          <PlayerStatsPanel
-            rows={rows}
-            followed={followed}
-            onToggle={toggleFollow}
-            comp={match.comp_season}
-            clock={clock}
-          />
-        </div>
-        <div className="rounded-board border border-line bg-slate p-4 lg:col-span-2">
-          <SubImpactPanel subs={latestSubImpact(view)} names={names} teamNames={teamNames} />
+        )}
+        {cursor !== null && (
+          <p className="flex items-center gap-3 text-sm text-chalk-2">
+            <span>{R.viewingEarlier(clock)}</span>
+            <Button size="sm" onClick={() => setCursor(null)}>
+              {R.backToLive}
+            </Button>
+          </p>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <section
+            aria-labelledby="shots-title"
+            className="space-y-2 rounded-board border border-line bg-slate p-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="shots-title" className="text-lg">
+                <Term id="xg">{R.shotsTitle}</Term>
+              </h2>
+              <ReplayAsk cardId="replay_shots" title={R.shotsTitle} />
+            </div>
+            <ShotMap rows={shots} crop="full" />
+            <p className="text-sm text-chalk-2">{R.shotsCaveat}</p>
+          </section>
+          <section
+            aria-labelledby="xg-title"
+            className="space-y-2 rounded-board border border-line bg-slate p-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="xg-title" className="text-lg">
+                <Term id="xg">{R.xgTitle}</Term>
+              </h2>
+              <ReplayAsk cardId="replay_xg" title={R.xgTitle} />
+            </div>
+            {hasXg ? (
+              <XgTimeline series={series} />
+            ) : (
+              <p className="text-sm text-chalk-2">{R.xgUnavailable}</p>
+            )}
+          </section>
+          <section
+            aria-labelledby="momentum-title"
+            className="space-y-2 rounded-board border border-line bg-slate p-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="momentum-title" className="text-lg">
+                <Term id="momentum">{R.momentumTitle}</Term>
+              </h2>
+              <ReplayAsk cardId="replay_momentum" title={R.momentumTitle} />
+            </div>
+            {view.some((f) => f.momentum !== null) || view.length === 0 ? (
+              <MomentumChart points={momentum} names={teamNames} goals={goals} />
+            ) : (
+              <p className="text-sm text-chalk-2">{R.momentumUnavailable}</p>
+            )}
+          </section>
+          <div className="space-y-4 rounded-board border border-line bg-slate p-4">
+            <EventFeed frames={view} teamNames={teamNames} names={names} comp={match.comp_season} />
+          </div>
+          <section
+            aria-labelledby="network-title"
+            className="space-y-2 rounded-board border border-line bg-slate p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="network-title" className="flex items-center gap-2 text-lg">
+                {R.networkTitle}
+                <ReplayAsk cardId="replay_network" title={R.networkTitle} />
+              </h2>
+              <label className="flex items-center gap-2 text-sm">
+                <span className="text-chalk-2">{R.networkTeam}</span>
+                <Select
+                  value={networkSide}
+                  onChange={(e) => setNetworkSide(e.target.value as Side)}
+                >
+                  <option value="home">{teamNames.home}</option>
+                  <option value="away">{teamNames.away}</option>
+                </Select>
+              </label>
+            </div>
+            {network.nodes.length === 0 ? (
+              <p className="text-sm text-chalk-2">{R.networkEmpty}</p>
+            ) : (
+              <PassNetwork data={network} />
+            )}
+            {network.nodes.length > 0 && (
+              <ul aria-label={R.networkPlayers} className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                {network.nodes.map((n) => (
+                  <li key={n.id}>
+                    <Link
+                      href={playerHref(n.id, match.comp_season)}
+                      aria-label={R.networkPlayerLink(n.name, n.touches)}
+                      className="underline decoration-chalk-2 decoration-dotted underline-offset-2 hover:decoration-solid"
+                    >
+                      {n.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="text-sm text-chalk-2">
+              {R.networkNote(TUNABLES.replay.passNetworkMinPasses.value)}
+            </p>
+          </section>
+          <div className="space-y-4 rounded-board border border-line bg-slate p-4">
+            <FollowPanel
+              lineups={match.lineups}
+              teamNames={teamNames}
+              rows={followedRows}
+              followed={followed}
+              onChange={setFollowed}
+              comp={match.comp_season}
+            />
+          </div>
+          <div className="min-w-0 rounded-board border border-line bg-slate p-4 lg:col-span-2">
+            <PlayerStatsPanel
+              rows={rows}
+              followed={followed}
+              onToggle={toggleFollow}
+              comp={match.comp_season}
+              clock={clock}
+            />
+          </div>
+          <div className="rounded-board border border-line bg-slate p-4 lg:col-span-2">
+            <SubImpactPanel subs={latestSubImpact(view)} names={names} teamNames={teamNames} />
+          </div>
         </div>
       </div>
-    </div>
+    </ReplayMatchProvider>
   );
 }

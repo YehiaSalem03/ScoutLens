@@ -1,6 +1,6 @@
 import { strings } from '@/lib/strings';
 
-export type AiBadgeKind = 'ai' | 'evidenced' | 'computed';
+export type AiBadgeKind = 'ai' | 'evidenced' | 'computed' | 'general';
 
 /**
  * Says who wrote the text beside it: `AI`, `AI · evidenced` (it cited an evidence-pack cause) or
@@ -12,7 +12,9 @@ export function AiBadge({ kind, hint }: { kind: AiBadgeKind; hint?: string }) {
       ? strings.ai.badgeAi
       : kind === 'evidenced'
         ? strings.ai.badgeEvidenced
-        : strings.ai.badgeComputed;
+        : kind === 'general'
+          ? strings.ai.badgeGeneral
+          : strings.ai.badgeComputed;
   const title =
     hint ?? (kind === 'computed' ? strings.ai.badgeComputedHint : strings.ai.badgeAiHint);
   const tone = kind === 'computed' ? 'border-line text-chalk-2' : 'border-chalk-2 text-chalk-2';

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AskAbout } from '@/components/ai/AskAbout';
 import { Badge } from '@/components/ui/Badge';
 import { resolveCard } from '@/hooks/resolveCard';
 import type { Dashboard } from '@scoutlens/shared';
@@ -58,7 +59,11 @@ export function TeamHero({
             <p className="text-base text-chalk-2">{strings.teams.heroNoData}</p>
           )}
           {header.glance && header.matches > 0 && (
-            <SeasonGlance glance={header.glance} comp={header.comp_season} />
+            <SeasonGlance
+              glance={header.glance}
+              comp={header.comp_season}
+              teamId={header.team_id}
+            />
           )}
           {header.caveats.length > 0 && (
             <ul aria-label={strings.card.caveatLabel} className="text-sm text-warn">
@@ -84,7 +89,14 @@ export function TeamHero({
         {xi}
       </header>
       {kpiCard && (
-        <div aria-label={strings.teams.heroStatsLabel} role="group">
+        <div aria-label={strings.teams.heroStatsLabel} role="group" className="space-y-1">
+          <div className="flex justify-end">
+            <AskAbout
+              cardId="hero_kpis"
+              title={strings.teams.heroStatsLabel}
+              scope={{ view: 'team', id: header.team_id, comp: header.comp_season }}
+            />
+          </div>
           <HeroKpis card={kpiCard} />
         </div>
       )}

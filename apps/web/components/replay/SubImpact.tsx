@@ -1,5 +1,7 @@
 import type { SubImpact as Sub } from '@/lib/api';
 import { strings } from '@/lib/strings';
+import { Term } from '@/components/ui/Term';
+import { ReplayAsk } from './ReplayAsk';
 
 const R = strings.replay;
 
@@ -20,9 +22,12 @@ export function SubImpactPanel({
   return (
     <section aria-labelledby="sub-title" className="space-y-2">
       <div>
-        <h2 id="sub-title" className="text-lg">
-          {R.subTitle}
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="sub-title" className="text-lg">
+            {R.subTitle}
+          </h2>
+          <ReplayAsk cardId="replay_subs" title={R.subTitle} />
+        </div>
         <p className="text-sm text-chalk-2">{R.subIntro}</p>
       </div>
       {subs.length === 0 ? (
@@ -46,13 +51,13 @@ export function SubImpactPanel({
                   {R.subColumns.window}
                 </th>
                 <th scope="col" className="py-1 pr-3 text-right">
-                  {R.subColumns.xgFor}
+                  <Term id="xg">{R.subColumns.xgFor}</Term>
                 </th>
                 <th scope="col" className="py-1 pr-3 text-right">
-                  {R.subColumns.xgAgainst}
+                  <Term id="xg">{R.subColumns.xgAgainst}</Term>
                 </th>
                 <th scope="col" className="py-1 text-right">
-                  {R.subColumns.xt}
+                  <Term id="xt">{R.subColumns.xt}</Term>
                 </th>
               </tr>
             </thead>
