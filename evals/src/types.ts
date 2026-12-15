@@ -14,6 +14,8 @@ export const questionSchema = z.object({
     'adversarial',
   ]),
   question: z.string().min(1).max(500),
+  /** Free labels for `--only`; `h2h` marks the fixed 20-question head-to-head set. */
+  tags: z.array(z.string()).optional(),
   context: z
     .object({
       view: z.string(),

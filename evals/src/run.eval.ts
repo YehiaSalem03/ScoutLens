@@ -10,6 +10,11 @@
  * deterministic). `--judge` (live only) has `EVAL_JUDGE_MODEL` (default: the narrate model) count
  * claims the tool results do not support.
  *
+ * Live-only flags: `--rpm N` and `--tpm N` pace model calls under a free-tier limit; `--only a,b`
+ * runs the named question ids, categories or tags (`h2h` is the fixed 20-question head-to-head
+ * set); `--label x` writes `results/latest-x.{json,md}` instead of `latest.*`; `--providers a,b`
+ * sets the provider order for both roles. `scripts/run.mjs` passes them as EVAL_* env vars.
+ *
  * The real loop, tools, validator and renderer run in every mode; only the model is swapped.
  */
 import 'reflect-metadata';
@@ -42,6 +47,7 @@ import {
   type ModelRequest,
 } from './cassette';
 import { judgeAnswer } from './judge';
+import { Pacer, selectQuestions } from './pacing';
 import { policyLlm } from './policy';
 import { byCategory, markdown, type EvalReport } from './report';
 import {
@@ -67,6 +73,17 @@ const K =
     ? 1
     : Math.max(1, Math.min(10, Number.parseInt(process.env['EVAL_K'] ?? '1', 10) || 1));
 const JUDGE = process.env['EVAL_JUDGE'] === '1' && MODE === 'live';
+/** Pacing, label and subset apply to live runs only; a replay or a scripted record is offline. */
+const posInt = (v: string | undefined): number | undefined => {
+  const n = Number.parseInt(v ?? '', 10);
+  return n > 0 ? n : undefined;
+};
+const PACER = new Pacer(
+  MODE === 'live'
+    ? { rpm: posInt(process.env['EVAL_RPM']), tpm: posInt(process.env['EVAL_TPM']) }
+    : {},
+);
+const LABEL = MODE === 'live' ? (process.env['EVAL_LABEL'] ?? '').trim() : '';
 
 function questions(): Question[] {
   const raw = parse(readFileSync(join(EVALS_DIR, 'questions.yaml'), 'utf8')) as unknown[];
@@ -154,7 +171,9 @@ it(
             )
           )
             repaired = true;
+          if (PACER.active) await PACER.beforeCall();
           const reply = await inner.complete(req);
+          if (PACER.active) PACER.afterCall(reply.usage);
           for (const c of reply.toolCalls)
             toolCalls.push({ tool: c.name, args: parseArgs(c.arguments) });
           return reply;
@@ -202,7 +221,7 @@ it(
       }
     }
 
-    const all = questions();
+    const all = selectQuestions(questions(), process.env['EVAL_ONLY']);
     const runs: Array<ReturnType<typeof scoreQuestion>[]> = [];
     for (let run = 0; run < K; run += 1) {
       const recs: RunRecord[] = [];
@@ -234,12 +253,12 @@ it(
     };
     mkdirSync(RESULTS, { recursive: true });
     writeFileSync(
-      join(RESULTS, MODE === 'live' ? 'latest.json' : 'fixtures.json'),
+      join(RESULTS, MODE === 'live' ? `${resultName()}.json` : 'fixtures.json'),
       `${JSON.stringify(report, null, 2)}\n`,
       'utf8',
     );
     writeFileSync(
-      join(RESULTS, MODE === 'live' ? 'latest.md' : 'fixtures.md'),
+      join(RESULTS, MODE === 'live' ? `${resultName()}.md` : 'fixtures.md'),
       markdown(report),
       'utf8',
     );
@@ -248,6 +267,10 @@ it(
   },
   600_000 * K,
 );
+
+function resultName(): string {
+  return LABEL ? `latest-${LABEL}` : 'latest';
+}
 
 function parseArgs(raw: string): unknown {
   try {
