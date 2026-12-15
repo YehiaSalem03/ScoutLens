@@ -34,6 +34,7 @@ export function FilterBar({
   const [params, setParams] = useHomeParams();
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const sort = resolveSort(params);
   return (
     <form
       className="space-y-3"
@@ -118,7 +119,7 @@ export function FilterBar({
         <label className={LABEL}>
           {strings.home.sortBy}
           <Select
-            value={resolveSort(params)}
+            value={sort}
             onChange={(e) => void setParams({ sort: e.target.value, page: null })}
           >
             <option value="name">{strings.home.columns.player}</option>
@@ -132,6 +133,24 @@ export function FilterBar({
             ))}
           </Select>
         </label>
+        {METRICS_CATALOG.some((m) => m.id === sort) && (
+          <div role="group" aria-label={strings.home.basisLabel} className={LABEL}>
+            <span aria-hidden="true">{strings.home.basisLabel}</span>
+            <div className="flex gap-1">
+              {(['total', 'per90'] as const).map((basis) => (
+                <Button
+                  key={basis}
+                  size="sm"
+                  variant={params.basis === basis ? 'primary' : 'secondary'}
+                  aria-pressed={params.basis === basis}
+                  onClick={() => void setParams({ basis, page: null })}
+                >
+                  {basis === 'total' ? strings.home.basisTotal : strings.home.basisPer90}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
       {params.minMinutes > 0 && (
         <p className="text-sm text-chalk-2">{strings.home.minMinutesReason(params.minMinutes)}</p>

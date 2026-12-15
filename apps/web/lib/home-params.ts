@@ -40,6 +40,8 @@ export const homeParsers = {
   minMinutes: parseAsInteger.withDefault(DEFAULT_MIN_MINUTES),
   /** Null means "the default for this view": see `resolveSort`. */
   sort: parseAsString,
+  /** A metric sort ranks by the season total or by the per-90 rate; the total is the default. */
+  basis: parseAsStringLiteral(['total', 'per90'] as const).withDefault('total'),
   dir: parseAsStringLiteral(['asc', 'desc'] as const).withDefault('desc'),
   page: parseAsInteger.withDefault(1),
 };
@@ -58,6 +60,8 @@ export function toSearchParams(p: HomeParams): SearchParams {
     ageMax: p.ageMax ?? undefined,
     minMinutes: p.minMinutes,
     sort: resolveSort(p),
+    // The API's default is the total, so it is only sent when the rate was chosen.
+    basis: p.basis === 'per90' ? 'per90' : undefined,
     dir: p.dir,
     page: Math.max(1, p.page),
     pageSize: PAGE_SIZE,

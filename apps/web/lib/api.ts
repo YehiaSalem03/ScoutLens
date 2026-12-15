@@ -75,6 +75,8 @@ export interface SearchParams {
   ageMax?: number;
   minMinutes: number;
   sort: string;
+  /** What a metric sort ranks by: the season total (the API default) or the per-90 rate. */
+  basis?: 'total' | 'per90';
   dir: 'asc' | 'desc';
   page: number;
   pageSize: number;

@@ -4,7 +4,7 @@ import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { makePage, makeRow } from '@/test/factories';
-import { ResultsTable } from './ResultsTable';
+import { ResultsTable, rowMetrics } from './ResultsTable';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('next/link', () => ({
@@ -81,5 +81,71 @@ describe('ResultsTable metric bars', () => {
     view('?sort=npxg_per90');
     const bars = within(screen.getByTestId('player-row')).getAllByRole('meter');
     expect(bars[0]).toHaveTextContent('Sorted by');
+  });
+});
+
+const metric = (metric_id: string, label: string) => ({
+  metric_id,
+  label,
+  unit: '',
+  kind: 'per90' as const,
+  polarity: 'higher_better' as const,
+  total: 10,
+  per90: 0.5,
+  percentile: 90,
+});
+
+describe('rowMetrics', () => {
+  const keys = ['a', 'b', 'c', 'd', 'box_touches'].map((id) => metric(id, id));
+
+  it('puts the sort metric first and does not repeat it among the key metrics', () => {
+    const row = {
+      ...makeRow(7, 'Striker'),
+      key_metrics: keys,
+      sort_metric: metric('box_touches', 'Box touches'),
+    };
+    const { sorted, rest } = rowMetrics(row, 'box_touches');
+    expect(sorted?.metric_id).toBe('box_touches');
+    expect(rest.map((m) => m.metric_id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('keeps the first three key metrics when the sort is not one of them', () => {
+    const row = {
+      ...makeRow(7, 'Striker'),
+      key_metrics: keys,
+      sort_metric: metric('assists', 'Assists'),
+    };
+    const { sorted, rest } = rowMetrics(row, 'assists');
+    expect(sorted?.metric_id).toBe('assists');
+    expect(rest.map((m) => m.metric_id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('finds a sort that is a key metric in an older response with no sort_metric', () => {
+    const row = { ...makeRow(7, 'Striker'), key_metrics: keys, sort_metric: null };
+    const { sorted, rest } = rowMetrics(row, 'd');
+    expect(sorted?.metric_id).toBe('d');
+    expect(rest.map((m) => m.metric_id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('has no sorted bar for a sort that is not a metric', () => {
+    const row = { ...makeRow(7, 'Striker'), key_metrics: keys, sort_metric: null };
+    expect(rowMetrics(row, 'minutes').sorted).toBeNull();
+  });
+});
+
+describe('ResultsTable sort row for strikers', () => {
+  it('shows the sort row first and once when the sort is also a key metric', () => {
+    const row = {
+      ...makeRow(7, 'Striker'),
+      key_metrics: ['npxg_per90', 'a', 'b', 'c', 'box_touches'].map((id) =>
+        metric(id, `Label ${id}`),
+      ),
+      sort_metric: metric('box_touches', 'Box touches'),
+    };
+    view('?sort=box_touches', row);
+    const bars = within(screen.getByTestId('player-row')).getAllByRole('meter');
+    expect(bars).toHaveLength(4);
+    expect(bars[0]).toHaveAccessibleName('Sorted by Box touches');
+    expect(screen.getAllByRole('meter', { name: /Box touches/ })).toHaveLength(1);
   });
 });
