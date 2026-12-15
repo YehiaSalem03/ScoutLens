@@ -142,6 +142,41 @@ describe('LlmClient.complete', () => {
     expect(seen).toEqual(['openai/gpt-oss-120b']);
   });
 
+  it('tries providers in the order set for the role', async () => {
+    const calls: string[] = [];
+    const { client } = setup(
+      {
+        groq: async () => {
+          calls.push('groq');
+          return ok('g');
+        },
+        gemini: async () => {
+          calls.push('gemini');
+          return ok('m');
+        },
+      },
+      config({ order: { agent: ['gemini', 'groq'], narrate: ['groq', 'gemini'] } }),
+    );
+    expect((await client.complete({ kind: 'chat', role: 'agent', messages: msgs })).provider).toBe(
+      'gemini',
+    );
+    expect(
+      (await client.complete({ kind: 'narration', role: 'narrate', messages: msgs })).provider,
+    ).toBe('groq');
+    expect(calls).toEqual(['gemini', 'groq']);
+  });
+
+  it('refuses a role whose list names no provider with a key, without calling any', async () => {
+    const groq = vi.fn().mockResolvedValue(ok('g'));
+    const { client } = setup({ groq }, config({ order: { agent: [], narrate: ['groq'] } }));
+    const err = await client
+      .complete({ kind: 'chat', role: 'agent', messages: msgs })
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(LlmUnavailableError);
+    expect((err as LlmUnavailableError).reason).toBe('not_configured');
+    expect(groq).not.toHaveBeenCalled();
+  });
+
   it('retries a 429 on the same provider before falling back', async () => {
     const groq = vi
       .fn()
