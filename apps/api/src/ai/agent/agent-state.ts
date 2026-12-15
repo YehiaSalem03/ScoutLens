@@ -29,6 +29,11 @@ export interface ToolOutcome {
   entities: ToolEntity[];
   /** Cards built by the server from the tool's data; the only things `emit_chart` can draw. */
   cards: Card[];
+  /**
+   * Glossary definitions the answer may cite as one placeholder each (define_term). The text is
+   * ScoutLens's own wording, so its digits ("0.3 xG") are evidence, not invented figures.
+   */
+  definitions?: Array<{ key: string; term: string; text: string }>;
   /** Cards whose figures become placeholders; defaults to every narratable card. */
   figureCardIds?: string[];
   caveats: string[];
