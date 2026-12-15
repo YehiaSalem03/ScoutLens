@@ -1,16 +1,26 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createSafeStorage } from './safe-storage';
-import { parseShortlistImport, serializeShortlist, EMPTY_SHORTLIST } from './shortlist-schema';
+import {
+  EMPTY_SHORTLIST,
+  SHORTLIST_VERSION,
+  parseShortlistImport,
+  serializeShortlist,
+} from './shortlist-schema';
 import {
   ShortlistStore,
   STORAGE_KEY,
   addEntry,
   addTag,
+  assignShadow,
   moveEntry,
   removeEntry,
+  removeFromShadow,
   removeTag,
+  reorderShadow,
   setDisposition,
   setNotes,
+  setRating,
+  setShadowFormation,
 } from './shortlist-store';
 
 const throwing = (): Storage => {
@@ -149,7 +159,8 @@ describe('import', () => {
 
   it('lists every problem with its path instead of stopping at the first', () => {
     const bad = JSON.stringify({
-      version: 1,
+      version: 2,
+      shadow: null,
       dispositions: [],
       entries: [
         {
@@ -163,6 +174,7 @@ describe('import', () => {
           notes: '',
           tags: [],
           added_at: 'now',
+          rating: null,
         },
       ],
     });
@@ -179,12 +191,118 @@ describe('import', () => {
       ok: false,
       errors: ['The file is not valid JSON.'],
     });
-    const v = parseShortlistImport(JSON.stringify({ version: 2, entries: [], dispositions: [] }));
-    expect(v.ok === false && v.errors[0]).toMatch(/Unsupported version 2/);
+    const v = parseShortlistImport(JSON.stringify({ version: 3, entries: [], dispositions: [] }));
+    expect(v.ok === false && v.errors[0]).toMatch(/Unsupported version 3/);
     const e = { ...addEntry(EMPTY_SHORTLIST, player).entries[0] };
-    const dup = parseShortlistImport(
-      JSON.stringify({ version: 1, dispositions: [], entries: [e, e] }),
-    );
+    const dup = parseShortlistImport(JSON.stringify({ ...EMPTY_SHORTLIST, entries: [e, e] }));
     expect(dup.ok === false && dup.errors[0]).toMatch(/more than once/);
+  });
+});
+
+const v1Entry = {
+  ...player,
+  column: 'analysing',
+  notes: 'Watch him',
+  tags: ['loan'],
+  added_at: '2026-01-01T00:00:00.000Z',
+};
+const v1File = { version: 1, entries: [v1Entry], dispositions: [] };
+
+describe('storage version 2', () => {
+  it('writes version 2', () => {
+    expect(SHORTLIST_VERSION).toBe(2);
+    expect(JSON.parse(serializeShortlist(EMPTY_SHORTLIST)).version).toBe(2);
+  });
+
+  it('migrates an imported v1 file: no rating, no shadow team', () => {
+    const result = parseShortlistImport(JSON.stringify(v1File));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.version).toBe(2);
+    expect(result.data.shadow).toBeNull();
+    expect(result.data.entries[0]).toMatchObject({ ...v1Entry, rating: null });
+  });
+
+  it('migrates v1 data found in storage, and keeps v2 data as it is', () => {
+    const backing = memoryStorage();
+    backing.setItem(STORAGE_KEY, JSON.stringify(v1File));
+    const store = new ShortlistStore(() => createSafeStorage(() => backing));
+    expect(store.getSnapshot().loadWarning).toBeNull();
+    expect(store.getSnapshot().data).toMatchObject({ version: 2, shadow: null });
+    expect(store.getSnapshot().data.entries[0]?.rating).toBeNull();
+    store.update((d) => setRating(d, key, 4));
+    expect(JSON.parse(backing.getItem(STORAGE_KEY) ?? '{}').version).toBe(2);
+    const again = new ShortlistStore(() => createSafeStorage(() => backing));
+    expect(again.getSnapshot().data.entries[0]?.rating).toBe(4);
+  });
+
+  it('round-trips a rating and a shadow team through export and import', () => {
+    let d = addEntry(EMPTY_SHORTLIST, player);
+    d = setRating(d, key, 5);
+    d = setShadowFormation(d, '4-3-3', ['ST1']);
+    d = assignShadow(d, 'ST1', key);
+    const result = parseShortlistImport(serializeShortlist(d));
+    expect(result).toEqual({ ok: true, data: d });
+  });
+
+  it('rejects a rating outside 1 to 5 on import', () => {
+    const result = parseShortlistImport(
+      JSON.stringify({ ...EMPTY_SHORTLIST, entries: [{ ...v1Entry, rating: 6 }] }),
+    );
+    expect(result.ok).toBe(false);
+  });
+});
+
+describe('rating and shadow team transitions', () => {
+  const second = { ...player, player_id: 8 };
+  const keyB = '8:9001_1';
+  const start = () => addEntry(addEntry(EMPTY_SHORTLIST, player), second);
+
+  it('sets, clears and refuses ratings', () => {
+    let d = setRating(start(), key, 3);
+    expect(d.entries[0]?.rating).toBe(3);
+    expect(setRating(d, key, 9)).toBe(d);
+    expect(setRating(d, key, 2.5)).toBe(d);
+    d = setRating(d, key, null);
+    expect(d.entries[0]?.rating).toBeNull();
+  });
+
+  it('assigns, ranks, reorders and removes', () => {
+    let d = setShadowFormation(start(), '4-3-3', ['ST1', 'GK1']);
+    d = assignShadow(d, 'ST1', key);
+    d = assignShadow(d, 'ST1', keyB);
+    expect(d.shadow?.slots['ST1']).toEqual([key, keyB]);
+    d = reorderShadow(d, 'ST1', keyB, -1);
+    expect(d.shadow?.slots['ST1']).toEqual([keyB, key]);
+    expect(reorderShadow(d, 'ST1', keyB, -1)).toBe(d);
+    d = removeFromShadow(d, keyB);
+    expect(d.shadow?.slots['ST1']).toEqual([key]);
+  });
+
+  it('keeps a player in one slot only, caps a slot at three, ignores strangers', () => {
+    let d = setShadowFormation(start(), '4-3-3', ['ST1', 'GK1']);
+    d = assignShadow(d, 'ST1', key);
+    d = assignShadow(d, 'GK1', key);
+    expect(d.shadow?.slots).toEqual({ GK1: [key] });
+    expect(assignShadow(d, 'GK1', '99:nope')).toBe(d);
+    let full = d;
+    for (const id of [9, 10, 11]) {
+      full = addEntry(full, { ...player, player_id: id });
+      full = assignShadow(full, 'ST1', `${id}:9001_1`);
+    }
+    expect(full.shadow?.slots['ST1']).toHaveLength(3);
+    const over = addEntry(full, { ...player, player_id: 12 });
+    expect(assignShadow(over, 'ST1', '12:9001_1')).toBe(over);
+  });
+
+  it('switching formation keeps the slots that still exist; removing a player clears theirs', () => {
+    let d = setShadowFormation(start(), '4-3-3', ['ST1', 'GK1']);
+    d = assignShadow(d, 'ST1', key);
+    d = assignShadow(d, 'GK1', keyB);
+    d = setShadowFormation(d, '4-2-3-1', ['GK1', 'ST1', 'AM_W2']);
+    expect(d.shadow).toEqual({ formation: '4-2-3-1', slots: { ST1: [key], GK1: [keyB] } });
+    d = setShadowFormation(d, '3-5-2', ['GK1']);
+    expect(d.shadow?.slots).toEqual({ GK1: [keyB] });
+    expect(removeEntry(d, keyB).shadow?.slots).toEqual({});
   });
 });

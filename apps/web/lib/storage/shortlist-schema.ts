@@ -9,7 +9,9 @@
 import { POSITION_GROUPS } from '@scoutlens/shared';
 import { z } from 'zod';
 
-export const SHORTLIST_VERSION = 1;
+export const SHORTLIST_VERSION = 2;
+/** Oldest file version that is still read; older files are migrated on the way in. */
+export const OLDEST_READABLE_VERSION = 1;
 export const SHORTLIST_COLUMNS = ['watching', 'analysing', 'recommended', 'rejected'] as const;
 export type ShortlistColumn = (typeof SHORTLIST_COLUMNS)[number];
 
@@ -19,6 +21,9 @@ export const MAX_NOTES_CHARS = 2000;
 export const MAX_TAGS = 10;
 export const MAX_TAG_CHARS = 30;
 const MAX_DISPOSITIONS = 500;
+/** A shadow-team slot keeps a ranked list: first choice first. */
+export const MAX_PER_SLOT = 3;
+export const MAX_RATING = 5;
 
 export const entrySchema = z.object({
   player_id: z.number().int().positive(),
@@ -31,6 +36,8 @@ export const entrySchema = z.object({
   notes: z.string().max(MAX_NOTES_CHARS),
   tags: z.array(z.string().min(1).max(MAX_TAG_CHARS)).max(MAX_TAGS),
   added_at: z.string().min(1).max(40),
+  /** 1 (weak) to 5 (top target); null while the player is unrated. */
+  rating: z.number().int().min(1).max(MAX_RATING).nullable(),
 });
 export type ShortlistEntry = z.infer<typeof entrySchema>;
 
@@ -43,10 +50,18 @@ export const dispositionSchema = z.object({
 });
 export type Disposition = z.infer<typeof dispositionSchema>;
 
+/** The shadow team: a formation id and, per slot id, up to three ranked entry keys. */
+export const shadowSchema = z.object({
+  formation: z.string().min(1).max(20),
+  slots: z.record(z.string().min(1).max(20), z.array(z.string().min(1).max(80)).max(MAX_PER_SLOT)),
+});
+export type ShadowTeam = z.infer<typeof shadowSchema>;
+
 export const shortlistSchema = z.object({
   version: z.literal(SHORTLIST_VERSION),
   entries: z.array(entrySchema).max(MAX_ENTRIES),
   dispositions: z.array(dispositionSchema).max(MAX_DISPOSITIONS),
+  shadow: shadowSchema.nullable(),
 });
 export type ShortlistData = z.infer<typeof shortlistSchema>;
 
@@ -57,7 +72,24 @@ export const EMPTY_SHORTLIST: ShortlistData = {
   version: SHORTLIST_VERSION,
   entries: [],
   dispositions: [],
+  shadow: null,
 };
+
+/**
+ * Brings a parsed file or stored value up to the current version. Version 1 had no rating and no
+ * shadow team, so it gains `rating: null` and no shadow team. Anything else is returned untouched
+ * for the schema (or the version check) to judge.
+ */
+export function migrateShortlist(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || (raw as { version?: unknown }).version !== 1) return raw;
+  const v1 = raw as { entries?: unknown };
+  const entries = Array.isArray(v1.entries)
+    ? v1.entries.map((e: unknown) =>
+        e && typeof e === 'object' ? { rating: null, ...(e as object) } : e,
+      )
+    : v1.entries;
+  return { ...raw, version: SHORTLIST_VERSION, entries, shadow: null };
+}
 
 export const entryKey = (e: Pick<ShortlistEntry, 'player_id' | 'comp_season'>): string =>
   `${e.player_id}:${e.comp_season}`;
@@ -74,20 +106,18 @@ export function parseShortlistImport(text: string): ImportResult {
   } catch {
     return { ok: false, errors: ['The file is not valid JSON.'] };
   }
-  if (
-    raw &&
-    typeof raw === 'object' &&
-    'version' in raw &&
-    (raw as { version: unknown }).version !== SHORTLIST_VERSION
-  ) {
-    return {
-      ok: false,
-      errors: [
-        `Unsupported version ${JSON.stringify((raw as { version: unknown }).version)}: this app reads version ${SHORTLIST_VERSION}.`,
-      ],
-    };
+  if (raw && typeof raw === 'object' && 'version' in raw) {
+    const version = (raw as { version: unknown }).version;
+    if (version !== SHORTLIST_VERSION && version !== OLDEST_READABLE_VERSION) {
+      return {
+        ok: false,
+        errors: [
+          `Unsupported version ${JSON.stringify(version)}: this app reads versions ${OLDEST_READABLE_VERSION} and ${SHORTLIST_VERSION}.`,
+        ],
+      };
+    }
   }
-  const parsed = exportFileSchema.safeParse(raw);
+  const parsed = exportFileSchema.safeParse(migrateShortlist(raw));
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join('.') || 'file'}: ${i.message}`);
     const shown = issues.slice(0, MAX_ERRORS_LISTED);
@@ -99,6 +129,7 @@ export function parseShortlistImport(text: string): ImportResult {
     version: parsed.data.version,
     entries: parsed.data.entries,
     dispositions: parsed.data.dispositions,
+    shadow: parsed.data.shadow,
   };
   const keys = new Set<string>();
   const duplicates = data.entries.filter((e) => {
