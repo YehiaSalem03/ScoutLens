@@ -146,6 +146,62 @@ test.describe('Home', () => {
     await expect(page.getByRole('status')).toContainText('match these filters');
   });
 
+  test('describing a player turns the sentence into filters and chips, not into the URL', async ({
+    page,
+  }) => {
+    await page.goto('/?minMinutes=0');
+    await page
+      .getByRole('group', { name: 'Search by' })
+      .getByRole('button', { name: 'Describe' })
+      .click();
+    await page
+      .getByRole('textbox', { name: 'Describe the player you want' })
+      .fill('poacher under 24');
+    await page.getByRole('button', { name: 'Find players' }).click();
+    // The fixture run has AI off, so the rules read it; with a key set, a model does. Both say which.
+    await expect(page.getByTestId('describe-result')).toContainText(
+      /Read by AI|Matched without AI/,
+    );
+    await expect(page).toHaveURL(/pos=ST/);
+    await expect(page).toHaveURL(/ageMax=23/);
+    await expect(page).toHaveURL(/profile=poacher/);
+    await expect(page).not.toHaveURL(/poacher%20under|poacher\+under/);
+    const chips = page.getByRole('region', { name: 'Search criteria' });
+    await expect(
+      chips.getByRole('button', { name: 'Lower the weight of Non-penalty goals' }),
+    ).toBeVisible();
+  });
+
+  test('a description with words the data cannot answer lists them', async ({ page }) => {
+    await page.goto('/?minMinutes=0');
+    await page
+      .getByRole('group', { name: 'Search by' })
+      .getByRole('button', { name: 'Describe' })
+      .click();
+    await page
+      .getByRole('textbox', { name: 'Describe the player you want' })
+      .fill('left-footed centre-back');
+    await page.getByRole('button', { name: 'Find players' }).click();
+    await expect(page.getByTestId('describe-unsupported')).toContainText(
+      /Not in this data: .*left/i,
+    );
+    await expect(page).toHaveURL(/pos=CB/);
+  });
+
+  test('a fee question is refused and the filters stay as they were', async ({ page }) => {
+    await page.goto('/?pos=ST&minMinutes=0');
+    await page
+      .getByRole('group', { name: 'Search by' })
+      .getByRole('button', { name: 'Describe' })
+      .click();
+    await page
+      .getByRole('textbox', { name: 'Describe the player you want' })
+      .fill('striker with a low transfer fee');
+    await page.getByRole('button', { name: 'Find players' }).click();
+    await expect(page.getByText('ScoutLens cannot search for that')).toBeVisible();
+    await expect(page).toHaveURL(/pos=ST/);
+  });
+
   test('an impossible filter explains itself', async ({ page }) => {
     await page.goto('/?q=zzzzzzzz');
     await expect(page.getByRole('status')).toContainText('match these filters');
