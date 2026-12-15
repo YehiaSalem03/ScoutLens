@@ -7,7 +7,7 @@ export const MAX_PAGE_SIZE = 50;
 
 const metricIds = METRICS_CATALOG.map((m) => m.id);
 
-/** `name`, `minutes`, `matches`, `age`, or a metric id (sorts by that metric's percentile). */
+/** `name`, `minutes`, `matches`, `age`, or a metric id (sorts by that metric's value, see `basis`). */
 export const SORT_KEYS = ['name', 'minutes', 'matches', 'age', ...metricIds] as [
   string,
   ...string[],
@@ -27,6 +27,12 @@ export const playerSearchQuerySchema = z
     ageMax: z.coerce.number().min(10).max(60).optional(),
     minMinutes: z.coerce.number().min(0).max(10_000).default(0),
     sort: z.enum(SORT_KEYS).default('minutes'),
+    basis: z
+      .enum(['total', 'per90'])
+      .default('total')
+      .describe(
+        'For a metric sort: order by the season total or by the per-90 value, across positions.',
+      ),
     dir: z.enum(['asc', 'desc']).default('desc'),
     page: z.coerce.number().int().min(1).max(10_000).default(1),
     pageSize: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(20),
@@ -81,7 +87,7 @@ export const playerSearchRowSchema = z.object({
   sort_metric: keyMetricSchema
     .optional()
     .describe(
-      'Present only when the list is sorted by a metric that is not one of `key_metrics`, so the sorted value is always visible.',
+      'Present whenever the list is sorted by a metric (even a key metric), so the sorted value is always visible; the web de-duplicates it.',
     ),
 });
 

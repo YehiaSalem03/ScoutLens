@@ -67,8 +67,12 @@ export class SearchService {
 
     const sortMetric = metricById(query.sort) ? query.sort : null;
     const dir = query.dir === 'asc' ? 'ASC' : 'DESC';
+    // A metric sort orders by the raw value across positions, as a season total or per 90 (rate
+    // metrics have no per-90 value, so their percentage is used on either basis).
     const sortExpr = sortMetric
-      ? 'sm.percentile'
+      ? query.basis === 'per90'
+        ? 'coalesce(sm.per90, sm.total)'
+        : 'sm.total'
       : {
           name: 'lower(strip_accents(p.name))',
           minutes: 'ps.minutes',
@@ -209,8 +213,7 @@ function toRow(
 ): PlayerSearchPage['items'][number] {
   const keyIds = r.position_group ? keyMetricIds(r.position_group) : [];
   const keyMetrics = keyIds.flatMap((id) => toKeyMetric(r, metrics, id));
-  const [sorted] =
-    sortMetric && !keyIds.includes(sortMetric) ? toKeyMetric(r, metrics, sortMetric) : [];
+  const [sorted] = sortMetric ? toKeyMetric(r, metrics, sortMetric) : [];
   return {
     player_id: r.player_id,
     name: r.name,

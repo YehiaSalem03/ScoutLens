@@ -202,12 +202,23 @@ describe('GET /players/search', () => {
     expect(beyond.total).toBe(p1.total);
   });
 
-  it('sorts by a metric percentile, nulls last', async () => {
-    const res = await http().get('/players/search?sort=np_goals&pageSize=50').expect(200);
-    expect(res.body.sort).toBe('np_goals');
+  it('sorts by a metric value, as a total by default and per 90 on request, nulls last', async () => {
+    type R = { items: { sort_metric?: { total: number | null; per90: number | null } }[] };
+    const total = (await http().get('/players/search?sort=assists&pageSize=50').expect(200))
+      .body as R & { sort: string };
+    expect(total.sort).toBe('assists');
+    const totals = total.items.map((i) => i.sort_metric?.total ?? null).filter((v) => v !== null);
+    expect(totals.length).toBeGreaterThan(1);
+    expect(totals).toEqual([...totals].sort((a, b) => (b as number) - (a as number)));
+    const per90 = (
+      await http().get('/players/search?sort=assists&basis=per90&pageSize=50').expect(200)
+    ).body as R;
+    const rates = per90.items.map((i) => i.sort_metric?.per90 ?? null).filter((v) => v !== null);
+    expect(rates).toEqual([...rates].sort((a, b) => (b as number) - (a as number)));
+    await http().get('/players/search?sort=assists&basis=bogus').expect(400);
   });
 
-  it('adds the sort metric to the row when it is not one of the key metrics, so the sorted value is shown', async () => {
+  it('always adds the sort metric to the row, so the sorted value is shown even for a key metric', async () => {
     type Row = {
       key_metrics: { metric_id: string }[];
       sort_metric?: { metric_id: string; per90: number | null; percentile: number | null };
@@ -221,11 +232,8 @@ describe('GET /players/search', () => {
       const withValue = res.items.filter((r) => r.key_metrics.length > 0);
       expect(withValue.length).toBeGreaterThan(0);
       for (const row of withValue) {
-        const inKey = row.key_metrics.some((m) => m.metric_id === sort);
-        // Either the metric is already a key metric or it arrives as sort_metric, never both.
-        expect(inKey || row.sort_metric?.metric_id === sort).toBe(true);
-        expect(inKey && row.sort_metric !== undefined).toBe(false);
-        if (row.sort_metric) sawSortMetric = true;
+        expect(row.sort_metric?.metric_id).toBe(sort);
+        sawSortMetric = true;
       }
     }
     expect(sawSortMetric).toBe(true);
