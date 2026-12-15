@@ -16,7 +16,9 @@ import { ReplayView as ReplayViewBase } from './ReplayView';
 import { FinalScore, LineupBoards } from './LineupBoard';
 import {
   formatClock,
+  formatMinutes,
   latestSubImpact,
+  momentumGoals,
   momentumSeries,
   passesOf,
   recentFrames,
@@ -24,6 +26,7 @@ import {
   xgAvailable,
   xgSeries,
 } from './replay-model';
+import { MomentumChart } from './MomentumChart';
 import { SubImpactPanel } from './SubImpact';
 import { parseReplaySpeed, replayUrl, useReplay, type ReplaySource } from './useReplay';
 
@@ -149,6 +152,29 @@ describe('replay-model', () => {
     ]);
   });
 
+  it('lists the goals so far, own goals included, and leaves out shoot-out kicks', () => {
+    const goals = momentumGoals([
+      frame(1, {
+        minute: 12,
+        event: { type: 'Shot', outcome: 'Goal', side: 'home', player_name: 'Giroud' },
+      }),
+      frame(2, { minute: 20, event: { type: 'Shot', outcome: 'Saved', side: 'away' } }),
+      frame(3, { minute: 40, event: { type: 'Own Goal For', side: 'away', player_name: 'Ann' } }),
+      frame(4, { minute: 120, period: 5, event: { type: 'Shot', outcome: 'Goal', side: 'home' } }),
+    ]);
+    expect(goals).toEqual([
+      { minute: 12, side: 'home', name: 'Giroud', ownGoal: false },
+      { minute: 40, side: 'away', name: null, ownGoal: true },
+    ]);
+  });
+
+  it('writes minutes as m:ss', () => {
+    expect(formatMinutes(77.9166)).toBe('77:55');
+    expect(formatMinutes(90)).toBe('90:00');
+    expect(formatMinutes(59.999)).toBe('60:00');
+    expect(formatMinutes(0)).toBe('0:00');
+  });
+
   it('lists recent events newest first, capped', () => {
     const frames = Array.from({ length: 30 }, (_, i) => frame(i + 1));
     const recent = recentFrames(frames, 3);
@@ -200,6 +226,40 @@ describe('replay-model', () => {
       [10, null],
       [11, null],
     ]);
+  });
+});
+
+describe('MomentumChart goals', () => {
+  const points = [
+    { minute: 10, home: 0.2, away: 0.1 },
+    { minute: 20, home: 0.4, away: 0.3 },
+  ];
+  const names = { home: 'Alpha', away: 'Beta' };
+
+  it('draws a marker per goal with the scorer and minute, and lists it for screen readers', () => {
+    render(
+      <MomentumChart
+        points={points}
+        names={names}
+        goals={[
+          { minute: 12, side: 'home', name: 'Giroud', ownGoal: false },
+          { minute: 15, side: 'away', name: null, ownGoal: true },
+        ]}
+      />,
+    );
+    expect(screen.getAllByTestId('momentum-goal')).toHaveLength(2);
+    expect(screen.getByText("Goal, Giroud 12'", { selector: 'title' })).toBeInTheDocument();
+    expect(screen.getByText("Own goal, 15'", { selector: 'title' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Goals' })).toHaveTextContent(
+      "Alpha: Goal, Giroud 12'",
+    );
+    expect(screen.getByText('Goal', { selector: 'span' })).toBeInTheDocument();
+  });
+
+  it('shows no goal legend when nobody has scored', () => {
+    render(<MomentumChart points={points} names={names} />);
+    expect(screen.queryByTestId('momentum-goal')).toBeNull();
+    expect(screen.queryByText('Goal', { selector: 'span' })).toBeNull();
   });
 });
 

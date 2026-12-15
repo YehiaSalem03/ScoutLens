@@ -6,6 +6,7 @@ import { DataTable, type Column } from '@/components/ui/DataTable';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { strings } from '@/lib/strings';
 import { MAX_FOLLOW, playerHref, type PlayerRow } from './follow-model';
+import { formatMinutes } from './replay-model';
 
 const P = strings.replay.players;
 
@@ -130,7 +131,7 @@ export function PlayerStatsPanel({
         'minutes',
         P.cols.minutes,
         (r) => r.minutes,
-        (r) => String(r.minutes),
+        (r) => formatMinutes(r.minutes),
       ),
       num(
         'goals',

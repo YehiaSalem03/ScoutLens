@@ -21,6 +21,7 @@ import { ReplayControls } from './ReplayControls';
 import {
   formatClock,
   latestSubImpact,
+  momentumGoals,
   momentumSeries,
   nameIndex,
   passesOf,
@@ -126,6 +127,7 @@ function ReplayStage({
   const shots = useMemo(() => shotRows(view), [view]);
   const series = useMemo(() => xgSeries(view, teamNames), [view, teamNames]);
   const momentum = useMemo(() => momentumSeries(view), [view]);
+  const goals = useMemo(() => momentumGoals(view), [view]);
   const hasXg = xgAvailable(view);
   const network = useMemo(
     () =>
@@ -235,7 +237,7 @@ function ReplayStage({
             {R.momentumTitle}
           </h2>
           {view.some((f) => f.momentum !== null) || view.length === 0 ? (
-            <MomentumChart points={momentum} names={teamNames} />
+            <MomentumChart points={momentum} names={teamNames} goals={goals} />
           ) : (
             <p className="text-sm text-chalk-2">{R.momentumUnavailable}</p>
           )}
