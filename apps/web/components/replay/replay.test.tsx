@@ -349,6 +349,7 @@ const match: MatchDetail = {
         started: true,
         minutes: 90,
         position_group: 'CB',
+        position: null,
       },
     ],
     away: [
@@ -359,9 +360,11 @@ const match: MatchDetail = {
         started: true,
         minutes: 90,
         position_group: 'ST',
+        position: null,
       },
     ],
   },
+  formations: { home: null, away: null },
   substitutions: [],
   replay_enabled: true,
 };

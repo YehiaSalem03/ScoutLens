@@ -4770,7 +4770,7 @@
           },
           "formation": {
             "type": "string",
-            "description": "A display convention, not an inference from the data."
+            "description": "The team's most-used starting formation, e.g. '4-2-3-1'. A fixed '4-2-3-1' display layout when the source recorded no formation."
           },
           "slots": {
             "type": "array",
@@ -4790,6 +4790,11 @@
                     "AM_W",
                     "ST"
                   ]
+                },
+                "position": {
+                  "description": "The StatsBomb position name the slot stands for; null in the fixed layout.",
+                  "type": "string",
+                  "nullable": true
                 },
                 "label": {
                   "type": "string"
@@ -4840,6 +4845,7 @@
               "required": [
                 "slot_id",
                 "position_group",
+                "position",
                 "label",
                 "x",
                 "y",
@@ -4883,19 +4889,9 @@
           },
           "slot": {
             "type": "string",
-            "enum": [
-              "GK1",
-              "FB1",
-              "CB1",
-              "CB2",
-              "FB2",
-              "DM_CM1",
-              "DM_CM2",
-              "AM_W1",
-              "AM_W2",
-              "AM_W3",
-              "ST1"
-            ]
+            "minLength": 1,
+            "maxLength": 20,
+            "description": "A slot id from the team's lineup, e.g. 'ST1'."
           },
           "outgoingId": {
             "type": "integer",
@@ -5368,6 +5364,11 @@
                         null
                       ],
                       "nullable": true
+                    },
+                    "position": {
+                      "description": "The StatsBomb position name: the Starting XI position for a starter, the first position played for a substitute. Null when the source gave none.",
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -5376,7 +5377,8 @@
                     "nickname",
                     "started",
                     "minutes",
-                    "position_group"
+                    "position_group",
+                    "position"
                   ],
                   "additionalProperties": false
                 }
@@ -5417,6 +5419,11 @@
                         null
                       ],
                       "nullable": true
+                    },
+                    "position": {
+                      "description": "The StatsBomb position name: the Starting XI position for a starter, the first position played for a substitute. Null when the source gave none.",
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -5425,7 +5432,8 @@
                     "nickname",
                     "started",
                     "minutes",
-                    "position_group"
+                    "position_group",
+                    "position"
                   ],
                   "additionalProperties": false
                 }
@@ -5436,6 +5444,25 @@
               "away"
             ],
             "additionalProperties": false
+          },
+          "formations": {
+            "type": "object",
+            "properties": {
+              "home": {
+                "type": "string",
+                "nullable": true
+              },
+              "away": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "home",
+              "away"
+            ],
+            "additionalProperties": false,
+            "description": "Each side's announced formation, e.g. '4-2-3-1'; null when the source gave none."
           },
           "substitutions": {
             "type": "array",
@@ -5541,6 +5568,7 @@
           "season_name",
           "duration_ms",
           "lineups",
+          "formations",
           "substitutions",
           "replay_enabled"
         ],

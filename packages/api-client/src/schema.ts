@@ -1235,12 +1235,14 @@ export interface components {
             name: string;
             comp_season: string;
             matches: number;
-            /** @description A display convention, not an inference from the data. */
+            /** @description The team's most-used starting formation, e.g. '4-2-3-1'. A fixed '4-2-3-1' display layout when the source recorded no formation. */
             formation: string;
             slots: {
                 slot_id: string;
                 /** @enum {string} */
                 position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST";
+                /** @description The StatsBomb position name the slot stands for; null in the fixed layout. */
+                position: string | null;
                 label: string;
                 /** @description Percent from the left of the drawn pitch. */
                 x: number;
@@ -1262,8 +1264,8 @@ export interface components {
             teamId: number;
             /** @description Competition-season id; defaults to the team's fullest season. */
             comp?: string;
-            /** @enum {string} */
-            slot: "GK1" | "FB1" | "CB1" | "CB2" | "FB2" | "DM_CM1" | "DM_CM2" | "AM_W1" | "AM_W2" | "AM_W3" | "ST1";
+            /** @description A slot id from the team's lineup, e.g. 'ST1'. */
+            slot: string;
             outgoingId: number;
             incomingId: number;
             /** @description The incoming player's competition-season; defaults to the one with most minutes. */
@@ -1376,6 +1378,8 @@ export interface components {
                     minutes: number | null;
                     /** @enum {string|null} */
                     position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
+                    /** @description The StatsBomb position name: the Starting XI position for a starter, the first position played for a substitute. Null when the source gave none. */
+                    position: string | null;
                 }[];
                 away: {
                     player_id: number;
@@ -1385,7 +1389,14 @@ export interface components {
                     minutes: number | null;
                     /** @enum {string|null} */
                     position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
+                    /** @description The StatsBomb position name: the Starting XI position for a starter, the first position played for a substitute. Null when the source gave none. */
+                    position: string | null;
                 }[];
+            };
+            /** @description Each side's announced formation, e.g. '4-2-3-1'; null when the source gave none. */
+            formations: {
+                home: string | null;
+                away: string | null;
             };
             substitutions: {
                 team_id: number;

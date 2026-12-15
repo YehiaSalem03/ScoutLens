@@ -28,6 +28,7 @@ const slot = (
 ) => ({
   slot_id,
   position_group: group,
+  position: null,
   label: group,
   x: 50,
   y: 50,
