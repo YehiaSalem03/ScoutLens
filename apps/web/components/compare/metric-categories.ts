@@ -25,6 +25,7 @@ const BY_ID: Record<string, MetricCategory> = {
   progressive_passes: 'progression',
   progressive_carries: 'progression',
   pass_completion_pct: 'progression',
+  pass_completion_under_pressure_pct: 'progression',
   xt_added: 'progression',
   dispossessed: 'progression',
   miscontrols: 'progression',

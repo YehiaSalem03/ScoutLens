@@ -17,7 +17,12 @@ import type { Ev } from './test-support.ts';
 const cfg = {
   ...defaultPlayerMetricConfig(),
   minMinutesLeague: 10,
-  minRateAttempts: { pass_completion_pct: 1, dribble_success_pct: 1, tackle_win_pct: 1 },
+  minRateAttempts: {
+    pass_completion_pct: 1,
+    pass_completion_under_pressure_pct: 1,
+    dribble_success_pct: 1,
+    tackle_win_pct: 1,
+  },
 };
 
 const P1: Ev[] = [
@@ -44,7 +49,17 @@ const P1: Ev[] = [
     endY: 40,
     xt: 0.02,
   },
-  { id: 4, player: 1, type: 'Pass', outcome: 'Incomplete', x: 30, y: 40, endX: 70, endY: 40 },
+  {
+    id: 4,
+    player: 1,
+    type: 'Pass',
+    outcome: 'Incomplete',
+    x: 30,
+    y: 40,
+    endX: 70,
+    endY: 40,
+    underPressure: true,
+  },
   {
     id: 5,
     player: 1,
@@ -57,7 +72,17 @@ const P1: Ev[] = [
     possession: 900,
     pattern: 'From Throw In',
   },
-  { id: 6, player: 1, type: 'Pass', outcome: 'Complete', x: 70, y: 40, endX: 85, endY: 40 },
+  {
+    id: 6,
+    player: 1,
+    type: 'Pass',
+    outcome: 'Complete',
+    x: 70,
+    y: 40,
+    endX: 85,
+    endY: 40,
+    underPressure: true,
+  },
   { id: 7, player: 1, type: 'Pass', outcome: 'Complete', x: 70, y: 40, endX: 78, endY: 40 },
   {
     id: 8,
@@ -79,7 +104,17 @@ const P1: Ev[] = [
   { id: 14, player: 1, type: 'Ball Receipt*', x: 110, y: 40 },
 ];
 const P2: Ev[] = [
-  { id: 31, player: 2, type: 'Pass', outcome: 'Complete', x: 60, y: 40, endX: 65, endY: 40 },
+  {
+    id: 31,
+    player: 2,
+    type: 'Pass',
+    outcome: 'Complete',
+    x: 60,
+    y: 40,
+    endX: 65,
+    endY: 40,
+    underPressure: true,
+  },
   { id: 32, player: 2, type: 'Pass', outcome: 'Complete', x: 60, y: 30, endX: 62, endY: 30 },
 ];
 const simple = (start: number, type: string, n: number, extra: Partial<Ev> = {}): Ev[] =>
@@ -120,6 +155,8 @@ const EXPECT: Record<string, [number | null, number | null, number | null, numbe
   progressive_passes: [4, 0, 0, 0],
   progressive_carries: [1, 0, 0, 0],
   pass_completion_pct: [87.5, 100, null, null],
+  // P1: 2 pressured passes (ids 4, 6), one complete. P2: one, complete. Others have none.
+  pass_completion_under_pressure_pct: [50, 100, null, null],
   xt_added: [0.1, 0, 0, 0],
   tackles_won: [0, 0, 2, 0],
   tackle_win_pct: [null, null, (2 / 3) * 100, null],
