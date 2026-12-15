@@ -1018,6 +1018,19 @@ export const strings = {
     assignLabel: (name: string) => `Assign ${name} to slot`,
     assignPlaceholder: 'Assign to slot',
     unassign: 'Remove from slot',
+    alreadyAt: (team: string) => `Already at ${team}`,
+    fromLinkTitle: 'From the link',
+    fromLinkLoading: 'Loading the players in this link',
+    fromLinkError: (n: number) =>
+      n === 1
+        ? 'One player in this link could not be loaded.'
+        : `${n} players in this link could not be loaded.`,
+    fromLinkPending: (n: number) =>
+      n === 1
+        ? 'This link has one player waiting. Choose a team to place them.'
+        : `This link has ${n} players waiting. Choose a team to place them.`,
+    addToShortlist: (name: string) => `Add ${name} to shortlist`,
+    addToShortlistShort: 'Add to shortlist',
     dragHandle: (name: string) => `Drag ${name} onto a slot`,
     announce: {
       pickedUp: (name: string) => `Picked up ${name}.`,
@@ -1081,6 +1094,39 @@ export const strings = {
     tagPlaceholder: 'Add a tag, press Enter',
     removeTag: (tag: string) => `Remove tag ${tag}`,
     viewProfile: 'Profile',
+    views: { label: 'Shortlist view', board: 'Board', shadow: 'Shadow team' },
+    shadow: {
+      emptyTitle: 'No players to place yet',
+      emptyBody: 'Add players to your shortlist first, then build a shadow team from them.',
+      formationLabel: 'Formation',
+      formationNote: 'Changing it keeps players in slots that exist in the new shape.',
+      slotEmpty: 'Empty',
+      pickSlot: 'Choose a slot on the pitch to see and rank its players.',
+      slotPanel: (slot: string) => `${slot}, ranked players`,
+      slotPanelEmpty: 'Nobody here yet. Drag a player onto the slot, or use Assign to slot.',
+      choice: (n: number) => (n === 1 ? 'First' : n === 2 ? 'Second' : 'Third'),
+      moveUp: (name: string) => `Rank ${name} higher`,
+      moveDown: (name: string) => `Rank ${name} lower`,
+      removeFromSlot: (name: string) => `Take ${name} out of this slot`,
+      tryInLab: (name: string) => `Try ${name} in Squad lab`,
+      tryInLabShort: 'Try in Squad lab',
+      slotFull: (slot: string, max: number) =>
+        `${slot} already has ${max} players. Take one out first.`,
+      sourceTitle: 'Shortlisted players',
+      assignLabel: (name: string) => `Assign ${name} to slot`,
+      assignPlaceholder: 'Assign to slot',
+      unassign: 'Take out of slot',
+      dragHandle: (name: string) => `Drag ${name} onto a slot`,
+      announce: {
+        pickedUp: (name: string) => `Picked up ${name}.`,
+        over: (name: string, slot: string) => `${name} is over the ${slot} slot.`,
+        dropped: (name: string, slot: string) => `${name} placed in the ${slot} slot.`,
+        cancelled: (name: string) => `Dragging ${name} cancelled.`,
+      },
+    },
+    ratingLabel: (n: number) => `Rating, ${n} of 5`,
+    ratingUnrated: 'Rating, not rated',
+    ratingPip: (n: number) => `${n} of 5`,
     minutes: (m: number) => `${Math.round(m)} min`,
     announce: {
       pickedUp: (name: string, column: string) => `Picked up ${name} from ${column}.`,

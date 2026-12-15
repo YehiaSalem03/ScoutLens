@@ -1,13 +1,13 @@
 'use client';
 
 import { useDroppable } from '@dnd-kit/core';
-import { PitchLines } from '@/components/team/XiBoard';
 import { MagnetToken, initialsOf } from '@/components/ui/MagnetToken';
 import { cn } from '@/components/ui/cn';
 import type { LineupSlot, SquadLineup } from '@/lib/api';
 import { displayName, slotName } from '@/lib/format';
 import { strings } from '@/lib/strings';
 import { Term } from '@/components/ui/Term';
+import { Pitch } from './Pitch';
 
 /** Keeps a name readable where it crosses pitch lines: a stroke in the pitch colour under the fill, on a pitch-coloured plate so a line never touches the letters. The padding keeps the clamp from clipping the stroke. */
 const HALO = '[-webkit-text-stroke:6px_var(--slate-2)] [paint-order:stroke_fill]';
@@ -102,8 +102,7 @@ export function Formation({
       <p className="text-base text-chalk-2">
         <Term id="formation">{strings.squadLab.formationLabel(lineup.formation)}</Term>
       </p>
-      <div className="relative mx-auto aspect-[68/100] w-full max-w-xl rounded-board bg-slate-2">
-        <PitchLines />
+      <Pitch>
         {lineup.slots.map((slot) => (
           <Slot
             key={slot.slot_id}
@@ -113,7 +112,7 @@ export function Formation({
             onSelect={() => onSelect(slot.slot_id)}
           />
         ))}
-      </div>
+      </Pitch>
       {lineup.caveats.map((c) => (
         <p key={c} className="text-sm text-chalk-2">
           {c}

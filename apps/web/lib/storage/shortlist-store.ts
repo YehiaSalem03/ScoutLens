@@ -11,16 +11,21 @@ import {
   EMPTY_SHORTLIST,
   MAX_ENTRIES,
   MAX_NOTES_CHARS,
+  MAX_PER_SLOT,
+  MAX_RATING,
   MAX_TAGS,
   MAX_TAG_CHARS,
   entryKey,
+  migrateShortlist,
   shortlistSchema,
   type Disposition,
   type ShortlistColumn,
   type ShortlistData,
+  type ShadowTeam,
   type ShortlistEntry,
 } from './shortlist-schema';
 
+/** The key predates storage version 2 and is kept so a v1 shortlist is found and migrated, not orphaned. */
 export const STORAGE_KEY = 'scoutlens.shortlist.v1';
 
 export type NewEntry = Pick<
@@ -44,6 +49,7 @@ export function addEntry(
     notes: '',
     tags: [],
     added_at: now.toISOString(),
+    rating: null,
   };
   return { ...data, entries: [...data.entries, added] };
 }
@@ -80,10 +86,84 @@ export function removeTag(data: ShortlistData, key: string, tag: string): Shortl
   return entry ? patch(data, key, { tags: entry.tags.filter((t) => t !== tag) }) : data;
 }
 
+/** A rating is a whole number from 1 to 5, or null to clear it; anything else is ignored. */
+export function setRating(data: ShortlistData, key: string, rating: number | null): ShortlistData {
+  if (rating !== null && (!Number.isInteger(rating) || rating < 1 || rating > MAX_RATING))
+    return data;
+  return patch(data, key, { rating });
+}
+
+/** Removing a player also takes them off the shadow team, so no slot points at nobody. */
 export const removeEntry = (data: ShortlistData, key: string): ShortlistData => ({
   ...data,
   entries: data.entries.filter((e) => entryKey(e) !== key),
+  shadow: data.shadow ? withoutKey(data.shadow, key) : data.shadow,
 });
+
+function withoutKey(shadow: ShadowTeam, key: string): ShadowTeam {
+  return {
+    ...shadow,
+    slots: Object.fromEntries(
+      Object.entries(shadow.slots)
+        .map(([slot, keys]) => [slot, keys.filter((k) => k !== key)] as const)
+        .filter(([, keys]) => keys.length > 0),
+    ),
+  };
+}
+
+/**
+ * Starts the shadow team in a formation, or switches it. Slots whose id exists in the new
+ * formation keep their players; the rest are dropped, because a slot id means a place on one shape.
+ */
+export function setShadowFormation(
+  data: ShortlistData,
+  formation: string,
+  slotIds: readonly string[],
+): ShortlistData {
+  if (data.shadow?.formation === formation) return data;
+  const keep = new Set(slotIds);
+  const slots = Object.fromEntries(
+    Object.entries(data.shadow?.slots ?? {}).filter(([slot]) => keep.has(slot)),
+  );
+  return { ...data, shadow: { formation, slots } };
+}
+
+/**
+ * Puts a player in a slot, last in the ranking, taking them out of any other slot first (one
+ * player, one place). A full slot (three) and an unknown player are refused.
+ */
+export function assignShadow(data: ShortlistData, slotId: string, key: string): ShortlistData {
+  if (!data.shadow || !data.entries.some((e) => entryKey(e) === key)) return data;
+  if ((data.shadow.slots[slotId] ?? []).includes(key)) return data;
+  const cleared = withoutKey(data.shadow, key);
+  const current = cleared.slots[slotId] ?? [];
+  if (current.length >= MAX_PER_SLOT) return data;
+  return {
+    ...data,
+    shadow: { ...cleared, slots: { ...cleared.slots, [slotId]: [...current, key] } },
+  };
+}
+
+/** Moves a ranked player up (-1) or down (+1) within their slot. */
+export function reorderShadow(
+  data: ShortlistData,
+  slotId: string,
+  key: string,
+  direction: -1 | 1,
+): ShortlistData {
+  const list = data.shadow?.slots[slotId];
+  if (!data.shadow || !list) return data;
+  const from = list.indexOf(key);
+  const to = from + direction;
+  if (from < 0 || to < 0 || to >= list.length) return data;
+  const next = [...list];
+  [next[from], next[to]] = [next[to] as string, next[from] as string];
+  return { ...data, shadow: { ...data.shadow, slots: { ...data.shadow.slots, [slotId]: next } } };
+}
+
+export function removeFromShadow(data: ShortlistData, key: string): ShortlistData {
+  return data.shadow ? { ...data, shadow: withoutKey(data.shadow, key) } : data;
+}
 
 export function setDisposition(
   data: ShortlistData,
@@ -169,7 +249,7 @@ export class ShortlistStore {
     const text = storage.getItem(STORAGE_KEY);
     if (text !== null) {
       try {
-        const parsed = shortlistSchema.safeParse(JSON.parse(text));
+        const parsed = shortlistSchema.safeParse(migrateShortlist(JSON.parse(text)));
         if (parsed.success) data = parsed.data;
         else
           loadWarning =
