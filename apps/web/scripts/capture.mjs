@@ -331,7 +331,7 @@ const INTERACTIONS = [
     1440,
     '/',
     async (p) => {
-      const t = p.locator('.cursor-help:visible').first();
+      const t = p.locator('button[aria-label^="What is"]:visible').first();
       await t.hover();
       await t.focus();
       await p.waitForTimeout(900);
