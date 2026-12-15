@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/chat/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ChatController_chatStream"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ai/investigate": {
         parameters: {
             query?: never;
@@ -1797,6 +1813,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatResponseDto_Output"];
+                };
+            };
+        };
+    };
+    ChatController_chatStream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequestDto"];
+            };
+        };
+        responses: {
+            /** @description NDJSON stream. Events: {type:"start"}, {type:"step", n, tool, handle, ok, note} per tool call, then one {type:"answer", response} (same shape as POST /ai/chat) or {type:"error", message}. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": string;
                 };
             };
         };
