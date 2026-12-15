@@ -192,9 +192,9 @@ describe('Radar', () => {
       screen.getByRole('img', { name: /Season radar: A Player across 4 metrics/ }),
     ).toBeInTheDocument();
     await user.tab();
-    expect(screen.getByRole('tooltip')).toHaveTextContent('A Player: Goals, 90th percentile');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('A Player, Goals: 90th percentile');
     await user.keyboard('{End}');
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Tackles, 10th percentile');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Tackles: 10th percentile');
   });
   it('overlays at most three players and states a missing value', () => {
     const s = (name: string) => ({ name, values: [10, 20, 30, null] });

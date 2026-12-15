@@ -217,6 +217,7 @@ export const strings = {
     badgeAi: 'AI',
     badgeEvidenced: 'AI · evidenced',
     badgeComputed: 'Computed',
+    badgeGeneral: 'General football knowledge, not from the data',
     badgeAiHint:
       'Written by a model around figures computed by ScoutLens. Hover a highlighted figure to see where it came from.',
     badgeComputedHint: 'Computed by ScoutLens from the card figures; no model wrote this.',
@@ -285,6 +286,12 @@ export const strings = {
         'Did Arsenal over or under perform their chances?',
       ],
     },
+    askAbout: {
+      menu: 'Ask Scout Desk about this',
+      chip: (title: string) => `About: ${title}`,
+      removeChip: (title: string) => `Stop asking about ${title}`,
+      seed: 'Explain this card',
+    },
     /** Starters for a player or team page, so "this player" resolves to the page being viewed. */
     pageStarters: {
       player: [
@@ -336,8 +343,15 @@ export const strings = {
     defensiveTooltip: (p: { minute: number; kind: string; outcome: string | null }) =>
       `${p.minute}' ${p.kind}${p.outcome ? `, ${p.outcome.toLowerCase()}` : ''}`,
     binTooltip: (touches: number) => `${touches} ${touches === 1 ? 'touch' : 'touches'}`,
-    radarTooltip: (series: string, axis: string, value: number | null) =>
-      `${series}: ${axis}, ${value === null ? 'not available' : `${ordinal(Math.round(value))} percentile`}`,
+    radarTooltip: (
+      series: string,
+      axis: string,
+      percentile: number | null,
+      readout: string | null,
+    ) =>
+      percentile === null
+        ? `${series}, ${axis}: not available`
+        : `${series}, ${axis}: ${readout ? `${readout} · ` : ''}${ordinal(Math.round(percentile))} percentile`,
     timelineTooltip: (p: {
       series: string;
       minute: number;
@@ -557,9 +571,17 @@ export const strings = {
       age: (age: number) => `Aged ${Math.floor(age)} at the start of the season.`,
       penalties: (n: number) =>
         n === 0 ? 'Took no penalties.' : `Took ${n} ${n === 1 ? 'penalty' : 'penalties'}.`,
-      smallSample: (labels: string[]) =>
-        `Small sample: ${labels.join(', ')} rest on few minutes, so they can swing.`,
-      enoughSample: 'Every metric shown rests on enough minutes.',
+      smallSample: (items: { label: string; need: number | null }[], minutes: number | null) =>
+        `Small sample: ${items
+          .map((i) =>
+            i.need === null ? i.label : `${i.label} needs about ${Math.round(i.need)} minutes`,
+          )
+          .join(
+            '; ',
+          )}${minutes === null ? '' : `; he has ${Math.round(minutes)}`}. Until then these can swing.`,
+      enoughSample: 'Enough minutes behind every metric a single season can settle.',
+      luckHeavy: (labels: string[]) =>
+        `${labels.join(', ')} swing a lot by luck within one season; lean on xG and xA.`,
       stateTitle: 'Per 90 by game state',
       stateNote:
         'Per 90 while his team was winning, drawing or losing. Few minutes means a noisy figure.',
