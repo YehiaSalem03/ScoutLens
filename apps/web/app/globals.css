@@ -44,6 +44,34 @@ table {
  * Reduced motion: every animation and transition collapses to instant, and a looping animation
  * (the skeleton pulse) runs once and lands on its resting frame, so nothing moves.
  */
+/*
+ * The logo's motion (components/layout/Wordmark.tsx). The glass swings in once on load; hovering
+ * or focusing the logo tilts it and draws the two magnets towards each other. Transform only, so it
+ * stays cheap; the reduced-motion guard below makes it instant.
+ */
+.sl-mark :is(.sl-glass, .sl-red, .sl-blue) {
+  transition: transform var(--dur-3) var(--ease-snap);
+}
+.sl-mark .sl-glass {
+  transform-box: view-box;
+  transform-origin: 13px 13px;
+  animation: sl-glass 900ms var(--ease-snap);
+}
+.sl-mark:is(:hover, :focus-visible) .sl-glass {
+  transform: translate(-1px, -1px) rotate(-10deg);
+}
+.sl-mark:is(:hover, :focus-visible) .sl-red {
+  transform: translateX(2px);
+}
+.sl-mark:is(:hover, :focus-visible) .sl-blue {
+  transform: translateX(-2px);
+}
+@keyframes sl-glass {
+  from {
+    transform: translate(-4px, 3px) rotate(-35deg) scale(0.6);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
