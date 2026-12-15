@@ -1283,6 +1283,16 @@ export const strings = {
         `Bar = league rank. A full bar is 1st of ${of}, an empty bar is last.`,
     },
     pageLoading: 'Loading page',
+    loadingPage: {
+      home: 'Loading player search',
+      player: 'Loading player profile',
+      similar: 'Loading similar players',
+      report: 'Loading scouting report',
+      league: 'Loading league table',
+      team: 'Loading team',
+      matches: 'Loading matches',
+      replay: 'Loading match replay',
+    },
     retry: 'Try again',
     errorState: { title: 'This did not load. Try again.' },
     route: {
