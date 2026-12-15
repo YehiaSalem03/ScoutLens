@@ -121,14 +121,14 @@ describe('rowMetrics', () => {
   });
 
   it('finds a sort that is a key metric in an older response with no sort_metric', () => {
-    const row = { ...makeRow(7, 'Striker'), key_metrics: keys, sort_metric: null };
+    const row = { ...makeRow(7, 'Striker'), key_metrics: keys, sort_metric: undefined };
     const { sorted, rest } = rowMetrics(row, 'd');
     expect(sorted?.metric_id).toBe('d');
     expect(rest.map((m) => m.metric_id)).toEqual(['a', 'b', 'c']);
   });
 
   it('has no sorted bar for a sort that is not a metric', () => {
-    const row = { ...makeRow(7, 'Striker'), key_metrics: keys, sort_metric: null };
+    const row = { ...makeRow(7, 'Striker'), key_metrics: keys, sort_metric: undefined };
     expect(rowMetrics(row, 'minutes').sorted).toBeNull();
   });
 });
