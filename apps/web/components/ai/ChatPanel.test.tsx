@@ -1,16 +1,21 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ChatResponse } from '@/lib/api';
+import { ApiError, type ChatResponse, type ChatStreamEvent } from '@/lib/api';
+import { CHAT_KEY, chatStore } from '@/lib/storage/chat-store';
 import { makeCard } from '@/test/factories';
 import { ASK_CARD_EVENT, CHAT_TOGGLE_EVENT, askAboutCard } from './chat-events';
 import { ChatPanel, contextFromPath, defaultPersona, startersFor } from './ChatPanel';
 import { ToolTrace } from './ToolTrace';
 
 const postChat = vi.fn();
+const streamChat = vi.fn();
+const fetchMeta = vi.fn();
 vi.mock('@/lib/api', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   postChat: (...a: unknown[]) => postChat(...a),
+  streamChat: (...a: unknown[]) => streamChat(...a),
+  fetchMeta: () => fetchMeta(),
 }));
 let pathname: string | null = '/players/7';
 vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
@@ -58,6 +63,12 @@ function openChat() {
 
 beforeEach(() => {
   postChat.mockReset();
+  streamChat.mockReset();
+  fetchMeta.mockReset();
+  // By default the stream never opens, so the panel asks the JSON route (the older tests' path).
+  streamChat.mockRejectedValue(new ApiError('no stream', 404));
+  fetchMeta.mockResolvedValue({ data_version: 'dv1' });
+  chatStore.clear();
   pathname = '/players/7';
 });
 
@@ -389,5 +400,176 @@ describe('Ask Scout Desk about this', () => {
     expect(await screen.findByTestId('ai-badge')).toHaveTextContent(
       'General football knowledge, not from the data',
     );
+  });
+});
+
+type OnEvent = (e: ChatStreamEvent) => void;
+const stepEvent = (n: number, tool: string, ok = true): ChatStreamEvent => ({
+  type: 'step',
+  n,
+  tool,
+  handle: ok ? `q${n}` : null,
+  ok,
+  note: 'x',
+});
+
+describe('ChatPanel streaming', () => {
+  it('shows each step as it arrives, then the answer, and never asks the JSON route', async () => {
+    let finish: () => void = () => undefined;
+    streamChat.mockImplementation(
+      (_h: unknown, _c: unknown, _p: unknown, _f: unknown, onEvent: OnEvent) =>
+        new Promise<void>((resolve) => {
+          onEvent({ type: 'start' });
+          onEvent(stepEvent(1, 'search_players'));
+          onEvent(stepEvent(2, 'get_player_profile', false));
+          finish = () => {
+            onEvent({ type: 'answer', response: reply() });
+            resolve();
+          };
+        }),
+    );
+    await openAndAsk();
+    const steps = await screen.findByTestId('chat-live-steps');
+    expect(
+      within(steps)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['Searching players', 'Reading a player profile (no result)']);
+    expect(screen.queryByTestId('chat-answer')).toBeNull();
+    act(() => finish());
+    const answer = await screen.findByTestId('chat-answer');
+    expect(within(answer).getByText('1200').getAttribute('data-fact-id')).toBe('f2');
+    expect(screen.queryByTestId('chat-live')).toBeNull();
+    expect(postChat).not.toHaveBeenCalled();
+  });
+
+  it('types the answer out first and shows the badge and trace once it is complete', async () => {
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: false,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }) as unknown as typeof window.matchMedia;
+    try {
+      streamChat.mockImplementation(
+        async (_h: unknown, _c: unknown, _p: unknown, _f: unknown, onEvent: OnEvent) => {
+          onEvent({ type: 'start' });
+          onEvent({ type: 'answer', response: reply() });
+        },
+      );
+      await openAndAsk();
+      const typing = await screen.findByTestId('chat-answer');
+      expect(typing.getAttribute('data-typing')).toBe('true');
+      expect(within(typing).queryByTestId('ai-badge')).toBeNull();
+      await waitFor(() =>
+        expect(screen.getByTestId('chat-answer').dataset['typing']).toBeUndefined(),
+      );
+      const done = screen.getByTestId('chat-answer');
+      expect(within(done).getByTestId('ai-badge')).toBeTruthy();
+      expect(within(done).getByTestId('tool-trace')).toBeTruthy();
+    } finally {
+      // @ts-expect-error jsdom has no matchMedia; remove the stub again
+      delete window.matchMedia;
+    }
+  });
+
+  it('Stop cancels the request and says so, without asking the JSON route', async () => {
+    streamChat.mockImplementation(
+      (_h: unknown, _c: unknown, _p: unknown, _f: unknown, onEvent: OnEvent, signal: AbortSignal) =>
+        new Promise<void>((_resolve, reject) => {
+          onEvent({ type: 'start' });
+          signal.addEventListener('abort', () => reject(new DOMException('x', 'AbortError')));
+        }),
+    );
+    const user = await openAndAsk();
+    await user.click(await screen.findByRole('button', { name: 'Stop' }));
+    expect(await screen.findByTestId('chat-stopped')).toBeTruthy();
+    expect(postChat).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('chat-answer')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
+  });
+
+  it('does not run the turn a second time when the stream fails after it started', async () => {
+    streamChat.mockImplementation(
+      async (_h: unknown, _c: unknown, _p: unknown, _f: unknown, onEvent: OnEvent) => {
+        onEvent({ type: 'start' });
+        throw new Error('connection dropped');
+      },
+    );
+    await openAndAsk();
+    expect((await screen.findByRole('alert')).textContent).toContain('could not be reached');
+    expect(postChat).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the JSON route when the stream never opens', async () => {
+    postChat.mockResolvedValue(reply());
+    await openAndAsk();
+    await screen.findByTestId('chat-answer');
+    expect(streamChat).toHaveBeenCalledTimes(1);
+    expect(postChat).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ChatPanel history', () => {
+  const answerStream = () =>
+    streamChat.mockImplementation(
+      async (_h: unknown, _c: unknown, _p: unknown, _f: unknown, onEvent: OnEvent) => {
+        onEvent({ type: 'start' });
+        onEvent({ type: 'answer', response: reply({ cards: [makeCard({ id: 'c1' })] }) });
+      },
+    );
+
+  it('keeps the conversation across a reload, without its cards, and Clear forgets it', async () => {
+    answerStream();
+    await openAndAsk();
+    await screen.findByTestId('chat-answer');
+    cleanup();
+    expect(window.sessionStorage.getItem(CHAT_KEY)).not.toBeNull();
+
+    const user = userEvent.setup();
+    render(<ChatPanel />);
+    openChat();
+    const answer = await screen.findByTestId('chat-answer');
+    expect(within(answer).getByText('1200').getAttribute('data-fact-id')).toBe('f2');
+    expect(within(answer).queryByRole('heading')).toBeNull();
+    expect(screen.getByText('How much has Alex played?')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'New chat' }));
+    expect(screen.queryByTestId('chat-answer')).toBeNull();
+    expect(window.sessionStorage.getItem(CHAT_KEY)).toBeNull();
+  });
+
+  it('says when an answer is from an earlier data build', async () => {
+    answerStream();
+    await openAndAsk();
+    await screen.findByTestId('chat-answer');
+    expect(screen.queryByTestId('chat-earlier-build')).toBeNull();
+    cleanup();
+
+    fetchMeta.mockResolvedValue({ data_version: 'dv2' });
+    render(<ChatPanel />);
+    openChat();
+    expect(await screen.findByTestId('chat-earlier-build')).toHaveTextContent(
+      'From an earlier data build',
+    );
+  });
+
+  it('starts empty when the saved conversation is unreadable', async () => {
+    window.sessionStorage.setItem(CHAT_KEY, '{"version":1,"turns":[{"role":"robot"}]}');
+    render(<ChatPanel />);
+    openChat();
+    expect(screen.queryByTestId('chat-answer')).toBeNull();
+    expect(screen.getByTestId('chat-starters')).toBeTruthy();
+  });
+
+  it('shows the memory-only banner when the browser blocks storage, and still works', async () => {
+    const blocked = vi.spyOn(chatStore, 'persistent', 'get').mockReturnValue(false);
+    try {
+      render(<ChatPanel />);
+      openChat();
+      expect(await screen.findByTestId('chat-storage-banner')).toBeTruthy();
+      expect(screen.getByTestId('chat-starters')).toBeTruthy();
+    } finally {
+      blocked.mockRestore();
+    }
   });
 });
