@@ -395,10 +395,17 @@ export type InvestigateEvent =
   | { type: 'answer'; response: ChatResponse }
   | { type: 'error'; message: string };
 
+/** One line of POST /ai/chat/stream's NDJSON body (the API's `ChatEvent`). Steps only; no model text. */
+export type ChatStreamEvent =
+  | { type: 'start' }
+  | { type: 'step'; n: number; tool: string; handle: string | null; ok: boolean; note: string }
+  | { type: 'answer'; response: ChatResponse }
+  | { type: 'error'; message: string };
+
 const EVENT_TYPES = new Set(['start', 'step', 'answer', 'error']);
 
 /** Parses one NDJSON line; null for a line that is not an event, so a stray line never ends the stream. */
-export function parseInvestigateLine(line: string): InvestigateEvent | null {
+export function parseNdjsonLine<T extends { type: string }>(line: string): T | null {
   try {
     const value: unknown = JSON.parse(line);
     if (
@@ -406,32 +413,36 @@ export function parseInvestigateLine(line: string): InvestigateEvent | null {
       typeof value === 'object' &&
       EVENT_TYPES.has((value as { type?: string }).type ?? '')
     )
-      return value as InvestigateEvent;
+      return value as T;
   } catch {
     // fall through
   }
   return null;
 }
 
+export const parseInvestigateLine = (line: string): InvestigateEvent | null =>
+  parseNdjsonLine<InvestigateEvent>(line);
+
 /**
- * Runs an investigation and calls `onEvent` for each line as it arrives (the steps are the point:
- * a reader watches the analyst query the data). Resolves when the stream ends; throws ApiError for
- * a non-200 start (unknown team, throttled) and rethrows an abort so the caller can tell cancel
- * from failure. Raw `fetch`, not the generated client: openapi-fetch buffers the whole body.
+ * POSTs `body` and calls `onEvent` for each NDJSON line as it arrives. Resolves when the stream
+ * ends; throws ApiError for a non-200 start (unknown id, throttled) and rethrows an abort so the
+ * caller can tell cancel from failure. Raw `fetch`, not the generated client: openapi-fetch
+ * buffers the whole body.
  */
-export async function streamInvestigate(
-  body: { team_id: number; comp?: string; question?: string },
-  onEvent: (event: InvestigateEvent) => void,
+export async function readNdjsonStream<T extends { type: string }>(
+  path: string,
+  body: unknown,
+  onEvent: (event: T) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const response = await fetch(`${baseUrl()}/ai/investigate`, {
+  const response = await fetch(`${baseUrl()}${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
     ...(signal ? { signal } : {}),
   });
   if (!response.ok || !response.body)
-    throw new ApiError(`investigate failed (${response.status})`, response.status);
+    throw new ApiError(`${path} failed (${response.status})`, response.status);
   const reader = response.body.getReader();
   const decoder = new TextDecoder('utf-8');
   let buffered = '';
@@ -441,11 +452,45 @@ export async function streamInvestigate(
     const lines = buffered.split('\n');
     buffered = lines.pop() ?? '';
     for (const line of lines) {
-      const event = line.trim() ? parseInvestigateLine(line) : null;
+      const event = line.trim() ? parseNdjsonLine<T>(line) : null;
       if (event) onEvent(event);
     }
     if (done) break;
   }
-  const last = buffered.trim() ? parseInvestigateLine(buffered) : null;
+  const last = buffered.trim() ? parseNdjsonLine<T>(buffered) : null;
   if (last) onEvent(last);
+}
+
+/**
+ * Runs an investigation and calls `onEvent` for each line as it arrives (the steps are the point:
+ * a reader watches the analyst query the data).
+ */
+export function streamInvestigate(
+  body: { team_id: number; comp?: string; question?: string },
+  onEvent: (event: InvestigateEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  return readNdjsonStream<InvestigateEvent>('/ai/investigate', body, onEvent, signal);
+}
+
+/** One chat turn as a stream: each tool call arrives as a step, then the validated answer. */
+export function streamChat(
+  messages: ChatMessage[],
+  context: ChatContext | undefined,
+  persona: ChatPersona | undefined,
+  focus: ChatFocus | undefined,
+  onEvent: (event: ChatStreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  return readNdjsonStream<ChatStreamEvent>(
+    '/ai/chat/stream',
+    {
+      messages,
+      ...(context ? { context } : {}),
+      ...(persona ? { persona } : {}),
+      ...(focus ? { focus } : {}),
+    },
+    onEvent,
+    signal,
+  );
 }

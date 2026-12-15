@@ -115,6 +115,37 @@
         ]
       }
     },
+    "/ai/chat/stream": {
+      "post": {
+        "operationId": "ChatController_chatStream",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "NDJSON stream. Events: {type:\"start\"}, {type:\"step\", n, tool, handle, ok, note} per tool call, then one {type:\"answer\", response} (same shape as POST /ai/chat) or {type:\"error\", message}.",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/ai/investigate": {
       "post": {
         "operationId": "InvestigateController_run",

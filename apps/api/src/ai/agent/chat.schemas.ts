@@ -140,3 +140,24 @@ export const chatResponseSchema = z.object({
 });
 export class ChatResponseDto extends createZodDto(chatResponseSchema) {}
 export type ChatResponse = z.infer<typeof chatResponseSchema>;
+
+/**
+ * One line of POST /ai/chat/stream's NDJSON response: `start`, then a `step` per tool call as it
+ * happens, then exactly one `answer` or `error`. Only steps stream; the model's text never does,
+ * because it is not safe to show until the grounding gates have passed. `answer.response` has the
+ * same shape as POST /ai/chat's body.
+ */
+export const chatEventSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('start') }),
+  z.object({
+    type: z.literal('step'),
+    n: z.number().int(),
+    tool: z.string(),
+    handle: z.string().nullable(),
+    ok: z.boolean(),
+    note: z.string(),
+  }),
+  z.object({ type: z.literal('answer'), response: z.unknown() }),
+  z.object({ type: z.literal('error'), message: z.string() }),
+]);
+export type ChatEvent = z.infer<typeof chatEventSchema>;

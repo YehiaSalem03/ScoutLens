@@ -8,13 +8,17 @@ import { Button, IconButton } from '@/components/ui/Button';
 import { Dialog, DialogClose, DialogTitle } from '@/components/ui/Dialog';
 import { Textarea } from '@/components/ui/Input';
 import {
+  fetchMeta,
   postChat,
+  streamChat,
   type ChatContext,
   type ChatFocus,
   type ChatMessage,
   type ChatPersona,
   type ChatResponse,
+  type ChatStreamEvent,
 } from '@/lib/api';
+import { chatStore, isFromEarlierBuild, type ChatTurn } from '@/lib/storage/chat-store';
 import { strings } from '@/lib/strings';
 import { AiBadge, type AiBadgeKind } from './AiBadge';
 import {
@@ -32,10 +36,28 @@ const MAX_HISTORY = 6;
 /** From this width the panel docks beside the content; narrower, it is a sheet over it. */
 const DOCK_QUERY = '(min-width: 80rem)';
 
-interface Turn {
-  role: 'user' | 'assistant';
-  content: string;
-  response?: ChatResponse;
+/** `animate` marks an answer that just arrived, so it is typed out once and never again on a reload. */
+type Turn = ChatTurn & { animate?: boolean };
+type LiveStep = Extract<ChatStreamEvent, { type: 'step' }>;
+
+/** The typewriter is decoration: skipped under reduced motion, and where motion cannot be asked about. */
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window.matchMedia !== 'function' ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+/** How much of `text` to show: all of it unless `enabled`, then a few characters at a time. */
+function useTypewriter(text: string, enabled: boolean): number {
+  const [shown, setShown] = useState(0);
+  const done = shown >= text.length;
+  useEffect(() => {
+    if (!enabled || done) return;
+    const id = window.setInterval(() => setShown((n) => n + 5), 20);
+    return () => window.clearInterval(id);
+  }, [enabled, done]);
+  return enabled ? Math.min(shown, text.length) : text.length;
 }
 
 /** Which page the panel is open on, so "this player" resolves; ids only, never names. */
@@ -132,6 +154,11 @@ export function ChatPanel() {
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [stopped, setStopped] = useState(false);
+  const [liveSteps, setLiveSteps] = useState<LiveStep[]>([]);
+  const [version, setVersion] = useState<string | null>(null);
+  const [persistent, setPersistent] = useState(true);
+  const abortRef = useRef<AbortController | null>(null);
   const [chosen, setChosen] = useState<ChatPersona | null>(null);
   const [focus, setFocus] = useState<ChatFocus | null>(null);
   const docked = useSyncExternalStore(subscribeDock, dockedNow, () => false);
@@ -144,6 +171,25 @@ export function ChatPanel() {
     window.addEventListener(CHAT_TOGGLE_EVENT, toggle);
     return () => window.removeEventListener(CHAT_TOGGLE_EVENT, toggle);
   }, []);
+  // The saved conversation is read after mount, so the server render and first paint agree.
+  useEffect(() => {
+    setTurns(chatStore.load());
+    setPersistent(chatStore.persistent);
+    return chatStore.onDegrade(() => setPersistent(false));
+  }, []);
+  // The data build is needed only to stamp turns and flag older ones, so ask on first open.
+  useEffect(() => {
+    if (!open || version !== null) return;
+    let live = true;
+    fetchMeta()
+      .then((m) => live && setVersion(m.data_version))
+      .catch(() => live && setVersion('unknown'));
+    return () => {
+      live = false;
+    };
+  }, [open, version]);
+  // Leaving the page ends a running request, so a closed tab never keeps a model loop going.
+  useEffect(() => () => abortRef.current?.abort(), []);
   const pathname = usePathname();
   const context = contextFromPath(pathname);
   const contextRef = useRef(context);
@@ -166,29 +212,89 @@ export function ChatPanel() {
   }, [pathname]);
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: 'end' });
-  }, [turns, pending]);
+  }, [turns, pending, liveSteps]);
 
   const persona = chosen ?? defaultPersona(context);
+
+  function commit(next: Turn[]): void {
+    setTurns(next);
+    chatStore.save(next);
+    setPersistent(chatStore.persistent);
+  }
 
   async function ask(question: string): Promise<void> {
     const text = question.trim();
     if (!text || pending) return;
-    const next: Turn[] = [...turns, { role: 'user', content: text }];
-    setTurns(next);
+    const stamp = version ?? 'unknown';
+    const next: Turn[] = [...turns, { role: 'user', content: text, dataVersion: stamp }];
+    commit(next);
     setDraft('');
     setFailed(false);
+    setStopped(false);
+    setLiveSteps([]);
     setPending(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
       const history: ChatMessage[] = next
         .slice(-MAX_HISTORY)
         .map((t) => ({ role: t.role, content: t.content }));
-      const response = await postChat(history, context, persona, focus ?? undefined);
-      setTurns([...next, { role: 'assistant', content: response.text, response }]);
+      const outcome: { response: ChatResponse | null; started: boolean; errored: boolean } = {
+        response: null,
+        started: false,
+        errored: false,
+      };
+      try {
+        await streamChat(
+          history,
+          context,
+          persona,
+          focus ?? undefined,
+          (event) => {
+            if (event.type === 'start') outcome.started = true;
+            else if (event.type === 'step') setLiveSteps((prev) => [...prev, event]);
+            else if (event.type === 'answer') outcome.response = event.response;
+            else outcome.errored = true;
+          },
+          controller.signal,
+        );
+      } catch (e) {
+        // A stream that failed after it started has already spent model calls: do not run it twice.
+        if (controller.signal.aborted || outcome.started) throw e;
+      }
+      if (outcome.errored) throw new Error('The stream reported an error.');
+      // The stream never opened (an older API, a proxy that buffers, a throttle): ask the JSON route.
+      if (!outcome.response && !outcome.started)
+        outcome.response = await postChat(history, context, persona, focus ?? undefined);
+      if (controller.signal.aborted) throw new DOMException('Stopped', 'AbortError');
+      if (!outcome.response) throw new Error('The stream ended without an answer.');
+      const response = outcome.response;
+      commit([
+        ...next,
+        {
+          role: 'assistant',
+          content: response.text,
+          dataVersion: stamp,
+          response,
+          animate: !prefersReducedMotion(),
+        },
+      ]);
     } catch {
-      setFailed(true);
+      if (controller.signal.aborted) setStopped(true);
+      else setFailed(true);
     } finally {
+      abortRef.current = null;
+      setLiveSteps([]);
       setPending(false);
     }
+  }
+
+  function clearChat(): void {
+    abortRef.current?.abort();
+    setTurns([]);
+    chatStore.clear();
+    setStopped(false);
+    setFailed(false);
   }
 
   function onSubmit(e: FormEvent): void {
@@ -217,7 +323,7 @@ export function ChatPanel() {
         </div>
         <div className="flex items-center gap-1">
           {turns.length > 0 && (
-            <Button variant="ghost" size="sm" onClick={() => setTurns([])}>
+            <Button variant="ghost" size="sm" onClick={clearChat}>
               {strings.chat.clear}
             </Button>
           )}
@@ -262,6 +368,15 @@ export function ChatPanel() {
           </IconButton>
         </div>
       )}
+      {!persistent && (
+        <div
+          role="alert"
+          data-testid="chat-storage-banner"
+          className="mx-3 mt-2 rounded-ctl border border-warn/60 p-2 text-sm text-warn"
+        >
+          {strings.chat.memoryOnly}
+        </div>
+      )}
       <div
         className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 text-base"
         aria-live="polite"
@@ -286,10 +401,34 @@ export function ChatPanel() {
           <Message
             key={i}
             turn={t}
+            earlierBuild={isFromEarlierBuild(t, version)}
             onFollowUp={i === turns.length - 1 && !pending ? (q) => void ask(q) : undefined}
           />
         ))}
-        {pending && <p className="text-sm text-chalk-2">{strings.chat.sending}</p>}
+        {pending && (
+          <div data-testid="chat-live">
+            <p className="text-sm text-chalk-2">{strings.chat.sending}</p>
+            {liveSteps.length > 0 && (
+              <ol
+                aria-label={strings.chat.stepsLabel}
+                data-testid="chat-live-steps"
+                className="mt-1 list-decimal space-y-0.5 pl-5 text-sm text-chalk-2"
+              >
+                {liveSteps.map((s) => (
+                  <li key={s.n}>
+                    {strings.chat.stepLabels[s.tool] ?? strings.chat.stepFallback}
+                    {s.ok ? '' : ` (${strings.chat.stepNoResult})`}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        )}
+        {stopped && (
+          <p data-testid="chat-stopped" className="text-sm text-warn">
+            {strings.chat.stopped}
+          </p>
+        )}
         {failed && (
           <p role="alert" className="text-sm text-warn">
             {strings.chat.failed}
@@ -319,14 +458,15 @@ export function ChatPanel() {
         />
         <div className="mt-2 flex items-center justify-between">
           <span className="text-sm text-chalk-2">{strings.chat.maxLength}</span>
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            disabled={pending || draft.trim().length === 0}
-          >
-            {strings.chat.send}
-          </Button>
+          {pending ? (
+            <Button size="sm" onClick={() => abortRef.current?.abort()}>
+              {strings.chat.stop}
+            </Button>
+          ) : (
+            <Button type="submit" variant="primary" size="sm" disabled={draft.trim().length === 0}>
+              {strings.chat.send}
+            </Button>
+          )}
         </div>
       </form>
     </Dialog>
@@ -335,11 +475,15 @@ export function ChatPanel() {
 
 function Message({
   turn,
+  earlierBuild,
   onFollowUp,
 }: {
   turn: Turn;
+  earlierBuild: boolean;
   onFollowUp?: ((question: string) => void) | undefined;
 }) {
+  // Hooks run for every turn; only a fresh answer actually types out.
+  const shown = useTypewriter(turn.content, turn.role === 'assistant' && turn.animate === true);
   if (turn.role === 'user') {
     return (
       <div>
@@ -350,9 +494,27 @@ function Message({
   }
   const r = turn.response;
   const ai = r?.insight_source === 'ai';
+  // The text is typed out over what already passed the grounding gates; the evidence chips, the
+  // badge and the rest appear once it is complete.
+  const typing = shown < turn.content.length;
+  if (typing)
+    return (
+      <div data-testid="chat-answer" data-typing="true">
+        <p className="text-sm font-medium text-chalk-2">{strings.chat.analyst}</p>
+        <p>
+          <span aria-hidden="true">{turn.content.slice(0, shown)}</span>
+          <span className="sr-only">{turn.content}</span>
+        </p>
+      </div>
+    );
   return (
     <div data-testid="chat-answer">
       <p className="text-sm font-medium text-chalk-2">{strings.chat.analyst}</p>
+      {earlierBuild && (
+        <p data-testid="chat-earlier-build" className="text-sm text-warn">
+          {strings.chat.earlierBuild}
+        </p>
+      )}
       <p>
         {ai && r ? <FactText template={r.template} facts={r.facts} /> : turn.content}{' '}
         {r && (

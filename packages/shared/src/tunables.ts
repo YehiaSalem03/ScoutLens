@@ -692,6 +692,16 @@ export const TUNABLES = {
       6,
       'PLAN section 7: the ai-chat throttler is 6 per minute; a chat turn costs up to agentMaxRounds model calls.',
     ),
+    /** Streamed chat requests per minute per IP (POST /ai/chat/stream). */
+    chatStreamPerMin: tunable(
+      6,
+      'Design choice (round 5): the stream runs the same loop as POST /ai/chat, so it gets the same budget, counted separately so a fallback to the JSON route is not throttled by the stream that just failed.',
+    ),
+    /** Streamed chat turns one address may hold open at once. */
+    chatStreamConcurrency: tunable(
+      1,
+      'Design choice (round 5): a turn makes up to five sequential model calls; one open stream per address mirrors investigate and the Stop button ends it.',
+    ),
     /** Messages of history the chat agent reads (the client resends them). */
     agentMaxTurns: tunable(
       6,

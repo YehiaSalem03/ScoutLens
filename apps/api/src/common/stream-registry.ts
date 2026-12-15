@@ -11,7 +11,7 @@
 import { Global, Injectable, Module, type BeforeApplicationShutdown } from '@nestjs/common';
 import { Subject, type Observable } from 'rxjs';
 
-export type StreamKind = 'replay' | 'investigate';
+export type StreamKind = 'replay' | 'investigate' | 'chat';
 
 export interface StreamLease {
   /** Emits once when the process is shutting down; pipe `takeUntil` on it. */
