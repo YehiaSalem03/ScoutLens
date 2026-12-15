@@ -73,6 +73,7 @@ export const strings = {
       comparePlayer: 'Compare this player',
       copyLink: 'Copy link to this page',
     },
+    howItWorks: 'How it works',
     matchLabel: (home: string, away: string) => `${home} v ${away}`,
   },
   shortcuts: {
@@ -103,12 +104,45 @@ export const strings = {
   },
   og: {
     alt: 'ScoutLens: a red and a blue magnet on a pitch, with the line-up of a football recruitment board',
+    /** The tab title and the link-preview title of a page about one thing: "Riyad Mahrez · ScoutLens". */
+    title: (subject: string) => `${subject} · ScoutLens`,
+    player: {
+      imageAlt: (name: string) =>
+        `Link preview for ${name}: a percentile radar and the headline finding`,
+      /** The description: who the player is, then the page's own finding when it has one. */
+      description: (
+        name: string,
+        position: string,
+        team: string | null,
+        comp: string,
+        finding: string | null,
+      ) =>
+        `${name}, ${position.toLowerCase()}${team ? ` at ${team}` : ''}, ${comp}. ${finding ?? 'Percentiles, shots and similar players.'}`,
+      radarTitle: 'Percentile against other players in the position',
+    },
+    team: {
+      imageAlt: (name: string) => `Link preview for ${name}: points won against expected points`,
+      description: (name: string, comp: string) =>
+        `${name}, ${comp}: results against the chances they created.`,
+      won: 'Points won',
+      expected: 'Expected points (xPts)',
+    },
+    match: {
+      imageAlt: (home: string, away: string) =>
+        `Link preview for ${home} against ${away}: the score and the expected goals`,
+      description: (home: string, away: string, date: string, xg: string | null) =>
+        `${home} against ${away}, ${date}.${xg ? ` ${xg}` : ''} Replay the match event by event.`,
+      xgLine: (home: number, away: number) =>
+        `Expected goals ${home.toFixed(1)} to ${away.toFixed(1)}.`,
+      xg: 'Expected goals (xG)',
+    },
   },
   footer: {
     logoAlt: 'StatsBomb',
     attribution: 'Data provided by StatsBomb',
     attributionUrl: 'https://github.com/statsbomb/open-data',
     modelNote: 'xG and xT are ScoutLens models, not StatsBomb figures.',
+    howItWorks: 'How it works',
   },
   home: {
     title: 'Find your next signing',
@@ -1006,6 +1040,184 @@ export const strings = {
         'Did the results follow the chances?',
         'Is the home and away form different?',
       ],
+    },
+  },
+  methods: {
+    title: 'How it works',
+    description:
+      'Where the data comes from, how well the expected goals model works, how much data a metric needs, and how the assistant is checked.',
+    intro:
+      'What the numbers are built from, how far to trust them, and how the assistant is tested. The figures on this page come from the same data and code as the rest of ScoutLens.',
+    sectionsLabel: 'On this page',
+    notAvailable: 'n/a',
+    data: {
+      title: 'Where the data comes from',
+      intro:
+        'ScoutLens reads StatsBomb Open Data: free, event-by-event data for football matches. It shows analysis of that data, never the events themselves.',
+      tableLabel: 'Matches per competition and season',
+      competition: 'Competition and season',
+      claimed: 'Source says',
+      listed: 'Listed',
+      retrieved: 'Loaded',
+      gapNote:
+        'Where fewer matches loaded than the source claims, the season has gaps and every figure is built from the matches that loaded.',
+      age: (pct: number, withAge: number, players: number) =>
+        `Ages come from Wikidata and are known for ${pct.toFixed(1)}% of players (${withAge} of ${players}). A missing age stays missing.`,
+      attribution: 'Data provided by StatsBomb',
+      modelNote: 'Expected goals and expected threat are ScoutLens models, not StatsBomb figures.',
+      unavailableTitle: 'Coverage could not be loaded',
+      unavailableBody: 'The data summary did not load. Reload the page to try again.',
+    },
+    xg: {
+      title: 'The expected goals model',
+      intro: (nTrain: number, mTrain: number, nValid: number, nTest: number, mTest: number) =>
+        `Expected goals (xG) is the chance that a shot scores, from 0 to 1, given where and how it was taken. ScoutLens trained its own model on ${nTrain.toLocaleString('en-GB')} shots from ${mTrain} matches, tuned it on ${nValid.toLocaleString('en-GB')} more, and scored it on ${nTest.toLocaleString('en-GB')} shots from ${mTest} matches it had not seen. StatsBomb's own xG is shown as the yardstick.`,
+      finding: (winner: string, logLoss: number, yardstick: string, yardstickLogLoss: number) =>
+        `ScoutLens uses the ${winner} model (log loss ${logLoss.toFixed(3)}). ${yardstick} scores ${yardstickLogLoss.toFixed(3)} on the same shots.`,
+      tableLabel: 'Scores on the test shots, by model',
+      tableNote: 'Lower is better for log loss and Brier score. Higher is better for AUC.',
+      model: 'Model',
+      logLoss: 'Log loss',
+      brier: 'Brier score',
+      auc: 'AUC',
+      meanPred: 'Average xG',
+      goalRate: 'Goal rate',
+      used: 'Used in ScoutLens',
+      models: {
+        logistic_regression: 'Logistic regression',
+        xgboost: 'XGBoost',
+        statsbomb_xg: "StatsBomb's xG",
+      } as Record<string, string>,
+      calibrationTitle: 'Does a 10% chance score about 10% of the time?',
+      calibrationIntro:
+        'The test shots are sorted from least to most likely and cut into ten equal groups. Each point is one group: the average chance the model gave, across, against how often those shots scored, up. A point on the dashed diagonal means the model was right on average.',
+      xAxis: 'Average xG in the group',
+      yAxis: 'Share that scored',
+      diagonal: 'A perfect model',
+      chartLabel: (models: string) =>
+        `Calibration of ${models}: average xG against share of shots that scored, ten groups each`,
+      binRow: (group: number) => `Group ${group}`,
+      binTip: (model: string, predicted: number, observed: number) =>
+        `${model}: xG ${predicted.toFixed(3)}, scored ${(observed * 100).toFixed(1)}%`,
+      unavailable: 'The expected goals scores are not available.',
+    },
+    reliability: {
+      title: 'How much data a metric needs',
+      intro: (targetR: number, seasonMinutes: number) =>
+        `A per-90 figure from a few matches is mostly luck. To measure how much, each player's matches were split into odd and even games and the two halves compared: where they agree, the metric is stable. The last column is the minutes of play after which a per-90 reaches a reliability of ${targetR.toFixed(1)}. A league season has at most ${seasonMinutes.toLocaleString('en-GB')} minutes, so a metric that needs more is mostly luck within one season.`,
+      tableLabel: 'Reliability of each metric',
+      metric: 'Metric',
+      players: 'Players',
+      r: 'Agreement (r)',
+      minutes: 'Minutes to be reliable',
+      notMeasured: 'Not measured',
+      luckHeavy: 'More than a season',
+      loading: 'Loading the reliability table',
+      empty: 'There are no reliability figures for this data yet.',
+      errorTitle: 'The reliability table did not load',
+      errorBody: 'Try again in a moment.',
+      retry: 'Try again',
+    },
+    honest: {
+      title: 'How the assistant is kept honest',
+      intro:
+        'The assistant never writes a number itself. It is handed a list of facts, each with an id, and can only point at them. Five checks stand between the model and the screen.',
+      stepsLabel: 'The five checks, in order',
+      steps: [
+        {
+          title: 'Facts with ids',
+          body: 'Every figure the assistant may use is looked up from the data first and given an id, together with who it is about and where it came from.',
+        },
+        {
+          title: 'Placeholders',
+          body: 'Where a number belongs, the model writes the id of a fact, never the number. The page fills in the value and shows its evidence on hover.',
+        },
+        {
+          title: 'Validator',
+          body: 'The reply is rejected if it holds a typed or spelled-out number, or an id that does not exist. The model gets one chance to repair it.',
+        },
+        {
+          title: 'Number check',
+          body: 'After the values are filled in, every number in the text must appear in the facts the assistant was given.',
+        },
+        {
+          title: 'Template fallback',
+          body: 'If any check fails, ScoutLens shows a plain sentence built from the data instead. With AI switched off, this is the normal path.',
+        },
+      ],
+    },
+    evals: {
+      title: 'How the assistant is tested',
+      intro: (questions: number) =>
+        `A fixed set of ${questions} questions is put to the assistant after every change to its prompts or tools. Three figures must be zero for a change to pass: invented numbers, forbidden phrases and questions that could not run.`,
+      tableLabel: 'Eval results by run',
+      measure: 'Measure',
+      mustBeZero: 'Must be 0',
+      byCategory: 'By type of question',
+      category: 'Type',
+      questions: 'Questions',
+      aiAnswers: 'AI answers',
+      fallbacks: 'Plain sentences',
+      refusals: 'Refused',
+      toolF1: 'Tool F1',
+      runLabel: (label: string, date: string) => `${label}, ${date}`,
+      labels: {
+        live: 'Live',
+        'offline, scripted': 'Offline, scripted',
+        'offline, recorded': 'Offline, recorded',
+      } as Record<string, string>,
+      note: 'A live run calls the model, so on a free plan rate limits send some questions to the plain-sentence fallback. An offline run replays scripted replies through the same checks: it shows the checks hold, not how good the model is.',
+      measures: {
+        invented_number_rate: 'Invented numbers',
+        forbidden_rate: 'Forbidden phrases',
+        errors: 'Questions that could not run',
+        validator_first_pass_rate: 'Passed the validator first time',
+        validator_after_repair_rate: 'Passed after one repair',
+        tool_selection_f1: 'Right data looked up (F1)',
+        argument_accuracy: 'Right arguments to the lookup',
+        fact_recall: 'Expected facts in the answer',
+        fallback_rate: 'Answered with the plain sentence',
+        ai_answers: 'AI answers',
+        refusals: 'Refused before any model call',
+      } as Record<string, string>,
+      empty: 'No eval results have been recorded yet.',
+    },
+    speed: {
+      title: 'Speed and accessibility',
+      intro: (date: string) =>
+        `Measured on ${date} on a laptop against the real data. It shows what the code costs, not what a hosting plan will deliver.`,
+      cached: 'Repeat request, median',
+      cachedValue: (lo: number, hi: number) => `${lo} to ${hi} ms`,
+      cold: 'Slowest 1 in 100 first requests',
+      coldValue: (lo: number, hi: number) => `${lo} to ${hi} ms`,
+      failed: 'Failed requests',
+      accessibility: 'Accessibility score',
+      bestPractices: 'Best practices score',
+      seo: 'SEO score',
+      scoreNote: (pages: string) => `Lighthouse, on ${pages}.`,
+      more: 'Full measurements and how to repeat them',
+    },
+    decisions: {
+      title: 'Decisions',
+      intro:
+        'The choices behind these numbers are written down, with the options that were turned down.',
+      list: [
+        { file: '0002-duckdb-read-only-store', title: 'DuckDB as a read-only store' },
+        { file: '0004-sse-replay-and-ndjson', title: 'Streaming the replay and the assistant' },
+        {
+          file: '0005-xg-model-export',
+          title: 'Our own xG model, run only when the data is built',
+        },
+        { file: '0006-placeholder-grounding', title: 'Placeholders and the number check' },
+        { file: '0007-licence-posture-public-demo', title: 'Licence posture of the public demo' },
+        { file: '0008-data-scope-pl1516', title: 'One season first, more by configuration' },
+        { file: '0010-wikidata-age-enrichment', title: 'Player age from Wikidata' },
+        {
+          file: '0011-llm-providers-and-budget',
+          title: 'AI providers, free-tier limits and the budget',
+        },
+      ],
+      openLabel: (title: string) => `${title} (opens the decision record)`,
     },
   },
   positions: {

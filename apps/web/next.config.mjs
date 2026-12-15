@@ -17,6 +17,15 @@ const nextConfig = {
   outputFileTracingRoot: fileURLToPath(new URL('../..', import.meta.url)),
   // The workspace packages ship TypeScript source with extensionless imports.
   transpilePackages: ['@scoutlens/shared', '@scoutlens/api-client'],
+  // The link-preview images read their fonts and logo from disk at request time, which the file
+  // tracer cannot see; list them so the standalone output carries them.
+  outputFileTracingIncludes: {
+    '/**/opengraph-image': [
+      './app/og-fonts/*.ttf',
+      './public/statsbomb-logo.png',
+      './public/og.png',
+    ],
+  },
   poweredByHeader: false,
   // `next dev` otherwise writes apps/web/AGENTS.md and upgrade notes into the working tree.
   agentRules: false,
