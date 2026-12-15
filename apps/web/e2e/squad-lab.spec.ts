@@ -8,8 +8,11 @@ async function addFirstPlayer(page: Page): Promise<string> {
   await rows.first().getByRole('link').first().click();
   await expect(page).toHaveURL(/\/players\/\d+/);
   const name = (await page.getByRole('heading', { level: 1 }).innerText()).trim();
-  await page.getByRole('button', { name: /^Add to shortlist/ }).click();
-  await expect(page.getByRole('link', { name: 'On your shortlist' })).toBeVisible();
+  await page
+    .getByRole('button', { name: /^Add to shortlist/ })
+    .first()
+    .click();
+  await expect(page.getByRole('link', { name: 'On your shortlist' }).first()).toBeVisible();
   return name;
 }
 
@@ -65,7 +68,12 @@ test.describe('Squad lab', () => {
       await route.fulfill({ json: RESULT });
     });
 
-    await page.goto('/squad-lab?team=901');
+    // A player already at the team cannot come in, so open the other team's lab.
+    const teamName = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('scoutlens.shortlist.v1') ?? '{}').entries[0].team_name,
+    );
+    const team = String(teamName).includes('Alpha') ? 902 : 901;
+    await page.goto(`/squad-lab?team=${team}`);
     const filled = page.locator('[data-testid^="slot-"]:not(:has-text("No player"))').first();
     await expect(filled).toBeVisible();
     const slotId = ((await filled.getAttribute('data-testid')) ?? '').replace('slot-', '');
@@ -80,7 +88,7 @@ test.describe('Squad lab', () => {
       page.getByTestId('estimate-panel').getByText('Estimate', { exact: true }).first(),
     ).toBeVisible();
     expect(requestBody).toMatchObject({
-      teamId: 901,
+      teamId: team,
       slot: slotId,
       finishingRegresses: false,
       adjustment: 1,
@@ -110,5 +118,64 @@ test.describe('Squad lab', () => {
     await page.getByRole('link', { name: 'Try an example swap' }).click();
     await expect(page).toHaveURL(/example=1/);
     await expect(page.getByTestId('slot-GK1')).toBeVisible();
+  });
+  test('marks a player already at the selected team and keeps them out of the slots', async ({
+    page,
+  }) => {
+    await addFirstPlayer(page);
+    const teamName = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('scoutlens.shortlist.v1') ?? '{}').entries[0].team_name,
+    );
+    await page.goto('/squad-lab');
+    await page.getByLabel('Team', { exact: true }).selectOption({ label: teamName });
+    await expect(page.getByTestId('tray-own-reason')).toHaveText(`Already at ${teamName}`);
+    await expect(page.getByLabel(/^Assign .* to slot$/)).toBeDisabled();
+  });
+
+  test('a scenario link opens in a fresh browser with the swap made and the estimate shown', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    await addFirstPlayer(page);
+    const entry = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('scoutlens.shortlist.v1') ?? '{}').entries[0],
+    );
+    // A team other than the player's own, so he can come in.
+    const team = String(entry.team_name).includes('Alpha') ? 902 : 901;
+
+    const context = await browser.newContext({ baseURL: baseURL ?? undefined });
+    try {
+      const fresh = await context.newPage();
+      let requestBody: Record<string, unknown> | null = null;
+      await fresh.route('**/api/squad-lab/whatif', async (route) => {
+        requestBody = route.request().postDataJSON() as Record<string, unknown>;
+        await route.fulfill({ json: RESULT });
+      });
+      await fresh.goto(`/squad-lab?team=${team}`);
+      const filled = fresh.locator('[data-testid^="slot-"]:not(:has-text("No player"))').first();
+      await expect(filled).toBeVisible();
+      const slotId = ((await filled.getAttribute('data-testid')) ?? '').replace('slot-', '');
+      expect(await fresh.evaluate(() => localStorage.getItem('scoutlens.shortlist.v1'))).toBeNull();
+
+      await fresh.goto(
+        `/squad-lab?team=${team}&a=${slotId}.${entry.player_id}.${entry.comp_season}&ms=0.5&fr=1`,
+      );
+      await expect(fresh.getByTestId(`incoming-${slotId}`)).toContainText(entry.name);
+      await expect(fresh.getByTestId('tray-from-link')).toContainText(entry.name);
+      await expect(fresh.getByTestId('estimate-season-goals')).toBeVisible();
+      expect(requestBody).toMatchObject({
+        slot: slotId,
+        minutesShare: 0.5,
+        finishingRegresses: true,
+      });
+      await expect(fresh.getByLabel('Finishing regresses')).toBeChecked();
+
+      await fresh.getByRole('button', { name: `Add ${entry.name} to shortlist` }).click();
+      await expect(fresh.getByTestId('tray-from-link')).toHaveCount(0);
+      await expect(fresh.getByTestId('tray-item')).toHaveCount(1);
+    } finally {
+      await context.close();
+    }
   });
 });

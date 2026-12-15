@@ -8,8 +8,11 @@ async function addFirstPlayer(page: Page): Promise<string> {
   await rows.first().getByRole('link').first().click();
   await expect(page).toHaveURL(/\/players\/\d+/);
   const name = (await page.getByRole('heading', { level: 1 }).innerText()).trim();
-  await page.getByRole('button', { name: /^Add to shortlist/ }).click();
-  await expect(page.getByRole('link', { name: 'On your shortlist' })).toBeVisible();
+  await page
+    .getByRole('button', { name: /^Add to shortlist/ })
+    .first()
+    .click();
+  await expect(page.getByRole('link', { name: 'On your shortlist' }).first()).toBeVisible();
   return name;
 }
 
@@ -60,9 +63,12 @@ test.describe('Shortlist', () => {
         throw new DOMException('blocked', 'SecurityError');
       };
     });
-    await page.getByRole('button', { name: /^Add to shortlist/ }).click();
+    await page
+      .getByRole('button', { name: /^Add to shortlist/ })
+      .first()
+      .click();
     // The in-page link is a client-side navigation, so the in-memory entry survives it.
-    await page.getByRole('link', { name: 'On your shortlist' }).click();
+    await page.getByRole('link', { name: 'On your shortlist' }).first().click();
     await expect(page.getByTestId('storage-banner')).toContainText('kept in memory only');
     await expect(page.getByTestId('shortlist-card')).toHaveCount(1);
   });
@@ -83,5 +89,49 @@ test.describe('Shortlist', () => {
     await page.getByRole('button', { name: `Edit ${name}` }).click();
     await page.getByLabel('Stage').selectOption('analysing');
     await expect(page.getByTestId('column-analysing').getByText(name)).toBeVisible();
+  });
+  test('rates a player and shows the note and tags on the card', async ({ page }) => {
+    const name = await addFirstPlayer(page);
+    await page.goto('/shortlist');
+    const card = page.getByTestId('shortlist-card').first();
+    await card.getByRole('radio', { name: '4 of 5' }).click();
+    await expect(card.getByRole('radiogroup', { name: 'Rating, 4 of 5' })).toBeVisible();
+    await card.getByRole('button', { name: `Edit ${name}` }).click();
+    await card.getByLabel('Notes').fill('Sharp first touch\nGood in the box');
+    await card.getByLabel('Tags').first().press('Tab');
+    await card.getByLabel('Tags').fill('loan');
+    await card.getByLabel('Tags').press('Enter');
+    await card.getByRole('button', { name: `Edit ${name}` }).click();
+    await expect(card.getByTestId('card-note')).toContainText('Sharp first touch');
+    await expect(card.getByRole('list', { name: 'Tags' })).toContainText('loan');
+    await page.reload();
+    await expect(
+      page
+        .getByTestId('shortlist-card')
+        .first()
+        .getByRole('radiogroup', { name: 'Rating, 4 of 5' }),
+    ).toBeVisible();
+  });
+
+  test('builds a shadow team slot and keeps it after a reload', async ({ page }) => {
+    const name = await addFirstPlayer(page);
+    await page.goto('/shortlist');
+    await page.getByRole('tab', { name: 'Shadow team' }).click();
+    await expect(page).toHaveURL(/view=shadow/);
+    await page.getByLabel('Formation').selectOption('4-3-3');
+    await page.getByLabel(`Assign ${name} to slot`).selectOption('ST1');
+    await expect(page.getByTestId('shadow-slot-ST1')).toContainText(name);
+    await expect(page.getByRole('link', { name: `Try ${name} in Squad lab` })).toHaveAttribute(
+      'href',
+      /\/squad-lab\?a=ST1\./,
+    );
+    await page.reload();
+    await expect(page.getByLabel('Formation')).toHaveValue('4-3-3');
+    await expect(page.getByTestId('shadow-slot-ST1')).toContainText(name);
+    const exported = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('scoutlens.shortlist.v1') ?? '{}'),
+    );
+    expect(exported.version).toBe(2);
+    expect(exported.shadow.slots.ST1).toHaveLength(1);
   });
 });
