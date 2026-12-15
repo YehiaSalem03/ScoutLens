@@ -210,6 +210,19 @@ export const strings = {
       matches: 'Appearances',
       keyMetrics: 'Key metrics (percentile in position)',
     },
+    compact: {
+      viewLabel: 'Table density',
+      viewCompact: 'Compact',
+      viewDetailed: 'Detailed',
+      /** The header of the lead column when the list is sorted by a person column, not a metric. */
+      leadMetric: 'Lead metric',
+      minutes: 'Minutes',
+      keyMetrics: 'Key metrics (percentile)',
+      total: (n: string) => `${n} total`,
+      /** Added to the team line of a slim card on phones, where the position and age columns are hidden. */
+      mobileMeta: (position: string, age: string, minutes: number, hasTeam: boolean) =>
+        `${hasTeam ? ', ' : ''}${position}, age ${age}, ${minutes.toLocaleString('en-GB')} min`,
+    },
     noPercentile: 'n/a',
     sortedBy: 'Sorted by',
     sortedByAria: (label: string) => `Sorted by ${label}`,

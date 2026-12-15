@@ -216,7 +216,9 @@ describe('ResultsTable formatting', () => {
   });
 
   it('labels the minutes column and explains the 900-minute default', () => {
-    wrap(<ResultsTable dataVersion="v1" initialPage={makePage([makeRow(7, 'A B')])} />);
+    wrap(<ResultsTable dataVersion="v1" initialPage={makePage([makeRow(7, 'A B')])} />, {
+      searchParams: '?view=detailed',
+    });
     expect(screen.getByRole('button', { name: /Minutes played/ })).toBeInTheDocument();
     expect(screen.getByText(/Players under 900 minutes are hidden/)).toBeInTheDocument();
   });
@@ -231,6 +233,7 @@ describe('ResultsTable on phones', () => {
           makeRow(7, 'Jamie Vardy', { minutes: 1980, matches: 22, age: 30.4 }),
         ])}
       />,
+      { searchParams: '?view=detailed' },
     );
     const [row] = screen.getAllByTestId('player-row');
     // The table columns are hidden below md and the summary line replaces them.

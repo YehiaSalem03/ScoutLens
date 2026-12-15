@@ -14,7 +14,16 @@ import {
 } from 'nuqs/server';
 import type { SearchParams } from './api';
 
-export const PAGE_SIZE = 20;
+/** Rows per page: the compact table is built to be scanned, so it shows more of them. */
+export const PAGE_SIZE_DETAILED = 20;
+export const PAGE_SIZE_COMPACT = 50;
+
+export const HOME_VIEWS = ['compact', 'detailed'] as const;
+export type HomeView = (typeof HOME_VIEWS)[number];
+
+export function pageSizeFor(view: HomeView): number {
+  return view === 'compact' ? PAGE_SIZE_COMPACT : PAGE_SIZE_DETAILED;
+}
 
 /** Under ~10 full matches a per-90 figure swings too much to rank on (shown to the user with the filter). */
 export const DEFAULT_MIN_MINUTES = 900;
@@ -44,6 +53,8 @@ export const homeParsers = {
   basis: parseAsStringLiteral(['total', 'per90'] as const).withDefault('total'),
   dir: parseAsStringLiteral(['asc', 'desc'] as const).withDefault('desc'),
   page: parseAsInteger.withDefault(1),
+  /** Table density: the compact rows are the default, `detailed` keeps the long metric bars. */
+  view: parseAsStringLiteral(HOME_VIEWS).withDefault('compact'),
 };
 
 export const homeParamsCache = createSearchParamsCache(homeParsers);
@@ -64,7 +75,7 @@ export function toSearchParams(p: HomeParams): SearchParams {
     basis: p.basis === 'per90' ? 'per90' : undefined,
     dir: p.dir,
     page: Math.max(1, p.page),
-    pageSize: PAGE_SIZE,
+    pageSize: pageSizeFor(p.view),
   };
 }
 

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { fetchPlayerSearch, type PlayerSearchPage, type PlayerSearchRow } from '@/lib/api';
 import { displayName, formatAge, formatPer90, positionLabel } from '@/lib/format';
-import { resolveSort, searchKey, toSearchParams } from '@/lib/home-params';
+import { resolveSort, searchKey, toSearchParams, type HomeView } from '@/lib/home-params';
 import { strings } from '@/lib/strings';
 import { useHomeParams } from '@/lib/use-home-params';
 import { toast } from 'sonner';
@@ -17,6 +17,8 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { PercentileBar, PercentileLegend } from '@/components/ui/PercentileBar';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { cn } from '@/components/ui/cn';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { Term } from '@/components/ui/Term';
 import { addEntry, shortlistStore } from '@/lib/storage/shortlist-store';
 import { FilterBar } from './FilterBar';
@@ -146,6 +148,13 @@ export function ResultsTable({
   }
 
   const currentSort = resolveSort(params);
+  const compact = params.view === 'compact';
+  // The lead column shows the metric the list is sorted by; a column sort falls back to the first key metric.
+  const leadMetric = page?.items[0] ? leadOf(page.items[0], currentSort) : null;
+  const leadSorted =
+    (!!leadMetric && leadMetric.metric_id === page?.items[0]?.sort_metric?.metric_id) ||
+    (!!leadMetric && leadMetric.metric_id === currentSort);
+  const leadLabel = leadSorted && leadMetric ? leadMetric.label : strings.home.compact.leadMetric;
 
   function sortBy(column: SortColumn) {
     const isCurrent = currentSort === column;
@@ -185,7 +194,13 @@ export function ResultsTable({
                 ? strings.home.updating
                 : strings.home.resultCount(page.total)}
             </p>
-            <PercentileLegend />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <PercentileLegend />
+              <ViewToggle
+                view={params.view}
+                onView={(view) => void setParams({ view, page: null })}
+              />
+            </div>
           </div>
           <div className="h-0.5">
             {query.isFetching && <ProgressBar label={strings.home.updating} />}
@@ -225,131 +240,95 @@ export function ResultsTable({
               </Button>
             </div>
           )}
-          <div className="rounded-board bg-slate md:overflow-x-auto" aria-busy={query.isFetching}>
+          <div
+            className={cn(
+              'rounded-board bg-slate',
+              compact ? 'md:overflow-x-clip' : 'md:overflow-x-auto',
+            )}
+            aria-busy={query.isFetching}
+          >
             {/* Explicit roles keep the table semantics when the rows turn into stacked cards below md. */}
-            <table role="table" className="w-full text-left text-base">
-              <thead role="rowgroup" className="max-md:hidden text-sm text-chalk-2">
-                <tr role="row" className="border-b-2 border-line">
-                  <th role="columnheader" scope="col" className="w-10 px-3 py-2">
-                    <span className="sr-only">{strings.home.selectColumn}</span>
-                  </th>
-                  <SortHeader
-                    label={strings.home.columns.player}
-                    sort={ariaSort('name')}
-                    onSort={() => sortBy('name')}
-                  />
-                  <th role="columnheader" scope="col" className="px-3 py-2 font-medium">
-                    {strings.home.columns.position}
-                  </th>
-                  <SortHeader
-                    label={strings.home.columns.age}
-                    sort={ariaSort('age')}
-                    onSort={() => sortBy('age')}
-                  />
-                  <SortHeader
-                    label={strings.home.columns.minutes}
-                    sort={ariaSort('minutes')}
-                    onSort={() => sortBy('minutes')}
-                  />
-                  <SortHeader
-                    label={strings.home.columns.matches}
-                    sort={ariaSort('matches')}
-                    onSort={() => sortBy('matches')}
-                  />
-                  <th role="columnheader" scope="col" className="px-3 py-2 font-medium">
-                    <Term id="percentile">{strings.home.columns.keyMetrics}</Term>
-                  </th>
-                </tr>
-              </thead>
+            <table
+              role="table"
+              className={cn('w-full text-left text-base', compact && 'max-md:block md:table-fixed')}
+            >
+              {compact ? (
+                <CompactHead
+                  ariaSort={ariaSort}
+                  onSort={sortBy}
+                  leadLabel={leadLabel}
+                  leadSorted={leadSorted}
+                  leadDir={params.dir}
+                  onSortLead={() =>
+                    void setParams({ dir: params.dir === 'desc' ? 'asc' : 'desc', page: null })
+                  }
+                />
+              ) : (
+                <thead role="rowgroup" className="max-md:hidden text-sm text-chalk-2">
+                  <tr role="row" className="border-b-2 border-line">
+                    <th role="columnheader" scope="col" className="w-10 px-3 py-2">
+                      <span className="sr-only">{strings.home.selectColumn}</span>
+                    </th>
+                    <SortHeader
+                      label={strings.home.columns.player}
+                      sort={ariaSort('name')}
+                      onSort={() => sortBy('name')}
+                    />
+                    <th role="columnheader" scope="col" className="px-3 py-2 font-medium">
+                      {strings.home.columns.position}
+                    </th>
+                    <SortHeader
+                      label={strings.home.columns.age}
+                      sort={ariaSort('age')}
+                      onSort={() => sortBy('age')}
+                    />
+                    <SortHeader
+                      label={strings.home.columns.minutes}
+                      sort={ariaSort('minutes')}
+                      onSort={() => sortBy('minutes')}
+                    />
+                    <SortHeader
+                      label={strings.home.columns.matches}
+                      sort={ariaSort('matches')}
+                      onSort={() => sortBy('matches')}
+                    />
+                    <th role="columnheader" scope="col" className="px-3 py-2 font-medium">
+                      <Term id="percentile">{strings.home.columns.keyMetrics}</Term>
+                    </th>
+                  </tr>
+                </thead>
+              )}
               <tbody
                 role="rowgroup"
-                className={query.isPlaceholderData ? 'opacity-60 transition-opacity' : undefined}
+                className={cn(
+                  compact && 'max-md:block',
+                  query.isPlaceholderData && 'opacity-60 transition-opacity',
+                )}
               >
                 {!page &&
                   Array.from({ length: SKELETON_ROWS }, (_, i) => (
                     <tr key={i} role="row" className="border-t border-line" aria-hidden="true">
-                      <td role="cell" colSpan={7} className="px-3 py-3">
+                      <td role="cell" colSpan={compact ? 6 : 7} className="px-3 py-3">
                         <Skeleton className="h-5" />
                       </td>
                     </tr>
                   ))}
                 {page?.items.map((row) => {
-                  const position = positionLabel(row.position_group);
-                  const { sorted, rest } = rowMetrics(row, currentSort);
-                  return (
-                    <tr
+                  const common = {
+                    row,
+                    selected: selected.has(rowKey(row)),
+                    onToggle: () => toggle(row),
+                    onOpen: () => router.push(profileHref(row)),
+                    sort: currentSort,
+                  };
+                  return compact ? (
+                    <CompactRow
                       key={`${row.player_id}-${row.comp_season}`}
-                      role="row"
-                      data-testid="player-row"
-                      aria-selected={selected.has(rowKey(row))}
-                      className="cursor-pointer border-t border-line transition-colors duration-(--dur-1) hover:bg-slate-2 aria-selected:bg-slate-2 max-md:flex max-md:flex-wrap max-md:items-start max-md:px-3 max-md:py-3"
-                      onClick={(e) => {
-                        if ((e.target as HTMLElement).closest('a, input, button')) return;
-                        router.push(profileHref(row));
-                      }}
-                    >
-                      <td role="cell" className="px-3 py-2 max-md:p-0 max-md:pr-3 max-md:pt-1">
-                        <input
-                          type="checkbox"
-                          aria-label={strings.home.selectRow(displayName(row))}
-                          checked={selected.has(rowKey(row))}
-                          onChange={() => toggle(row)}
-                          className="size-4 accent-magnet-blue"
-                        />
-                      </td>
-                      <td role="cell" className="px-3 py-2 max-md:min-w-0 max-md:flex-1 max-md:p-0">
-                        <Link
-                          href={profileHref(row)}
-                          className="font-semibold text-chalk hover:underline"
-                        >
-                          {displayName(row)}
-                        </Link>
-                        <div className="text-sm text-chalk-2">{row.team_name ?? ''}</div>
-                        <p className="mt-1 text-sm text-chalk-2 md:hidden">
-                          {strings.home.rowMeta(
-                            position,
-                            formatAge(row.age),
-                            Math.round(row.minutes),
-                            row.matches,
-                          )}
-                        </p>
-                      </td>
-                      <td role="cell" className="px-3 py-2 max-md:hidden">
-                        <Badge>{position}</Badge>
-                      </td>
-                      <td role="cell" className="px-3 py-2 tabular-nums max-md:hidden">
-                        {formatAge(row.age)}
-                      </td>
-                      <td role="cell" className="px-3 py-2 tabular-nums max-md:hidden">
-                        {Math.round(row.minutes)}
-                      </td>
-                      <td role="cell" className="px-3 py-2 tabular-nums max-md:hidden">
-                        {row.matches}
-                      </td>
-                      <td
-                        role="cell"
-                        className="min-w-72 space-y-1 px-3 py-2 max-md:mt-3 max-md:w-full max-md:min-w-0 max-md:p-0"
-                      >
-                        {sorted && (
-                          <PercentileBar
-                            key={`sort-${sorted.metric_id}`}
-                            label={sorted.label}
-                            percentile={sorted.percentile}
-                            display={metricFigure(sorted)}
-                            term={sorted.metric_id}
-                            sortedBy
-                          />
-                        )}
-                        {rest.map((m) => (
-                          <PercentileBar
-                            key={m.metric_id}
-                            label={m.label}
-                            percentile={m.percentile}
-                            display={metricFigure(m)}
-                          />
-                        ))}
-                      </td>
-                    </tr>
+                      {...common}
+                      basis={params.basis}
+                    />
+                  ) : (
+                    <DetailedRow key={`${row.player_id}-${row.comp_season}`} {...common} />
                   );
                 })}
               </tbody>
@@ -408,17 +387,335 @@ export function ResultsTable({
   );
 }
 
+/** The metric a compact row leads with: the sorted one, else the position's first key metric. */
+function leadOf(row: PlayerSearchRow, sort: string): RowMetric | null {
+  const { sorted, rest } = rowMetrics(row, sort, ROW_METRICS + 1);
+  return sorted ?? rest[0] ?? null;
+}
+
+interface RowProps {
+  row: PlayerSearchRow;
+  selected: boolean;
+  onToggle: () => void;
+  onOpen: () => void;
+  sort: string;
+}
+
+/** Ignore clicks on the row's own controls: they do their own thing. */
+function openUnlessControl(e: React.MouseEvent, onOpen: () => void) {
+  if ((e.target as HTMLElement).closest('a, input, button')) return;
+  onOpen();
+}
+
+/** A compact figure on the chosen basis: the season total or the rate, on one line. */
+function compactFigure(m: RowMetric, basis: 'total' | 'per90'): string | undefined {
+  if (m.unit === '%') {
+    const value = m.per90 ?? m.total;
+    return value === null ? undefined : formatPer90(value, '%');
+  }
+  if (basis === 'total' && m.total !== null)
+    return strings.home.compact.total(formatTotal(m.total));
+  if (m.per90 !== null) return formatPer90(m.per90, m.unit);
+  return m.total === null ? undefined : strings.home.compact.total(formatTotal(m.total));
+}
+
+/** About 44px a row at md and up; below md the row is a slim card with the lead figure on the right. */
+function CompactRow({
+  row,
+  selected,
+  onToggle,
+  onOpen,
+  sort,
+  basis,
+}: RowProps & { basis: 'total' | 'per90' }) {
+  const position = positionLabel(row.position_group);
+  const { sorted, rest } = rowMetrics(row, sort, ROW_METRICS + 1);
+  const lead = sorted ?? rest[0] ?? null;
+  const keys = (sorted ? rest : rest.slice(1)).slice(0, ROW_METRICS);
+  const figure = lead ? compactFigure(lead, basis) : undefined;
+  return (
+    <tr
+      role="row"
+      data-testid="player-row"
+      aria-selected={selected}
+      className="cursor-pointer border-t border-line transition-colors duration-(--dur-1) hover:bg-slate-2 aria-selected:bg-slate-2 max-md:flex max-md:items-center max-md:gap-3 max-md:px-3 max-md:py-2"
+      onClick={(e) => openUnlessControl(e, onOpen)}
+    >
+      <td role="cell" className="px-3 py-1 max-md:p-0">
+        <input
+          type="checkbox"
+          aria-label={strings.home.selectRow(displayName(row))}
+          checked={selected}
+          onChange={onToggle}
+          className="size-4 accent-magnet-blue"
+        />
+      </td>
+      <td role="cell" className="px-3 py-1 max-md:min-w-0 max-md:flex-1 max-md:p-0">
+        <Link
+          href={profileHref(row)}
+          className="block truncate font-semibold leading-tight text-chalk hover:underline"
+        >
+          {displayName(row)}
+        </Link>
+        <div className="truncate text-sm leading-tight text-chalk-2">
+          <span>{row.team_name ?? ''}</span>
+          <span className="md:hidden">
+            {strings.home.compact.mobileMeta(
+              position,
+              formatAge(row.age),
+              Math.round(row.minutes),
+              row.team_name !== null,
+            )}
+          </span>
+        </div>
+      </td>
+      <td role="cell" className="px-3 py-1 max-md:hidden">
+        <Badge className="whitespace-nowrap">{position}</Badge>
+      </td>
+      <td role="cell" className="px-3 py-1 tabular-nums max-md:hidden">
+        {formatAge(row.age)}
+      </td>
+      <td role="cell" className="px-3 py-1 tabular-nums max-md:hidden">
+        {Math.round(row.minutes)}
+      </td>
+      <td role="cell" className="px-3 py-1 max-md:shrink-0 max-md:p-0">
+        {lead && (
+          <>
+            <PercentileBar
+              compact
+              label={lead.label}
+              percentile={lead.percentile}
+              display={figure}
+              sortedBy={!!sorted}
+              className="max-md:hidden"
+            />
+            <span
+              aria-hidden="true"
+              className="num block text-end text-sm leading-tight whitespace-nowrap md:hidden"
+            >
+              <span className="block text-base text-chalk">
+                {lead.percentile === null ? strings.home.noPercentile : Math.round(lead.percentile)}
+              </span>
+              <span className="text-chalk-2">{figure}</span>
+            </span>
+          </>
+        )}
+      </td>
+      <td role="cell" className="px-3 py-1 max-md:hidden">
+        <div className="flex items-center gap-1.5">
+          {keys.map((m) => (
+            <KeyMetricChip key={m.metric_id} metric={m} />
+          ))}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+/** One key metric as its percentile number: the name and figure show on hover and keyboard focus. */
+function KeyMetricChip({ metric }: { metric: RowMetric }) {
+  const known = metric.percentile !== null;
+  const text = known ? String(Math.round(metric.percentile ?? 0)) : strings.home.noPercentile;
+  const figure = metricFigure(metric);
+  return (
+    <Tooltip
+      content={
+        <>
+          <span className="block font-medium">{metric.label}</span>
+          {figure && <span className="block text-chalk-2">{figure}</span>}
+        </>
+      }
+    >
+      <span
+        tabIndex={0}
+        role="img"
+        aria-label={`${metric.label}: ${
+          known ? strings.profile.percentile(metric.percentile ?? 0) : strings.home.noPercentile
+        }`}
+        className="num relative inline-flex min-w-9 cursor-default justify-center rounded-token bg-slate-2 px-1.5 py-0.5 text-sm text-chalk"
+      >
+        {text}
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-0.5 rounded-token bg-magnet-blue"
+          style={{ width: `${Math.max(0, Math.min(100, metric.percentile ?? 0))}%` }}
+        />
+      </span>
+    </Tooltip>
+  );
+}
+
+/** The long row: every metric as a labelled bar, the sorted one flagged. Page size 20. */
+function DetailedRow({ row, selected, onToggle, onOpen, sort }: RowProps) {
+  const position = positionLabel(row.position_group);
+  const { sorted, rest } = rowMetrics(row, sort);
+  return (
+    <tr
+      role="row"
+      data-testid="player-row"
+      aria-selected={selected}
+      className="cursor-pointer border-t border-line transition-colors duration-(--dur-1) hover:bg-slate-2 aria-selected:bg-slate-2 max-md:flex max-md:flex-wrap max-md:items-start max-md:px-3 max-md:py-3"
+      onClick={(e) => openUnlessControl(e, onOpen)}
+    >
+      <td role="cell" className="px-3 py-2 max-md:p-0 max-md:pr-3 max-md:pt-1">
+        <input
+          type="checkbox"
+          aria-label={strings.home.selectRow(displayName(row))}
+          checked={selected}
+          onChange={onToggle}
+          className="size-4 accent-magnet-blue"
+        />
+      </td>
+      <td role="cell" className="px-3 py-2 max-md:min-w-0 max-md:flex-1 max-md:p-0">
+        <Link href={profileHref(row)} className="font-semibold text-chalk hover:underline">
+          {displayName(row)}
+        </Link>
+        <div className="text-sm text-chalk-2">{row.team_name ?? ''}</div>
+        <p className="mt-1 text-sm text-chalk-2 md:hidden">
+          {strings.home.rowMeta(position, formatAge(row.age), Math.round(row.minutes), row.matches)}
+        </p>
+      </td>
+      <td role="cell" className="px-3 py-2 max-md:hidden">
+        <Badge>{position}</Badge>
+      </td>
+      <td role="cell" className="px-3 py-2 tabular-nums max-md:hidden">
+        {formatAge(row.age)}
+      </td>
+      <td role="cell" className="px-3 py-2 tabular-nums max-md:hidden">
+        {Math.round(row.minutes)}
+      </td>
+      <td role="cell" className="px-3 py-2 tabular-nums max-md:hidden">
+        {row.matches}
+      </td>
+      <td
+        role="cell"
+        className="min-w-72 space-y-1 px-3 py-2 max-md:mt-3 max-md:w-full max-md:min-w-0 max-md:p-0"
+      >
+        {sorted && (
+          <PercentileBar
+            key={`sort-${sorted.metric_id}`}
+            label={sorted.label}
+            percentile={sorted.percentile}
+            display={metricFigure(sorted)}
+            term={sorted.metric_id}
+            sortedBy
+          />
+        )}
+        {rest.map((m) => (
+          <PercentileBar
+            key={m.metric_id}
+            label={m.label}
+            percentile={m.percentile}
+            display={metricFigure(m)}
+          />
+        ))}
+      </td>
+    </tr>
+  );
+}
+
+function CompactHead({
+  ariaSort,
+  onSort,
+  leadLabel,
+  leadSorted,
+  leadDir,
+  onSortLead,
+}: {
+  ariaSort: (column: SortColumn) => 'ascending' | 'descending' | 'none';
+  onSort: (column: SortColumn) => void;
+  leadLabel: string;
+  leadSorted: boolean;
+  leadDir: 'asc' | 'desc';
+  onSortLead: () => void;
+}) {
+  const H = strings.home;
+  return (
+    <thead
+      role="rowgroup"
+      className="sticky top-14 z-10 bg-slate text-sm text-chalk-2 shadow-[0_2px_0_0_var(--line)] max-md:hidden"
+    >
+      <tr role="row">
+        <th role="columnheader" scope="col" className="w-10 px-3 py-2">
+          <span className="sr-only">{H.selectColumn}</span>
+        </th>
+        <SortHeader
+          label={H.columns.player}
+          sort={ariaSort('name')}
+          onSort={() => onSort('name')}
+          className="w-[20%]"
+        />
+        <th role="columnheader" scope="col" className="w-44 px-3 py-2 font-medium">
+          {H.columns.position}
+        </th>
+        <SortHeader
+          label={H.columns.age}
+          sort={ariaSort('age')}
+          onSort={() => onSort('age')}
+          className="w-16"
+        />
+        <SortHeader
+          label={H.compact.minutes}
+          sort={ariaSort('minutes')}
+          onSort={() => onSort('minutes')}
+          className="w-24"
+        />
+        {leadSorted ? (
+          <SortHeader
+            label={leadLabel}
+            sort={leadDir === 'asc' ? 'ascending' : 'descending'}
+            onSort={onSortLead}
+            className="w-[30%]"
+          />
+        ) : (
+          <th role="columnheader" scope="col" className="w-[30%] px-3 py-2 font-medium">
+            {leadLabel}
+          </th>
+        )}
+        <th role="columnheader" scope="col" className="px-3 py-2 font-medium">
+          <Term id="percentile">{H.compact.keyMetrics}</Term>
+        </th>
+      </tr>
+    </thead>
+  );
+}
+
+function ViewToggle({ view, onView }: { view: HomeView; onView: (view: HomeView) => void }) {
+  return (
+    <div role="group" aria-label={strings.home.compact.viewLabel} className="flex gap-1">
+      {(['compact', 'detailed'] as const).map((v) => (
+        <Button
+          key={v}
+          size="sm"
+          variant={view === v ? 'primary' : 'secondary'}
+          aria-pressed={view === v}
+          onClick={() => onView(v)}
+        >
+          {v === 'compact' ? strings.home.compact.viewCompact : strings.home.compact.viewDetailed}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 function SortHeader({
   label,
   sort,
   onSort,
+  className,
 }: {
   label: string;
   sort: 'ascending' | 'descending' | 'none';
   onSort: () => void;
+  className?: string;
 }) {
   return (
-    <th role="columnheader" scope="col" aria-sort={sort} className="px-3 py-2 font-medium">
+    <th
+      role="columnheader"
+      scope="col"
+      aria-sort={sort}
+      className={cn('px-3 py-2 font-medium', className)}
+    >
       <button
         type="button"
         onClick={onSort}
