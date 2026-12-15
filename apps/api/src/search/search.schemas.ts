@@ -1,14 +1,18 @@
 import { METRICS_CATALOG, POSITION_GROUPS } from '@scoutlens/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
+import { MAX_CRITERIA, parseCriteria } from './search.criteria';
 
 /** Largest page a client may request (PLAN.md section 7). */
 export const MAX_PAGE_SIZE = 50;
 
 const metricIds = METRICS_CATALOG.map((m) => m.id);
 
-/** `name`, `minutes`, `matches`, `age`, or a metric id (sorts by that metric's value, see `basis`). */
-export const SORT_KEYS = ['name', 'minutes', 'matches', 'age', ...metricIds] as [
+/**
+ * `name`, `minutes`, `matches`, `age`, `score` (the weighted percentile score, needs `weights`), or a
+ * metric id (sorts by that metric's value, see `basis`).
+ */
+export const SORT_KEYS = ['name', 'minutes', 'matches', 'age', 'score', ...metricIds] as [
   string,
   ...string[],
 ];
@@ -26,7 +30,31 @@ export const playerSearchQuerySchema = z
     ageMin: z.coerce.number().min(10).max(60).optional(),
     ageMax: z.coerce.number().min(10).max(60).optional(),
     minMinutes: z.coerce.number().min(0).max(10_000).default(0),
-    sort: z.enum(SORT_KEYS).default('minutes'),
+    role: z
+      .string()
+      .trim()
+      .min(1)
+      .max(60)
+      .optional()
+      .describe('A role label from `/roles`, matched exactly.'),
+    weights: z
+      .string()
+      .max(400)
+      .optional()
+      .describe(
+        `Metrics to score on, as \`metric_id:weight\` pairs, e.g. \`progressive_passes:3,pass_completion_pct:2\`. At most ${MAX_CRITERIA} metrics, weights 1 to 3. Needs \`pos\`.`,
+      ),
+    min: z
+      .string()
+      .max(400)
+      .optional()
+      .describe(
+        `Percentile floors, as \`metric_id:percentile\` pairs, e.g. \`progressive_carries:60\`. At most ${MAX_CRITERIA} metrics, percentiles 0 to 99. Needs \`pos\`.`,
+      ),
+    sort: z
+      .enum(SORT_KEYS)
+      .optional()
+      .describe('Defaults to `score` when `weights` is given, otherwise `minutes`.'),
     basis: z
       .enum(['total', 'per90'])
       .default('total')
@@ -40,6 +68,10 @@ export const playerSearchQuerySchema = z
   .refine((v) => v.ageMin === undefined || v.ageMax === undefined || v.ageMin <= v.ageMax, {
     message: 'ageMin must not exceed ageMax',
     path: ['ageMin'],
+  })
+  .superRefine((v, ctx) => {
+    for (const p of parseCriteria(v).problems)
+      ctx.addIssue({ code: 'custom', message: p.message, path: [p.path] });
   });
 export type PlayerSearchQuery = z.infer<typeof playerSearchQuerySchema>;
 export class PlayerSearchQueryDto extends createZodDto(playerSearchQuerySchema) {}
@@ -63,6 +95,20 @@ export const keyMetricSchema = z.object({
     ),
 });
 
+export const matchedMetricSchema = z.object({
+  metric_id: z.string(),
+  label: z.string(),
+  percentile: z
+    .number()
+    .describe('0-100 within the position group, direction-adjusted (high = good).'),
+  weight: z.number().int().nullable().describe('The weight asked for; null for a threshold only.'),
+  min: z
+    .number()
+    .int()
+    .nullable()
+    .describe('The percentile floor asked for; null for a weight only.'),
+});
+
 export const playerSearchRowSchema = z.object({
   player_id: z.number().int(),
   name: z.string(),
@@ -84,6 +130,15 @@ export const playerSearchRowSchema = z.object({
   key_metrics: z
     .array(keyMetricSchema)
     .describe("The key metrics of the player's position group, in catalog order."),
+  score: z
+    .number()
+    .nullable()
+    .describe(
+      'Weighted mean of the percentiles of the `weights` metrics, 0-100; null when no weights were given.',
+    ),
+  matched: z
+    .array(matchedMetricSchema)
+    .describe('The percentile of each `weights` and `min` metric for this player.'),
   sort_metric: keyMetricSchema
     .optional()
     .describe(
@@ -98,6 +153,12 @@ export const playerSearchPageSchema = z.object({
   total: z.number().int(),
   sort: z.string(),
   dir: z.enum(['asc', 'desc']),
+  excluded_low_minutes: z
+    .number()
+    .int()
+    .describe(
+      'Players who match the other filters but have no percentile on a `weights` or `min` metric (too few minutes or attempts); 0 when neither is given.',
+    ),
   age_unknown_excluded: z
     .number()
     .int()

@@ -113,6 +113,7 @@ metric; a test fails if a catalog metric has no row). Event names are the standa
 | Progressive passes (`progressive_passes`) | higher | see below | Throw-ins excluded, completed only. |
 | Progressive carries (`progressive_carries`) | higher | see below | Missing end location: not progressive. |
 | Pass completion (`pass_completion_pct`) | higher | 100 x `Complete` / all `Pass` except `Injury Clearance` | `Unknown`, `Out`, `Incomplete`, `Pass Offside` count as attempted, not complete. |
+| Pass completion under pressure (`pass_completion_under_pressure_pct`) | higher | 100 x `Complete` / all `Pass` with `under_pressure` (same exclusions as pass completion) | Ranked for CB, FB, DM_CM and AM_W; needs 40 pressured attempts. No attempts: NULL. |
 | xT added (`xt_added`) | higher | sum of `events.xt_added` over the player's `Pass` and `Carry` events | Failed passes add 0 (2b); NULL when no xT grid applied. |
 | Tackles won (`tackles_won`) | higher | `Duel` with outcome `Won`, `Success In Play` or `Success Out` | See the tackle note. |
 | Tackle success (`tackle_win_pct`) | higher | 100 x tackles won / tackles (`Duel` with `duel_type = 'Tackle'`) | Tackles changed from "`Duel` with any outcome" to `duel_type`; identical on StatsBomb data, which gives no outcome to an aerial. |

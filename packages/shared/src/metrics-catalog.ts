@@ -182,6 +182,21 @@ export const METRICS_CATALOG: readonly MetricDef[] = [
     { rate: { numerator: 'passes_completed', denominator: 'passes_attempted' } },
   ),
   def(
+    'pass_completion_under_pressure_pct',
+    'Pass completion under pressure',
+    'rate',
+    'higher_better',
+    'Share of passes made while an opponent was closing the player down that reach a teammate; keeping the ball under pressure is the skill.',
+    ['CB', 'FB', 'DM_CM', 'AM_W'],
+    [],
+    {
+      rate: {
+        numerator: 'passes_completed_under_pressure',
+        denominator: 'passes_attempted_under_pressure',
+      },
+    },
+  ),
+  def(
     'xt_added',
     'xT added',
     'per90',
@@ -283,6 +298,8 @@ export const SUPPORT_COUNT_IDS = [
   'dribbles_attempted',
   'passes_attempted',
   'passes_completed',
+  'passes_attempted_under_pressure',
+  'passes_completed_under_pressure',
 ] as const;
 
 export function metricById(id: string): MetricDef | undefined {

@@ -43,6 +43,8 @@ export function makeRow(
     minutes: 1800,
     matches: 20,
     age: 24,
+    score: null,
+    matched: [],
     key_metrics: [
       {
         metric_id: 'npxg_per90',
@@ -70,6 +72,7 @@ export function makePage(
     total: items.length,
     sort: 'minutes',
     dir: 'desc',
+    excluded_low_minutes: 0,
     age_unknown_excluded: null,
     ...overrides,
   };
