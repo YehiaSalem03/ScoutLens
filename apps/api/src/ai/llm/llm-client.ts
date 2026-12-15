@@ -13,7 +13,7 @@
 import OpenAI from 'openai';
 import { TUNABLES } from '@scoutlens/shared';
 import { z } from 'zod';
-import { modelProfile, type LlmConfig, type ProviderConfig } from './config';
+import { chainFor, modelProfile, type LlmConfig, type ProviderConfig } from './config';
 import { CircuitBreaker } from './circuit-breaker';
 import { extractJson } from './json-extract';
 import { estimateCost } from './pricing';
@@ -228,12 +228,19 @@ export class LlmClient {
     if (config.providers.length === 0) {
       throw new LlmUnavailableError('No AI provider is configured.', 'not_configured');
     }
+    const chain = chainFor(config, req.role);
+    if (chain.length === 0) {
+      throw new LlmUnavailableError(
+        'No AI provider with a key is listed for this role.',
+        'not_configured',
+      );
+    }
     const failures: Array<{ provider: ProviderId; message: string }> = [];
     let skippedBudget = false;
     let skippedCircuit = false;
     const estimate = this.estimateTokens(req);
 
-    for (const [index, provider] of config.providers.entries()) {
+    for (const [index, provider] of chain.entries()) {
       const breaker = this.breakers.get(provider.id) as CircuitBreaker;
       try {
         ledger.checkBudget(provider.id, estimate);
@@ -251,7 +258,7 @@ export class LlmClient {
       try {
         // With another provider still usable, a rate limit hands over to it at once rather than
         // holding the user while this one's per-minute window resets.
-        const canHandOver = config.providers
+        const canHandOver = chain
           .slice(index + 1)
           .some((p) => this.breakers.get(p.id)?.state() !== 'open' && ledger.hasBudget(p.id));
         const result = await this.callProvider(provider, req, canHandOver ? 0 : undefined);

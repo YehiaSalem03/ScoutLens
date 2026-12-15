@@ -1,8 +1,8 @@
 /**
  * Turns the validated Env into the LLM layer's configuration.
  *
- * Design position: one place knows provider order (Groq first, Gemini fallback), which
- * models serve which role, and how each model wants its parameters. Everything the client
+ * Design position: one place knows provider order per role (agent: Gemini then Groq; narration:
+ * Groq then Gemini), which models serve which role, and how each model wants its parameters. Everything the client
  * does is driven by this object, so tests build it directly and never touch process.env.
  * Only providers with a key are in the chain; an empty chain disables AI cleanly.
  */
@@ -21,8 +21,10 @@ export interface ProviderConfig {
 
 export interface LlmConfig {
   enabled: boolean;
-  /** Chain order = fallback order. */
+  /** Every provider that has a key, in a fixed order (Groq, Gemini). Order of use is `order`. */
   providers: ProviderConfig[];
+  /** Per role, provider ids in the order they are tried. A role absent here uses `providers` order. */
+  order?: Partial<Record<LlmRole, readonly ProviderId[]>>;
   timeoutMs: number;
   maxRetries: number;
   ledgerDir: string | null;
@@ -47,13 +49,24 @@ export function llmConfigFromEnv(env: Env): LlmConfig {
       id: 'gemini',
       apiKey: env.GEMINI_API_KEY,
       baseURL: env.GEMINI_BASE_URL,
-      models: { narrate: env.LLM_FALLBACK_MODEL, agent: env.LLM_FALLBACK_MODEL },
+      models: {
+        narrate: env.LLM_GEMINI_MODEL_NARRATE ?? env.LLM_FALLBACK_MODEL,
+        agent: env.LLM_GEMINI_MODEL_AGENT ?? env.LLM_FALLBACK_MODEL,
+      },
     });
   }
+  const keyed = new Set(providers.map((p) => p.id));
+  const inOrder = (ids: readonly ProviderId[]): ProviderId[] => [
+    ...new Set(ids.filter((id) => keyed.has(id))),
+  ];
   const t = TUNABLES.ai;
   return {
     enabled: env.AI_ENABLED,
     providers,
+    order: {
+      agent: inOrder(env.LLM_AGENT_PROVIDERS),
+      narrate: inOrder(env.LLM_NARRATE_PROVIDERS),
+    },
     timeoutMs: env.LLM_TIMEOUT_SECONDS * 1000,
     maxRetries: env.LLM_MAX_RETRIES,
     ledgerDir: env.LLM_USAGE_LOG_ENABLED
@@ -73,6 +86,13 @@ export function llmConfigFromEnv(env: Env): LlmConfig {
     dailyBudgetUsd: env.LLM_DAILY_BUDGET_USD,
     breaker: { failureThreshold: t.breakerFailureThreshold.value, openMs: t.breakerOpenMs.value },
   };
+}
+
+/** The providers to try for a role, in order. A provider the role's list leaves out is not used for it. */
+export function chainFor(config: LlmConfig, role: LlmRole): ProviderConfig[] {
+  const ids = config.order?.[role];
+  if (!ids) return config.providers;
+  return ids.flatMap((id) => config.providers.filter((p) => p.id === id));
 }
 
 export interface ModelProfile {

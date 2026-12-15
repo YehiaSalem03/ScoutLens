@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadEnv } from '../../config/env';
-import { llmConfigFromEnv, modelProfile } from './config';
+import { chainFor, llmConfigFromEnv, modelProfile } from './config';
 
 describe('llmConfigFromEnv', () => {
   it('has no providers and AI "configured: none" without keys; blank keys count as unset', () => {
@@ -36,6 +36,41 @@ describe('llmConfigFromEnv', () => {
   it('AI_ENABLED defaults on and can be switched off', () => {
     expect(llmConfigFromEnv(loadEnv({})).enabled).toBe(true);
     expect(llmConfigFromEnv(loadEnv({ AI_ENABLED: '0' })).enabled).toBe(false);
+  });
+});
+
+describe('provider order per role', () => {
+  const keys = { GROQ_API_KEY: 'a', GEMINI_API_KEY: 'b' };
+  const ids = (cfg: ReturnType<typeof llmConfigFromEnv>, role: 'agent' | 'narrate') =>
+    chainFor(cfg, role).map((p) => p.id);
+
+  it('defaults to Gemini first for the agent and Groq first for narration', () => {
+    const cfg = llmConfigFromEnv(loadEnv(keys));
+    expect(ids(cfg, 'agent')).toEqual(['gemini', 'groq']);
+    expect(ids(cfg, 'narrate')).toEqual(['groq', 'gemini']);
+  });
+
+  it('follows the env lists and skips a provider with no key', () => {
+    const cfg = llmConfigFromEnv(
+      loadEnv({ GROQ_API_KEY: 'a', LLM_AGENT_PROVIDERS: 'gemini, groq' }),
+    );
+    expect(ids(cfg, 'agent')).toEqual(['groq']);
+    const swapped = llmConfigFromEnv(loadEnv({ ...keys, LLM_NARRATE_PROVIDERS: 'gemini,groq' }));
+    expect(ids(swapped, 'narrate')).toEqual(['gemini', 'groq']);
+  });
+
+  it('takes per-role Gemini models, defaulting to the fallback model', () => {
+    const base = llmConfigFromEnv(loadEnv(keys)).providers[1]?.models;
+    expect(base).toEqual({ narrate: 'gemini-3.5-flash-lite', agent: 'gemini-3.5-flash-lite' });
+    const set = llmConfigFromEnv(
+      loadEnv({ ...keys, LLM_GEMINI_MODEL_AGENT: 'g-a', LLM_GEMINI_MODEL_NARRATE: 'g-n' }),
+    ).providers[1]?.models;
+    expect(set).toEqual({ narrate: 'g-n', agent: 'g-a' });
+  });
+
+  it('rejects an unknown provider id and an empty list', () => {
+    expect(() => loadEnv({ LLM_AGENT_PROVIDERS: 'gemini,openai' })).toThrow(/LLM_AGENT_PROVIDERS/);
+    expect(() => loadEnv({ LLM_NARRATE_PROVIDERS: ',' })).toThrow(/LLM_NARRATE_PROVIDERS/);
   });
 });
 

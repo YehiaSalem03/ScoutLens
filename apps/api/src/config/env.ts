@@ -11,6 +11,19 @@ import { z } from 'zod';
 
 const bool = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1');
 
+/** A comma list of provider ids ("gemini,groq"): order is the fallback order; an unknown id fails boot. */
+const providerList = (fallback: string) =>
+  z
+    .string()
+    .default(fallback)
+    .transform((v) =>
+      v
+        .split(',')
+        .map((p) => p.trim().toLowerCase())
+        .filter((p) => p !== ''),
+    )
+    .pipe(z.array(z.enum(['groq', 'gemini'])).min(1));
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
@@ -56,8 +69,16 @@ export const envSchema = z.object({
   LLM_MODEL_NARRATE: z.string().min(1).default('openai/gpt-oss-20b'),
   /** Model for chat and investigate (tool calling). */
   LLM_MODEL_AGENT: z.string().min(1).default('openai/gpt-oss-120b'),
-  /** Gemini model used by the fallback provider for both roles. */
+  /** Gemini model, used for both roles unless the per-role variables below are set. */
   LLM_FALLBACK_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
+  LLM_GEMINI_MODEL_AGENT: z.string().min(1).optional(),
+  LLM_GEMINI_MODEL_NARRATE: z.string().min(1).optional(),
+  /**
+   * Provider order per role (first is tried first). A provider with no key is skipped. Chat and
+   * investigate go Gemini first because Groq's free tier allows only 8K tokens a minute (ADR 0011).
+   */
+  LLM_AGENT_PROVIDERS: providerList('gemini,groq'),
+  LLM_NARRATE_PROVIDERS: providerList('groq,gemini'),
   LLM_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(300).default(60),
   LLM_MAX_RETRIES: z.coerce.number().int().min(0).max(6).default(3),
   /** Append every call to the JSONL ledger (stdout when the directory is not writable). */
