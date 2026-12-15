@@ -26,14 +26,16 @@ export function PitchLines() {
 }
 
 /**
- * The team's most-used eleven as magnets on a pitch, from the lineup the squad lab uses. Each
- * magnet links to the player; the shape is a display convention, and the caption says so. A slot
- * the team did not fill is left empty rather than invented.
+ * The team's most-used eleven as magnets on a pitch, from the lineup the squad lab uses, in the
+ * formation the team used most (named on the plate). Each magnet links to the player. A team with
+ * no recorded formation gets a standard shape and the caption says so. A slot the team did not
+ * fill is left empty rather than invented.
  */
 export function XiBoard({ lineup, comp }: { lineup: SquadLineup; comp: string }) {
   const T = strings.teams.xi;
   const placed = lineup.slots.flatMap((s) => (s.player ? [{ slot: s, player: s.player }] : []));
   if (placed.length === 0) return null;
+  const recorded = lineup.slots.some((s) => Boolean(s.position));
   return (
     <figure data-testid="xi-board" className="space-y-3">
       <div
@@ -42,6 +44,14 @@ export function XiBoard({ lineup, comp }: { lineup: SquadLineup; comp: string })
         className="relative mx-auto aspect-[68/100] w-full max-w-72 rounded-board bg-slate-2"
       >
         <PitchLines />
+        {recorded && (
+          <span
+            data-testid="xi-formation"
+            className="num absolute start-2 top-2 rounded-token bg-slate px-2 py-1 text-sm font-semibold text-chalk"
+          >
+            {T.formationLabel(lineup.formation)}
+          </span>
+        )}
         {placed.map(({ slot, player }) => {
           const name = displayName(player);
           return (
@@ -69,7 +79,7 @@ export function XiBoard({ lineup, comp }: { lineup: SquadLineup; comp: string })
         })}
       </div>
       <figcaption className="mx-auto max-w-72 text-center text-sm text-chalk-2">
-        {T.caption(lineup.formation)}
+        {recorded ? T.caption(lineup.formation, lineup.matches) : T.captionFixed}
       </figcaption>
     </figure>
   );

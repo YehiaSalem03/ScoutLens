@@ -10,6 +10,7 @@ import { ActionsPanel, parseActions } from './ActionsPanel';
 import { HeadlineFigure } from './HeadlineFigure';
 import { HeroKpis } from './HeroKpis';
 import { PtsVsExpected } from './LeagueTable';
+import { SeasonGlance } from './SeasonGlance';
 import { TeamCards } from './TeamCards';
 import { TeamHero } from './TeamHero';
 import { WhatIfPanel } from './WhatIfPanel';
@@ -104,11 +105,84 @@ describe('Waterfall', () => {
     expect(screen.getByRole('tooltip')).toHaveTextContent('Goal difference: +1.0 goals');
   });
 
+  it('gives each glossary step an (i) and leaves the total without one', () => {
+    render(<Waterfall title="Bridge" rows={parseWaterfall(bridge)} />);
+    const infos = screen.getAllByTestId('waterfall-info');
+    expect(infos).toHaveLength(4);
+    expect(
+      within(infos[2]!).getByRole('button', {
+        name: 'What is goalkeeping and opposition finishing?',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the tooltip inside the card when the mark is near the left edge', async () => {
+    // jsdom has no layout: give the tooltip a 224 px width inside a 400 px card.
+    const proto = HTMLElement.prototype;
+    const restore = [
+      Object.getOwnPropertyDescriptor(proto, 'offsetParent'),
+      Object.getOwnPropertyDescriptor(proto, 'clientWidth'),
+      Object.getOwnPropertyDescriptor(proto, 'offsetWidth'),
+    ];
+    Object.defineProperty(proto, 'offsetParent', {
+      configurable: true,
+      get() {
+        return this.parentElement;
+      },
+    });
+    Object.defineProperty(proto, 'clientWidth', { configurable: true, get: () => 400 });
+    Object.defineProperty(proto, 'offsetWidth', { configurable: true, get: () => 224 });
+    try {
+      const user = userEvent.setup();
+      render(<Waterfall title="Bridge" rows={parseWaterfall(bridge)} />);
+      await user.tab();
+      const left = screen.getByRole('tooltip').style.left;
+      // anchor + shift lands the tooltip's centre at half its width plus the edge gap (116 px).
+      const [pct, px] = /calc\(([\d.]+)% \+ (-?[\d.]+)px\)/.exec(left)!.slice(1).map(Number);
+      expect((pct! / 100) * 400 + px!).toBeCloseTo(116, 0);
+    } finally {
+      const names = ['offsetParent', 'clientWidth', 'offsetWidth'] as const;
+      names.forEach((n, i) => {
+        const d = restore[i];
+        if (d) Object.defineProperty(proto, n, d);
+        else delete (proto as unknown as Record<string, unknown>)[n];
+      });
+    }
+  });
+
   it('prints the sign of each bar so direction does not rely on colour', () => {
     render(<Waterfall title="Bridge" rows={parseWaterfall(bridge)} />);
     const svg = screen.getByRole('img');
     expect(svg).toHaveTextContent('-1.0');
     expect(svg).toHaveTextContent('+1.5');
+  });
+});
+
+describe('SeasonGlance', () => {
+  const glance = {
+    wins: 23,
+    draws: 12,
+    losses: 3,
+    gf: 68,
+    ga: 36,
+    xg_for: 60.4,
+    xg_against: 41.2,
+    top_scorer: { player_id: 5, name: 'Jamie Richard Vardy', nickname: 'Jamie Vardy', value: 24 },
+    top_creator: null,
+  };
+
+  it('shows the record, goals, chances and the standout players, linked', () => {
+    render(<SeasonGlance glance={glance} comp="2/27" />);
+    const strip = screen.getByTestId('season-glance');
+    expect(within(strip).getByRole('heading', { name: 'Season at a glance' })).toBeInTheDocument();
+    expect(strip).toHaveTextContent('23-12-3');
+    expect(strip).toHaveTextContent('68-36');
+    expect(strip).toHaveTextContent('60.4-41.2');
+    const scorer = within(strip).getByRole('link', { name: 'Jamie Vardy' });
+    expect(scorer).toHaveAttribute('href', '/players/5?comp=2%2F27');
+    expect(strip).toHaveTextContent('24 goals');
+    expect(strip).toHaveTextContent('Nobody yet');
+    expect(within(strip).getByRole('button', { name: 'What is xG?' })).toBeInTheDocument();
   });
 });
 
@@ -622,6 +696,17 @@ describe('TeamHero and WhatIfPanel', () => {
       teams: 20,
       caveats: [],
       seasons: [],
+      glance: {
+        wins: 20,
+        draws: 10,
+        losses: 8,
+        gf: 60,
+        ga: 40,
+        xg_for: 55,
+        xg_against: 42,
+        top_scorer: null,
+        top_creator: null,
+      },
     };
     render(
       <>

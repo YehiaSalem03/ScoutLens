@@ -180,6 +180,9 @@ export const strings = {
     minMinutesReason: (n: number) =>
       `Players under ${n} minutes are hidden: their per-90 figures swing too much to compare.`,
     sortBy: 'Sort by',
+    basisLabel: 'Rank by',
+    basisTotal: 'Total',
+    basisPer90: 'Per 90',
     competition: 'Competition',
     resultCount: (total: number) => `${total} ${total === 1 ? 'player' : 'players'}`,
     totalAndRate: (total: string, rate: string) => `${total} total · ${rate}`,
@@ -674,8 +677,11 @@ export const strings = {
           : 'In line with expected',
     xi: {
       label: (team: string) => `${team}: the players with the most minutes in each position`,
-      caption: (formation: string) =>
-        `Most-used player in each position, drawn as a ${formation}. The shape is a display convention, not read from the data.`,
+      formationLabel: (formation: string) => `Formation ${formation}`,
+      caption: (formation: string, matches: number) =>
+        `The most-used formation (${formation}), with the player who played most minutes in each position, over ${matches} ${matches === 1 ? 'match' : 'matches'}.`,
+      captionFixed:
+        "The source did not record this team's formation, so the players are placed in a standard shape.",
       open: (name: string) => `Open ${name}'s profile`,
     },
     leagueErrorTitle: 'The league table could not be loaded',
@@ -832,6 +838,22 @@ export const strings = {
       cta: 'Open in Squad lab',
     },
     heroStatsLabel: 'Headline figures',
+    glance: {
+      title: 'Season at a glance',
+      record: 'Record',
+      recordValue: (w: number, d: number, l: number) => `${w}-${d}-${l}`,
+      recordNote: 'Won, drawn, lost',
+      goals: 'Goals for and against',
+      goalsValue: (gf: number, ga: number) => `${gf} for, ${ga} against`,
+      chances: 'Chances for and against',
+      chancesValue: (xf: number, xa: number) => `${xf.toFixed(1)} for, ${xa.toFixed(1)} against`,
+      chancesNote: 'Expected goals (xG)',
+      topScorer: 'Top scorer',
+      topCreator: 'Top creator',
+      scorerValue: (n: number) => `${n} ${n === 1 ? 'goal' : 'goals'}`,
+      creatorValue: (n: number) => `${n} ${n === 1 ? 'assist' : 'assists'}`,
+      none: 'Nobody yet',
+    },
     heroNoData: 'The season figures could not be loaded; the cards below may still work.',
     investigate: {
       title: 'Investigate',
@@ -1073,6 +1095,7 @@ export const strings = {
       intro:
         'Both starting line-ups are on the board. Press play and the match unfolds event by event, with the score, expected goals and momentum building as it goes.',
       xiLabel: (team: string) => `${team} starting line-up`,
+      formation: (formation: string) => `Formation ${formation}`,
       noLineup: 'No line-up is recorded for this team.',
       openProfile: (name: string) => `Open profile of ${name}`,
     },
@@ -1100,6 +1123,14 @@ export const strings = {
     momentumWaiting: 'Momentum appears once the first minutes are played.',
     momentumNote:
       'Expected threat (xT) added over the previous 5 minutes. Higher means more of the ball is going forward.',
+    momentumGoalLegend: 'Goal',
+    momentumGoalTitle: (p: { name: string | null; ownGoal: boolean; minute: number }) =>
+      p.ownGoal
+        ? `Own goal, ${p.minute}'`
+        : p.name
+          ? `Goal, ${p.name} ${p.minute}'`
+          : `Goal, ${p.minute}'`,
+    momentumGoalsHeader: 'Goals',
     momentumUnavailable: 'Momentum is not available: the xT grid was not applied to this match.',
     momentumLabel: (home: string, away: string, hv: number, av: number) =>
       `Momentum, rolling 5-minute xT: ${home} ${hv.toFixed(2)}, ${away} ${av.toFixed(2)} at the latest point`,

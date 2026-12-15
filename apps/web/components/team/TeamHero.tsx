@@ -7,12 +7,13 @@ import { strings } from '@/lib/strings';
 import { teamHref } from '@/lib/team-params';
 import { HeadlineFigure } from './HeadlineFigure';
 import { HeroKpis } from './HeroKpis';
+import { SeasonGlance } from './SeasonGlance';
 import { XiBoard } from './XiBoard';
 
 /**
  * The team page's hero, the board (server component): the team, the points-versus-expected tally
- * with one sentence of evidence from the points card, and the team's most-used
- * eleven as magnets. Beneath it, the metrics where the team stands furthest from mid-table. All of
+ * with one sentence of evidence from the points card, the season at a glance, and the team's
+ * most-used eleven as magnets in its formation. Beneath it, the metrics where the team stands furthest from mid-table. All of
  * it comes from the same dashboard the cards below share, so nothing here is a second source; the
  * lineup is optional and the hero stands without it.
  */
@@ -55,6 +56,9 @@ export function TeamHero({
             <HeadlineFigure card={pointsCard} />
           ) : (
             <p className="text-base text-chalk-2">{strings.teams.heroNoData}</p>
+          )}
+          {header.glance && header.matches > 0 && (
+            <SeasonGlance glance={header.glance} comp={header.comp_season} />
           )}
           {header.caveats.length > 0 && (
             <ul aria-label={strings.card.caveatLabel} className="text-sm text-warn">

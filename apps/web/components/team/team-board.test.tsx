@@ -29,6 +29,7 @@ const lineup = {
   slots: [
     {
       slot_id: 'GK1',
+      position: 'Goalkeeper',
       position_group: 'GK',
       label: 'Goalkeeper',
       x: 50,
@@ -43,6 +44,7 @@ const lineup = {
     },
     {
       slot_id: 'ST1',
+      position: 'Center Forward',
       position_group: 'ST',
       label: 'Striker',
       x: 50,
@@ -55,7 +57,15 @@ const lineup = {
         minutes_share: 0.9,
       },
     },
-    { slot_id: 'CB1', position_group: 'CB', label: 'Centre-back', x: 37, y: 76, player: null },
+    {
+      slot_id: 'CB1',
+      position: 'Center Back',
+      position_group: 'CB',
+      label: 'Centre-back',
+      x: 37,
+      y: 76,
+      player: null,
+    },
   ],
 } as unknown as SquadLineup;
 
@@ -76,7 +86,29 @@ describe('XiBoard', () => {
     expect(screen.getByText('Schmeichel')).toBeInTheDocument();
     // The name carries a halo in the pitch colour so it reads over the pitch lines.
     expect(screen.getByText('Schmeichel').className).toContain('[paint-order:stroke_fill]');
-    expect(screen.getByText(/drawn as a 4-3-3/)).toBeInTheDocument();
+    expect(screen.getByText(/most-used formation \(4-3-3\).* over 38 matches/)).toBeInTheDocument();
+  });
+
+  it('names the formation on the plate when the slots carry a position', () => {
+    const withPositions = {
+      ...lineup,
+      slots: lineup.slots.map((s, i) => ({
+        ...s,
+        position: i === 0 ? 'Goalkeeper' : 'Center Forward',
+      })),
+    } as SquadLineup;
+    render(<XiBoard lineup={withPositions} comp="2_27" />);
+    expect(screen.getByTestId('xi-formation')).toHaveTextContent('Formation 4-3-3');
+  });
+
+  it('says the shape is standard when the source recorded no positions', () => {
+    const legacy = {
+      ...lineup,
+      slots: lineup.slots.map((s) => ({ ...s, position: null })),
+    } as SquadLineup;
+    render(<XiBoard lineup={legacy} comp="2_27" />);
+    expect(screen.queryByTestId('xi-formation')).not.toBeInTheDocument();
+    expect(screen.getByText(/did not record this team's formation/)).toBeInTheDocument();
   });
 
   it('renders nothing when no slot has a player', () => {
