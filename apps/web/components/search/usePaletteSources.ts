@@ -5,10 +5,10 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { CHAT_TOGGLE_EVENT } from '@/components/ai/chat-events';
 import { NAV } from '@/components/layout/nav-items';
-import { notifyError, notifySuccess } from '@/components/layout/toasts';
 import { useTheme } from '@/components/ui/ThemeProvider';
 import { fetchLeagueTable, fetchMatches, fetchPlayerSearch, type PlayerSearchRow } from '@/lib/api';
 import { displayName, positionLabel } from '@/lib/format';
+import { copyLink } from '@/lib/share';
 import { keyCaps, useModLabel, useShortcuts } from '@/lib/shortcuts';
 import { strings } from '@/lib/strings';
 
@@ -198,12 +198,7 @@ export function usePaletteSources(
       id: 'action:copy',
       group: 'actions',
       label: A.copyLink,
-      run: () => {
-        navigator.clipboard
-          .writeText(window.location.href)
-          .then(() => notifySuccess(strings.toast.linkCopied))
-          .catch(() => notifyError(strings.toast.copyFailed));
-      },
+      run: () => void copyLink(),
     },
     ...(onShowShortcuts
       ? [

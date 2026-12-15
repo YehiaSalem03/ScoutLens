@@ -1,6 +1,7 @@
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { notFound } from 'next/navigation';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ShareButton } from '@/components/ui/ShareButton';
 import { FullTimeStats } from '@/components/matches/FullTimeStats';
 import { FinalScore, LineupBoards } from '@/components/replay/LineupBoard';
 import { ReplayView } from '@/components/replay/ReplayView';
@@ -38,7 +39,10 @@ export default async function ReplayPage({
             { label: strings.replay.title(match.home.name, match.away.name) },
           ]}
         />
-        <h1 className="text-3xl">{strings.replay.title(match.home.name, match.away.name)}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl">{strings.replay.title(match.home.name, match.away.name)}</h1>
+          <ShareButton />
+        </div>
         <p className="text-base text-chalk-2">
           {strings.replay.subtitle(match.match_date, match.stage, match.match_week)}
         </p>

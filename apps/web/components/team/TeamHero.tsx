@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AskAbout } from '@/components/ai/AskAbout';
 import { Badge } from '@/components/ui/Badge';
+import { ShareButton } from '@/components/ui/ShareButton';
 import { resolveCard } from '@/hooks/resolveCard';
 import type { Dashboard } from '@scoutlens/shared';
 import type { SquadLineup, TeamHeader } from '@/lib/api';
@@ -44,7 +45,10 @@ export function TeamHero({
       >
         <div className="min-w-0 space-y-5">
           <div className="space-y-3">
-            <p className="text-base text-chalk-2">{compName}</p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-base text-chalk-2">{compName}</p>
+              <ShareButton />
+            </div>
             <h1 className="text-3xl font-extrabold leading-none tracking-tight md:text-5xl">
               {header.name}
             </h1>

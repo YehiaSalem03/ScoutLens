@@ -37,7 +37,7 @@ test.describe('Home', () => {
   });
 
   test('ranks a metric by total or per 90 and keeps the sort row first', async ({ page }) => {
-    await page.goto('/?minMinutes=0&sort=assists');
+    await page.goto('/?minMinutes=0&sort=assists&view=detailed');
     const rows = page.getByTestId('player-row');
     await expect(rows.first()).toBeVisible();
     await expect(rows.first().getByText('Sorted by')).toHaveCount(1);
@@ -49,6 +49,32 @@ test.describe('Home', () => {
     await group.getByRole('button', { name: 'Per 90', exact: true }).click();
     await expect(page).toHaveURL(/basis=per90/);
     await expect(rows.first().getByText('Sorted by')).toHaveCount(1);
+  });
+
+  test('opens on the compact table, names the sorted metric in the header, and switches views', async ({
+    page,
+  }) => {
+    await page.goto('/?minMinutes=0&sort=assists');
+    const rows = page.getByTestId('player-row');
+    await expect(rows.first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Compact' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.getByRole('columnheader', { name: /Assists/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+    await expect(rows.first().getByText('Sorted by')).toHaveCount(0);
+    // A row is about 44px tall: two short lines, not the stack of metric bars.
+    const box = await rows.first().boundingBox();
+    expect(box?.height ?? 999).toBeLessThan(60);
+
+    await page.getByRole('button', { name: 'Detailed' }).click();
+    await expect(page).toHaveURL(/view=detailed/);
+    await expect(rows.first().getByText('Sorted by')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Compact' }).click();
+    await expect(page).not.toHaveURL(/view=/);
   });
 
   test('shows the hero, position chips and bulk actions on selected rows', async ({ page }) => {

@@ -28,7 +28,7 @@ function view(searchParams: string, row = makeRow(7, 'Jamie Vardy')) {
 
 describe('ResultsTable metric bars', () => {
   it('shows the figure beside the percentile on every bar', () => {
-    view('?sort=minutes');
+    view('?view=detailed&sort=minutes');
     const row = within(screen.getByTestId('player-row'));
     expect(row.getAllByRole('meter').length).toBeGreaterThan(0);
     expect(row.getByText('8 total · 0.40 per 90')).toBeInTheDocument();
@@ -49,7 +49,7 @@ describe('ResultsTable metric bars', () => {
         percentile: 97.2,
       },
     };
-    view('?sort=shots_per90', row);
+    view('?view=detailed&sort=shots_per90', row);
     const bars = within(screen.getByTestId('player-row')).getAllByRole('meter');
     expect(bars[0]).toHaveAccessibleName('Sorted by Shots / 90');
     expect(bars[0]?.parentElement).toHaveTextContent('Sorted by');
@@ -72,13 +72,13 @@ describe('ResultsTable metric bars', () => {
         percentile: 99,
       },
     };
-    view('?sort=assists', row);
+    view('?view=detailed&sort=assists', row);
     const bars = within(screen.getByTestId('player-row')).getAllByRole('meter');
     expect(bars[0]).toHaveTextContent('9 total · 0.55 per 90');
   });
 
   it('marks the key metric the list is sorted by when it is already a row', () => {
-    view('?sort=npxg_per90');
+    view('?view=detailed&sort=npxg_per90');
     const bars = within(screen.getByTestId('player-row')).getAllByRole('meter');
     expect(bars[0]?.parentElement).toHaveTextContent('Sorted by');
   });
@@ -142,7 +142,7 @@ describe('ResultsTable sort row for strikers', () => {
       ),
       sort_metric: metric('box_touches', 'Box touches'),
     };
-    view('?sort=box_touches', row);
+    view('?view=detailed&sort=box_touches', row);
     const bars = within(screen.getByTestId('player-row')).getAllByRole('meter');
     expect(bars).toHaveLength(4);
     expect(bars[0]).toHaveAccessibleName('Sorted by Box touches');

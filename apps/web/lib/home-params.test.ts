@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_MIN_MINUTES, resolveSort, toSearchParams, homeParsers } from './home-params';
+import {
+  DEFAULT_MIN_MINUTES,
+  PAGE_SIZE_COMPACT,
+  PAGE_SIZE_DETAILED,
+  resolveSort,
+  toSearchParams,
+  homeParsers,
+} from './home-params';
 
 const base = {
   q: '',
@@ -12,6 +19,7 @@ const base = {
   basis: 'total',
   dir: 'desc',
   page: 1,
+  view: 'compact',
 } as const;
 
 describe('home defaults', () => {
@@ -38,5 +46,20 @@ describe('home defaults', () => {
     expect(homeParsers.basis.defaultValue).toBe('total');
     expect(toSearchParams({ ...base }).basis).toBeUndefined();
     expect(toSearchParams({ ...base, basis: 'per90' }).basis).toBe('per90');
+  });
+
+  it('shows the compact table by default, 50 rows a page', () => {
+    expect(homeParsers.view.defaultValue).toBe('compact');
+    expect(toSearchParams({ ...base }).pageSize).toBe(PAGE_SIZE_COMPACT);
+    expect(PAGE_SIZE_COMPACT).toBe(50);
+  });
+
+  it('keeps 20 rows a page in the detailed table', () => {
+    expect(toSearchParams({ ...base, view: 'detailed' }).pageSize).toBe(PAGE_SIZE_DETAILED);
+    expect(PAGE_SIZE_DETAILED).toBe(20);
+  });
+
+  it('does not send the view to the API', () => {
+    expect(toSearchParams({ ...base, view: 'detailed' })).not.toHaveProperty('view');
   });
 });

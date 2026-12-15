@@ -21,6 +21,7 @@ export function PercentileBar({
   tone = 'normal',
   sortedBy = false,
   rank = false,
+  compact = false,
   className,
 }: {
   label: string;
@@ -37,12 +38,32 @@ export function PercentileBar({
    * states the rank, e.g. "3rd of 20") is what a screen reader hears.
    */
   rank?: boolean;
+  /**
+   * Meter only, with no visible label and no "Sorted by" chip: for a table row whose column header
+   * already names the metric. The label still names the meter for screen readers.
+   */
+  compact?: boolean;
   className?: string;
 }) {
   const known = percentile !== null;
   const name = sortedBy ? strings.home.sortedByAria(label) : label;
   const text = known ? String(Math.round(percentile)) : strings.home.noPercentile;
   const info = term ?? termForLabel(label);
+  if (compact) {
+    return (
+      <Meter
+        known={known}
+        name={name}
+        percentile={percentile}
+        rank={rank}
+        display={display}
+        tone={tone}
+        text={text}
+        compact
+        className={cn('text-sm', className)}
+      />
+    );
+  }
   return (
     <div
       className={cn(
@@ -61,41 +82,81 @@ export function PercentileBar({
         </span>
         {info && <TermInfo term={info} />}
       </span>
-      <div
-        // A meter must carry a value; with no percentile it is a plain labelled figure instead.
-        {...(known
-          ? {
-              role: 'meter',
-              'aria-label': name,
-              'aria-valuemin': 0,
-              'aria-valuemax': 100,
-              'aria-valuenow': percentile,
-              'aria-valuetext': rank && display ? display : strings.profile.percentile(percentile),
-            }
-          : { role: 'img', 'aria-label': `${name}: ${strings.home.noPercentile}` })}
-        className="flex min-w-0 flex-1 items-center gap-x-3"
-      >
-        <span className="relative h-2 min-w-0 flex-1 rounded-token bg-slate-2">
-          <span
-            className={cn(
-              'block h-2 rounded-token',
-              tone === 'weak' ? 'bg-magnet-neutral' : 'bg-magnet-blue',
-            )}
-            style={{ width: `${known ? Math.max(0, Math.min(100, percentile)) : 0}%` }}
-          />
+      <Meter
+        known={known}
+        name={name}
+        percentile={percentile}
+        rank={rank}
+        display={display}
+        tone={tone}
+        text={text}
+      />
+    </div>
+  );
+}
+
+function Meter({
+  known,
+  name,
+  percentile,
+  rank,
+  display,
+  tone,
+  text,
+  compact = false,
+  className,
+}: {
+  known: boolean;
+  name: string;
+  percentile: number | null;
+  rank: boolean;
+  display: string | undefined;
+  tone: PercentileTone;
+  text: string;
+  compact?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      // A meter must carry a value; with no percentile it is a plain labelled figure instead.
+      {...(known && percentile !== null
+        ? {
+            role: 'meter',
+            'aria-label': name,
+            'aria-valuemin': 0,
+            'aria-valuemax': 100,
+            'aria-valuenow': percentile,
+            'aria-valuetext': rank && display ? display : strings.profile.percentile(percentile),
+          }
+        : { role: 'img', 'aria-label': `${name}: ${strings.home.noPercentile}` })}
+      className={cn('flex min-w-0 flex-1 items-center', compact ? 'gap-x-2' : 'gap-x-3', className)}
+    >
+      <span className="relative h-2 min-w-0 flex-1 rounded-token bg-slate-2">
+        <span
+          className={cn(
+            'block h-2 rounded-token',
+            tone === 'weak' ? 'bg-magnet-neutral' : 'bg-magnet-blue',
+          )}
+          style={{
+            width: `${known && percentile !== null ? Math.max(0, Math.min(100, percentile)) : 0}%`,
+          }}
+        />
+      </span>
+      {!rank && <span className="num w-8 shrink-0 text-end text-chalk">{text}</span>}
+      {display && (
+        <span
+          className={cn(
+            'num shrink-0 text-chalk-2',
+            compact
+              ? 'w-28 whitespace-nowrap'
+              : rank
+                ? 'w-36 min-[480px]:w-40'
+                : 'w-24 min-[480px]:w-28',
+          )}
+        >
+          {display}
         </span>
-        {!rank && <span className="num w-8 shrink-0 text-end text-chalk">{text}</span>}
-        {display && (
-          <span
-            className={cn(
-              'num shrink-0 text-chalk-2',
-              rank ? 'w-36 min-[480px]:w-40' : 'w-24 min-[480px]:w-28',
-            )}
-          >
-            {display}
-          </span>
-        )}
-      </div>
+      )}
     </div>
   );
 }

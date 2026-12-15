@@ -1,27 +1,20 @@
 import { strings } from '@/lib/strings';
+import { cn } from '@/components/ui/cn';
 
 /**
- * StatsBomb logo (licence section 1.4: publications must carry it). An inline SVG in
- * `currentColor`, so it takes the surrounding text colour and stays visible on both the dark board
- * and the light whiteboard (a plain <img> cannot inherit colour). The wordmark below is a
- * placeholder until the official asset from https://statsbomb.com/media-pack/ is dropped in; swap
- * the <text> for its paths and keep `fill="currentColor"`.
+ * The official StatsBomb logo (licence section 1.4: publications must carry it). It is the colour
+ * lockup StatsBomb publishes for attribution, shown unchanged and only scaled (see
+ * `public/statsbomb-logo.brief.md` for the source and terms). The mark is red and grey on a
+ * transparent background, so it reads on both the dark board and the light whiteboard.
  */
 export function StatsBombLogo({ className }: { className?: string }) {
   return (
-    <svg
-      role="img"
-      aria-label={strings.footer.logoAlt}
-      xmlns="http://www.w3.org/2000/svg"
-      width={112}
-      height={22}
-      viewBox="0 0 140 28"
-      fill="currentColor"
-      className={className}
-    >
-      <text x="0" y="21" fontFamily="Arial, Helvetica, sans-serif" fontSize="20" fontWeight="700">
-        StatsBomb
-      </text>
-    </svg>
+    <img
+      src="/statsbomb-logo.png"
+      alt={strings.footer.logoAlt}
+      width={120}
+      height={19}
+      className={cn('h-[19px] w-[120px] shrink-0', className)}
+    />
   );
 }

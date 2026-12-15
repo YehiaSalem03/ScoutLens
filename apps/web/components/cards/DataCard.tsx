@@ -1,6 +1,7 @@
 'use client';
 
 import type { Card as CardData } from '@scoutlens/shared';
+import { Download } from 'lucide-react';
 import { Suspense, type ReactNode } from 'react';
 import {
   NOT_NARRATED,
@@ -13,6 +14,7 @@ import type { AskScope } from '@/components/ai/chat-events';
 import { useNarrationScope, type NarrationScope } from '@/components/ai/narration-scope';
 import { Card } from '@/components/ui/Card';
 import type { CardMenuItem } from '@/components/ui/CardMenu';
+import { downloadCardImage } from '@/lib/card-image';
 import { CARD_TERMS } from '@/lib/glossary';
 import { strings } from '@/lib/strings';
 import { CardErrorBoundary } from './CardErrorBoundary';
@@ -45,25 +47,41 @@ function askScopeOf(scope: NarrationScope | null): AskScope | undefined {
   };
 }
 
+/** The page the card belongs to, as `player-3814`, for the downloaded file's name. */
+function entityOf(scope: NarrationScope | null): string | null {
+  return scope ? `${scope.view}-${scope.id}` : null;
+}
+
 function Frame({
   card,
   visual,
   commentary,
   ask,
+  entity,
 }: {
   card: CardData;
   visual?: ReactNode;
   commentary: Commentary;
   /** The "Ask Scout Desk about this" menu row; absent for cards shown inside the chat itself. */
   ask?: CardMenuItem;
+  entity: string | null;
 }) {
+  const download: CardMenuItem = {
+    key: 'download-image',
+    label: strings.cardImage.download,
+    icon: <Download aria-hidden="true" className="size-4" />,
+    onSelect: (trigger) => {
+      const section = trigger.closest('section');
+      if (section) void downloadCardImage(section, { cardId: card.id, entity });
+    },
+  };
   return (
     <Card
       id={`card-${card.id}`}
       title={card.title}
       term={CARD_TERMS[card.id] ?? EXTRA_CARD_TERMS[card.id] ?? termForLabel(card.title)}
       {...(card.subtitle ? { subtitle: card.subtitle } : {})}
-      menu={ask ? [...commentary.menu, ask] : commentary.menu}
+      menu={ask ? [...commentary.menu, ask, download] : [...commentary.menu, download]}
       footer={
         card.caveats.length > 0 ? (
           <ul aria-label={strings.card.caveatLabel}>
@@ -100,6 +118,7 @@ function Narrated({
       card={card}
       visual={visual}
       commentary={useCommentary(card, scope)}
+      entity={entityOf(scope)}
       {...(ask ? { ask } : {})}
     />
   );
@@ -123,6 +142,7 @@ export function DataCard({
         card={card}
         visual={visual}
         commentary={staticCommentary(card)}
+        entity={entityOf(scope)}
         {...(ask ? { ask } : {})}
       />
     );

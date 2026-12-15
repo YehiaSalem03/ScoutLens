@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import type { Dashboard } from '@scoutlens/shared';
 import { NarrationScopeProvider } from '@/components/ai/narration-scope';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ShareButton } from '@/components/ui/ShareButton';
 import { resolveCard, type CardState } from '@/hooks/resolveCard';
 import { fetchCompare } from '@/lib/api';
 import {
@@ -112,7 +113,10 @@ export function CompareView({
   return (
     <div className="space-y-6">
       <header className="space-y-2 border-b-2 border-line pb-5">
-        <h1 className="text-3xl">{C.title}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl">{C.title}</h1>
+          <ShareButton />
+        </div>
         {verdict ? (
           <VerdictBlock card={verdict} />
         ) : (

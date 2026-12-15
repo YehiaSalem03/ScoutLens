@@ -177,10 +177,11 @@ describe('DataCard commentary', () => {
   it('outside a narration scope shows only the computed insight and asks for nothing', async () => {
     renderCard(false);
     expect(screen.getByText('Computed bridge insight.')).toBeInTheDocument();
-    // The one thing to do here is ask Scout Desk about the card.
+    // Ask Scout Desk about the card, or save it as an image: nothing else to do here.
     await userEvent.setup().click(screen.getByRole('button', { name: 'Options for Bridge' }));
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
       'Ask Scout Desk about this',
+      'Download image',
     ]);
     expect(screen.queryByTestId('ai-badge')).toBeNull();
     expect(fetchNarration).not.toHaveBeenCalled();

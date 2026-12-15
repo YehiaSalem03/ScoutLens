@@ -21,6 +21,7 @@
     "@scoutlens/shared": "workspace:*",
     "@tanstack/react-query": "^5.108.6",
     "d3-scale": "^4.0.2",
+    "html-to-image": "^1.11.13",
     "lucide-react": "^1.88.0",
     "next": "^16.5.1",
     "nuqs": "^2.10.3",

@@ -86,11 +86,19 @@ export const strings = {
     showHelp: 'Show this list',
     close: 'Close shortcuts',
   },
+  share: {
+    copyLink: 'Copy link',
+  },
+  cardImage: {
+    download: 'Download image',
+    failed: 'The image could not be saved. Try again.',
+    modelNote: 'xG and xT are ScoutLens models, not StatsBomb figures.',
+  },
   toast: {
     undo: 'Undo',
     undone: 'Undone',
     linkCopied: 'Link copied',
-    copyFailed: 'The link could not be copied. Copy it from the address bar.',
+    copyFailed: (url: string) => `The link could not be copied. Copy it from here: ${url}`,
     actionFailed: 'That did not work. Try again.',
   },
   og: {
@@ -209,6 +217,19 @@ export const strings = {
       minutes: 'Minutes played',
       matches: 'Appearances',
       keyMetrics: 'Key metrics (percentile in position)',
+    },
+    compact: {
+      viewLabel: 'Table density',
+      viewCompact: 'Compact',
+      viewDetailed: 'Detailed',
+      /** The header of the lead column when the list is sorted by a person column, not a metric. */
+      leadMetric: 'Lead metric',
+      minutes: 'Minutes',
+      keyMetrics: 'Key metrics (percentile)',
+      total: (n: string) => `${n} total`,
+      /** Added to the team line of a slim card on phones, where the position and age columns are hidden. */
+      mobileMeta: (position: string, age: string, minutes: number, hasTeam: boolean) =>
+        `${hasTeam ? ', ' : ''}${position}, age ${age}, ${minutes.toLocaleString('en-GB')} min`,
     },
     noPercentile: 'n/a',
     sortedBy: 'Sorted by',
@@ -1283,6 +1304,16 @@ export const strings = {
         `Bar = league rank. A full bar is 1st of ${of}, an empty bar is last.`,
     },
     pageLoading: 'Loading page',
+    loadingPage: {
+      home: 'Loading player search',
+      player: 'Loading player profile',
+      similar: 'Loading similar players',
+      report: 'Loading scouting report',
+      league: 'Loading league table',
+      team: 'Loading team',
+      matches: 'Loading matches',
+      replay: 'Loading match replay',
+    },
     retry: 'Try again',
     errorState: { title: 'This did not load. Try again.' },
     route: {

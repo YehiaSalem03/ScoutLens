@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { BoardShotMap } from '@/components/pitch/BoardShotMap';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClass } from '@/components/ui/Button';
+import { ShareButton } from '@/components/ui/ShareButton';
 import type { PlayerHeader as Header } from '@/lib/api';
 import { compLabel, displayName, formatAge, positionLabel } from '@/lib/format';
 import { strings } from '@/lib/strings';
@@ -115,6 +116,7 @@ export function PlayerHeader({
               <GitCompareArrows aria-hidden="true" className="size-4" />
               {strings.profile.compareLink}
             </Link>
+            <ShareButton />
           </div>
           {others.length > 0 && (
             <nav aria-label={strings.profile.seasonLabel} className="flex flex-wrap gap-2 text-sm">
