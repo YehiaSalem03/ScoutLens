@@ -321,6 +321,8 @@ export function standardiseUnderstat(
     players: [...players.values()],
     // Understat gives no substitution minute, so none is invented.
     substitutions: [],
+    // Understat has no formation either.
+    formations: [],
   };
 }
 

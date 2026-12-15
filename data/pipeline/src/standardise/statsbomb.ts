@@ -24,6 +24,7 @@ import type {
   StdPositionSpell,
   StdShot,
   StdSubstitution,
+  StdTeamFormation,
 } from './types.ts';
 
 type Json = Record<string, unknown>;
@@ -178,6 +179,9 @@ export function standardiseStatsBomb(
   const events: StdEvent[] = [];
   const shots: StdShot[] = [];
   const substitutions: StdSubstitution[] = [];
+  const formations: StdTeamFormation[] = [];
+  /** `${teamId}|${playerId}` -> position named in that team's Starting XI. */
+  const startPositions = new Map<string, string>();
 
   for (const ev of raw.events) {
     const id = ev['id'];
@@ -245,6 +249,25 @@ export function standardiseStatsBomb(
       // A foul or bad behaviour carries the booking under its own detail object.
       card: type === 'Foul Committed' || type === 'Bad Behaviour' ? nameOf(detail?.['card']) : null,
     });
+
+    if (type === 'Starting XI') {
+      const tactics = obj(ev['tactics']);
+      // StatsBomb stores the formation as a number (4231); keep it as digits.
+      const formation = tactics?.['formation'];
+      if (typeof formation === 'number' || typeof formation === 'string') {
+        const digits = String(formation).replace(/\D/g, '');
+        if (digits) formations.push({ match_id: matchId, team_id: teamId, formation: digits });
+      }
+      const xi = tactics?.['lineup'];
+      if (Array.isArray(xi)) {
+        for (const slot of xi) {
+          const o = obj(slot);
+          const pid = idOf(o?.['player']);
+          const pos = nameOf(o?.['position']);
+          if (pid !== null && pos) startPositions.set(`${teamId}|${pid}`, pos);
+        }
+      }
+    }
 
     if (type === 'Substitution') {
       const off = idOf(ev['player']);
@@ -348,6 +371,7 @@ export function standardiseStatsBomb(
         minutes: (spellSeconds(t.spell, timings.endClockS) ?? 0) / 60,
       }));
       spells.push(...matchSpells);
+      const started = typed.some((t) => t.startReason === 'Starting XI');
       playerMatches.push({
         match_id: matchId,
         player_id: playerId,
@@ -356,13 +380,17 @@ export function standardiseStatsBomb(
           typed.map((t) => t.spell),
           timings.endClockS,
         ),
-        started: typed.some((t) => t.startReason === 'Starting XI'),
+        started,
         position_group: modePositionGroup(
           matchSpells.map((s) => ({ positionGroup: s.position_group, minutes: s.minutes })),
         ),
+        // The announced Starting XI position; a starter missing from the tactics keeps his first spell.
+        start_position: started
+          ? (startPositions.get(`${teamId}|${playerId}`) ?? typed[0]?.position ?? null)
+          : null,
       });
     }
   }
 
-  return { match: info, events, shots, playerMatches, spells, players, substitutions };
+  return { match: info, events, shots, playerMatches, spells, players, substitutions, formations };
 }

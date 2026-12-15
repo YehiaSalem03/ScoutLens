@@ -181,6 +181,22 @@ describe('position group = mode by minutes', () => {
   });
 });
 
+describe('formation and start position', () => {
+  it('stores each side\'s announced formation as digits', () => {
+    expect(A1.formations).toEqual([
+      { match_id: 9000001, team_id: 901, formation: '433' },
+      { match_id: 9000001, team_id: 902, formation: '433' },
+    ]);
+  });
+  it('a starter keeps his Starting XI position even after moving; a substitute has none', () => {
+    expect(pm(A1, 90102)?.start_position).toBe('Right Back');
+    expect(pm(A1, 90101)?.start_position).toBe('Goalkeeper');
+    const subs = A1.playerMatches.filter((p) => !p.started);
+    expect(subs.length).toBeGreaterThan(0);
+    expect(subs.every((p) => p.start_position === null)).toBe(true);
+  });
+});
+
 describe('substitutions', () => {
   it('maps off/on players with elapsed time', () => {
     const subs = A1.substitutions.filter((s) => s.team_id === 901);

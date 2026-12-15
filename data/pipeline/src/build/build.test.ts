@@ -67,6 +67,7 @@ describe('fixture A build', () => {
       matches: 2,
       shots: 10,
       substitutions: 3,
+      team_match_formation: 4,
       // Two matches, two sides each; one competition-season, two teams.
       team_match: 4,
       team_season: 2,
@@ -183,6 +184,20 @@ describe('fixture A build', () => {
     );
     expect(r?.minutes).toBeCloseTo(5750 / 60, 6);
     expect(r).toMatchObject({ started: true, position_group: 'CB' });
+  });
+
+  it('stores the start position and each side\'s formation per match', async () => {
+    const paths = scopePaths(resolveScope('fixture', 'a'), dataDir);
+    const [r] = await query<{ start_position: string | null }>(
+      paths.duckdbPath,
+      'SELECT start_position FROM player_match WHERE match_id = 9000001 AND player_id = 90102',
+    );
+    expect(r?.start_position).toBe('Right Back');
+    const f = await query<{ formation: string }>(
+      paths.duckdbPath,
+      'SELECT formation FROM team_match_formation WHERE match_id = 9000001 ORDER BY team_id',
+    );
+    expect(f.map((x) => x.formation)).toEqual(['433', '433']);
   });
 
   it('events_home_frame flips away-team coordinates and keeps home-team ones', async () => {
