@@ -45,8 +45,9 @@ likelihood, high impact: a takedown), not a legal opinion. See ADR 0007.
 2. **No real-data excerpts anywhere in the repo.** `discovery/samples/` holds counts and
    field-name lists only (the probe is written so it cannot emit a row). The xG report
    publishes numbers only, no raw rows.
-3. **No images pushed.** Plots built from real data stay local; public images would be
-   data-bearing.
+3. **No data-bearing image files in git or a registry.** No image file built from real data
+   is committed to git or pushed to a registry. Images the app renders on request (link
+   previews and card downloads) carry the StatsBomb attribution and logo.
 4. **No bulk or export endpoints.** API responses are capped (rows capped, truncation
    stated) and there is no "download all" route.
 5. **Attribution.** The StatsBomb logo and attribution appear on every page and on the
