@@ -47,7 +47,7 @@ export function XiBoard({ lineup, comp }: { lineup: SquadLineup; comp: string })
         {recorded && (
           <span
             data-testid="xi-formation"
-            className="num absolute start-2 top-2 rounded-token bg-slate px-2 py-1 text-sm font-semibold text-chalk"
+            className="num absolute bottom-2 start-2 rounded-token bg-slate px-2 py-1 text-sm font-semibold text-chalk"
           >
             {T.formationLabel(lineup.formation)}
           </span>

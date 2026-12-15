@@ -583,6 +583,8 @@ describe('ReplayView', () => {
       '/players/20?comp=c_1',
     );
     expect(within(table).getByRole('columnheader', { name: /Rating/ })).toBeInTheDocument();
+    // Minutes on the pitch read as m:ss, never as a float.
+    expect(within(table).getAllByText(/^\d+:\d{2}$/).length).toBeGreaterThan(0);
     await user.click(within(table).getByRole('button', { name: 'Follow Ann' }));
     expect(screen.getAllByTestId('follow-card')).toHaveLength(1);
     expect(within(table).getByRole('button', { name: 'Stop following Ann' })).toHaveAttribute(
