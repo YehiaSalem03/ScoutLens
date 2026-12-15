@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ComparedPlayer, MetricRow } from './compare.cards';
-import { buildPlayerContext, type PlayerFacts } from './compare.context';
+import {
+  buildPlayerContext,
+  isLuckHeavy,
+  luckHeavyMetrics,
+  type PlayerFacts,
+} from './compare.context';
 import { buildVerdict, familyScores } from './compare.verdict';
 
 const row = (id: string, percentile: number | null): [string, MetricRow] => [
@@ -109,8 +114,10 @@ describe('buildPlayerContext', () => {
     minutesToReliable: new Map([
       ['np_goals', 13575],
       ['clearances', 545],
+      ['tackles', 600],
       ['xa', null],
     ]),
+    rHalf: new Map([['xa', -0.1]]),
     ...over,
   });
 
@@ -136,10 +143,21 @@ describe('buildPlayerContext', () => {
     expect(ctx?.state_minutes.winning).toBe(400);
   });
 
-  it('flags a metric as a small sample only when its reliable length exceeds the minutes played', () => {
-    const p = player(1, 'A B', 'ST', {}, { minutes: 1000, facts: facts() });
-    const ctx = buildPlayerContext(p, ['np_goals', 'clearances', 'xa', 'unknown']);
-    expect(ctx?.small_sample).toEqual(['np_goals']);
+  it('flags a small sample only for a metric a season can make reliable and the player is short of', () => {
+    const p = player(1, 'A B', 'ST', {}, { minutes: 500, facts: facts() });
+    const ctx = buildPlayerContext(p, ['np_goals', 'clearances', 'tackles', 'xa', 'unknown']);
+    // np_goals needs more than a season (luck-heavy, not flagged); clearances needs 545 > 500.
+    expect(ctx?.small_sample).toEqual(['clearances', 'tackles']);
+  });
+
+  it('calls a metric luck-heavy when it needs more than a season or shows no signal', () => {
+    const f = facts();
+    expect(isLuckHeavy(f, 'np_goals')).toBe(true);
+    expect(isLuckHeavy(f, 'xa')).toBe(true);
+    expect(isLuckHeavy(f, 'clearances')).toBe(false);
+    expect(isLuckHeavy(f, 'unknown')).toBe(false);
+    const p = player(1, 'A B', 'ST', {}, { facts: f });
+    expect(luckHeavyMetrics([p], ['np_goals', 'clearances', 'xa'])).toEqual(['np_goals', 'xa']);
   });
 
   it('is null when the facts could not be read, and missed never goes negative', () => {

@@ -153,8 +153,12 @@ export class CompareService {
       'SELECT state, metric_id, minutes, per90 FROM player_season_state_metric WHERE comp_season = ? AND player_id = ?',
       [compSeason, playerId],
     );
-    const reliability = await db.all<{ metric_id: string; minutes_to_reliable: number | null }>(
-      'SELECT metric_id, minutes_to_reliable FROM metric_reliability WHERE comp_season = ?',
+    const reliability = await db.all<{
+      metric_id: string;
+      minutes_to_reliable: number | null;
+      r_half: number | null;
+    }>(
+      'SELECT metric_id, minutes_to_reliable, r_half FROM metric_reliability WHERE comp_season = ?',
       [compSeason],
     );
 
@@ -179,6 +183,7 @@ export class CompareService {
       state,
       stateMinutes,
       minutesToReliable: new Map(reliability.map((r) => [r.metric_id, r.minutes_to_reliable])),
+      rHalf: new Map(reliability.map((r) => [r.metric_id, r.r_half])),
     };
   }
 }

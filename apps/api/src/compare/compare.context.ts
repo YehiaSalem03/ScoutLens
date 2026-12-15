@@ -5,9 +5,11 @@
  * "Missed" counts team league matches without an appearance; the data holds no reason, so the
  * screen says so, and the only injury evidence is a substitution coded as an injury. Sample
  * size comes from `metric_reliability`: a metric whose reliable length exceeds the player's
- * minutes is flagged. Facts are loaded by the service; this file only shapes them.
+ * minutes is flagged, but only when a full season can make it reliable; a metric that needs more
+ * than a season (or has no split-half signal at all) is "luck-heavy" and is said once for the
+ * whole card instead. Facts are loaded by the service; this file only shapes them.
  */
-import { keyMetricIds, metricById } from '@scoutlens/shared';
+import { keyMetricIds, metricById, TUNABLES } from '@scoutlens/shared';
 import { CardBuilder } from '../cards/card';
 import { commonMetrics, type CompareCtx, type ComparedPlayer } from './compare.cards';
 
@@ -31,6 +33,8 @@ export interface PlayerFacts {
   stateMinutes: Record<GameState, number>;
   /** metric_id -> minutes needed before the per-90 is reliable (null when it never is). */
   minutesToReliable: Map<string, number | null>;
+  /** metric_id -> split-half correlation (null when it was not computed); a value <= 0 means no signal. */
+  rHalf?: Map<string, number | null>;
 }
 
 export interface PlayerContext {
@@ -69,6 +73,22 @@ function shownMetricIds(ctx: CompareCtx): string[] {
     .map((m) => m.id);
 }
 
+/** Minutes a full league season holds: the bar between a per-player flag and a shared note. */
+const SEASON_MINUTES = TUNABLES.reliability.seasonMinutes.value;
+
+/** A metric no single season can make reliable: it needs more than a season, or shows no signal. */
+export function isLuckHeavy(f: PlayerFacts, id: string): boolean {
+  const need = f.minutesToReliable.get(id);
+  if (need !== null && need !== undefined) return need > SEASON_MINUTES;
+  const r = f.rHalf?.get(id);
+  return r !== null && r !== undefined && r <= 0;
+}
+
+/** Shown metrics that are luck-heavy for any of the compared players (one shared list). */
+export function luckHeavyMetrics(ps: readonly ComparedPlayer[], shown: readonly string[]): string[] {
+  return shown.filter((id) => ps.some((p) => p.facts && isLuckHeavy(p.facts, id)));
+}
+
 export function buildPlayerContext(
   p: ComparedPlayer,
   shown: readonly string[],
@@ -99,7 +119,7 @@ export function buildPlayerContext(
     },
     small_sample: shown.filter((id) => {
       const need = f.minutesToReliable.get(id);
-      return need !== null && need !== undefined && need > p.minutes;
+      return need !== null && need !== undefined && need <= SEASON_MINUTES && need > p.minutes;
     }),
   };
 }
@@ -128,6 +148,6 @@ export function buildContextCard(ctx: CompareCtx): CardBuilder {
     emptyReason: rows.length
       ? null
       : 'No availability or team context could be read for these players.',
-    meta: { players },
+    meta: { players, luck_heavy: luckHeavyMetrics(ctx.players, shown) },
   });
 }

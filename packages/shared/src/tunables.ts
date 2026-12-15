@@ -235,6 +235,11 @@ export const TUNABLES = {
       450,
       'Design choice (Q5): half of the 900-minute league bar, so every player in the pool is also eligible for a published per-90; revisit if a league pool drops under minPlayers.',
     ),
+    /** Minutes of a full league season (38 matches of 90); a metric needing more is luck-heavy within one season. */
+    seasonMinutes: tunable(
+      3420,
+      'Design choice (round 4): 38 league matches x 90 minutes. A player cannot play more in one competition-season, so a metric that needs longer to be reliable gets one shared "luck-heavy" note instead of a per-player small-sample flag.',
+    ),
     /** Reliability the "minutes to reliable" figure aims for (Pearson r of a full-length measure). */
     targetR: tunable(
       0.7,

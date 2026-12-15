@@ -65,6 +65,17 @@ describe('GET /compare', () => {
     expect(JSON.stringify(card(body, 'radar_overlay').series)).not.toContain('"Twin"');
   });
 
+  it('gives each radar row the per-90 figure and the season total next to the percentile', async () => {
+    const { body } = (await get('/compare?ids=1,2&comp=9001_1').expect(200)) as { body: Dashboard };
+    const rows = card(body, 'radar_overlay').rows as unknown as {
+      values: Record<string, unknown>[];
+    }[];
+    for (const row of rows)
+      for (const v of row.values) expect(Object.keys(v)).toEqual(
+        expect.arrayContaining(['percentile', 'per90', 'total']),
+      );
+  });
+
   it('returns a verdict with one entry per player and lines in words', async () => {
     const { body } = (await get('/compare?ids=1,2&comp=9001_1').expect(200)) as { body: Dashboard };
     const verdict = card(body, 'compare_verdict').meta['verdict'] as {
@@ -102,6 +113,7 @@ describe('GET /compare', () => {
     );
     expect(target['npxg_share']).toBe(1);
     expect(target['age_at_start']).toBe(24);
+    expect(card(body, 'compare_context').meta['luck_heavy']).toEqual(expect.any(Array));
   });
 
   it("echoes each player's role label in meta.players", async () => {
