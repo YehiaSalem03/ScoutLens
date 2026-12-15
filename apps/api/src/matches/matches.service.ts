@@ -6,6 +6,7 @@
  * endpoints stay useful when the stream is off.
  */
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { formationLabel } from '@scoutlens/shared';
 import { APP_CONFIG } from '../config/config.module';
 import type { Env } from '../config/env';
 import { DuckDbService, type Db } from '../data/duckdb.service';
@@ -92,13 +93,28 @@ export class MatchesService {
         started: boolean;
         minutes: number | null;
         position_group: MatchDetail['lineups']['home'][number]['position_group'];
+        position: string | null;
       }>(
-        `SELECT pm.player_id, pm.team_id, p.name, p.nickname, pm.started, pm.minutes, pm.position_group
-         FROM player_match pm LEFT JOIN players p ON p.player_id = pm.player_id
+        `SELECT pm.player_id, pm.team_id, p.name, p.nickname, pm.started, pm.minutes, pm.position_group,
+                coalesce(pm.start_position, first_spell.position) AS position
+         FROM player_match pm
+         LEFT JOIN players p ON p.player_id = pm.player_id
+         LEFT JOIN (
+           SELECT player_id, team_id, arg_min(position, rowid) AS position
+           FROM player_match_position WHERE match_id = ? GROUP BY player_id, team_id
+         ) first_spell ON first_spell.player_id = pm.player_id AND first_spell.team_id = pm.team_id
          WHERE pm.match_id = ?
          ORDER BY pm.started DESC, pm.minutes DESC NULLS LAST, p.name`,
+        [matchId, matchId],
+      );
+      const formations = await db.all<{ team_id: number; formation: string }>(
+        'SELECT team_id, formation FROM team_match_formation WHERE match_id = ?',
         [matchId],
       );
+      const formationOf = (teamId: number): string | null => {
+        const f = formations.find((x) => x.team_id === teamId)?.formation;
+        return f ? formationLabel(f) : null;
+      };
       const subs = await db.all<{
         team_id: number;
         t_ms: string;
@@ -123,6 +139,7 @@ export class MatchesService {
             started: p.started,
             minutes: p.minutes,
             position_group: p.position_group,
+            position: p.position,
           }));
       const ref = (id: number) => ({
         player_id: id,
@@ -136,6 +153,7 @@ export class MatchesService {
         season_name: info?.season_name ?? null,
         duration_ms: end?.t ?? 0,
         lineups: { home: lineup(row.home_team_id), away: lineup(row.away_team_id) },
+        formations: { home: formationOf(row.home_team_id), away: formationOf(row.away_team_id) },
         substitutions: subs.map((s) => ({
           team_id: s.team_id,
           side: s.team_id === row.home_team_id ? ('home' as const) : ('away' as const),
