@@ -14,6 +14,7 @@ import {
   removeEntry,
   removeTag,
   setNotes,
+  setRating,
   shortlistStore,
   type NewEntry,
 } from '@/lib/storage/shortlist-store';
@@ -55,6 +56,7 @@ const actions: MiniActions = {
       }),
     );
   },
+  rating: (k, r) => shortlistStore.update((d) => setRating(d, k, r)),
   notes: (k, n) => shortlistStore.update((d) => setNotes(d, k, n)),
   addTag: (k, t) => shortlistStore.update((d) => addTag(d, k, t)),
   removeTag: (k, t) => shortlistStore.update((d) => removeTag(d, k, t)),

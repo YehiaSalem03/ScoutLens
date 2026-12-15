@@ -1094,6 +1094,9 @@ export const strings = {
     tagPlaceholder: 'Add a tag, press Enter',
     removeTag: (tag: string) => `Remove tag ${tag}`,
     viewProfile: 'Profile',
+    ratingLabel: (n: number) => `Rating, ${n} of 5`,
+    ratingUnrated: 'Rating, not rated',
+    ratingPip: (n: number) => `${n} of 5`,
     minutes: (m: number) => `${Math.round(m)} min`,
     announce: {
       pickedUp: (name: string, column: string) => `Picked up ${name} from ${column}.`,

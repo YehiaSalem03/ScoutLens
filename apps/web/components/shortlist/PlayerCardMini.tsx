@@ -17,11 +17,13 @@ import {
 import { positionLabel } from '@/lib/format';
 import { strings } from '@/lib/strings';
 import { NotesEditor } from './NotesEditor';
+import { RatingInput } from './RatingInput';
 import { TagInput } from './TagInput';
 
 export interface MiniActions {
   move: (key: string, column: ShortlistColumn) => void;
   remove: (key: string) => void;
+  rating: (key: string, rating: number | null) => void;
   notes: (key: string, notes: string) => void;
   addTag: (key: string, tag: string) => void;
   removeTag: (key: string, tag: string) => void;
@@ -84,8 +86,26 @@ export function PlayerCardMini({
               .filter(Boolean)
               .join(', ')}
           </p>
+          <RatingInput value={entry.rating} onChange={(r) => actions.rating(key, r)} />
+          {entry.notes.trim() !== '' && !editing && (
+            <p
+              data-testid="card-note"
+              className="mt-1 line-clamp-2 whitespace-pre-line break-words text-sm text-chalk"
+            >
+              {entry.notes}
+            </p>
+          )}
           {entry.tags.length > 0 && !editing && (
-            <p className="text-sm text-chalk-2">{entry.tags.join(', ')}</p>
+            <ul className="mt-1 flex flex-wrap gap-1" aria-label={T.tags}>
+              {entry.tags.map((t) => (
+                <li
+                  key={t}
+                  className="rounded-token border border-line-strong px-2 py-0.5 text-sm text-chalk-2"
+                >
+                  {t}
+                </li>
+              ))}
+            </ul>
           )}
         </div>
         <IconButton

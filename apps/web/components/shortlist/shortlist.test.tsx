@@ -4,9 +4,10 @@ import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AddToShortlist } from '@/components/profile/AddToShortlist';
 import { EMPTY_SHORTLIST, parseShortlistImport } from '@/lib/storage/shortlist-schema';
-import { addEntry, shortlistStore } from '@/lib/storage/shortlist-store';
+import { addEntry, addTag, setNotes, shortlistStore } from '@/lib/storage/shortlist-store';
 import { columnKeyboardCoordinates } from './Board';
 import { ExportImport } from './ExportImport';
+import { RatingInput } from './RatingInput';
 import { ShortlistView } from './ShortlistView';
 
 vi.mock('sonner', () => ({
@@ -215,6 +216,63 @@ describe('AddToShortlist', () => {
       '/shortlist',
     );
     expect(shortlistStore.getSnapshot().data.entries).toHaveLength(1);
+  });
+});
+
+describe('RatingInput', () => {
+  it('is a radio group labelled with the value, with one tab stop', () => {
+    const { rerender } = render(<RatingInput value={null} onChange={() => {}} />);
+    expect(screen.getByRole('radiogroup', { name: 'Rating, not rated' })).toBeInTheDocument();
+    expect(screen.getAllByRole('radio')).toHaveLength(5);
+    rerender(<RatingInput value={3} onChange={() => {}} />);
+    expect(screen.getByRole('radiogroup', { name: 'Rating, 3 of 5' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: '3 of 5' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '3 of 5' })).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('radio', { name: '2 of 5' })).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('moves and selects with the arrow keys, Home and End, and clears with Delete', async () => {
+    const onChange = vi.fn();
+    render(<RatingInput value={3} onChange={onChange} />);
+    screen.getByRole('radio', { name: '3 of 5' }).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(onChange).toHaveBeenLastCalledWith(4);
+    await userEvent.keyboard('{End}');
+    expect(onChange).toHaveBeenLastCalledWith(5);
+    await userEvent.keyboard('{Home}');
+    expect(onChange).toHaveBeenLastCalledWith(1);
+    await userEvent.keyboard('{Delete}');
+    expect(onChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it('clears when the chosen pip is clicked again', async () => {
+    const onChange = vi.fn();
+    render(<RatingInput value={2} onChange={onChange} />);
+    await userEvent.click(screen.getByRole('radio', { name: '2 of 5' }));
+    expect(onChange).toHaveBeenCalledWith(null);
+    await userEvent.click(screen.getByRole('radio', { name: '4 of 5' }));
+    expect(onChange).toHaveBeenLastCalledWith(4);
+  });
+});
+
+describe('shortlist card', () => {
+  it('shows the rating, the first two lines of the note and the tags, and rates from the card', async () => {
+    act(() => {
+      shortlistStore.update((d) => addEntry(d, alpha));
+      shortlistStore.update((d) => setNotes(d, '1:9001_1', 'Line one\nLine two\nLine three'));
+      shortlistStore.update((d) => addTag(addTag(d, '1:9001_1', 'loan'), '1:9001_1', 'left foot'));
+    });
+    render(<ShortlistView />);
+    const card = screen.getByTestId('shortlist-card');
+    expect(within(card).getByRole('radiogroup', { name: 'Rating, not rated' })).toBeInTheDocument();
+    expect(within(card).getByTestId('card-note')).toHaveClass('line-clamp-2');
+    expect(within(card).getByTestId('card-note')).toHaveTextContent('Line one');
+    expect(within(card).getByRole('list', { name: 'Tags' })).toHaveTextContent('loanleft foot');
+    await userEvent.click(within(card).getByRole('radio', { name: '4 of 5' }));
+    expect(within(card).getByRole('radiogroup', { name: 'Rating, 4 of 5' })).toBeInTheDocument();
+    expect(
+      JSON.parse(window.localStorage.getItem('scoutlens.shortlist.v1') ?? '{}').entries[0].rating,
+    ).toBe(4);
   });
 });
 
