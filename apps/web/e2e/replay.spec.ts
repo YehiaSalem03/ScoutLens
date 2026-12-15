@@ -53,6 +53,8 @@ test.describe('Match replay', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText(' v ');
     await expect(page.getByTestId('pre-kickoff')).toBeVisible();
     await expect(page.getByTestId('prematch-team')).toHaveCount(2);
+    // The fixture's starting XI records a 4-3-3 for each side.
+    await expect(page.getByTestId('prematch-formation').first()).toContainText('Formation 4-3-3');
     await expect(page.getByRole('region', { name: /final score/i })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Play from kick-off' })).toBeVisible();
     expect(streams).toBe(0);

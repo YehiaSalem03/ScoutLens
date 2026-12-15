@@ -36,6 +36,21 @@ test.describe('Home', () => {
     await expect(page).toHaveURL(/\/players\/\d+/);
   });
 
+  test('ranks a metric by total or per 90 and keeps the sort row first', async ({ page }) => {
+    await page.goto('/?minMinutes=0&sort=assists');
+    const rows = page.getByTestId('player-row');
+    await expect(rows.first()).toBeVisible();
+    await expect(rows.first().getByText('Sorted by')).toHaveCount(1);
+    const group = page.getByRole('group', { name: 'Rank by' });
+    await expect(group.getByRole('button', { name: 'Total' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await group.getByRole('button', { name: 'Per 90' }).click();
+    await expect(page).toHaveURL(/basis=per90/);
+    await expect(rows.first().getByText('Sorted by')).toHaveCount(1);
+  });
+
   test('shows the hero, position chips and bulk actions on selected rows', async ({ page }) => {
     await page.goto('/?minMinutes=0');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
