@@ -50,7 +50,7 @@ test.describe('Squad lab', () => {
     await expect(page.getByText('Choose a team to start')).toBeVisible();
     await page.getByLabel('Team', { exact: true }).selectOption({ label: 'Synthetic FC Alpha' });
     await expect(page).toHaveURL(/team=901/);
-    await expect(page.getByText('Formation 4-2-3-1').first()).toBeVisible();
+    await expect(page.getByText('Formation 4-3-3').first()).toBeVisible();
     await expect(page.getByTestId('slot-GK1')).toBeVisible();
     // Fixture A has one competition: nothing to adjust between, so the slider is not offered.
     await expect(page.getByTestId('adjustment-control')).toHaveCount(0);

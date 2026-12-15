@@ -42,11 +42,11 @@ test.describe('Home', () => {
     await expect(rows.first()).toBeVisible();
     await expect(rows.first().getByText('Sorted by')).toHaveCount(1);
     const group = page.getByRole('group', { name: 'Rank by' });
-    await expect(group.getByRole('button', { name: 'Total' })).toHaveAttribute(
+    await expect(group.getByRole('button', { name: 'Total', exact: true })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    await group.getByRole('button', { name: 'Per 90' }).click();
+    await group.getByRole('button', { name: 'Per 90', exact: true }).click();
     await expect(page).toHaveURL(/basis=per90/);
     await expect(rows.first().getByText('Sorted by')).toHaveCount(1);
   });
