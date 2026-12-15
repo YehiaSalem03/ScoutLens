@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { wrapAxisLabel } from '../pitch/Radar';
+import { wrapAxisLabel } from '@/lib/charts/radar-geometry';
 import { Card } from './Card';
 import { DataTable, type Column } from './DataTable';
 import { ErrorState } from './ErrorState';

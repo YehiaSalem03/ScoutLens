@@ -1,6 +1,7 @@
 'use client';
 
 import { CHART_NEUTRAL, seriesColor } from '@/lib/chart-theme';
+import { atRadius as atRadiusIn, polar as polarIn, wrapAxisLabel } from '@/lib/charts/radar-geometry';
 import { strings } from '@/lib/strings';
 import { MarkTooltip, useMarks } from './marks';
 
@@ -23,39 +24,15 @@ const H = 340;
 const CX = W / 2;
 const CY = H / 2;
 const RADIUS = 100;
+const FRAME = { cx: CX, cy: CY, radius: RADIUS } as const;
 const LABEL_RADIUS = RADIUS + 14;
 const RINGS = [25, 50, 75, 100];
 const NUMBER_RADIUS = RADIUS + 12;
-const LABEL_LINE_CHARS = 14;
-const LABEL_MAX_LINES = 3;
 /** One dash pattern per overlay so polygons differ by more than colour. */
 const DASH = [undefined, '5 3', '1.5 3'] as const;
 
-function polar(index: number, count: number, value: number): { x: number; y: number } {
-  return atRadius(index, count, (Math.max(0, Math.min(100, value)) / 100) * RADIUS);
-}
-
-function atRadius(index: number, count: number, r: number): { x: number; y: number } {
-  const angle = (index / count) * 2 * Math.PI - Math.PI / 2;
-  return { x: CX + r * Math.cos(angle), y: CY + r * Math.sin(angle) };
-}
-
-/** Wraps an axis label onto up to three short lines; it is never cut off, so "Expected assists" stays whole. */
-export function wrapAxisLabel(label: string): string[] {
-  const lines: string[] = [];
-  let line = '';
-  for (const word of label.split(/\s+/)) {
-    if (line && `${line} ${word}`.length > LABEL_LINE_CHARS) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = line ? `${line} ${word}` : word;
-    }
-  }
-  if (line) lines.push(line);
-  if (lines.length <= LABEL_MAX_LINES) return lines;
-  return [...lines.slice(0, LABEL_MAX_LINES - 1), lines.slice(LABEL_MAX_LINES - 1).join(' ')];
-}
+const polar = (index: number, count: number, value: number) => polarIn(FRAME, index, count, value);
+const atRadius = (index: number, count: number, r: number) => atRadiusIn(FRAME, index, count, r);
 
 /**
  * Percentile radar, 0-100 with rings at 25/50/75/100. Up to three overlays; vertices are
