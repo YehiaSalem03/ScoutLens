@@ -85,7 +85,10 @@ export function isLuckHeavy(f: PlayerFacts, id: string): boolean {
 }
 
 /** Shown metrics that are luck-heavy for any of the compared players (one shared list). */
-export function luckHeavyMetrics(ps: readonly ComparedPlayer[], shown: readonly string[]): string[] {
+export function luckHeavyMetrics(
+  ps: readonly ComparedPlayer[],
+  shown: readonly string[],
+): string[] {
   return shown.filter((id) => ps.some((p) => p.facts && isLuckHeavy(p.facts, id)));
 }
 

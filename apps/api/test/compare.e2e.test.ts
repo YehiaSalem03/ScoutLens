@@ -71,9 +71,8 @@ describe('GET /compare', () => {
       values: Record<string, unknown>[];
     }[];
     for (const row of rows)
-      for (const v of row.values) expect(Object.keys(v)).toEqual(
-        expect.arrayContaining(['percentile', 'per90', 'total']),
-      );
+      for (const v of row.values)
+        expect(Object.keys(v)).toEqual(expect.arrayContaining(['percentile', 'per90', 'total']));
   });
 
   it('returns a verdict with one entry per player and lines in words', async () => {
