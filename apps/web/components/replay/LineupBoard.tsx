@@ -35,9 +35,11 @@ function TeamBoard({
   players,
   tone,
   comp,
+  formation,
 }: {
   teamName: string;
   players: MatchDetail['lineups']['home'];
+  formation: string | null;
   tone: MagnetTone;
   comp: string;
 }) {
@@ -50,6 +52,14 @@ function TeamBoard({
           className={`size-3 rounded-token ${tone === 'red' ? 'bg-magnet-red' : 'bg-magnet-blue'}`}
         />
         {teamName}
+        {formation && (
+          <span
+            data-testid="prematch-formation"
+            className="num ms-auto rounded-token bg-slate-2 px-2 py-0.5 text-sm font-semibold text-chalk-2"
+          >
+            {P.formation(formation)}
+          </span>
+        )}
       </h2>
       {placed.length === 0 ? (
         <p className="text-base text-chalk-2">{P.noLineup}</p>
@@ -131,12 +141,14 @@ export function LineupBoards({ match }: { match: MatchDetail }) {
       <TeamBoard
         teamName={home.name}
         players={match.lineups.home}
+        formation={match.formations?.home ?? null}
         tone="red"
         comp={match.comp_season}
       />
       <TeamBoard
         teamName={away.name}
         players={match.lineups.away}
+        formation={match.formations?.away ?? null}
         tone="blue"
         comp={match.comp_season}
       />
