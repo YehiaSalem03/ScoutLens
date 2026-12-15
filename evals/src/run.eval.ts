@@ -173,7 +173,7 @@ it(
             repaired = true;
           if (PACER.active) await PACER.beforeCall();
           const reply = await inner.complete(req);
-          if (PACER.active) PACER.afterCall(reply.usage);
+          if (PACER.active && reply.usage) PACER.afterCall(reply.usage);
           for (const c of reply.toolCalls)
             toolCalls.push({ tool: c.name, args: parseArgs(c.arguments) });
           return reply;
