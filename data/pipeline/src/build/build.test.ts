@@ -186,7 +186,7 @@ describe('fixture A build', () => {
     expect(r).toMatchObject({ started: true, position_group: 'CB' });
   });
 
-  it('stores the start position and each side\'s formation per match', async () => {
+  it("stores the start position and each side's formation per match", async () => {
     const paths = scopePaths(resolveScope('fixture', 'a'), dataDir);
     const [r] = await query<{ start_position: string | null }>(
       paths.duckdbPath,

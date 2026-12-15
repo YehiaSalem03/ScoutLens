@@ -182,7 +182,7 @@ describe('position group = mode by minutes', () => {
 });
 
 describe('formation and start position', () => {
-  it('stores each side\'s announced formation as digits', () => {
+  it("stores each side's announced formation as digits", () => {
     expect(A1.formations).toEqual([
       { match_id: 9000001, team_id: 901, formation: '433' },
       { match_id: 9000001, team_id: 902, formation: '433' },
