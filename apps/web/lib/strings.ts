@@ -86,11 +86,14 @@ export const strings = {
     showHelp: 'Show this list',
     close: 'Close shortcuts',
   },
+  share: {
+    copyLink: 'Copy link',
+  },
   toast: {
     undo: 'Undo',
     undone: 'Undone',
     linkCopied: 'Link copied',
-    copyFailed: 'The link could not be copied. Copy it from the address bar.',
+    copyFailed: (url: string) => `The link could not be copied. Copy it from here: ${url}`,
     actionFailed: 'That did not work. Try again.',
   },
   og: {
