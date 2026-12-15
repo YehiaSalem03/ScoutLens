@@ -34,3 +34,52 @@ USD budget alone would never trip (D13).
   capped (6b) and a 413 is treated as non-retryable.
 - If the Gemini free tier is smaller than assumed the chain simply degrades to the deterministic
   text sooner; nothing breaks.
+
+## Update 2026-12-15: Gemini first for the agent, leaner calls, paced evals
+Why: live evals and chat answers kept hitting Groq's 429 "rate limit reached" even after the
+retry loop. The cause is the 8K tokens-per-minute (TPM) cap on `openai/gpt-oss-120b`, not the
+request count. A first agent call carried a median 3.4-4.2K input tokens (brief, tool schemas,
+the first user turn), and one answer takes 2 to 5 calls, so two calls inside a minute already
+reach 8K.
+
+**Order per role (new).**
+- `LLM_AGENT_PROVIDERS` (default `gemini,groq`): chat and investigate try Gemini Flash-Lite first
+  and fall back to Groq `openai/gpt-oss-120b`.
+- `LLM_NARRATE_PROVIDERS` (default `groq,gemini`): narration and Ask-why keep Groq
+  `openai/gpt-oss-20b` first.
+- Both are comma lists of `groq|gemini`. A provider with no key is skipped, and an unknown id
+  fails env validation. `LLM_GEMINI_MODEL_AGENT` and `LLM_GEMINI_MODEL_NARRATE` pick the Gemini
+  model per role and default to `LLM_FALLBACK_MODEL`. The circuit breaker and the per-provider
+  daily budget gates are unchanged.
+
+**Estimated input tokens of the first agent call** (char/4, system brief plus tool schemas plus
+one sample question per view; pinned by `apps/api/src/ai/agent/request-size.test.ts`).
+
+| View | Before | After | Cut |
+|---|---|---|---|
+| home | 3705 | 2457 | 34% |
+| player | 3709 | 2078 | 44% |
+| team | 3707 | 2563 | 31% |
+| compare | 3706 | 2075 | 44% |
+| match | 3706 | 1941 | 48% |
+| none | 3642 | 2393 | 34% |
+
+The cut comes from sending only the tools relevant to the view (`define_term`, `get_card` and
+`search_players` always stay), a shorter brief with every rule kept, and terse tool text and
+JSON schemas. The validator, grounding rules and refusal screen did not change. Eval questions
+carry no context, so they use the "none" tool set (no `flag_series` or `query_matches`).
+
+**Free-tier readings (not primary).**
+- Gemini Flash-Lite free tier: about 15 requests per minute, 250K tokens per minute and 500
+  requests per day, from third-party readings. Google's rate-limits page still does not state
+  them, so treat the figures as unverified.
+- Groq `openai/gpt-oss-120b`: 8K TPM, as in the table above (console.groq.com/docs/rate-limits).
+- Groq Llama 4 Scout was shut down in July 2026, so it is not a fallback option.
+- The limits page of each account is authoritative: Groq's console and Google AI Studio both show
+  the values that apply to that account, and they can differ from the figures here.
+
+**Eval pacing.** `pnpm --filter evals eval --live` takes `--rpm N`, `--tpm N` (waits until the
+trailing 60 seconds of input plus output tokens leave room for another call as large as the
+last), `--only <ids, categories or tags>`, `--label <name>` (writes
+`results/latest-<name>.{json,md}`) and `--providers <list>`. `--only h2h` is a fixed 20-question
+head-to-head set. Pacing applies to live runs only.
