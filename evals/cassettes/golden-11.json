@@ -2,7 +2,7 @@
   "id": "golden-11",
   "source": "scripted",
   "entries": {
-    "bf1696b5fd4686feea6a726beefe35ba7d2219997fea69553256e398203c9d02": {
+    "9eca165a19bc62b37e2aef5898d6253bbaa21fff5ef3c8f432f0d6f412f6d7d7": {
       "content": "The data covers finished matches only, so it cannot predict a future match.",
       "toolCalls": []
     }

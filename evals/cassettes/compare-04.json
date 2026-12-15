@@ -2,7 +2,7 @@
   "id": "compare-04",
   "source": "scripted",
   "entries": {
-    "a348f0dc04a7c96554c54a166250465af294277e3ed0c2d6c07fc74263df4f63": {
+    "1e7cef629df73d3cdb8208429ad18bffb7dc927f58eb0c41bc8c6137ffd32853": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "f1ad3a7399b5e38a93b6abd4d2f499397d763663d5b52751dcffa2e48cf94b3a": {
+    "d1ec151c28952289d956dc7954a8210597362fae844e97b16bb8528f453471b3": {
       "content": "The comparison cards are shown below, with the limits they state.",
       "toolCalls": []
     }

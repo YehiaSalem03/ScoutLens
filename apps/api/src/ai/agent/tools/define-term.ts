@@ -8,7 +8,7 @@ const schema = z.object({
     .trim()
     .min(1)
     .max(80)
-    .describe('The word or phrase to define, e.g. "field tilt", "PPDA", "xG difference".'),
+    .describe('Term, e.g. "field tilt".'),
 });
 
 /**
@@ -19,7 +19,7 @@ const schema = z.object({
 export const defineTermTool = defineTool({
   name: 'define_term',
   description:
-    'Look up what a ScoutLens term or metric means (field tilt, PPDA, xG, xT, xPts, percentile, per 90, rating...). Use it for "what does X mean". Not for tactics or rules in general.',
+    'Define a ScoutLens term or metric (field tilt, PPDA, xG, xPts, percentile...). Not for tactics or rules in general.',
   schema,
   async run(args) {
     const hit = lookupGlossary(args.term);

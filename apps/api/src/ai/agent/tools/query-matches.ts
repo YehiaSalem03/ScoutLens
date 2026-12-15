@@ -27,41 +27,41 @@ const schema = z.object({
     .int()
     .positive()
     .optional()
-    .describe('Team id, when known from an earlier result.'),
-  team_name: z.string().max(80).optional().describe('Team name when the id is not known.'),
+    .describe('Team id, if known.'),
+  team_name: z.string().max(80).optional().describe('Team name when the id is unknown.'),
   comp: z
     .string()
     .max(40)
     .optional()
-    .describe("Competition-season id; defaults to the league's fullest season."),
+    .describe('Competition-season id; default fullest.'),
   opponent: z
     .string()
     .max(80)
     .optional()
-    .describe('Only matches against a team whose name contains this.'),
+    .describe('Opponent name contains this.'),
   venue: z.enum(['home', 'away']).optional(),
-  result: z.enum(['W', 'D', 'L']).optional().describe('Win, draw or loss for this team.'),
+  result: z.enum(['W', 'D', 'L']).optional().describe('Result for this team.'),
   last_n: z
     .number()
     .int()
     .min(1)
     .max(TUNABLES.ai.queryMatchesMaxLastN.value)
     .optional()
-    .describe('Only the most recent N matches of the season, applied before the other filters.'),
+    .describe('Most recent N matches, applied first.'),
   from_match: z
     .number()
     .int()
     .min(1)
     .max(TUNABLES.ai.queryMatchesMaxLastN.value)
     .optional()
-    .describe('Only matches numbered from this one on (match 1 is the first of the season).'),
+    .describe('From this match number (1 = first).'),
   to_match: z
     .number()
     .int()
     .min(1)
     .max(TUNABLES.ai.queryMatchesMaxLastN.value)
     .optional()
-    .describe('Only matches numbered up to this one.'),
+    .describe('Up to this match number.'),
   sort: z
     .enum(Object.keys(SORTS) as [keyof typeof SORTS, ...Array<keyof typeof SORTS>])
     .optional()
@@ -79,7 +79,7 @@ const schema = z.object({
 export const queryMatchesTool = defineTool({
   name: 'query_matches',
   description:
-    "List a team's matches for the season with filters (opponent, home/away, result, last N, match-number range) and a sort. Always states the population: how many matches the season has, how many matched, how many are shown, plus the points and expected points of the matched set. Use it to check whether a pattern holds across matches.",
+    "List a team's season matches with filters (opponent, home/away, result, last N, match-number range) and a sort. States the population (season, matched, shown) and the matched points and expected points. Use to check a pattern across matches.",
   schema,
   async run(args, deps) {
     const team = await loadTeamMatches(deps, args);

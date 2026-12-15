@@ -10,27 +10,27 @@ const schema = z.object({
     .int()
     .positive()
     .optional()
-    .describe('Team id, when known from an earlier result.'),
+    .describe('Team id, if known.'),
   team_name: z
     .string()
     .max(80)
     .optional()
-    .describe('Team name (or part of it) when the id is not known.'),
+    .describe('Team name when the id is unknown.'),
   comp: z
     .string()
     .max(40)
     .optional()
-    .describe("Competition-season id; defaults to the team's fullest season."),
+    .describe('Competition-season id; default fullest.'),
   window: z
     .enum(['last_5', 'last_10', 'season'])
     .optional()
-    .describe('Match window for the recent-form cards. Default last_5.'),
+    .describe('Form window. Default last_5.'),
 });
 
 export const teamSummaryTool = defineTool({
   name: 'team_summary',
   description:
-    'A team: league position, points, expected points, points left on the table, hero metrics and recommended actions. Charts via emit_chart: gd_bridge, weak_positions, xpts_by_match, team_league.',
+    'Team: league position, points, expected points, hero metrics, recommended actions. Charts via emit_chart: gd_bridge, weak_positions, xpts_by_match, team_league.',
   schema,
   async run(args, deps) {
     if (args.team_id === undefined && !args.team_name)

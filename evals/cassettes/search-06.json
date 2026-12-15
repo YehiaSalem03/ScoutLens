@@ -2,7 +2,7 @@
   "id": "search-06",
   "source": "scripted",
   "entries": {
-    "0e917f6466800e7d729b7ab9d58b2befd9af54ffde8a4ad8d2088e0354648af3": {
+    "1c923073e7cb746371ddd147cef666af686ad60a8ffb194d4c63a9d98f2039b6": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "7034036aed0c45766a356c8354534a2030df69ecb14b8c35b0421306f79803b2": {
+    "ca3a85b1926307ab39b81b62951489a4b3f4bf11c71006717ae13cad50872270": {
       "content": "The youngest players found include {f1}.",
       "toolCalls": []
     }

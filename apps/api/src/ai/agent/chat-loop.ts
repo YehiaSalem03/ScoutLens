@@ -39,7 +39,7 @@ import {
   screenQuestion,
 } from './brief';
 import type { ChatFocus } from './chat.schemas';
-import { DATA_TOOLS, runTool, toolSpecs } from './tools';
+import { runTool, toolSpecs, toolsForView } from './tools';
 import type { AgentDeps, ToolDef } from './tools';
 
 export type ChatLlm = Pick<LlmClient, 'availability' | 'complete'>;
@@ -304,7 +304,8 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
     },
     ...history.map((m): LlmMessage => ({ role: m.role, content: m.content })),
   ];
-  const tools = toolSpecs(input.tools ?? DATA_TOOLS);
+  const offered = input.tools ?? toolsForView(input.context?.view);
+  const tools = toolSpecs(offered);
   const maxRounds = input.mode?.maxRounds ?? TUNABLES.ai.agentMaxRounds.value;
   const kinds = input.mode?.kinds ?? { tools: 'chat_tools', answer: 'chat' };
   const maxPerRound = TUNABLES.ai.agentMaxToolCallsPerRound.value;
@@ -350,7 +351,7 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
                 input.deps,
                 (tool, error) =>
                   input.logger?.warn(`agent tool "${tool}" failed unexpectedly: ${String(error)}`),
-                input.tools,
+                offered,
               )
             : {
                 ok: false,

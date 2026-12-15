@@ -10,11 +10,11 @@ const METRICS_PER_ROW = 3;
 
 const schema = z.object({
   q: z.string().max(80).optional().describe('Name or nickname fragment.'),
-  comp: z.string().max(40).optional().describe('Competition-season id; omit for all loaded.'),
+  comp: z.string().max(40).optional().describe('Competition-season id; omit for all.'),
   pos: z
     .enum(POSITION_GROUPS)
     .optional()
-    .describe('Position group: GK, CB, FB, DM_CM, AM_W or ST.'),
+    .describe('Position group.'),
   age_min: z.number().min(10).max(60).optional(),
   age_max: z.number().min(10).max(60).optional(),
   min_minutes: z
@@ -22,13 +22,11 @@ const schema = z.object({
     .min(0)
     .max(10_000)
     .optional()
-    .describe('Least minutes played in the season.'),
+    .describe('Least minutes.'),
   sort: z
     .enum(SORT_KEYS)
     .optional()
-    .describe(
-      '`minutes`, `age`, `name` or a metric id (sorts by that metric percentile). Default minutes.',
-    ),
+    .describe('minutes, age, name or a metric id (by percentile). Default minutes.'),
   dir: z.enum(['asc', 'desc']).optional(),
   limit: z
     .number()
@@ -36,13 +34,13 @@ const schema = z.object({
     .min(1)
     .max(TUNABLES.ai.agentToolMaxRows.value)
     .optional()
-    .describe('Rows to return, default 5.'),
+    .describe('Default 5.'),
 });
 
 export const searchPlayersTool = defineTool({
   name: 'search_players',
   description:
-    'Find players by name, position, age, minutes or a metric. Returns each player with an id for the other tools and a few key metrics. Use this first to turn a name into a player id.',
+    'Find players by name, position, age, minutes or metric. Returns ids for the other tools plus key metrics. Use first to turn a name into an id.',
   schema,
   async run(args, deps) {
     const queryFor = (args: z.infer<typeof schema>) =>

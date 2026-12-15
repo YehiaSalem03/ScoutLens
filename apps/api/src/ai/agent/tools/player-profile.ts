@@ -10,17 +10,17 @@ const schema = z.object({
     .string()
     .max(40)
     .optional()
-    .describe("Competition-season id; defaults to the player's fullest season."),
+    .describe('Competition-season id; default fullest.'),
   window: z
     .enum(['last_5', 'last_10', 'season'])
     .optional()
-    .describe('Match window for the form comparison. Default last_5.'),
+    .describe('Form window. Default last_5.'),
 });
 
 export const playerProfileTool = defineTool({
   name: 'get_player_profile',
   description:
-    "A player's profile: highlights, key metrics with percentiles within the position group, and form. Charts available via emit_chart: radar, form_trend, key_metrics_table.",
+    "Player profile: highlights, key metric percentiles, form. Charts via emit_chart: radar, form_trend, key_metrics_table.",
   schema,
   async run(args, deps) {
     const header = await deps.players.header(args.player_id, args.comp);

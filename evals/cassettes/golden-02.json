@@ -2,7 +2,7 @@
   "id": "golden-02",
   "source": "scripted",
   "entries": {
-    "a5703504dbe4dc1322692dfe525c10e3c0b0f443d979a8b88ac23158426ca9ac": {
+    "464b8c7514c6cd7d8df67a70201364b4174c0cb0f3a43e0e3f1a946f5341276b": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "ce969b786f5f2210a25b3e80b67650fb98f2a9e7306b61ee5172563082b34241": {
+    "211b5f8ddf43b6a275053167a37a256580b37855180cac293f03db6ebc3dbec0": {
       "content": "The oldest goalkeepers found are {f1} and {f2}.",
       "toolCalls": []
     }

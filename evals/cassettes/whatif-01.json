@@ -2,7 +2,7 @@
   "id": "whatif-01",
   "source": "scripted",
   "entries": {
-    "ecbe960547342c01dee424a916f64f75cb64f34e9c1dcab674b82da12b4d65c4": {
+    "856c678aa19544c12e878054c7b61e5248340c2f39b1edb69cae2b07322ae710": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "7ce4b443dc708d9e8d197f5acade627b5d39c3ed0bf4d0803ac10b2b806d3907": {
+    "3166b6f98b103ca2dae3f811d91278136d6c8c15a45b902288349f010999b443": {
       "content": "The tools returned nothing that answers that, so there is nothing to report.",
       "toolCalls": []
     }
