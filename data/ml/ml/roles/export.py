@@ -12,7 +12,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from .kmeans import GroupFit, MIN_CLUSTER_SIZE, SEED
+from .kmeans import MIN_CLUSTER_SIZE, SEED, GroupFit
 
 
 def default_label(group: str, index: int) -> str:
