@@ -53,9 +53,9 @@ describe('Start from a profile', () => {
   it('lists the seven presets and writes position, weights, floors and minutes to the URL', async () => {
     const updates: string[] = [];
     view('', ({ queryString }) => updates.push(queryString));
-    const group = screen.getByRole('group', { name: 'Player profiles' });
-    expect(within(group).getAllByRole('button')).toHaveLength(7);
-    await userEvent.click(within(group).getByRole('button', { name: /Poacher/ }));
+    const list = screen.getByRole('list', { name: 'Player profiles' });
+    expect(within(list).getAllByRole('button')).toHaveLength(7);
+    await userEvent.click(within(list).getByRole('button', { name: /Poacher/ }));
     const url = new URLSearchParams(updates.at(-1));
     expect(url.get('pos')).toBe('ST');
     expect(url.get('weights')).toBe('np_goals:3,npxg:3,box_touches:2,np_shots:1');
