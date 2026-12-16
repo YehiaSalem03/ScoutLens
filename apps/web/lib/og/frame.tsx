@@ -96,7 +96,6 @@ export function OgFrame({
         <div style={{ display: 'flex', fontSize: 22, color: OG_COLORS.chalk2 }}>
           {strings.footer.attribution}
         </div>
-        {/* eslint-disable-next-line @next/next/no-img-element -- Satori renders plain img elements. */}
         <img src={logo} alt={strings.footer.logoAlt} width={LOGO_WIDTH} height={LOGO_HEIGHT} />
       </div>
     </div>
