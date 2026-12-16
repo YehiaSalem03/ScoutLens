@@ -76,10 +76,21 @@ function countSqlFor(src: CountSource): Readonly<Record<string, string>> {
     `SELECT ${cols('p.')}, ${agg}::DOUBLE AS total FROM ${src.shots} s JOIN ${src.ev} p ON p.event_id = s.key_pass_id WHERE ${where} GROUP BY ${cols('p.')}`;
   const shotAgg = (agg: string, where: string): string =>
     `SELECT ${cols()}, ${agg}::DOUBLE AS total FROM ${src.shots} WHERE ${where} GROUP BY ${cols()}`;
+  /** Shots a goalkeeper FACED: the same grouping with the keeper (from the freeze frame) as the player. */
+  const faced = (agg: string, where: string): string => {
+    const asKeeper = (k: string): string => (k === 'player_id' ? 'gk_id' : k);
+    const sel = src.keys.map((k) => (k === 'player_id' ? 'gk_id AS player_id' : k)).join(', ');
+    return `SELECT ${sel}, ${agg}::DOUBLE AS total FROM ${src.shots} WHERE gk_id IS NOT NULL AND ${where} GROUP BY ${src.keys.map(asKeeper).join(', ')}`;
+  };
   return {
     np_goals: shotAgg('count(*)', 'is_goal AND NOT is_penalty'),
     np_shots: shotAgg('count(*)', 'NOT is_penalty'),
     npxg: shotAgg('sum(xg)', 'NOT is_penalty'),
+    shot_placement: shotAgg('sum(xgot - xg)', 'NOT is_penalty AND xgot IS NOT NULL'),
+    gk_goals_prevented: faced(
+      'sum(xgot - CASE WHEN is_goal THEN 1.0 ELSE 0.0 END)',
+      'NOT is_penalty AND xgot IS NOT NULL',
+    ),
     xa: assisted('sum(s.xg)'),
     key_passes: assisted('count(*)'),
     assists: assisted('count(*)', 's.is_goal'),
@@ -176,7 +187,8 @@ FROM geo`;
 }
 
 export const CREATE_SHOTS_SQL = `CREATE TEMP TABLE _shots AS
-SELECT m.comp_season, s.match_id, s.player_id, s.event_id, s.key_pass_id, s.is_goal, s.is_penalty, s.xg
+SELECT m.comp_season, s.match_id, s.player_id, s.event_id, s.key_pass_id, s.is_goal, s.is_penalty, s.xg,
+       s.xgot, s.gk_id
 FROM shots s JOIN matches m ON m.match_id = s.match_id`;
 
 /**
@@ -235,6 +247,7 @@ export interface CatalogRow {
   den: string | null;
   minAttempts: number;
   needs: string | null;
+  inVector: boolean;
 }
 
 const lit = (v: string | null): string => (v === null ? 'NULL' : `'${v}'`);
@@ -244,12 +257,12 @@ export function createCatalogSql(rows: readonly CatalogRow[]): string[] {
   const values = rows
     .map(
       (r) =>
-        `('${r.id}', ${r.ord}, '${r.kind}', '${r.polarity}', [${list(r.groups)}]::VARCHAR[], ${lit(r.num)}, ${lit(r.den)}, ${r.minAttempts}, ${lit(r.needs)})`,
+        `('${r.id}', ${r.ord}, '${r.kind}', '${r.polarity}', [${list(r.groups)}]::VARCHAR[], ${lit(r.num)}, ${lit(r.den)}, ${r.minAttempts}, ${lit(r.needs)}, ${r.inVector})`,
     )
     .join(',\n');
   return [
     `CREATE TEMP TABLE _catalog (metric_id VARCHAR, ord INTEGER, kind VARCHAR, polarity VARCHAR,
-      grp VARCHAR[], num VARCHAR, den VARCHAR, min_attempts INTEGER, needs VARCHAR)`,
+      grp VARCHAR[], num VARCHAR, den VARCHAR, min_attempts INTEGER, needs VARCHAR, in_vector BOOLEAN)`,
     `INSERT INTO _catalog VALUES ${values}`,
   ];
 }
@@ -278,7 +291,7 @@ export function createMetricSql(available: { xg: boolean; xt: boolean }): string
   return `CREATE TEMP TABLE _metric AS
 WITH j AS (
   SELECT s.comp_season, s.player_id, s.position_group, s.minutes, s.eligible,
-         c.metric_id, c.ord, c.kind, c.polarity, c.min_attempts, c.needs,
+         c.metric_id, c.ord, c.kind, c.polarity, c.min_attempts, c.needs, c.in_vector,
          COALESCE(list_contains(c.grp, s.position_group), FALSE) AS applicable,
          t.total AS t_total, tn.total AS t_num, td.total AS t_den
   FROM _season s CROSS JOIN _catalog c
@@ -338,7 +351,7 @@ FROM (
     SELECT *, avg(per90) OVER (PARTITION BY position_group, metric_id) AS mean,
               stddev_pop(per90) OVER (PARTITION BY position_group, metric_id) AS sd
     FROM _metric
-    WHERE eligible AND applicable AND kind = 'per90' AND per90 IS NOT NULL AND position_group IS NOT NULL
+    WHERE eligible AND applicable AND in_vector AND kind = 'per90' AND per90 IS NOT NULL AND position_group IS NOT NULL
   )
 )
 GROUP BY comp_season, player_id, position_group`;

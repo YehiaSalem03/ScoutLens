@@ -34,6 +34,8 @@ export interface MetricDef {
   rate?: { numerator: string; denominator: string };
   /** Split by game state (winning, drawing, losing) in `player_season_state_metric`. Per-90 count metrics only. */
   gameState: boolean;
+  /** False for metrics that are ranked and shown but kept out of the z-vector (similarity and roles). */
+  inVector: boolean;
 }
 
 const OUTFIELD = ['CB', 'FB', 'DM_CM', 'AM_W', 'ST'] as const;
@@ -50,7 +52,12 @@ function def(
   polarityProvenance: string,
   groups: readonly PositionGroupId[],
   keyFor: readonly PositionGroupId[] = [],
-  extra: { needs?: 'xg' | 'xt'; rate?: MetricDef['rate']; gameState?: true } = {},
+  extra: {
+    needs?: 'xg' | 'xt';
+    rate?: MetricDef['rate'];
+    gameState?: true;
+    noVector?: true;
+  } = {},
 ): MetricDef {
   return {
     id,
@@ -63,6 +70,7 @@ function def(
     keyFor,
     needs: extra.needs ?? null,
     gameState: extra.gameState ?? false,
+    inVector: !extra.noVector,
     ...(extra.rate ? { rate: extra.rate } : {}),
   };
 }
@@ -97,6 +105,16 @@ export const METRICS_CATALOG: readonly MetricDef[] = [
     ['DM_CM', 'AM_W', 'ST'],
     ['AM_W', 'ST'],
     { needs: 'xg', gameState: true },
+  ),
+  def(
+    'shot_placement',
+    'Shot placement (xGOT minus xG)',
+    'per90',
+    'higher_better',
+    'Post-shot xG minus pre-shot xG on the on-target shots: positive means the shooter put the ball where it was harder to save than the chance alone suggested. Less noisy than goals minus xG because it does not wait for the ball to go in. Not in the similarity vector, so a new model does not move who looks alike.',
+    ['DM_CM', 'AM_W', 'ST'],
+    [],
+    { needs: 'xg', noVector: true },
   ),
   def(
     'xa',
@@ -283,6 +301,16 @@ export const METRICS_CATALOG: readonly MetricDef[] = [
     ['CB', 'FB', 'DM_CM', 'AM_W'],
   ),
   def(
+    'gk_goals_prevented',
+    'Goals prevented',
+    'per90',
+    'higher_better',
+    "Post-shot xG of the on-target shots faced minus the goals conceded: positive means the keeper stopped more than the shots' placement and context would predict. The data cannot separate the keeper from the defence in front of him. Not in the similarity vector.",
+    ['GK'],
+    ['GK'],
+    { needs: 'xg', noVector: true },
+  ),
+  def(
     'gk_actions',
     'Goalkeeper actions',
     'per90',
@@ -323,6 +351,9 @@ export interface ModelAvailability {
 export function vectorMetricIds(group: PositionGroupId, available: ModelAvailability): string[] {
   return METRICS_CATALOG.filter(
     (m) =>
-      m.kind === 'per90' && m.groups.includes(group) && (m.needs === null || available[m.needs]),
+      m.kind === 'per90' &&
+      m.inVector &&
+      m.groups.includes(group) &&
+      (m.needs === null || available[m.needs]),
   ).map((m) => m.id);
 }
