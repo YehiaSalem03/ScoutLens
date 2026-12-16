@@ -6,7 +6,8 @@
  *   node scripts/methods-sync.mjs --check   exit 1 if the xG part no longer matches its source
  *
  * Three parts:
- *  - xg: copied from data/ml/reports/xg/metrics.json (committed, so CI can check it).
+ *  - xg: copied from data/ml/reports/xg/metrics.json (committed, so CI can check it), including the
+ *    harness numbers (intervals, paired differences, learning curve).
  *  - evals: the summary fields of evals/results/latest*.json and fixtures.json. That folder is
  *    git-ignored, so when it is missing (CI, a fresh clone) the evals already in methods.json are
  *    kept. Only the allow-listed summary fields are copied, never a question or an answer.
@@ -63,6 +64,52 @@ export function pick(source, keys) {
   return out;
 }
 
+const HARNESS_METRICS = ['log_loss', 'brier', 'auc', 'ece'];
+const HARNESS_CI = ['estimate', 'lo', 'hi'];
+const HARNESS_DIFF = ['model', 'baseline', 'metric', 'estimate', 'lo', 'hi', 'excludes_zero'];
+const HARNESS_CURVE_POINT = ['fraction', 'n_matches', 'mean', 'sd'];
+
+/** The evaluation-harness numbers (intervals, paired differences, learning curve), aggregates only. */
+export function buildHarness(h) {
+  const ciOf = (block) =>
+    Object.fromEntries(
+      Object.entries(block.ci).map(([model, per]) => [
+        model,
+        Object.fromEntries(
+          HARNESS_METRICS.filter((m) => m in per).map((m) => [m, pick(per[m], HARNESS_CI)]),
+        ),
+      ]),
+    );
+  const curves = h.learning_curve.curves;
+  return {
+    held_out: {
+      n_shots: h.held_out.n_shots,
+      n_matches: h.held_out.n_matches,
+      n_boot: h.held_out.n_boot,
+      ci: ciOf(h.held_out),
+      paired_log_loss: h.held_out.paired
+        .filter((d) => d.metric === 'log_loss')
+        .map((d) => pick(d, HARNESS_DIFF)),
+    },
+    cv: {
+      folds: h.cv.folds,
+      n_shots: h.cv.n_shots,
+      n_matches: h.cv.n_matches,
+      ci: ciOf(h.cv),
+    },
+    tuning: pick(h.tuning, ['n_trials', 'cv_folds', 'best_cv_log_loss']),
+    learning_curve: {
+      statsbomb_log_loss: h.learning_curve.statsbomb_log_loss,
+      curves: Object.fromEntries(
+        Object.entries(curves).map(([model, rows]) => [
+          model,
+          rows.map((r) => pick(r, HARNESS_CURVE_POINT)),
+        ]),
+      ),
+    },
+  };
+}
+
 export function buildXg(metrics) {
   const models = {};
   for (const [id, m] of Object.entries(metrics.result.models)) {
@@ -76,6 +123,7 @@ export function buildXg(metrics) {
     context: pick(metrics.context, XG_CONTEXT),
     n_shots: metrics.result.n_shots,
     models,
+    ...(metrics.harness ? { harness: buildHarness(metrics.harness) } : {}),
   };
 }
 
@@ -144,10 +192,20 @@ export function build(existing, xgMetrics, evals) {
 
 const serialise = (data) => `${JSON.stringify(data, null, 2)}\n`;
 
-function main() {
+async function formatJson(text) {
+  const { format, resolveConfig } = await import('prettier');
+  const options = (await resolveConfig(TARGET)) ?? {};
+  return format(text, { ...options, parser: 'json' });
+}
+
+async function main() {
   const check = process.argv.includes('--check');
   const existing = readExisting();
-  const next = build(existing, JSON.parse(readFileSync(XG_SOURCE, 'utf8')), check ? null : readEvals());
+  const next = build(
+    existing,
+    JSON.parse(readFileSync(XG_SOURCE, 'utf8')),
+    check ? null : readEvals(),
+  );
   if (check) {
     if (JSON.stringify(existing.xg) !== JSON.stringify(next.xg)) {
       console.error(
@@ -158,8 +216,8 @@ function main() {
     console.log('methods.json: xG part matches its source.');
     return;
   }
-  writeFileSync(TARGET, serialise(next));
+  writeFileSync(TARGET, await formatJson(serialise(next)));
   console.log(`wrote ${TARGET} (${next.evals.length} eval runs)`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
