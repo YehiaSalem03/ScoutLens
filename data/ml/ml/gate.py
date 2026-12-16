@@ -18,10 +18,10 @@ from typing import Any
 
 from ml.common.config import ML_ROOT, load_config
 from ml.xg import pipeline
-from ml.xgot import pipeline as xgot_pipeline
 from ml.xg.evaluate import evaluate_all
 from ml.xg.features import encode
 from ml.xg.train import predict_xgb
+from ml.xgot import pipeline as xgot_pipeline
 
 METRIC_TOLERANCE = 1e-4
 EXPORT_FILES = ("coefficients.json", "parity.json", "model.onnx", "manifest.json")

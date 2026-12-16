@@ -104,6 +104,7 @@ metric; a test fails if a catalog metric has no row). Event names are the standa
 | Non-penalty goals (`np_goals`) | higher | `shots` with `is_goal` and not `is_penalty` | Own goals are not shots by the scorer. |
 | Non-penalty shots (`np_shots`) | higher | `shots` not `is_penalty` | |
 | Non-penalty xG (`npxg`) | higher | sum of own-model `shots.xg`, not penalties | NULL when no xG applied. |
+| Shot placement (`shot_placement`) | higher | sum of `shots.xgot - shots.xg` over the player's non-penalty on-target shots | Post-shot xG (xGOT, `data/ml/reports/xgot/model_card.md`) is NULL off target, so only on-target shots count. Not in the similarity vector. NULL when no xG applied. |
 | xA (`xa`) | higher | sum of `shots.xg` where `shots.key_pass_id` is the player's pass event | Shots with no key pass (penalties, rebounds) assist nobody. NULL when no xG applied. |
 | Key passes (`key_passes`) | higher | count of shots whose `key_pass_id` is the player's pass | |
 | Assists (`assists`) | higher | as key passes, where the shot `is_goal` | |
@@ -127,6 +128,7 @@ metric; a test fails if a catalog metric has no row). Event names are the standa
 | Dispossessed (`dispossessed`) | lower | `Dispossessed` | |
 | Miscontrols (`miscontrols`) | lower | `Miscontrol` | |
 | Dribbled past (`dribbled_past`) | lower | `Dribbled Past` | |
+| Goals prevented (`gk_goals_prevented`) | higher | sum of `shots.xgot` minus goals over the non-penalty on-target shots the keeper faced; the keeper is `shots.gk_id`, read from the shot's freeze frame | Shots with no freeze frame (under 1%) cannot be attributed and are left out. Does not separate keeper from defence. Not in the similarity vector. Per 90 of the keeper's minutes. |
 | Goalkeeper actions (`gk_actions`) | neutral | `Goal Keeper` events | See the goalkeeper note. |
 
 Every polarity has a one-line provenance in the catalog (`polarityProvenance`).
@@ -244,10 +246,10 @@ No published metric reads these yet except `tackles` (above). They are nullable,
   provider without it) the count falls back to "a `Duel` with a non-NULL outcome", because in
   StatsBomb only a tackle carries an outcome. `tackles_won` still reads the outcome. Aerial
   duels won are not derivable and are not published.
-- **Goalkeeper shot-stopping** (save %, PSxG minus goals against) is not computed yet. The
-  goalkeeper event subtype is now kept as `events.gk_type`, and a shot's end height as
-  `shots.end_z`, so the inputs exist; the metric itself is a later change. GK key metrics are
-  still only distribution (pass completion, progressive passes).
+- **Goalkeeper shot-stopping** is `gk_goals_prevented` (post-shot xG faced minus goals
+  conceded). It is a few dozen on-target shots per keeper-season, so it is noisy; the
+  shrinkage work puts an interval on it. Save percentage is not computed. `end_z` is in pitch
+  yards (verified against the raw data: the highest goal is 2.50, the goal is 2.67 high).
 - **Penalty takers and own goals**: penalties are excluded from np_* metrics; own goals are
   not credited to anyone.
 - **Percentiles are polarity-adjusted**: do not flip them again in the UI.

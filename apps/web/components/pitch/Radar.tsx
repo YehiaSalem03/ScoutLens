@@ -1,7 +1,11 @@
 'use client';
 
 import { CHART_NEUTRAL, seriesColor } from '@/lib/chart-theme';
-import { atRadius as atRadiusIn, polar as polarIn, wrapAxisLabel } from '@/lib/charts/radar-geometry';
+import {
+  atRadius as atRadiusIn,
+  polar as polarIn,
+  wrapAxisLabel,
+} from '@/lib/charts/radar-geometry';
 import { strings } from '@/lib/strings';
 import { MarkTooltip, useMarks } from './marks';
 

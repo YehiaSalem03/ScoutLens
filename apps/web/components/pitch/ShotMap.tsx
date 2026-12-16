@@ -46,6 +46,8 @@ function Marks({
           xg: s.xg,
           outcome: s.outcome,
           extra,
+          xgot: s.xgot,
+          reasons: s.reasons,
         });
         return (
           <ShapeMark

@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { strings } from '@/lib/strings';
 import { makeCard } from '@/test/factories';
 import { CardVisual } from '../cards/CardVisual';
 import { DefensiveMap } from './DefensiveMap';
@@ -35,6 +36,39 @@ describe('parse', () => {
     ]);
     expect(p?.complete).toBe(true);
     expect(p?.progressive).toBe(true);
+  });
+  it('reads the reasons behind a shot and shrugs off unreadable ones', () => {
+    const why = JSON.stringify({
+      base: 0.06,
+      top: [
+        { f: 'distance', label: 'Distance to goal', v: 9.7, c: 0.46 },
+        { f: 'body_part', label: 'Body part', v: 'Head', c: -0.4 },
+        { f: 'bad' },
+      ],
+    });
+    const [s, broken] = readShots([shot({ xgot: 0.4, xg_why: why }), shot({ xg_why: '{nope' })]);
+    expect(s?.xgot).toBeCloseTo(0.4);
+    expect(s?.reasons?.map((r) => [r.label, r.pull > 0])).toEqual([
+      ['Distance to goal', true],
+      ['Body part', false],
+    ]);
+    expect(broken?.reasons).toBeNull();
+    expect(broken?.xgot).toBeNull();
+  });
+  it('writes the reasons into the tooltip text', () => {
+    const text = strings.pitch.shotTooltip({
+      minute: 12,
+      xg: 0.25,
+      outcome: 'Saved',
+      extra: '',
+      xgot: 0.4,
+      reasons: [
+        { label: 'Distance to goal', value: 9.7, pull: 0.46 },
+        { label: 'Body part', value: 'Head', pull: -0.4 },
+      ],
+    });
+    expect(text).toContain('0.40 post-shot xG');
+    expect(text).toContain('distance to goal raises it, body part (head) lowers it');
   });
   it('classifies shot outcomes', () => {
     expect(classifyShot('Goal', false)).toBe('goal');

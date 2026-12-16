@@ -49,6 +49,50 @@ const SEASONS_SQL = `
   GROUP BY ps.comp_season, c.name, c.season_name
   ORDER BY sum(ps.minutes) DESC, ps.comp_season`;
 
+/** Hard cap on the shots one explain_shot call can return. */
+export const SHOT_EXPLANATION_LIMIT = 3;
+
+export type ShotPick = 'biggest_chance' | 'biggest_miss' | 'toughest_goal';
+
+const SHOT_PICKS: Record<ShotPick, { where: string; order: string }> = {
+  biggest_chance: { where: '', order: 'xg DESC' },
+  biggest_miss: { where: 'AND NOT is_goal', order: 'xg DESC' },
+  toughest_goal: { where: 'AND is_goal', order: 'xg ASC' },
+};
+
+export interface ShotFactorRow {
+  f: string;
+  label: string;
+  v: number | string | null;
+  /** Contribution to the log-odds of the shot being a goal, relative to a typical shot. */
+  c: number;
+}
+
+export interface ShotExplanationRow {
+  match_id: number;
+  minute: number;
+  outcome: string;
+  is_goal: boolean;
+  xg: number | null;
+  xgot: number | null;
+  why: ShotFactorRow[] | null;
+}
+
+/** `shots.xg_why` is JSON written by the build; anything unreadable is "no explanation", never an error. */
+export function parseShotWhy(raw: string | null): ShotFactorRow[] | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as { top?: unknown };
+    if (!Array.isArray(parsed.top)) return null;
+    return parsed.top.filter(
+      (t): t is ShotFactorRow =>
+        typeof t === 'object' && t !== null && typeof (t as ShotFactorRow).c === 'number',
+    );
+  } catch {
+    return null;
+  }
+}
+
 @Injectable()
 export class PlayersService {
   private readonly logger = new Logger(PlayersService.name);
@@ -103,6 +147,32 @@ export class PlayersService {
         kind,
       );
       return builder.asSnapshot().toCard();
+    });
+  }
+
+  /**
+   * The player's shots with the reasons behind their xG (`shots.xg_why`), for the explain_shot tool.
+   * At most `SHOT_EXPLANATION_LIMIT` rows whatever the caller asks, penalties never (their xG is a
+   * constant, not a model output), and `why` is null for a shot the model could not explain.
+   */
+  shotExplanations(
+    playerId: number,
+    pick: ShotPick,
+    limit: number,
+    comp?: string,
+  ): Promise<ShotExplanationRow[]> {
+    return this.duck.withConnection(async (db) => {
+      const { season } = await this.resolve(db, playerId, comp);
+      const { where, order } = SHOT_PICKS[pick];
+      const rows = await db.all<Omit<ShotExplanationRow, 'why'> & { xg_why: string | null }>(
+        `SELECT match_id::INTEGER AS match_id, minute, outcome, is_goal, xg, xgot, xg_why
+         FROM shots
+         WHERE player_id = ? AND NOT is_penalty AND xg_why IS NOT NULL ${where}
+           AND match_id IN (SELECT match_id FROM matches WHERE comp_season = ?)
+         ORDER BY ${order}, match_id, minute LIMIT ${Math.min(Math.max(1, Math.trunc(limit)), SHOT_EXPLANATION_LIMIT)}`,
+        [playerId, season.comp_season],
+      );
+      return rows.map(({ xg_why, ...rest }) => ({ ...rest, why: parseShotWhy(xg_why) }));
     });
   }
 

@@ -171,6 +171,10 @@ const EXPECT: Record<string, [number | null, number | null, number | null, numbe
   miscontrols: [0, 0, 2, 0],
   dribbled_past: [0, 0, 1, 0],
   gk_actions: [0, 0, 0, 3],
+  // P1's shots 21 and 22 are on target with xGOT 0.5 and 0.3 against xG 0.4 and 0.1: (0.1) + (0.2).
+  shot_placement: [0.3, 0, 0, 0],
+  // GK 4 faced both (the penalty has no xGOT): (0.5 - goal) + (0.3 - no goal) = -0.5 + 0.3.
+  gk_goals_prevented: [0, 0, 0, -0.2],
 };
 const MINUTES = [45, 90, 90, 90];
 
@@ -188,8 +192,8 @@ beforeAll(async () => {
   });
   await addEvents(duck, [...P1, ...P2, ...P3, ...P4]);
   await addShots(duck, [
-    { id: 21, player: 1, goal: true, xg: 0.4, keyPass: 31 },
-    { id: 22, player: 1, xg: 0.1, keyPass: 32 },
+    { id: 21, player: 1, goal: true, xg: 0.4, xgot: 0.5, gk: 4, keyPass: 31 },
+    { id: 22, player: 1, xg: 0.1, xgot: 0.3, gk: 4, keyPass: 32 },
     { id: 23, player: 1, goal: true, penalty: true, xg: 0.78 },
     { id: 24, player: 1, xg: 0.05 },
   ]);

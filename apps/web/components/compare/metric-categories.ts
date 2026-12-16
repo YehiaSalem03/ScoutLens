@@ -16,6 +16,7 @@ const BY_ID: Record<string, MetricCategory> = {
   np_goals: 'shooting',
   np_shots: 'shooting',
   npxg: 'shooting',
+  shot_placement: 'shooting',
   box_touches: 'shooting',
   xa: 'creation',
   key_passes: 'creation',
@@ -40,6 +41,7 @@ const BY_ID: Record<string, MetricCategory> = {
   fouls_won: 'defending',
   dribbled_past: 'defending',
   gk_actions: 'defending',
+  gk_goals_prevented: 'defending',
 };
 
 export function categoryOf(metricId: string): MetricCategory {

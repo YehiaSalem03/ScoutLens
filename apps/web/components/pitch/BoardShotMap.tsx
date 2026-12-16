@@ -36,6 +36,8 @@ function Marks({
           minute: s.minute,
           xg: s.xg,
           outcome: s.outcome,
+          xgot: s.xgot,
+          reasons: s.reasons,
           extra: s.bodyPart ? `, ${s.bodyPart.toLowerCase()}` : '',
         });
         return (

@@ -28,7 +28,8 @@ const SAMPLES: Record<string, Sample> = {
     question: 'How does this player compare with similar strikers?',
     context: { view: 'player', id: 7 },
     before: 3709,
-    max: 2150,
+    // 2150 before explain_shot joined the player view's tools (about 25 tokens after trimming its schema).
+    max: 2200,
   },
   team: {
     question: 'Why did this team drop points after March?',

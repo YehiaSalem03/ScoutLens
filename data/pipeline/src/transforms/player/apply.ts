@@ -93,6 +93,7 @@ export async function applyPlayerMetrics(
     den: m.rate?.denominator ?? null,
     minAttempts: m.kind === 'rate' ? (config.minRateAttempts[m.id] ?? 1) : 0,
     needs: m.needs,
+    inVector: m.inVector,
   }));
   const countIds = [
     ...METRICS_CATALOG.filter((m) => m.kind === 'per90').map((m) => m.id),
