@@ -1,7 +1,7 @@
 """`python -m ml gate`: refit the shipped models and compare them with what is committed.
 
 Real-data metrics cannot run in CI because the StatsBomb data is not in the repo (licence), so this
-is the local check that a code change did not silently move a model. It fits the xG models (about
+is the local check that a code change did not silently move a model. It fits the xG and xGOT models (about
 10 seconds, no tuning or bootstrap), then checks that:
   - the held-out point metrics match reports/xg/metrics.json within a tolerance;
   - the exported files (coefficients, parity fixture, ONNX, manifest) are unchanged.
@@ -18,12 +18,14 @@ from typing import Any
 
 from ml.common.config import ML_ROOT, load_config
 from ml.xg import pipeline
+from ml.xgot import pipeline as xgot_pipeline
 from ml.xg.evaluate import evaluate_all
 from ml.xg.features import encode
 from ml.xg.train import predict_xgb
 
 METRIC_TOLERANCE = 1e-4
 EXPORT_FILES = ("coefficients.json", "parity.json", "model.onnx", "manifest.json")
+XGOT_EXPORT_FILES = ("coefficients.json", "parity.json", "manifest.json")
 
 
 def fresh_held_out(data: pipeline.XgData, trained: Any, bins: int) -> dict[str, dict[str, float]]:
@@ -59,6 +61,34 @@ def compare_exports(fresh_dir: Path, committed_dir: Path) -> list[str]:
     return problems
 
 
+def check_xgot(shots: Path, tol: float) -> tuple[list[str], str]:
+    """Refit xGOT and compare held-out point metrics and exports with the committed ones."""
+    from ml.common.evaluate import full_metrics
+
+    cfg = load_config("xgot")
+    reports, exports = ML_ROOT / "reports" / "xgot", ML_ROOT / "exports" / "xgot"
+    committed = json.loads((reports / "metrics.json").read_text(encoding="utf-8"))["harness"]["held_out"]["point"]
+    data = xgot_pipeline.load_data(shots, cfg)
+    trained = xgot_pipeline.train(data, cfg)
+    y = data.test["is_goal"].to_numpy().astype(int)
+    fresh = {k: full_metrics(y, p) for k, p in xgot_pipeline.predictions(data, trained, data.test).items()}
+    problems = [
+        f"xgot {model}.{key}: committed {was:.6f}, fresh {fresh[model][key]:.6f}"
+        for model, metrics in committed.items()
+        for key, was in metrics.items()
+        if abs(fresh[model][key] - was) > tol
+    ]
+    with tempfile.TemporaryDirectory() as tmp:
+        xgot_pipeline.export(data, trained, cfg, Path(tmp), committed)
+        problems += [
+            f"exports/xgot/{name} differs from a fresh export"
+            for name in XGOT_EXPORT_FILES
+            if (Path(tmp) / name).read_bytes() != (exports / name).read_bytes()
+        ]
+    shipped = json.loads((exports / "manifest.json").read_text(encoding="utf-8"))["shipped_model_id"]
+    return problems, shipped
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="python -m ml gate", description=__doc__)
     ap.add_argument("--tolerance", type=float, default=METRIC_TOLERANCE)
@@ -82,9 +112,11 @@ def main(argv: list[str] | None = None) -> None:
         pipeline.export(data, trained, cfg, Path(tmp), held)
         problems += compare_exports(Path(tmp), exports)
 
+    xgot_problems, xgot_shipped = check_xgot(shots, args.tolerance)
+    problems += xgot_problems
     if problems:
         print("ml:gate FAILED, the committed models and reports are out of step with the code:")
         print("\n".join(f"  - {p}" for p in problems))
         sys.exit(1)
     shipped = json.loads((exports / "manifest.json").read_text(encoding="utf-8"))["shipped_model_id"]
-    print(f"ml:gate ok: held-out metrics within {args.tolerance} and exports unchanged (shipped {shipped}).")
+    print(f"ml:gate ok: held-out metrics within {args.tolerance} and exports unchanged (shipped {shipped}, {xgot_shipped}).")

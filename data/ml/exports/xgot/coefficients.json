@@ -1,0 +1,132 @@
+{
+  "model_id": "xgot-lr-f7258cf4",
+  "kind": "logistic_regression",
+  "spec": {
+    "feature_names": [
+      "distance",
+      "angle",
+      "defenders_in_cone",
+      "gk_distance",
+      "gk_off_line",
+      "ff_missing",
+      "first_time",
+      "under_pressure",
+      "one_on_one",
+      "follows_dribble",
+      "deflected",
+      "body_part=Right Foot",
+      "body_part=Left Foot",
+      "body_part=Head",
+      "body_part=Other",
+      "shot_type=Open Play",
+      "shot_type=Free Kick",
+      "assist_type=Regular Play",
+      "assist_type=Cross",
+      "assist_type=Corner",
+      "assist_type=Through Ball",
+      "assist_type=Free Kick",
+      "assist_type=Recovery",
+      "assist_type=Throw-in",
+      "assist_type=Cut-back",
+      "assist_type=Switch",
+      "dy",
+      "dy2",
+      "z",
+      "z2",
+      "dyz"
+    ],
+    "numeric": [
+      "distance",
+      "angle",
+      "defenders_in_cone",
+      "gk_distance",
+      "gk_off_line",
+      "ff_missing",
+      "first_time",
+      "under_pressure",
+      "one_on_one",
+      "follows_dribble",
+      "deflected",
+      "dy",
+      "dy2",
+      "z",
+      "z2",
+      "dyz"
+    ],
+    "flags": [
+      "one_on_one",
+      "follows_dribble",
+      "deflected"
+    ],
+    "impute": {
+      "defenders_in_cone": 0.0,
+      "gk_distance": 12.490796611905907,
+      "gk_off_line": 2.299999999999997
+    },
+    "categorical": {
+      "body_part": [
+        "Right Foot",
+        "Left Foot",
+        "Head",
+        "Other"
+      ],
+      "shot_type": [
+        "Open Play",
+        "Free Kick"
+      ],
+      "assist_type": [
+        "Regular Play",
+        "Cross",
+        "Corner",
+        "Through Ball",
+        "Free Kick",
+        "Recovery",
+        "Throw-in",
+        "Cut-back",
+        "Switch"
+      ]
+    },
+    "geometry": {
+      "pitch_length": 120.0,
+      "goal_centre_y": 40.0,
+      "goal_half_width": 4.0
+    }
+  },
+  "intercept": 1.8314971538069014,
+  "coefficients": {
+    "distance": -0.15089681242343847,
+    "angle": 1.554686020110306,
+    "defenders_in_cone": 0.1122029557895684,
+    "gk_distance": 0.04437986082802297,
+    "gk_off_line": 0.2227461275445898,
+    "ff_missing": 1.0150954580057334,
+    "first_time": 0.3432435635057372,
+    "under_pressure": -0.07823799373921195,
+    "one_on_one": 0.37074903017566113,
+    "follows_dribble": 0.33072946396692976,
+    "deflected": 1.3256290673121982,
+    "body_part=Right Foot": 0.09580424991525822,
+    "body_part=Left Foot": 0.11000951624530951,
+    "body_part=Head": -0.3538480834630237,
+    "body_part=Other": 0.7864838607788978,
+    "shot_type=Open Play": -2.9632881105160527,
+    "shot_type=Free Kick": -2.19736736513038,
+    "assist_type=Regular Play": -0.2556515377306643,
+    "assist_type=Cross": -0.22234431772142182,
+    "assist_type=Corner": -0.3748757459995668,
+    "assist_type=Through Ball": -0.016075620500680662,
+    "assist_type=Free Kick": -0.2687735124581458,
+    "assist_type=Recovery": -0.27472452751489784,
+    "assist_type=Throw-in": 1.015766947640715,
+    "assist_type=Cut-back": -4.560671977821427,
+    "assist_type=Switch": -0.2052082630268327,
+    "dy": 0.9924629030016332,
+    "dy2": -0.1994485616761383,
+    "z": -1.3484395829139217,
+    "z2": 0.37793054876877474,
+    "dyz": 0.19293546044925944
+  },
+  "regularisation_c": 0.3,
+  "applies_to": "non-penalty shots with outcome in ['Goal', 'Saved', 'Saved to Post'] and a 3D end location",
+  "units": "end_y and end_z are StatsBomb pitch yards (goal 8 yards wide, 2.67 high)"
+}
