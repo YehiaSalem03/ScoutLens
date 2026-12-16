@@ -21,6 +21,7 @@ import { computeDataVersion, tunablesHash } from './data-version.ts';
 import { applyAgeStateFile } from '../enrich/wikidata-enrich.ts';
 import type { AppliedModels } from '../apply-models/index.ts';
 import { applyXg } from '../apply-models/xg-apply.ts';
+import { applyXgot } from '../apply-models/xgot-apply.ts';
 import { xtAddedSql } from '../apply-models/xt.ts';
 import { applyRoles, exportVectors, rolesIdOf } from '../apply-models/roles.ts';
 import type { RolesExport } from '../apply-models/roles.ts';
@@ -95,6 +96,7 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
     xgModelId,
     xtGridId,
     rolesId: rolesIdOf(options.roles),
+    xgotId: options.models?.xgot.modelId ?? NO_MODEL_ID,
     tunablesHash: await tunablesHash(),
   });
 
@@ -127,6 +129,8 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
     if (options.models) {
       const n = await applyXg(duck.conn, options.models.xg);
       log(`applied ${xgModelId} to ${n} shot(s) and ${xtGridId} to events`);
+      const nGot = await applyXgot(duck.conn, options.models.xgot);
+      log(`applied ${options.models.xgot.modelId} to ${nGot} on-target shot(s)`);
     }
 
     const player = await applyPlayerMetrics(duck.conn);

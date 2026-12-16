@@ -11,10 +11,11 @@ describe('applyXg', () => {
       await duck.conn
         .run(`CREATE TABLE shots (event_id UUID PRIMARY KEY, x DOUBLE, y DOUBLE, body_part TEXT,
         shot_type TEXT, assist_type TEXT, first_time BOOLEAN, under_pressure BOOLEAN, defenders_in_cone INT,
-        gk_distance DOUBLE, gk_off_line DOUBLE, is_penalty BOOLEAN, xg DOUBLE)`);
+        gk_distance DOUBLE, gk_off_line DOUBLE, is_penalty BOOLEAN, one_on_one BOOLEAN, follows_dribble BOOLEAN,
+        deflected BOOLEAN, xg DOUBLE, xg_why VARCHAR)`);
       await duck.conn.run(`INSERT INTO shots VALUES
-        ('00000000-0000-0000-0000-000000000001', 108, 40, 'Right Foot', 'Open Play', NULL, false, false, 1, 5, 0.5, false, NULL),
-        ('00000000-0000-0000-0000-000000000002', 100, 30, NULL, NULL, NULL, true, true, NULL, NULL, NULL, false, NULL)`);
+        ('00000000-0000-0000-0000-000000000001', 108, 40, 'Right Foot', 'Open Play', NULL, false, false, 1, 5, 0.5, false, false, false, false, NULL, NULL),
+        ('00000000-0000-0000-0000-000000000002', 100, 30, NULL, NULL, NULL, true, true, NULL, NULL, NULL, false, false, false, false, NULL, NULL)`);
       const applier: XgApplier = {
         modelId: 'xg-test',
         score: (shots) => Promise.resolve(shots.map((s) => s.x / 1000)),
@@ -25,6 +26,11 @@ describe('applyXg', () => {
         'SELECT event_id::VARCHAR AS event_id, xg FROM shots ORDER BY event_id',
       );
       expect(out.map((r) => r.xg)).toEqual([0.108, 0.1]);
+      const why = await rows<{ xg_why: string | null }>(
+        duck.conn,
+        'SELECT xg_why FROM shots ORDER BY event_id',
+      );
+      expect(why.map((r) => r.xg_why)).toEqual([null, null]); // the test applier explains nothing
     } finally {
       duck.close();
     }
