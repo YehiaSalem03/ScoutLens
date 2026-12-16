@@ -185,6 +185,31 @@
       'tools': [{ 'name': 'get_player_profile', 'args': { 'player_id': 90108 } }],
       'answer': '{e0} is profiled in the data; the profile cards hold the details.',
     }
+- id: profile-09
+  category: 'profile'
+  question: 'Why was the biggest chance of player 90110 worth that much xG?'
+  expected_tools: ['explain_shot']
+  expected_args: [{ 'tool': 'explain_shot', 'args': { 'player_id': 90110 } }]
+  must_cover: ['player', 'number']
+  forbidden: []
+  script:
+    {
+      'tools': [{ 'name': 'explain_shot', 'args': { 'player_id': 90110 } }],
+      'answer': 'For {e0} the model rated that shot at {n0}; the reasons behind it are in the table.',
+    }
+- id: profile-10
+  category: 'profile'
+  question: 'Explain the best chance that player 90211 missed.'
+  expected_tools: ['explain_shot']
+  expected_args:
+    [{ 'tool': 'explain_shot', 'args': { 'player_id': 90211, 'pick': 'biggest_miss' } }]
+  must_cover: ['player', 'number']
+  forbidden: []
+  script:
+    {
+      'tools': [{ 'name': 'explain_shot', 'args': { 'player_id': 90211, 'pick': 'biggest_miss' } }],
+      'answer': 'For {e0} the missed chance was rated at {n0}; the table lists the reasons.',
+    }
 - id: compare-01
   category: 'compare'
   tags: ['h2h']

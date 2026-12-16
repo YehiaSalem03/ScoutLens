@@ -1,0 +1,20 @@
+{
+  "id": "profile-09",
+  "source": "scripted",
+  "entries": {
+    "b6411b90ac3df4d9f3aa64dd0c8d2ac1d3cd53545ca69cb13f23075568ce1a1b": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_0",
+          "name": "explain_shot",
+          "arguments": "{\"player_id\":90110}"
+        }
+      ]
+    },
+    "749322f7e5334471ecc8ff32d641bc5cf0709a3a507ef6e9055d68e30f1d0b44": {
+      "content": "The tools returned nothing that answers that, so there is nothing to report.",
+      "toolCalls": []
+    }
+  }
+}
