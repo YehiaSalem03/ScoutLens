@@ -112,6 +112,34 @@ describe('cross-cutting', () => {
   });
 });
 
+describe('GET /meta/reliability', () => {
+  it('lists each metric with its split-half r and the minutes it needs, cached per data version', async () => {
+    const res = await http().get('/meta/reliability').expect(200);
+    expect(Array.isArray(res.body)).toBe(true);
+    expect(res.body.length).toBeGreaterThan(0);
+    expect(res.body[0]).toEqual({
+      metric_id: expect.any(String),
+      label: expect.any(String),
+      r_half: expect.toSatisfy((v: unknown) => v === null || typeof v === 'number'),
+      n_players: expect.any(Number),
+      minutes_to_reliable: expect.toSatisfy((v: unknown) => v === null || typeof v === 'number'),
+    });
+    // Label comes from the catalogue, not the raw id.
+    expect(res.body.every((r: { label: string }) => r.label.length > 0)).toBe(true);
+    // Shortest need first; unmeasured metrics last.
+    const mins = res.body.map((r: { minutes_to_reliable: number | null }) => r.minutes_to_reliable);
+    const measured = mins.filter((m: number | null) => m !== null);
+    expect(measured).toEqual([...measured].sort((a: number, b: number) => a - b));
+    expect(mins.slice(measured.length).every((m: number | null) => m === null)).toBe(true);
+    expect(res.headers['cache-control']).toContain('public');
+  });
+
+  it('answers an unknown competition-season with an empty list', async () => {
+    const res = await http().get('/meta/reliability?comp=0_0').expect(200);
+    expect(res.body).toEqual([]);
+  });
+});
+
 describe('GET /meta', () => {
   it('returns version, coverage, age coverage and attribution', async () => {
     const res = await http().get('/meta').expect(200);

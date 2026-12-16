@@ -39,7 +39,6 @@ export function ProfileStrip() {
         <p className="max-w-prose text-base text-chalk-2">{H.hint}</p>
       </div>
       <ul
-        role="group"
         aria-label={H.group}
         className="-mx-1 flex gap-2 overflow-x-auto p-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:p-0 lg:grid-cols-4"
       >

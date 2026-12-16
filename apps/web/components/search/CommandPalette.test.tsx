@@ -62,7 +62,7 @@ describe('CommandPalette', () => {
     open();
     expect(
       within(screen.getByRole('group', { name: 'Pages' })).getAllByRole('option'),
-    ).toHaveLength(6);
+    ).toHaveLength(7);
     const actions = within(screen.getByRole('group', { name: 'Actions' }));
     expect(actions.getByRole('option', { name: /Switch between light and dark/ })).toBeVisible();
     expect(actions.getByRole('option', { name: /Compare this player/ })).toBeVisible();

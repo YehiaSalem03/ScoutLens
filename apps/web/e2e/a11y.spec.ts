@@ -99,8 +99,11 @@ for (const scheme of THEMES) {
       await expectNoViolations(page);
       await page.goto('/?minMinutes=0');
       await page.getByTestId('player-row').first().getByRole('link').first().click();
-      await page.getByRole('button', { name: /^Add to shortlist/ }).click();
-      await page.getByRole('link', { name: 'On your shortlist' }).click();
+      await page
+        .getByRole('button', { name: /^Add to shortlist/ })
+        .first()
+        .click();
+      await page.getByRole('link', { name: 'On your shortlist' }).first().click();
       await expect(page.getByTestId('shortlist-card')).toHaveCount(1);
       await page.getByRole('button', { name: /^Edit / }).click();
       await expectNoViolations(page);

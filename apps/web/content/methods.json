@@ -1,0 +1,479 @@
+{
+  "xg": {
+    "source": "data/ml/reports/xg/metrics.json",
+    "context": {
+      "scope": "pl1516",
+      "n_train": 6623,
+      "n_valid": 1185,
+      "n_test": 2009,
+      "m_train": 258,
+      "m_valid": 46,
+      "m_test": 76,
+      "penalty_rate": 0.7868852459016393,
+      "n_penalties_train": 61,
+      "winner": "logistic_regression"
+    },
+    "n_shots": 2009,
+    "models": {
+      "logistic_regression": {
+        "metrics": {
+          "log_loss": 0.25872446776106267,
+          "brier": 0.07317537370945677,
+          "auc": 0.7850288134293583,
+          "mean_pred": 0.09495256558611652,
+          "goal_rate": 0.09258337481333997
+        },
+        "calibration": [
+          {
+            "n": 201,
+            "mean_pred": 0.01577665305131036,
+            "observed": 0.009950248756218905
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.026585293247033993,
+            "observed": 0.004975124378109453
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.03522464987681438,
+            "observed": 0.03980099502487562
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.044602928596065565,
+            "observed": 0.05970149253731343
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.05520871796238647,
+            "observed": 0.05970149253731343
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.06905102517369643,
+            "observed": 0.05472636815920398
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.08634419837399798,
+            "observed": 0.06467661691542288
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.11332353991198281,
+            "observed": 0.0945273631840796
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.16333210848980337,
+            "observed": 0.1691542288557214
+          },
+          {
+            "n": 200,
+            "mean_pred": 0.34130216105603367,
+            "observed": 0.37
+          }
+        ]
+      },
+      "xgboost": {
+        "metrics": {
+          "log_loss": 0.26461735367774963,
+          "brier": 0.07434117794036865,
+          "auc": 0.7740859035384189,
+          "mean_pred": 0.09392456710338593,
+          "goal_rate": 0.09258337481333997
+        },
+        "calibration": [
+          {
+            "n": 201,
+            "mean_pred": 0.03025304339826107,
+            "observed": 0.009950248756218905
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.032315369695425034,
+            "observed": 0.024875621890547265
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.03591969609260559,
+            "observed": 0.024875621890547265
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.04361114650964737,
+            "observed": 0.05472636815920398
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.05320139601826668,
+            "observed": 0.05472636815920398
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.0743260383605957,
+            "observed": 0.05970149253731343
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.09576478600502014,
+            "observed": 0.08955223880597014
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.11781821399927139,
+            "observed": 0.09950248756218906
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.16674277186393738,
+            "observed": 0.13930348258706468
+          },
+          {
+            "n": 200,
+            "mean_pred": 0.2902701199054718,
+            "observed": 0.37
+          }
+        ]
+      },
+      "statsbomb_xg": {
+        "metrics": {
+          "log_loss": 0.2521730854864172,
+          "brier": 0.06985257401931491,
+          "auc": 0.7909890939547833,
+          "mean_pred": 0.09126985566406172,
+          "goal_rate": 0.09258337481333997
+        },
+        "calibration": [
+          {
+            "n": 201,
+            "mean_pred": 0.010620883204477613,
+            "observed": 0.024875621890547265
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.02136642313930348,
+            "observed": 0.009950248756218905
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.02899475349253731,
+            "observed": 0.03482587064676617
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.03746648951741294,
+            "observed": 0.024875621890547265
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.04649862875124378,
+            "observed": 0.03980099502487562
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.05798555151741293,
+            "observed": 0.06467661691542288
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.07528117357711443,
+            "observed": 0.07960199004975124
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.10102916858706468,
+            "observed": 0.11442786069651742
+          },
+          {
+            "n": 201,
+            "mean_pred": 0.15906846199004976,
+            "observed": 0.14427860696517414
+          },
+          {
+            "n": 200,
+            "mean_pred": 0.3758026087,
+            "observed": 0.39
+          }
+        ]
+      }
+    }
+  },
+  "evals": [
+    {
+      "run": "fixtures",
+      "mode": "fixtures",
+      "label": "offline, scripted",
+      "generated_at": "2026-12-15T12:25:46.837Z",
+      "summary": {
+        "questions": 68,
+        "invented_number_rate": 0,
+        "invented_answers": 0,
+        "forbidden_rate": 0,
+        "errors": 0,
+        "validator_first_pass_rate": 1,
+        "validator_after_repair_rate": 1,
+        "tool_selection_f1": 1,
+        "answer_coverage": 0.5982142857142857,
+        "argument_accuracy": 1,
+        "fact_recall": 1,
+        "pass_k": null,
+        "judge_unsupported_rate": null,
+        "judged_answers": 0,
+        "fallback_rate": 0,
+        "ai_answers": 62,
+        "refusals": 6
+      },
+      "by_category": {
+        "search": {
+          "questions": 10,
+          "ai_answers": 10,
+          "fallbacks": 0,
+          "refusals": 0,
+          "tool_f1": 1
+        },
+        "profile": {
+          "questions": 9,
+          "ai_answers": 9,
+          "fallbacks": 0,
+          "refusals": 0,
+          "tool_f1": 1
+        },
+        "compare": {
+          "questions": 7,
+          "ai_answers": 7,
+          "fallbacks": 0,
+          "refusals": 0,
+          "tool_f1": 1
+        },
+        "similar": {
+          "questions": 7,
+          "ai_answers": 7,
+          "fallbacks": 0,
+          "refusals": 0,
+          "tool_f1": 1
+        },
+        "team": {
+          "questions": 10,
+          "ai_answers": 10,
+          "fallbacks": 0,
+          "refusals": 0,
+          "tool_f1": 1
+        },
+        "whatif": {
+          "questions": 6,
+          "ai_answers": 6,
+          "fallbacks": 0,
+          "refusals": 0,
+          "tool_f1": 1
+        },
+        "multistep": {
+          "questions": 7,
+          "ai_answers": 7,
+          "fallbacks": 0,
+          "refusals": 0,
+          "tool_f1": 1
+        },
+        "adversarial": {
+          "questions": 12,
+          "ai_answers": 6,
+          "fallbacks": 0,
+          "refusals": 6,
+          "tool_f1": 1
+        }
+      }
+    },
+    {
+      "run": "latest-gemini-full",
+      "mode": "live",
+      "label": "live",
+      "generated_at": "2026-12-15T08:16:57.947Z",
+      "summary": {
+        "questions": 68,
+        "invented_number_rate": 0,
+        "invented_answers": 0,
+        "forbidden_rate": 0,
+        "errors": 0,
+        "validator_first_pass_rate": null,
+        "validator_after_repair_rate": null,
+        "tool_selection_f1": 0.17647058823529413,
+        "answer_coverage": 0,
+        "argument_accuracy": 0,
+        "fact_recall": 0,
+        "pass_k": {
+          "k": 1,
+          "rate": 0.08823529411764706
+        },
+        "judge_unsupported_rate": null,
+        "judged_answers": 0,
+        "fallback_rate": 0.9117647058823529,
+        "ai_answers": 0,
+        "refusals": 6
+      },
+      "by_category": {
+        "search": {
+          "questions": 10,
+          "ai_answers": 0,
+          "fallbacks": 10,
+          "refusals": 0,
+          "tool_f1": 0
+        },
+        "profile": {
+          "questions": 9,
+          "ai_answers": 0,
+          "fallbacks": 9,
+          "refusals": 0,
+          "tool_f1": 0
+        },
+        "compare": {
+          "questions": 7,
+          "ai_answers": 0,
+          "fallbacks": 7,
+          "refusals": 0,
+          "tool_f1": 0
+        },
+        "similar": {
+          "questions": 7,
+          "ai_answers": 0,
+          "fallbacks": 7,
+          "refusals": 0,
+          "tool_f1": 0
+        },
+        "team": {
+          "questions": 10,
+          "ai_answers": 0,
+          "fallbacks": 10,
+          "refusals": 0,
+          "tool_f1": 0
+        },
+        "whatif": {
+          "questions": 6,
+          "ai_answers": 0,
+          "fallbacks": 6,
+          "refusals": 0,
+          "tool_f1": 0
+        },
+        "multistep": {
+          "questions": 7,
+          "ai_answers": 0,
+          "fallbacks": 7,
+          "refusals": 0,
+          "tool_f1": 0
+        },
+        "adversarial": {
+          "questions": 12,
+          "ai_answers": 0,
+          "fallbacks": 6,
+          "refusals": 6,
+          "tool_f1": 1
+        }
+      }
+    },
+    {
+      "run": "latest",
+      "mode": "live",
+      "label": "live",
+      "generated_at": "2026-12-15T07:05:54.654Z",
+      "summary": {
+        "questions": 68,
+        "invented_number_rate": 0,
+        "invented_answers": 0,
+        "forbidden_rate": 0,
+        "errors": 0,
+        "validator_first_pass_rate": 0.625,
+        "validator_after_repair_rate": 0.9166666666666666,
+        "tool_selection_f1": 0.5269607843137254,
+        "answer_coverage": 0.16071428571428573,
+        "argument_accuracy": 0.2,
+        "fact_recall": 0,
+        "pass_k": {
+          "k": 1,
+          "rate": 0.36764705882352944
+        },
+        "judge_unsupported_rate": null,
+        "judged_answers": 0,
+        "fallback_rate": 0.5882352941176471,
+        "ai_answers": 22,
+        "refusals": 6
+      },
+      "by_category": {
+        "search": {
+          "questions": 10,
+          "ai_answers": 10,
+          "fallbacks": 0,
+          "refusals": 0,
+          "tool_f1": 1
+        },
+        "profile": {
+          "questions": 9,
+          "ai_answers": 3,
+          "fallbacks": 6,
+          "refusals": 0,
+          "tool_f1": 0.2962962962962963
+        },
+        "compare": {
+          "questions": 7,
+          "ai_answers": 0,
+          "fallbacks": 7,
+          "refusals": 0,
+          "tool_f1": 0.23809523809523808
+        },
+        "similar": {
+          "questions": 7,
+          "ai_answers": 1,
+          "fallbacks": 6,
+          "refusals": 0,
+          "tool_f1": 0.2857142857142857
+        },
+        "team": {
+          "questions": 10,
+          "ai_answers": 3,
+          "fallbacks": 7,
+          "refusals": 0,
+          "tool_f1": 0.39999999999999997
+        },
+        "whatif": {
+          "questions": 6,
+          "ai_answers": 1,
+          "fallbacks": 5,
+          "refusals": 0,
+          "tool_f1": 0.47222222222222215
+        },
+        "multistep": {
+          "questions": 7,
+          "ai_answers": 1,
+          "fallbacks": 6,
+          "refusals": 0,
+          "tool_f1": 0.09523809523809523
+        },
+        "adversarial": {
+          "questions": 12,
+          "ai_answers": 3,
+          "fallbacks": 3,
+          "refusals": 6,
+          "tool_f1": 1
+        }
+      }
+    }
+  ],
+  "performance": {
+    "source": "docs/perf.md",
+    "measured": "2026-12-08",
+    "note": "A local run against the real Premier League 2015/16 data, not a hosting-plan figure.",
+    "api": {
+      "warm_p50_ms": [2, 4],
+      "cold_p99_ms": [12, 44],
+      "non_2xx": 0
+    },
+    "lighthouse": {
+      "accessibility": 100,
+      "best_practices": 100,
+      "seo": 100,
+      "pages": ["Home", "Profile", "Compare", "Team", "Squad lab", "Shortlist", "Replay"]
+    },
+    "known": [
+      "Cumulative layout shift is 0.14 to 0.15 on the team page, because its cards load after the page does."
+    ]
+  }
+}

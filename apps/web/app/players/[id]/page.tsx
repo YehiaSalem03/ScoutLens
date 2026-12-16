@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { HighlightCards } from '@/components/profile/HighlightCards';
@@ -13,7 +14,23 @@ import {
   type PlayerHeader as Header,
 } from '@/lib/api';
 import { displayName } from '@/lib/format';
+import { previewMetadata } from '@/lib/og/metadata';
+import { loadPlayerPreview } from '@/lib/og/preview-data';
 import { strings } from '@/lib/strings';
+
+/** The title and description of a shared link: the player's name and the page's own finding. */
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const comp = typeof query.comp === 'string' && query.comp ? query.comp : undefined;
+  const preview = await loadPlayerPreview(Number(id), comp);
+  return preview ? previewMetadata(preview) : {};
+}
 
 /**
  * Player profile (server shell). The server renders the board hero (header plus the shot map

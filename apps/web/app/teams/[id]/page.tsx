@@ -1,4 +1,5 @@
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { InvestigatePanel } from '@/components/ai/InvestigatePanel';
 import { TeamCards } from '@/components/team/TeamCards';
@@ -13,9 +14,24 @@ import {
   type SquadLineup,
   type TeamHeader,
 } from '@/lib/api';
+import { previewMetadata } from '@/lib/og/metadata';
+import { loadTeamPreview } from '@/lib/og/preview-data';
 import { strings } from '@/lib/strings';
 import { parseComp, parseTab, parseWindow } from '@/lib/team-params';
 import { ErrorState } from '@/components/ui/ErrorState';
+
+/** The title and description of a shared link: the team and its points against expected points. */
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const preview = await loadTeamPreview(Number(id), parseComp(query.comp));
+  return preview ? previewMetadata(preview) : {};
+}
 
 /**
  * Team page (server shell): the board hero and the tab bar are rendered here from the URL; the cards of the Overview and Insights tabs are client components seeded with the one team

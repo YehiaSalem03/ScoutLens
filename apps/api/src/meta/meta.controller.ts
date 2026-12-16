@@ -1,8 +1,8 @@
-import { Controller, Get, Inject } from '@nestjs/common';
+import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
 import { CachePerDataVersion } from '../cache/cache.decorators';
-import { MetaDto } from './meta.schemas';
+import { MetaDto, ReliabilityDto, ReliabilityQueryDto } from './meta.schemas';
 import { MetaService } from './meta.service';
 
 @ApiTags('meta')
@@ -16,5 +16,13 @@ export class MetaController {
   @ZodResponse({ status: 200, type: MetaDto })
   get() {
     return this.meta.getMeta();
+  }
+
+  /** How many minutes each metric needs before a per-90 is stable, measured on this data. */
+  @Get('reliability')
+  @CachePerDataVersion(300)
+  @ZodResponse({ status: 200, type: ReliabilityDto })
+  reliability(@Query() query: ReliabilityQueryDto) {
+    return this.meta.getReliability(query.comp);
   }
 }

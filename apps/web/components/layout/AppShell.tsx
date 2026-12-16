@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { ChatPanel } from '@/components/ai/ChatPanel';
 import type { Meta } from '@/lib/api';
 import { strings } from '@/lib/strings';
@@ -42,6 +43,11 @@ export function AppShell({ meta, children }: { meta: Meta | null; children: Reac
                   {strings.footer.attribution}
                 </a>
                 . {strings.footer.modelNote}
+              </p>
+              <p>
+                <Link href="/how-it-works" className="underline">
+                  {strings.footer.howItWorks}
+                </Link>
               </p>
               {meta && (
                 <p className="md:ml-auto print:hidden" data-testid="data-version">

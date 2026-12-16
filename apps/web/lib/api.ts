@@ -15,6 +15,8 @@ import type { Card, Dashboard } from '@scoutlens/shared';
 
 export type { Meta, PlayerSearchPage };
 export type PlayerSearchRow = PlayerSearchPage['items'][number];
+export type Reliability = components['schemas']['ReliabilityDto_Output'];
+export type ReliabilityRow = Reliability[number];
 export type PlayerHeader = components['schemas']['PlayerHeaderDto_Output'];
 export type SimilarResult = components['schemas']['SimilarResultDto_Output'];
 export type SimilarRow = SimilarResult['results'][number];
@@ -114,6 +116,16 @@ export async function fetchMeta(): Promise<Meta> {
   // Uncached: the page that calls this is already dynamic (it reads searchParams), and the
   // API answers /meta from its own per-data_version cache.
   const { data, error, response } = await client().GET('/meta', { cache: 'no-store' });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data;
+}
+
+/** How many minutes each metric needs before a per-90 is stable; the How it works page shows it. */
+export async function fetchReliability(comp?: string): Promise<Reliability> {
+  const { data, error, response } = await client().GET('/meta/reliability', {
+    params: { query: comp ? { comp } : {} },
+    cache: 'no-store',
+  });
   if (!data) throw new ApiError(JSON.stringify(error), response.status);
   return data;
 }

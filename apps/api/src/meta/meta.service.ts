@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { metricById } from '@scoutlens/shared';
 import { APP_CONFIG } from '../config/config.module';
 import type { Env } from '../config/env';
 import { DuckDbService } from '../data/duckdb.service';
-import type { Meta } from './meta.schemas';
+import type { Meta, ReliabilityRow } from './meta.schemas';
 
 /** Credit line and logo duty from the StatsBomb Open Data licence (docs/DATA_LICENCES.md, section 1.4). */
 const ATTRIBUTION = {
@@ -61,6 +62,46 @@ export class MetaService {
         },
         attribution: { ...ATTRIBUTION },
       };
+    });
+  }
+
+  /**
+   * The reliability table of one competition-season (built by the pipeline, section "metric_reliability").
+   * Least data needed first; metrics that could not be measured come last. An unknown comp is an empty list.
+   */
+  getReliability(comp?: string): Promise<ReliabilityRow[]> {
+    return this.duck.withConnection(async (db) => {
+      const target =
+        comp ??
+        (
+          await db.all<{ comp_season: string }>(
+            'SELECT comp_season FROM competitions ORDER BY matches_ingested DESC, comp_season LIMIT 1',
+          )
+        )[0]?.comp_season;
+      if (!target) return [];
+      const rows = await db.all<{
+        metric_id: string;
+        r_half: number | null;
+        n_players: number;
+        minutes_to_reliable: number | null;
+      }>(
+        `SELECT metric_id, r_half, n_players::INTEGER AS n_players, minutes_to_reliable
+         FROM metric_reliability WHERE comp_season = ?`,
+        [target],
+      );
+      return rows
+        .map((r) => ({
+          metric_id: r.metric_id,
+          label: metricById(r.metric_id)?.label ?? r.metric_id,
+          r_half: r.r_half,
+          n_players: r.n_players,
+          minutes_to_reliable: r.minutes_to_reliable,
+        }))
+        .sort(
+          (a, b) =>
+            (a.minutes_to_reliable ?? Infinity) - (b.minutes_to_reliable ?? Infinity) ||
+            a.label.localeCompare(b.label),
+        );
     });
   }
 }

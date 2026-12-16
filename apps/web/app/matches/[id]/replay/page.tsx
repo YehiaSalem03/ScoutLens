@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { notFound } from 'next/navigation';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -7,7 +8,19 @@ import { FinalScore, LineupBoards } from '@/components/replay/LineupBoard';
 import { ReplayView } from '@/components/replay/ReplayView';
 import { parseReplaySpeed } from '@/components/replay/replay-speed';
 import { fetchMatch, fetchMatchStats } from '@/lib/api';
+import { previewMetadata } from '@/lib/og/metadata';
+import { loadMatchPreview } from '@/lib/og/preview-data';
 import { strings } from '@/lib/strings';
+
+/** The title and description of a shared link: the fixture, its date and the expected goals. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const preview = await loadMatchPreview(Number((await params).id));
+  return preview ? previewMetadata(preview) : {};
+}
 
 /** Replay screen (server shell): loads the match once, then the client view owns the stream. */
 export default async function ReplayPage({

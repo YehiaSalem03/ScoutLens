@@ -148,6 +148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/meta/reliability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MetaController_reliability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/players/search": {
         parameters: {
             query?: never;
@@ -766,6 +782,16 @@ export interface components {
                 logo_required: boolean;
             };
         };
+        ReliabilityDto_Output: {
+            metric_id: string;
+            label: string;
+            /** @description Split-half reliability: the Pearson r between a per-90 from odd and even matches. Null when too few players or minutes to measure it. */
+            r_half: number | null;
+            /** @description Players in the correlation. */
+            n_players: number;
+            /** @description Minutes after which a per-90 of this metric reaches the target reliability (Spearman-Brown). Null when r is not above 0. */
+            minutes_to_reliable: number | null;
+        }[];
         PlayerSearchPageDto_Output: {
             items: {
                 player_id: number;
@@ -1922,6 +1948,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MetaDto_Output"];
+                };
+            };
+        };
+    };
+    MetaController_reliability: {
+        parameters: {
+            query?: {
+                /** @description Competition-season id; defaults to the one with most matches ingested. */
+                comp?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReliabilityDto_Output"];
                 };
             };
         };

@@ -100,6 +100,17 @@ jobs:
       - name: Fail if the generated client is stale
         run: git diff --exit-code -- packages/api-client || (echo "Run 'pnpm gen:client' and commit the result." && exit 1)
 
+  # The xG numbers on the How it works page are a committed copy of data/ml/reports/xg/metrics.json.
+  methods-drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Fail if the xG part of methods.json is stale
+        run: node scripts/methods-sync.mjs --check
+
   # The invented-number gate (PLAN section 10): the real chat loop, tools, validator and renderer
   # replay recorded model replies against the synthetic fixture DB. No key, no network. Fails on any
   # invented figure, any forbidden phrase, or a stale cassette (a changed brief or tool needs a
