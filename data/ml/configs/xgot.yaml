@@ -1,0 +1,32 @@
+# Post-shot xG (xGOT) settings: P(goal | the shot was on target), from shot context plus where the ball went.
+# Shots and the match-level split are the xG ones, so no match is in the training set of one model and the test set of the other.
+data:
+  shots: ../build/parquet/shots.parquet
+  scope: pl1516
+
+# Outcomes that count as on target. A save that goes on to hit the post is on target; "Saved Off Target" and "Post" are not.
+on_target: [Goal, Saved, Saved to Post]
+
+flags: [one_on_one, follows_dribble, deflected]   # same shot flags as xG v2
+
+lr:
+  c_grid: [0.003, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0]
+  max_iter: 3000
+  random_state: 42
+
+cv:
+  folds: 5
+  seed: 11
+
+bootstrap:
+  n_boot: 1000
+  seed: 20260102
+  coef_boot: 200
+
+calibration:
+  bins: 8          # about 3k on-target shots: fewer bins than xG
+
+learning_curve:
+  fractions: [0.1, 0.2, 0.4, 0.6, 0.8, 1.0]
+  repeats: 5
+  seed: 5

@@ -44,7 +44,7 @@ async function seededDb(withFormation = false): Promise<string> {
       // Player 5 scores (xG 0.2) in the first half of the season only.
       const goal = n <= 5;
       await conn.run(
-        `INSERT INTO shots VALUES ('00000000-0000-0000-0001-${String(id).padStart(12, '0')}', ${id}, 10, 5, 108, 40, 10, 'Right Foot', 'Normal', 'Open Play', NULL, FALSE, FALSE, NULL, NULL, NULL, FALSE, ${goal ? "'Goal'" : "'Saved'"}, ${goal}, 0.2, 0.2, NULL, NULL)`,
+        `INSERT INTO shots VALUES ('00000000-0000-0000-0001-${String(id).padStart(12, '0')}', ${id}, 10, 5, 108, 40, 10, 'Right Foot', 'Normal', 'Open Play', NULL, FALSE, FALSE, NULL, NULL, NULL, FALSE, ${goal ? "'Goal'" : "'Saved'"}, ${goal}, 0.2, 0.2, NULL, NULL, NULL, FALSE, FALSE, FALSE, NULL, NULL, NULL)`,
       );
     }
     if (withFormation) {

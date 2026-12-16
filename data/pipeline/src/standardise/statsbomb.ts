@@ -10,7 +10,7 @@
  * Coordinates are kept in the acting team's frame (trap 1); see geometry.ts.
  */
 import { CoercionStats, flag, idOf, int, nameOf, num, opt, point, point3 } from '../coerce.ts';
-import { defendersInCone, goalkeeperFeatures } from './geometry.ts';
+import { defendersInCone, goalkeeperFeatures, goalkeeperId } from './geometry.ts';
 import type { FreezeFrameEntry } from './geometry.ts';
 import { MAX_PLAYING_PERIOD, minutesPlayed, parseTimestampMs, spellSeconds } from './minutes.ts';
 import type { PeriodEndsClockS, PositionSpell } from './minutes.ts';
@@ -132,6 +132,7 @@ function freezeFrameOf(shot: Json): FreezeFrameEntry[] | null {
       location,
       isTeammate: flag(o['teammate']),
       isGoalkeeper: nameOf(o['position']) === 'Goalkeeper',
+      playerId: idOf(o['player']),
     });
   }
   return out;
@@ -323,6 +324,11 @@ export function standardiseStatsBomb(
         xg_statsbomb: xgStatsbomb,
         key_pass_id: keyPassId,
         end_z: endLoc?.z ?? null,
+        end_y: endLoc?.y ?? null,
+        one_on_one: flag(detail['one_on_one']),
+        follows_dribble: flag(detail['follows_dribble']),
+        deflected: flag(detail['deflected']),
+        gk_id: frame ? goalkeeperId(frame) : null,
       });
     }
   }

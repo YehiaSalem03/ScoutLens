@@ -8,13 +8,12 @@ depend on geometry (pipeline plan D8).
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
 
-SPLIT_SEED = 20240607
-TEST_FRACTION = 0.2
-VALID_FRACTION_OF_TRAIN = 0.15
+from ml.common.config import load_config
 
 
 def load_shots(parquet_path: str | Path) -> pd.DataFrame:
@@ -22,14 +21,19 @@ def load_shots(parquet_path: str | Path) -> pd.DataFrame:
 
 
 def split_by_match(
-    df: pd.DataFrame, seed: int = SPLIT_SEED
+    df: pd.DataFrame, seed: int | None = None, cfg: dict[str, Any] | None = None
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """(train, valid, test) with disjoint match_id sets; deterministic for a given seed."""
+    """(train, valid, test) with disjoint match_id sets; deterministic for a given seed.
+
+    Fractions and the default seed come from the `split` block of configs/xg.yaml.
+    """
+    split = (cfg or load_config("xg"))["split"]
+    seed = split["seed"] if seed is None else seed
     matches = np.sort(df["match_id"].unique())
     rng = np.random.default_rng(seed)
     rng.shuffle(matches)
-    n_test = max(1, round(len(matches) * TEST_FRACTION))
-    n_valid = max(1, round((len(matches) - n_test) * VALID_FRACTION_OF_TRAIN))
+    n_test = max(1, round(len(matches) * split["test_fraction"]))
+    n_valid = max(1, round((len(matches) - n_test) * split["valid_fraction_of_train"]))
     test_ids = set(matches[:n_test])
     valid_ids = set(matches[n_test : n_test + n_valid])
     mid = df["match_id"]

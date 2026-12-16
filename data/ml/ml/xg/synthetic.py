@@ -9,7 +9,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .features import goal_angle, goal_distance
+from .features import GOAL_CENTRE_Y, goal_angle, goal_distance
 
 _BODY = ["Right Foot", "Left Foot", "Head", "Other"]
 _BODY_P = [0.54, 0.29, 0.16, 0.01]
@@ -31,6 +31,9 @@ def make_shots(n: int, seed: int = 7, matches: int = 40) -> pd.DataFrame:
     defenders = rng.poisson(1.2, n).astype(float)
     gk_dist = np.array([goal_distance(a, b) for a, b in zip(x, y)]) + rng.normal(0, 1.5, n)
     gk_off = np.abs(rng.normal(2.0, 1.5, n))
+    one_on_one = rng.random(n) < 0.05
+    follows_dribble = rng.random(n) < 0.01
+    deflected = rng.random(n) < 0.015
     no_frame = rng.random(n) < 0.01
     defenders[no_frame] = np.nan
     gk_dist[no_frame] = np.nan
@@ -47,8 +50,20 @@ def make_shots(n: int, seed: int = 7, matches: int = 40) -> pd.DataFrame:
         - 0.6 * (shot_type == "Free Kick")
         + 0.5 * (assist == "Through Ball")
         - 0.3 * under_pressure
+        + 0.9 * one_on_one
+        + 0.4 * follows_dribble
+        - 0.5 * deflected
     )
     goal = rng.random(n) < 1 / (1 + np.exp(-logit))
+    # Placement (for xGOT): goals are placed nearer the posts and off the keeper's reach, saves
+    # nearer the middle. On-target means a goal or a shot the keeper stopped.
+    on_target = goal | (rng.random(n) < 0.3)
+    dy = np.where(goal, 4.0 * rng.beta(2.2, 1.2, n), 4.0 * rng.beta(1.2, 2.2, n))
+    end_y = GOAL_CENTRE_Y + np.where(rng.random(n) < 0.5, -dy, dy)
+    end_z = np.where(goal, 2.67 * rng.beta(1.6, 1.8, n), 2.67 * rng.beta(1.2, 3.0, n))
+    outcome = np.where(goal, "Goal", np.where(on_target, "Saved", np.where(rng.random(n) < 0.5, "Off T", "Blocked")))
+    end_y = np.where(np.isin(outcome, ["Goal", "Saved"]), end_y, np.nan)
+    end_z = np.where(np.isin(outcome, ["Goal", "Saved"]), end_z, np.nan)
     return pd.DataFrame(
         {
             "match_id": rng.integers(1, matches + 1, n).astype("int32"),
@@ -62,7 +77,14 @@ def make_shots(n: int, seed: int = 7, matches: int = 40) -> pd.DataFrame:
             "defenders_in_cone": defenders,
             "gk_distance": gk_dist,
             "gk_off_line": gk_off,
+            "one_on_one": one_on_one,
+            "follows_dribble": follows_dribble,
+            "deflected": deflected,
             "is_penalty": False,
+            "outcome": outcome,
+            "end_y": end_y,
+            "end_z": end_z,
+            "gk_id": rng.integers(1, 25, n).astype("int32"),
             "is_goal": goal,
             "xg_statsbomb": 1 / (1 + np.exp(-(logit + rng.normal(0, 0.15, n)))),
         }

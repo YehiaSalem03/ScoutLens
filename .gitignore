@@ -35,3 +35,9 @@ data/llm_logs/
 
 # Eval run output (the live workflow uploads it as an artifact)
 evals/results/
+
+# ML harness: local MLflow store and fitted-model cache
+data/ml/mlruns/
+data/ml/.cache/
+data/ml/.mypy_cache/
+data/ml/.ruff_cache/
