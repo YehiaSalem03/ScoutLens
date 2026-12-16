@@ -21,12 +21,44 @@ function coord(v: unknown, max: number): number | null {
 
 export type ShotClass = 'goal' | 'on_target' | 'blocked' | 'off_target';
 
+/** One reason behind a shot's xG: a feature group, its value for this shot, and its pull on the log-odds. */
+export interface ShotReason {
+  label: string;
+  value: string | number | null;
+  /** Positive raises the chance, negative lowers it. */
+  pull: number;
+}
+
+/** `shots.xg_why` arrives as JSON text; anything unreadable is "no explanation", never an error. */
+export function readReasons(raw: unknown): ShotReason[] | null {
+  if (typeof raw !== 'string') return null;
+  try {
+    const parsed = JSON.parse(raw) as { top?: unknown };
+    if (!Array.isArray(parsed.top)) return null;
+    const out: ShotReason[] = [];
+    for (const t of parsed.top as Row[]) {
+      const pull = num(t.c);
+      const label = str(t.label);
+      if (pull === null || label === null) continue;
+      const value = typeof t.v === 'number' || typeof t.v === 'string' ? t.v : null;
+      out.push({ label, value, pull });
+    }
+    return out.length > 0 ? out : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface ShotPoint {
   id: string;
   minute: number;
   x: number;
   y: number;
   xg: number | null;
+  /** Post-shot xG: only on-target, non-penalty shots have one. */
+  xgot: number | null;
+  /** The top reasons behind the xG, or null when the model could not explain the shot. */
+  reasons: ShotReason[] | null;
   outcome: string;
   cls: ShotClass;
   penalty: boolean;
@@ -54,6 +86,8 @@ export function readShots(rows: readonly Row[]): ShotPoint[] {
         x,
         y,
         xg: num(r.xg),
+        xgot: num(r.xgot),
+        reasons: readReasons(r.xg_why),
         outcome,
         cls: classifyShot(outcome, r.is_goal === true),
         penalty: r.is_penalty === true,

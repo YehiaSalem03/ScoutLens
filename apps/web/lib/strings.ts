@@ -472,8 +472,24 @@ export const strings = {
     radarLabel: (title: string, names: string[], axes: number) =>
       `${title}: ${names.join(', ')} across ${axes} metrics, percentile 0 to 100`,
     xgTimelineLabel: (summary: string) => `Cumulative xG over the match: ${summary}`,
-    shotTooltip: (p: { minute: number; xg: number | null; outcome: string; extra: string }) =>
-      `${p.minute}' ${p.outcome}${p.extra}, ${p.xg === null ? 'xG n/a' : `${p.xg.toFixed(2)} xG`}`,
+    shotTooltip: (p: {
+      minute: number;
+      xg: number | null;
+      outcome: string;
+      extra: string;
+      xgot?: number | null;
+      reasons?: Array<{ label: string; value: string | number | null; pull: number }> | null;
+    }) =>
+      `${p.minute}' ${p.outcome}${p.extra}, ${p.xg === null ? 'xG n/a' : `${p.xg.toFixed(2)} xG`}${p.xgot == null ? '' : `, ${p.xgot.toFixed(2)} post-shot xG`}${
+        p.reasons && p.reasons.length > 0
+          ? `. Why: ${p.reasons
+              .map(
+                (r) =>
+                  `${r.label.toLowerCase()}${typeof r.value === 'string' ? ` (${r.value.toLowerCase()})` : ''} ${r.pull >= 0 ? 'raises' : 'lowers'} it`,
+              )
+              .join(', ')}`
+          : ''
+      }`,
     passTooltip: (p: {
       minute: number;
       outcome: string;
