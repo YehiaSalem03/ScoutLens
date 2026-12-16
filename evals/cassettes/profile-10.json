@@ -8,11 +8,11 @@
         {
           "id": "call_0",
           "name": "explain_shot",
-          "arguments": "{\"player_id\":90211,\"pick\":\"biggest_miss\"}"
+          "arguments": "{\"player_id\":90211,\"pick\":\"miss\"}"
         }
       ]
     },
-    "81ffbd254782a2a2bf11b030a041cf56bbb13de4addd5b213c02a853dc38a8cc": {
+    "d7c85aeb999d68ebd1b8fa99d88192303a200e617d217bbe2a6d12d4ae05021a": {
       "content": "The tools returned nothing that answers that, so there is nothing to report.",
       "toolCalls": []
     }

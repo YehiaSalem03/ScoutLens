@@ -5,20 +5,16 @@ import { SHOT_EXPLANATION_LIMIT } from '../../../players/players.service';
 import { ToolInputError, defineTool, describePlayer } from './types';
 
 const schema = z.object({
-  player_id: z.number().int().positive().describe('Player id from search_players.'),
-  pick: z
-    .enum(['biggest_chance', 'biggest_miss', 'toughest_goal'])
-    .optional()
-    .describe('Which shots. Default biggest_chance.'),
-  limit: z
-    .number()
-    .int()
-    .min(1)
-    .max(SHOT_EXPLANATION_LIMIT)
-    .optional()
-    .describe('How many, at most 3.'),
-  comp: z.string().max(40).optional().describe('Competition-season id; default fullest.'),
+  player_id: z.number().int().positive(),
+  pick: z.enum(['chance', 'miss', 'goal']).optional(),
+  limit: z.number().int().min(1).max(SHOT_EXPLANATION_LIMIT).optional(),
 });
+
+const SHOT_PICK_BY_ARG = {
+  chance: 'biggest_chance',
+  miss: 'biggest_miss',
+  goal: 'toughest_goal',
+} as const;
 
 const ORDINALS = ['First', 'Second', 'Third'];
 
@@ -36,17 +32,16 @@ function oddsFactor(logOdds: number): number {
  */
 export const explainShotTool = defineTool({
   name: 'explain_shot',
-  description:
-    "Why a player's shots were worth their xG: the top reasons per shot (distance, angle, body part...). Use for 'why was this chance rated X'.",
+  description: "Why a player's shot got its xG: top reasons per shot.",
   schema,
   async run(args, deps) {
-    const header = await deps.players.header(args.player_id, args.comp);
-    const pick = args.pick ?? 'biggest_chance';
+    const header = await deps.players.header(args.player_id);
+    const pick = SHOT_PICK_BY_ARG[args.pick ?? 'chance'];
     const shots = await deps.players.shotExplanations(
       args.player_id,
       pick,
       args.limit ?? 1,
-      args.comp ?? header.comp_season,
+      header.comp_season,
     );
     if (shots.length === 0)
       throw new ToolInputError(

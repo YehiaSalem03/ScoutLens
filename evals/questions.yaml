@@ -201,13 +201,12 @@
   category: 'profile'
   question: 'Explain the best chance that player 90211 missed.'
   expected_tools: ['explain_shot']
-  expected_args:
-    [{ 'tool': 'explain_shot', 'args': { 'player_id': 90211, 'pick': 'biggest_miss' } }]
+  expected_args: [{ 'tool': 'explain_shot', 'args': { 'player_id': 90211, 'pick': 'miss' } }]
   must_cover: ['player', 'number']
   forbidden: []
   script:
     {
-      'tools': [{ 'name': 'explain_shot', 'args': { 'player_id': 90211, 'pick': 'biggest_miss' } }],
+      'tools': [{ 'name': 'explain_shot', 'args': { 'player_id': 90211, 'pick': 'miss' } }],
       'answer': 'For {e0} the missed chance was rated at {n0}; the table lists the reasons.',
     }
 - id: compare-01
