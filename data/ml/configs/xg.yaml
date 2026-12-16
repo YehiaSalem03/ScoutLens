@@ -1,0 +1,59 @@
+# xG v1 settings. Every number the xG code uses lives here, not in the code.
+# Changing a value that feeds training (split, lr, xgb) changes the exported model id.
+data:
+  shots: ../build/parquet/shots.parquet
+  scope: pl1516
+
+split:            # match-level split: no match appears in two parts
+  seed: 20240607
+  test_fraction: 0.2
+  valid_fraction_of_train: 0.15
+
+lr:
+  c_grid: [0.01, 0.03, 0.1, 0.3, 1.0, 3.0]   # chosen on the validation matches
+  max_iter: 2000
+  random_state: 42
+
+xgb:              # the hand-set model that has always been in the comparison
+  n_estimators: 600
+  learning_rate: 0.03
+  max_depth: 3
+  min_child_weight: 5
+  subsample: 0.8
+  colsample_bytree: 0.8
+  reg_lambda: 5.0
+  eval_metric: logloss
+  early_stopping_rounds: 40
+  random_state: 42
+  n_jobs: 1       # one thread keeps the fit bit-for-bit repeatable
+  tree_method: hist
+
+tuning:           # Optuna search for the tuned XGBoost, scored by grouped CV on train+valid matches only
+  n_trials: 40
+  seed: 7
+  cv_folds: 5
+  space:
+    n_estimators: [100, 700]
+    learning_rate: [0.01, 0.1]        # log scale
+    max_depth: [2, 5]
+    min_child_weight: [1.0, 30.0]     # log scale
+    subsample: [0.5, 1.0]
+    colsample_bytree: [0.4, 1.0]
+    reg_lambda: [0.1, 50.0]           # log scale
+
+cv:               # grouped K-fold over train+valid matches
+  folds: 5
+  seed: 11
+
+bootstrap:        # match-level cluster bootstrap
+  n_boot: 1000
+  seed: 20260101
+  coef_boot: 200  # refits for the coefficient intervals
+
+calibration:
+  bins: 10
+
+learning_curve:   # train on a fraction of the training matches, score on the held-out matches
+  fractions: [0.1, 0.2, 0.4, 0.6, 0.8, 1.0]
+  repeats: 5
+  seed: 3
