@@ -70,6 +70,11 @@ export const PARQUET_TABLES = {
     ['xg_statsbomb', 'DOUBLE'],
     ['key_pass_id', 'VARCHAR'],
     ['end_z', 'DOUBLE'],
+    ['end_y', 'DOUBLE'],
+    ['one_on_one', 'BOOLEAN'],
+    ['follows_dribble', 'BOOLEAN'],
+    ['deflected', 'BOOLEAN'],
+    ['gk_id', 'INTEGER'],
   ],
   player_match: [
     ['match_id', 'INTEGER'],

@@ -73,7 +73,7 @@ export async function addTeamShots(
     (s, i) =>
       `('${ids[i]}', ${s.match ?? 1}, ${s.team}, 1, 100, 40, 10, NULL, NULL, NULL, NULL, FALSE, FALSE,
       NULL, NULL, NULL, ${s.penalty ? 'TRUE' : 'FALSE'}, '${s.goal ? 'Goal' : 'Saved'}',
-      ${s.goal ? 'TRUE' : 'FALSE'}, ${num(s.xg)}, NULL, NULL, NULL)`,
+      ${s.goal ? 'TRUE' : 'FALSE'}, ${num(s.xg)}, NULL, NULL, NULL, NULL, FALSE, FALSE, FALSE, NULL, NULL, NULL)`,
   );
   if (values.length > 0) await duck.conn.run(`INSERT INTO shots VALUES ${values.join(',\n')}`);
 }

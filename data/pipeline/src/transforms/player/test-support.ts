@@ -69,6 +69,10 @@ export interface Shot {
   goal?: boolean;
   penalty?: boolean;
   xg: number | null;
+  /** Post-shot xG, set on on-target shots only. */
+  xgot?: number | null;
+  /** The defending goalkeeper's player id (shots.gk_id). */
+  gk?: number | null;
   keyPass?: number | null;
   match?: number;
   team?: number;
@@ -98,7 +102,7 @@ export async function addShots(duck: Duck, shots: Shot[]): Promise<void> {
     (s) =>
       `('${uuid(s.id)}', ${s.match ?? 1}, ${s.team ?? 10}, ${s.player}, 100, 40, 10, NULL, NULL, NULL, NULL, FALSE, FALSE,
       NULL, NULL, NULL, ${s.penalty ? 'TRUE' : 'FALSE'}, '${s.goal ? 'Goal' : 'Saved'}',
-      ${s.goal ? 'TRUE' : 'FALSE'}, ${num(s.xg)}, NULL, ${s.keyPass ? `'${uuid(s.keyPass)}'` : 'NULL'}, NULL)`,
+      ${s.goal ? 'TRUE' : 'FALSE'}, ${num(s.xg)}, NULL, ${s.keyPass ? `'${uuid(s.keyPass)}'` : 'NULL'}, NULL, NULL, FALSE, FALSE, FALSE, ${s.gk ?? 'NULL'}, ${num(s.xgot ?? null)}, NULL)`,
   );
   if (values.length === 0) return;
   await duck.conn.run(`INSERT INTO shots VALUES ${values.join(',\n')}`);

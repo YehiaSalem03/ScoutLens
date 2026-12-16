@@ -68,7 +68,11 @@ CREATE TABLE shots (
   body_part TEXT NULL, technique TEXT NULL, shot_type TEXT NULL, assist_type TEXT NULL, first_time BOOLEAN,
   under_pressure BOOLEAN, defenders_in_cone INT NULL, gk_distance DOUBLE NULL, gk_off_line DOUBLE NULL,
   is_penalty BOOLEAN, outcome TEXT, is_goal BOOLEAN, xg DOUBLE NULL, xg_statsbomb DOUBLE NULL,
-  key_pass_id UUID NULL, end_z DOUBLE NULL
+  key_pass_id UUID NULL, end_z DOUBLE NULL, end_y DOUBLE NULL,
+  -- StatsBomb shot flags (present only when true, so FALSE when absent) and the defending keeper from the freeze frame.
+  one_on_one BOOLEAN, follows_dribble BOOLEAN, deflected BOOLEAN, gk_id INT NULL,
+  -- Post-shot xG (on-target, non-penalty shots only) and the top shot-feature contributions as JSON (xg_why).
+  xgot DOUBLE NULL, xg_why VARCHAR NULL
 );
 
 CREATE TABLE substitutions (

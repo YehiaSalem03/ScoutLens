@@ -264,6 +264,14 @@ describe('kept subtype fields', () => {
     expect(blocked.every((s) => s.end_z === null)).toBe(true);
     const onTarget = A1.shots.filter((s) => s.outcome !== 'Blocked');
     expect(onTarget.every((s) => s.end_z === 1.1)).toBe(true);
+    // The end y is kept for every shot with an end location, and the v2 flags are false unless StatsBomb sets them.
+    expect(onTarget.every((s) => typeof s.end_y === 'number')).toBe(true);
+    expect(blocked.every((s) => s.end_y !== null)).toBe(true);
+    expect(
+      A1.shots.every(
+        (s) => s.one_on_one === false && s.follows_dribble === false && s.deflected === false,
+      ),
+    ).toBe(true);
     // A pass or carry end is 2D; its x and y are still kept.
     expect(passes.some((p) => p.end_x !== null)).toBe(true);
   });

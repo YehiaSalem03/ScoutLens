@@ -56,6 +56,8 @@ export interface FreezeFrameEntry {
   location: Point;
   isTeammate: boolean;
   isGoalkeeper: boolean;
+  /** StatsBomb player id of the entry, when present. */
+  playerId?: number | null;
 }
 
 /**
@@ -68,6 +70,11 @@ export function defendersInCone(shooter: Point, frame: FreezeFrameEntry[]): numb
   return frame.filter(
     (f) => !f.isTeammate && !f.isGoalkeeper && inTriangle(f.location, shooter, postA, postB),
   ).length;
+}
+
+/** The opposing goalkeeper's player id from the freeze frame, or null (no frame, or no keeper in it). */
+export function goalkeeperId(frame: FreezeFrameEntry[]): number | null {
+  return frame.find((f) => !f.isTeammate && f.isGoalkeeper)?.playerId ?? null;
 }
 
 /** The opposing goalkeeper's distance from the shot and how far he stands off his line, or nulls. */

@@ -91,6 +91,14 @@ export interface StdShot {
   key_pass_id: string | null;
   /** Height at which the shot crossed the goal line; NULL when the end location is 2D. */
   end_z?: number | null;
+  /** Where the shot crossed the goal line across the goal (StatsBomb y, 36 to 44 between the posts); NULL when unknown. */
+  end_y?: number | null;
+  /** StatsBomb shot flags, present only when true (so false, not NULL, when absent). */
+  one_on_one?: boolean;
+  follows_dribble?: boolean;
+  deflected?: boolean;
+  /** The defending goalkeeper's player id from the freeze frame; NULL without a frame. */
+  gk_id?: number | null;
 }
 
 export interface StdPlayerMatch {
