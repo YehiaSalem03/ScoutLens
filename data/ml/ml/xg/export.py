@@ -25,6 +25,7 @@ from .train import LrModel, TrainedXg, predict_xgb
 PARITY_SHOTS = 500
 PARITY_SEED = 20260101
 ONNX_INPUT_NAME = "input"
+ONNX_GRAPH_NAME = "scoutlens_xg_xgboost"
 ONNX_OPSET = 15
 # Max allowed |python - node| for the export (plan D8).
 PARITY_TOLERANCE = 1e-5
@@ -62,6 +63,9 @@ def convert_to_onnx(trained: TrainedXg) -> bytes:
         initial_types=[(ONNX_INPUT_NAME, FloatTensorType([None, n]))],
         target_opset=ONNX_OPSET,
     )
+    # The converter names the graph with a fresh random uuid on every call, which made the export
+    # (and its content hash) differ between identical fits. A fixed name makes it reproducible.
+    onnx_model.graph.name = ONNX_GRAPH_NAME
     return onnx_model.SerializeToString()
 
 

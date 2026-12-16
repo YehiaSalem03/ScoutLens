@@ -3,7 +3,7 @@
 Design position: both models are trained on TRAIN only and reported on the held-out TEST
 matches; the exported models are those same fitted objects (no refit on all data), so the
 numbers in the eval report describe exactly what ships. Hyperparameters are chosen on the
-validation matches, never on test.
+validation matches, never on test. Every setting lives in configs/xg.yaml.
 """
 from __future__ import annotations
 
@@ -17,10 +17,9 @@ from sklearn.metrics import log_loss
 from sklearn.preprocessing import StandardScaler
 from xgboost import XGBClassifier
 
-from .features import build_spec, encode
+from ml.common.config import load_config
 
-LR_C_GRID = [0.01, 0.03, 0.1, 0.3, 1.0, 3.0]
-RANDOM_STATE = 42
+from .features import build_spec, encode
 
 
 @dataclass
@@ -44,18 +43,15 @@ class TrainedXg:
     xgb_params: dict[str, Any] = field(default_factory=dict)
 
 
-def fit_lr(x_train: np.ndarray, y_train: np.ndarray, x_valid: np.ndarray, y_valid: np.ndarray) -> LrModel:
+def _fit_scaled_lr(
+    x_train: np.ndarray, y_train: np.ndarray, c: float, lr_cfg: dict[str, Any]
+) -> tuple[StandardScaler, LogisticRegression]:
     scaler = StandardScaler().fit(x_train)
-    xs_train = scaler.transform(x_train)
-    xs_valid = scaler.transform(x_valid)
-    best: tuple[float, float, LogisticRegression] | None = None
-    for c in LR_C_GRID:
-        clf = LogisticRegression(C=c, max_iter=2000, random_state=RANDOM_STATE).fit(xs_train, y_train)
-        loss = log_loss(y_valid, clf.predict_proba(xs_valid)[:, 1])
-        if best is None or loss < best[0]:
-            best = (loss, c, clf)
-    assert best is not None
-    _, c, clf = best
+    clf = LogisticRegression(C=c, max_iter=lr_cfg["max_iter"], random_state=lr_cfg["random_state"])
+    return scaler, clf.fit(scaler.transform(x_train), y_train)
+
+
+def _fold_scaler(scaler: StandardScaler, clf: LogisticRegression, c: float) -> LrModel:
     # Fold standardisation into the coefficients so the TS evaluator needs no scaler:
     # w.(x-mu)/sd + b  ==  (w/sd).x + (b - sum(w*mu/sd)).
     scale = np.where(scaler.scale_ == 0, 1.0, scaler.scale_)
@@ -64,21 +60,42 @@ def fit_lr(x_train: np.ndarray, y_train: np.ndarray, x_valid: np.ndarray, y_vali
     return LrModel(intercept=b, coefficients=w, c=c)
 
 
-def fit_xgb(x_train: np.ndarray, y_train: np.ndarray, x_valid: np.ndarray, y_valid: np.ndarray) -> tuple[XGBClassifier, dict[str, Any]]:
-    params: dict[str, Any] = {
-        "n_estimators": 600,
-        "learning_rate": 0.03,
-        "max_depth": 3,
-        "min_child_weight": 5,
-        "subsample": 0.8,
-        "colsample_bytree": 0.8,
-        "reg_lambda": 5.0,
-        "eval_metric": "logloss",
-        "early_stopping_rounds": 40,
-        "random_state": RANDOM_STATE,
-        "n_jobs": 1,  # one thread keeps the fit bit-for-bit repeatable
-        "tree_method": "hist",
-    }
+def fit_lr_fixed(x_train: np.ndarray, y_train: np.ndarray, c: float, lr_cfg: dict[str, Any]) -> LrModel:
+    """The same LR as `fit_lr` with `c` already chosen (used inside cross-validation)."""
+    scaler, clf = _fit_scaled_lr(x_train, y_train, c, lr_cfg)
+    return _fold_scaler(scaler, clf, c)
+
+
+def standardised_coefficients(x_train: np.ndarray, y_train: np.ndarray, c: float, lr_cfg: dict[str, Any]) -> np.ndarray:
+    """Coefficients on standardised features: log-odds change per one SD of each feature."""
+    _, clf = _fit_scaled_lr(x_train, y_train, c, lr_cfg)
+    return np.asarray(clf.coef_[0])
+
+
+def fit_lr(
+    x_train: np.ndarray, y_train: np.ndarray, x_valid: np.ndarray, y_valid: np.ndarray, lr_cfg: dict[str, Any]
+) -> LrModel:
+    best: tuple[float, float] | None = None
+    for c in lr_cfg["c_grid"]:
+        scaler, clf = _fit_scaled_lr(x_train, y_train, c, lr_cfg)
+        loss = log_loss(y_valid, clf.predict_proba(scaler.transform(x_valid))[:, 1])
+        if best is None or loss < best[0]:
+            best = (loss, c)
+    assert best is not None
+    return fit_lr_fixed(x_train, y_train, best[1], lr_cfg)
+
+
+def fit_xgb_fixed(x_train: np.ndarray, y_train: np.ndarray, params: dict[str, Any]) -> XGBClassifier:
+    """XGBoost with a fixed tree count (no early stopping); `params` must not hold early-stopping keys."""
+    model = XGBClassifier(**params)
+    model.fit(x_train.astype(np.float32), y_train, verbose=False)
+    return model
+
+
+def fit_xgb(
+    x_train: np.ndarray, y_train: np.ndarray, x_valid: np.ndarray, y_valid: np.ndarray, xgb_cfg: dict[str, Any]
+) -> tuple[XGBClassifier, dict[str, Any]]:
+    params = dict(xgb_cfg)
     model = XGBClassifier(**params)
     model.fit(
         x_train.astype(np.float32),
@@ -92,21 +109,21 @@ def fit_xgb(x_train: np.ndarray, y_train: np.ndarray, x_valid: np.ndarray, y_val
     # and the Node scores would no longer equal predict_proba (found by the parity test).
     final_params = {k: v for k, v in params.items() if k != "early_stopping_rounds"}
     final_params["n_estimators"] = best_iteration + 1
-    final = XGBClassifier(**final_params)
-    final.fit(x_train.astype(np.float32), y_train, verbose=False)
+    final = fit_xgb_fixed(x_train, y_train, final_params)
     params["best_iteration"] = best_iteration
     return final, params
 
 
-def train_models(train: pd.DataFrame, valid: pd.DataFrame) -> TrainedXg:
+def train_models(train: pd.DataFrame, valid: pd.DataFrame, cfg: dict[str, Any] | None = None) -> TrainedXg:
+    cfg = cfg or load_config("xg")
     spec = build_spec(train)
     x_train, x_valid = encode(train, spec), encode(valid, spec)
     y_train = train["is_goal"].to_numpy().astype(int)
     y_valid = valid["is_goal"].to_numpy().astype(int)
-    lr = fit_lr(x_train, y_train, x_valid, y_valid)
-    xgb, params = fit_xgb(x_train, y_train, x_valid, y_valid)
+    lr = fit_lr(x_train, y_train, x_valid, y_valid, cfg["lr"])
+    xgb, params = fit_xgb(x_train, y_train, x_valid, y_valid, cfg["xgb"])
     return TrainedXg(spec=spec, lr=lr, xgb=xgb, xgb_params=params)
 
 
 def predict_xgb(model: XGBClassifier, x: np.ndarray) -> np.ndarray:
-    return model.predict_proba(x.astype(np.float32))[:, 1]
+    return np.asarray(model.predict_proba(x.astype(np.float32))[:, 1])

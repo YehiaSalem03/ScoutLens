@@ -2,7 +2,7 @@
   "winner": "lr",
   "models": {
     "lr": "xg-lr-3aa4f082",
-    "xgb": "xg-xgb-4661a521"
+    "xgb": "xg-xgb-11ac2df2"
   },
   "shipped_model_id": "xg-lr-3aa4f082",
   "onnx_input": "input",
