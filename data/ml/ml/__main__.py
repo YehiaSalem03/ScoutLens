@@ -1,0 +1,44 @@
+"""One entry point for every model: `python -m ml <model> <command>`.
+
+    python -m ml xg train|evaluate|export|card|all
+    python -m ml xt --parquet ../build/parquet --scope pl1516
+    python -m ml roles ...
+    python -m ml all     every model that can run without extra arguments (xG today)
+    python -m ml gate    refit and compare with the committed models and reports
+"""
+from __future__ import annotations
+
+import sys
+from importlib import import_module
+
+MODELS = {
+    "xg": ("ml.xg.cli", "main"),
+    "xt": ("ml.xt.run", "main"),
+    "roles": ("ml.roles.run", "main"),
+}
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] == "gate":
+        from ml.gate import main as gate_main
+
+        gate_main(args[1:])
+        return
+    if args and args[0] == "all":
+        main(["xg", "all", *args[1:]])
+        return
+    if not args or args[0] not in MODELS:
+        sys.exit(f"usage: python -m ml {{{'|'.join(MODELS)}}}|all|gate ...")
+    model = args.pop(0)
+    module, func = MODELS[model]
+    handler = getattr(import_module(module), func)
+    if model == "xg":
+        handler(args)
+    else:
+        sys.argv = [f"ml {model}", *args]
+        handler()
+
+
+if __name__ == "__main__":
+    main()

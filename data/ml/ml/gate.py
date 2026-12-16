@@ -1,0 +1,90 @@
+"""`python -m ml gate`: refit the shipped models and compare them with what is committed.
+
+Real-data metrics cannot run in CI because the StatsBomb data is not in the repo (licence), so this
+is the local check that a code change did not silently move a model. It fits the xG models (about
+10 seconds, no tuning or bootstrap), then checks that:
+  - the held-out point metrics match reports/xg/metrics.json within a tolerance;
+  - the exported files (coefficients, parity fixture, ONNX, manifest) are unchanged.
+Exit code 0 on a match, 1 on any drift, 2 when the data is missing.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from ml.common.config import ML_ROOT, load_config
+from ml.xg import pipeline
+from ml.xg.evaluate import evaluate_all
+from ml.xg.features import encode
+from ml.xg.train import predict_xgb
+
+METRIC_TOLERANCE = 1e-4
+EXPORT_FILES = ("coefficients.json", "parity.json", "model.onnx", "manifest.json")
+
+
+def fresh_held_out(data: pipeline.XgData, trained: Any, bins: int) -> dict[str, dict[str, float]]:
+    x = encode(data.test, trained.spec)
+    y = data.test["is_goal"].to_numpy().astype(int)
+    result = evaluate_all(
+        y,
+        {
+            "logistic_regression": trained.lr.predict(x),
+            "xgboost": predict_xgb(trained.xgb, x),
+            "statsbomb_xg": data.test["xg_statsbomb"].to_numpy(dtype=float),
+        },
+        bins,
+    )
+    return {k: v["metrics"] for k, v in result["models"].items()}
+
+
+def compare_metrics(committed: dict[str, Any], fresh: dict[str, dict[str, float]], tol: float) -> list[str]:
+    problems = []
+    for model, metrics in committed["result"]["models"].items():
+        for key, was in metrics["metrics"].items():
+            now = fresh[model][key]
+            if abs(now - was) > tol:
+                problems.append(f"{model}.{key}: committed {was:.6f}, fresh {now:.6f}")
+    return problems
+
+
+def compare_exports(fresh_dir: Path, committed_dir: Path) -> list[str]:
+    problems = []
+    for name in EXPORT_FILES:
+        if (fresh_dir / name).read_bytes() != (committed_dir / name).read_bytes():
+            problems.append(f"exports/xg/{name} differs from a fresh export")
+    return problems
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(prog="python -m ml gate", description=__doc__)
+    ap.add_argument("--tolerance", type=float, default=METRIC_TOLERANCE)
+    ap.add_argument("--shots", default=None)
+    args = ap.parse_args(argv)
+
+    cfg = load_config("xg")
+    shots = Path(args.shots) if args.shots else (ML_ROOT / cfg["data"]["shots"]).resolve()
+    if not shots.exists():
+        print(f"ml:gate needs the built shots table at {shots}. Run `pnpm data:build --scope=pl1516` first.")
+        sys.exit(2)
+    reports, exports = ML_ROOT / "reports" / "xg", ML_ROOT / "exports" / "xg"
+    committed = json.loads((reports / "metrics.json").read_text(encoding="utf-8"))
+
+    data = pipeline.load_data(shots, cfg)
+    trained = pipeline.train(data, cfg, use_cache=False)
+    fresh = fresh_held_out(data, trained, cfg["calibration"]["bins"])
+    problems = compare_metrics(committed, fresh, args.tolerance)
+    with tempfile.TemporaryDirectory() as tmp:
+        held = {k: committed["result"]["models"][k]["metrics"] for k in committed["result"]["models"]}
+        pipeline.export(data, trained, cfg, Path(tmp), held)
+        problems += compare_exports(Path(tmp), exports)
+
+    if problems:
+        print("ml:gate FAILED, the committed models and reports are out of step with the code:")
+        print("\n".join(f"  - {p}" for p in problems))
+        sys.exit(1)
+    shipped = json.loads((exports / "manifest.json").read_text(encoding="utf-8"))["shipped_model_id"]
+    print(f"ml:gate ok: held-out metrics within {args.tolerance} and exports unchanged (shipped {shipped}).")

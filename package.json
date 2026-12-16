@@ -24,6 +24,8 @@
     "data:check": "pnpm --filter @scoutlens/pipeline data:check",
     "data:enrich-age": "pnpm --filter @scoutlens/pipeline data:enrich-age",
     "methods:sync": "node scripts/methods-sync.mjs",
+    "ml:all": "node scripts/ml.mjs all",
+    "ml:gate": "node scripts/ml.mjs gate",
     "gen:client": "pnpm --filter @scoutlens/api gen:openapi && pnpm --filter @scoutlens/api-client gen"
   },
   "devDependencies": {
