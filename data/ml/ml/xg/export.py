@@ -18,7 +18,7 @@ import pandas as pd
 from onnxmltools import convert_xgboost
 from onnxmltools.convert.common.data_types import FloatTensorType
 
-from .features import encode
+from .features import GROUP_LABELS, encode
 from .synthetic import make_shots
 from .train import LrModel, TrainedXg, predict_xgb
 
@@ -49,10 +49,29 @@ def coefficients_payload(trained: TrainedXg, penalty_rate: float, n_penalties: i
         "intercept": lr.intercept,
         "coefficients": dict(zip(trained.spec["feature_names"], lr.coefficients.tolist())),
         "regularisation_c": lr.c,
+        **({"explain": explain_payload(trained)} if trained.means is not None else {}),
         "penalty_xg": {
             "value": penalty_rate,
             "provenance": f"empirical penalty conversion in the {scope} training split ({n_penalties} penalties); penalties are excluded from fitting",
         },
+    }
+
+
+def explain_payload(trained: TrainedXg) -> dict[str, Any]:
+    """What the pipeline needs to turn a shot into per-feature log-odds contributions.
+
+    contribution_j = coefficient_j * (x_j - mean_j), so the contributions sum exactly to
+    logit(xG) - base_logit, where base_logit is the log-odds of the average training shot. Not part of
+    the model id: it explains the model, it does not change a prediction.
+    """
+    names = trained.spec["feature_names"]
+    means = trained.means
+    assert means is not None
+    base = float(trained.lr.intercept + trained.lr.coefficients @ means)
+    return {
+        "base_logit": base,
+        "means": dict(zip(names, (float(m) for m in means))),
+        "labels": {g: GROUP_LABELS[g] for g in sorted({n.split("=")[0] for n in names})},
     }
 
 
@@ -83,6 +102,7 @@ def parity_payload(trained: TrainedXg) -> dict[str, Any]:
         "shots": _json_ready(shots[[
             "x", "y", "body_part", "shot_type", "assist_type", "first_time",
             "under_pressure", "defenders_in_cone", "gk_distance", "gk_off_line",
+            "one_on_one", "follows_dribble", "deflected",
         ]]),
         "lr": trained.lr.predict(x).tolist(),
         "xgb": predict_xgb(trained.xgb, x).astype(float).tolist(),

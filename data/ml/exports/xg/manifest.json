@@ -1,25 +1,25 @@
 {
   "winner": "lr",
   "models": {
-    "lr": "xg-lr-3aa4f082",
-    "xgb": "xg-xgb-11ac2df2"
+    "lr": "xg-lr-efab5af3",
+    "xgb": "xg-xgb-850baa2c"
   },
-  "shipped_model_id": "xg-lr-3aa4f082",
+  "shipped_model_id": "xg-lr-efab5af3",
   "onnx_input": "input",
   "scope": "pl1516",
   "held_out": {
     "logistic_regression": {
-      "log_loss": 0.25872446776106267,
-      "brier": 0.07317537370945677,
-      "auc": 0.7850288134293583,
-      "mean_pred": 0.09495256558611652,
+      "log_loss": 0.2567095869815708,
+      "brier": 0.07248677957990828,
+      "auc": 0.7875710013625183,
+      "mean_pred": 0.09715715725064217,
       "goal_rate": 0.09258337481333997
     },
     "xgboost": {
-      "log_loss": 0.26461735367774963,
-      "brier": 0.07434117794036865,
-      "auc": 0.7740859035384189,
-      "mean_pred": 0.09392456710338593,
+      "log_loss": 0.25983259081840515,
+      "brier": 0.07279731333255768,
+      "auc": 0.7791702794047387,
+      "mean_pred": 0.09571480751037598,
       "goal_rate": 0.09258337481333997
     },
     "statsbomb_xg": {

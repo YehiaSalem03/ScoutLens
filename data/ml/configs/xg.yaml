@@ -1,4 +1,4 @@
-# xG v1 settings. Every number the xG code uses lives here, not in the code.
+# xG settings (v2 features; v1 is the same model with `features.flags: []`). Every number the xG code uses lives here, not in the code.
 # Changing a value that feeds training (split, lr, xgb) changes the exported model id.
 data:
   shots: ../build/parquet/shots.parquet
@@ -8,6 +8,9 @@ split:            # match-level split: no match appears in two parts
   seed: 20240607
   test_fraction: 0.2
   valid_fraction_of_train: 0.15
+
+features:         # xG v2: the StatsBomb shot flags below are model inputs; an empty list is v1
+  flags: [one_on_one, follows_dribble, deflected]
 
 lr:
   c_grid: [0.01, 0.03, 0.1, 0.3, 1.0, 3.0]   # chosen on the validation matches

@@ -83,6 +83,8 @@ def test_full_run_writes_report_card_and_exports(shots_file, tmp_path):
     summary = json.loads((reports / "metrics.json").read_text(encoding="utf-8"))
     # The v1 keys the How it works page reads are still there.
     assert set(summary["result"]["models"]) == {"logistic_regression", "xgboost", "statsbomb_xg"}
+    assert "logistic_regression_v1" in summary["harness"]["held_out"]["ci"]
+    assert any(r["model"] == "logistic_regression" and r["baseline"] == "logistic_regression_v1" for r in summary["harness"]["cv"]["paired"])
     held = summary["harness"]["held_out"]
     for model in ("logistic_regression", "xgboost", "xgboost_tuned", "statsbomb_xg"):
         ci = held["ci"][model]["log_loss"]

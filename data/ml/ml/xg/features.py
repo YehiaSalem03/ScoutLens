@@ -50,6 +50,28 @@ NUMERIC_FEATURES = [
     "under_pressure",
 ]
 FREEZE_FRAME_FEATURES = ["defenders_in_cone", "gk_distance", "gk_off_line"]
+# v2 shot flags (StatsBomb shot details, kept by the standardise step). Which of them a model uses is
+# the `features.flags` list in configs/xg.yaml, so v1 is simply the empty list.
+FLAG_FEATURES = ["one_on_one", "follows_dribble", "deflected"]
+
+
+# Plain labels for the per-shot explanation, keyed by feature group (the name before "=").
+GROUP_LABELS = {
+    "distance": "Distance to goal",
+    "angle": "Shooting angle",
+    "defenders_in_cone": "Defenders in the way",
+    "gk_distance": "Goalkeeper distance",
+    "gk_off_line": "Goalkeeper off his line",
+    "ff_missing": "No freeze-frame data",
+    "first_time": "First-time shot",
+    "under_pressure": "Under pressure",
+    "one_on_one": "One-on-one",
+    "follows_dribble": "Straight after a dribble",
+    "deflected": "Deflected",
+    "body_part": "Body part",
+    "shot_type": "Shot type",
+    "assist_type": "Kind of assist",
+}
 
 
 def goal_distance(x: float, y: float) -> float:
@@ -68,24 +90,30 @@ def goal_angle(x: float, y: float) -> float:
     return math.atan2(2 * w * dx, dx * dx + dy * dy - w * w)
 
 
-def feature_names() -> list[str]:
+def feature_names(flags: list[str] | None = None) -> list[str]:
     return (
         list(NUMERIC_FEATURES)
+        + list(flags or [])
         + [f"body_part={v}" for v in BODY_PART_LEVELS]
         + [f"shot_type={v}" for v in SHOT_TYPE_LEVELS]
         + [f"assist_type={v}" for v in ASSIST_TYPE_LEVELS]
     )
 
 
-def build_spec(train: pd.DataFrame) -> dict[str, Any]:
+def build_spec(train: pd.DataFrame, flags: list[str] | None = None) -> dict[str, Any]:
     """The serialisable encoding contract; imputation values come from TRAINING rows only."""
+    flags = list(flags or [])
+    unknown = [f for f in flags if f not in FLAG_FEATURES]
+    if unknown:
+        raise ValueError(f"unknown shot flags {unknown}; known: {FLAG_FEATURES}")
     impute = {
         name: float(train[name].median()) if train[name].notna().any() else 0.0
         for name in FREEZE_FRAME_FEATURES
     }
     return {
-        "feature_names": feature_names(),
-        "numeric": NUMERIC_FEATURES,
+        "feature_names": feature_names(flags),
+        "numeric": NUMERIC_FEATURES + flags,
+        "flags": flags,
         "impute": impute,
         "categorical": {
             "body_part": BODY_PART_LEVELS,
@@ -115,6 +143,8 @@ def encode(df: pd.DataFrame, spec: dict[str, Any]) -> np.ndarray:
         "first_time": df["first_time"].fillna(False).astype(float).to_numpy(),
         "under_pressure": df["under_pressure"].fillna(False).astype(float).to_numpy(),
     }
+    for name in spec.get("flags", []):
+        cols[name] = df[name].fillna(False).astype(float).to_numpy()
     cols["ff_missing"] = df["gk_distance"].isna().to_numpy().astype(float)
     for name in FREEZE_FRAME_FEATURES:
         cols[name] = df[name].astype(float).fillna(impute[name]).to_numpy()

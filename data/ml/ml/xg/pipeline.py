@@ -37,12 +37,14 @@ from .train import (
     fit_xgb_fixed,
     predict_xgb,
     standardised_coefficients,
+    train_lr_v1,
     train_models,
 )
 from .tune import tune_xgb
 
 CACHE_DIR = ML_ROOT / ".cache" / "xg"
 BASELINE = "logistic_regression"
+V1 = "logistic_regression_v1"
 DIFF_METRICS = ("log_loss", "brier", "auc", "ece")
 
 
@@ -70,7 +72,7 @@ def load_data(shots_path: str | Path, cfg: dict[str, Any]) -> XgData:
 
 
 def _cache_key(data: XgData, cfg: dict[str, Any]) -> str:
-    body = json.dumps({k: cfg[k] for k in ("split", "lr", "xgb")}, sort_keys=True).encode()
+    body = json.dumps({k: cfg[k] for k in ("split", "lr", "xgb", "features")}, sort_keys=True).encode()
     body += f"{len(data.raw)}:{int(data.raw['match_id'].sum())}:{int(data.raw['is_goal'].sum())}".encode()
     return hashlib.sha256(body).hexdigest()[:16]
 
@@ -100,8 +102,11 @@ def _sorted_ci_block(draws: dict[str, dict[str, np.ndarray]], preds: dict[str, n
 def _paired(draws: dict[str, dict[str, np.ndarray]], point: dict[str, dict[str, float]], names: list[str]) -> list[dict[str, Any]]:
     rows = [
         paired_difference(draws, point, m, BASELINE, metric)
-        for m in names if m != BASELINE for metric in DIFF_METRICS
+        for m in names if m not in (BASELINE, V1) for metric in DIFF_METRICS
     ]
+    if V1 in names:
+        # v2 minus v1 on the same resampled matches: did the shot flags help?
+        rows += [paired_difference(draws, point, BASELINE, V1, metric) for metric in DIFF_METRICS]
     if "xgboost_tuned" in names and "xgboost" in names:
         rows += [paired_difference(draws, point, "xgboost_tuned", "xgboost", metric) for metric in DIFF_METRICS]
     return rows
@@ -116,10 +121,13 @@ def _cross_validate(
     sb = pool["xg_statsbomb"].to_numpy(dtype=float)
     shipped_xgb = {k: v for k, v in trained.xgb_params.items() if k not in ("early_stopping_rounds", "best_iteration")}
     shipped_xgb["n_estimators"] = int(trained.xgb_params["best_iteration"]) + 1
-    oof = {name: np.zeros(len(y)) for name in (BASELINE, "xgboost", "xgboost_tuned")}
+    spec_v1, lr_v1 = train_lr_v1(data.train, data.valid, cfg)
+    x_v1 = encode(pool, spec_v1)
+    oof = {name: np.zeros(len(y)) for name in (BASELINE, V1, "xgboost", "xgboost_tuned")}
     fold_ll: dict[str, list[float]] = {name: [] for name in [*oof, "statsbomb_xg"]}
     for tr, te in grouped_folds(groups, cfg["cv"]["folds"], cfg["cv"]["seed"]):
         oof[BASELINE][te] = fit_lr_fixed(x[tr], y[tr], trained.lr.c, cfg["lr"]).predict(x[te])
+        oof[V1][te] = fit_lr_fixed(x_v1[tr], y[tr], lr_v1.c, cfg["lr"]).predict(x_v1[te])
         oof["xgboost"][te] = predict_xgb(fit_xgb_fixed(x[tr], y[tr], shipped_xgb), x[te])
         oof["xgboost_tuned"][te] = predict_xgb(fit_xgb_fixed(x[tr], y[tr], tuned_params), x[te])
         for name in fold_ll:
@@ -192,6 +200,7 @@ def evaluate(data: XgData, trained: TrainedXg, cfg: dict[str, Any], reports_dir:
     pool = pd.concat([data.train, data.valid])
     x_pool, y_pool, g_pool = _xy(pool, spec)
     tuning = tune_xgb(x_pool, y_pool, g_pool, cfg)
+    spec_v1, lr_v1 = train_lr_v1(data.train, data.valid, cfg)
     x_train, y_train, _ = _xy(data.train, spec)
     tuned_model = fit_xgb_fixed(x_train, y_train, tuning["params"])
 
@@ -199,6 +208,7 @@ def evaluate(data: XgData, trained: TrainedXg, cfg: dict[str, Any], reports_dir:
         BASELINE: trained.lr.predict(x_test),
         "xgboost": predict_xgb(trained.xgb, x_test),
         "xgboost_tuned": predict_xgb(tuned_model, x_test),
+        V1: lr_v1.predict(encode(data.test, spec_v1)),
         "statsbomb_xg": data.test["xg_statsbomb"].to_numpy(dtype=float),
     }
     v1_names = (BASELINE, "xgboost", "statsbomb_xg")
@@ -213,19 +223,21 @@ def evaluate(data: XgData, trained: TrainedXg, cfg: dict[str, Any], reports_dir:
         "m_test": int(data.test_all["match_id"].nunique()),
         "penalty_rate": data.pen_rate, "n_penalties_train": data.n_pens,
         "winner": "xgboost" if winner == "xgb" else BASELINE,
+        "flags": cfg.get("features", {}).get("flags", []),
+        "lr_v1_c": lr_v1.c,
     }
 
     boot = cfg["bootstrap"]
     draws = bootstrap_draws(y, preds, groups, boot["n_boot"], boot["seed"])
     block = _sorted_ci_block(draws, preds, y)
-    tuned_cal = evaluate_all(y, {"xgboost_tuned": preds["xgboost_tuned"]}, cfg["calibration"]["bins"])
+    extra_cal = evaluate_all(y, {k: preds[k] for k in ("xgboost_tuned", V1)}, cfg["calibration"]["bins"])
     harness: dict[str, Any] = {
         "held_out": {
             "n_shots": int(len(y)),
             "n_matches": int(len(np.unique(groups))),
             "n_boot": boot["n_boot"],
             **block,
-            "calibration": {**{k: result["models"][k]["calibration"] for k in v1_names}, "xgboost_tuned": tuned_cal["models"]["xgboost_tuned"]["calibration"]},
+            "calibration": {**{k: result["models"][k]["calibration"] for k in v1_names}, **{k: extra_cal["models"][k]["calibration"] for k in ("xgboost_tuned", V1)}},
             "paired": _paired(draws, block["point"], list(preds)),
         },
         "tuning": {k: v for k, v in tuning.items()},

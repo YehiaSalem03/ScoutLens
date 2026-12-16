@@ -18,17 +18,22 @@ def build_card(summary: dict[str, Any], manifest: dict[str, Any] | None = None) 
     ref = min(full_ll[:-1] or full_ll, key=lambda r: abs(r["fraction"] - 0.6))
     last, prev = full_ll[-1]["mean"], ref["mean"]
     shipped = manifest["shipped_model_id"] if manifest else "see exports/xg/manifest.json"
+    v2v1 = p[("logistic_regression", "logistic_regression_v1", "log_loss")]
+    cv_v2v1 = {(r["model"], r["baseline"], r["metric"]): r for r in cv["paired"]}[("logistic_regression", "logistic_regression_v1", "log_loss")]
     card = {
-        "title": "xG (expected goals), v1",
+        "title": "xG (expected goals), v2",
         "summary": (
             "Predicts the probability that a non-penalty shot becomes a goal, from shot geometry and context. "
-            f"Shipped: **{ctx['winner']}**. A tuned XGBoost was added to the comparison and "
+            f"Shipped: **{ctx['winner']}** with the v2 shot flags (one-on-one, follows a dribble, deflected). Against v1 (no flags) the held-out log loss changes by "
+            f"{v2v1['estimate']:+.4f} (95% CI [{v2v1['lo']:+.4f}, {v2v1['hi']:+.4f}]) and the cross-validated one by {cv_v2v1['estimate']:+.4f} "
+            f"([{cv_v2v1['lo']:+.4f}, {cv_v2v1['hi']:+.4f}]). A tuned XGBoost was added to the comparison and "
             + ("does not beat it" if not tuned_vs["excludes_zero"] or tuned_vs["estimate"] > 0 else "beats it")
             + f" on held-out log loss (difference {tuned_vs['estimate']:+.4f}, 95% CI [{tuned_vs['lo']:+.4f}, {tuned_vs['hi']:+.4f}])."
         ),
         "details": [
             f"Shipped model id: `{shipped}`. Logistic regression on standardised features (coefficients folded back to raw units); an ONNX XGBoost is exported alongside.",
-            "Features: distance and angle to goal, defenders in the shot cone, goalkeeper distance and off-line position, a missing-freeze-frame flag, first-time, under-pressure, body part, shot type, assist type.",
+            "Features: distance and angle to goal, defenders in the shot cone, goalkeeper distance and off-line position, a missing-freeze-frame flag, first-time, under-pressure, the v2 flags one-on-one, follows-dribble and deflected, body part, shot type, assist type.",
+            "Each shot's explanation is exact: coefficient times the feature's distance from the training mean, in log-odds, summing to the shot's distance from the average shot (coefficients.json `explain`).",
             "Penalties are excluded from fitting and priced at the empirical conversion rate "
             f"({ctx['penalty_rate']:.3f}, {ctx['n_penalties_train']} training penalties).",
             "Trained on the training matches only, with C (and XGBoost early stopping) chosen on separate validation matches. No refit on all data.",
@@ -77,7 +82,7 @@ def build_card(summary: dict[str, Any], manifest: dict[str, Any] | None = None) 
             f"One season may not be enough: logistic-regression log loss moves {prev - last:+.4f} between {ref['fraction']:.0%} and 100% of the training matches"
             + (", so the curve has not fully flattened." if prev - last > 0.0005 else ", so the curve is essentially flat."),
             "The goalkeeper and defender features come from freeze frames that exist for most, not all, shots; a flag covers the gap.",
-            "Shot flags such as one-on-one, deflected and follows-dribble are not in v1.",
+            "The flags are StatsBomb annotations recorded with the shot. Deflected is partly a description of what happened after the strike, so it makes the model slightly less of a pure pre-shot chance model; follows-dribble has only a handful of shots and its effect is not distinguishable from zero.",
             "ECE is biased upwards at a 9% base rate and is compared across models, not read against zero.",
         ],
         "licence": [

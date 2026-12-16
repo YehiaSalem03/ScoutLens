@@ -104,9 +104,38 @@ def test_models_recover_signal_on_synthetic(trained_bundle):
     # Closer shots must score higher than distant ones with all else equal (LR is monotone here).
     near = pd.DataFrame([dict(x=112, y=40, body_part="Right Foot", shot_type="Open Play", assist_type=None,
                               first_time=False, under_pressure=False, defenders_in_cone=0.0,
-                              gk_distance=8.0, gk_off_line=1.0)])
+                              gk_distance=8.0, gk_off_line=1.0, one_on_one=False, follows_dribble=False,
+                              deflected=False)])
     far = near.assign(x=85)
     assert trained.lr.predict(encode(near, trained.spec))[0] > trained.lr.predict(encode(far, trained.spec))[0]
+
+
+def test_explanations_sum_to_the_shot_logit(trained_bundle):
+    trained, test = trained_bundle
+    payload = json.loads(json.dumps(coefficients_payload(trained, 0.78, 50, "synthetic")))
+    names = payload["spec"]["feature_names"]
+    w = np.array([payload["coefficients"][n] for n in names])
+    means = np.array([payload["explain"]["means"][n] for n in names])
+    x = encode(test, payload["spec"])
+    contributions = (x - means) * w
+    p = trained.lr.predict(x)
+    assert np.max(np.abs(contributions.sum(axis=1) + payload["explain"]["base_logit"] - np.log(p / (1 - p)))) < 1e-9
+    # The explanation is not part of the model id: it explains a model, it does not change one.
+    assert payload["model_id"] == coefficients_payload(trained, 0.5, 1, "other")["model_id"]
+
+
+def test_flags_are_features_and_recovered(trained_bundle):
+    trained, _ = trained_bundle
+    assert {"one_on_one", "follows_dribble", "deflected"} <= set(trained.spec["feature_names"])
+    shots = make_shots(60000, seed=33, matches=400)
+    spec = build_spec(shots.iloc[:48000], ["one_on_one", "deflected"])
+    from ml.common.config import load_config
+    from ml.xg.train import fit_lr_fixed
+
+    lr = fit_lr_fixed(encode(shots.iloc[:48000], spec), shots.iloc[:48000]["is_goal"].to_numpy().astype(int), 100.0, load_config("xg")["lr"])
+    w = dict(zip(spec["feature_names"], lr.coefficients))
+    assert w["one_on_one"] == pytest.approx(0.9, abs=0.25)
+    assert w["deflected"] == pytest.approx(-0.5, abs=0.35)
 
 
 def test_coefficients_json_reproduces_lr(trained_bundle):

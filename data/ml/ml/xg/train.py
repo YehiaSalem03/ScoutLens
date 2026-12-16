@@ -41,6 +41,8 @@ class TrainedXg:
     lr: LrModel
     xgb: XGBClassifier
     xgb_params: dict[str, Any] = field(default_factory=dict)
+    # Mean of each encoded feature over the training rows: the reference point for per-shot explanations.
+    means: np.ndarray | None = None
 
 
 def _fit_scaled_lr(
@@ -116,13 +118,21 @@ def fit_xgb(
 
 def train_models(train: pd.DataFrame, valid: pd.DataFrame, cfg: dict[str, Any] | None = None) -> TrainedXg:
     cfg = cfg or load_config("xg")
-    spec = build_spec(train)
+    spec = build_spec(train, cfg.get("features", {}).get("flags", []))
     x_train, x_valid = encode(train, spec), encode(valid, spec)
     y_train = train["is_goal"].to_numpy().astype(int)
     y_valid = valid["is_goal"].to_numpy().astype(int)
     lr = fit_lr(x_train, y_train, x_valid, y_valid, cfg["lr"])
     xgb, params = fit_xgb(x_train, y_train, x_valid, y_valid, cfg["xgb"])
-    return TrainedXg(spec=spec, lr=lr, xgb=xgb, xgb_params=params)
+    return TrainedXg(spec=spec, lr=lr, xgb=xgb, xgb_params=params, means=x_train.mean(axis=0))
+
+
+def train_lr_v1(train: pd.DataFrame, valid: pd.DataFrame, cfg: dict[str, Any]) -> tuple[dict[str, Any], LrModel]:
+    """The v1 logistic regression (no shot flags), fitted exactly like the shipped one, for the v1 vs v2 comparison."""
+    spec = build_spec(train, [])
+    y_train = train["is_goal"].to_numpy().astype(int)
+    y_valid = valid["is_goal"].to_numpy().astype(int)
+    return spec, fit_lr(encode(train, spec), y_train, encode(valid, spec), y_valid, cfg["lr"])
 
 
 def predict_xgb(model: XGBClassifier, x: np.ndarray) -> np.ndarray:

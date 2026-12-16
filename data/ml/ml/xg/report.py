@@ -5,7 +5,7 @@ from typing import Any
 
 from ml.common.cards import fmt_ci, md_table
 
-MODEL_ORDER = ["logistic_regression", "xgboost", "xgboost_tuned", "statsbomb_xg"]
+MODEL_ORDER = ["logistic_regression", "logistic_regression_v1", "xgboost", "xgboost_tuned", "statsbomb_xg"]
 METRIC_LABELS = [("log_loss", "Log loss"), ("brier", "Brier"), ("auc", "AUC"), ("ece", "ECE")]
 
 
