@@ -16,6 +16,7 @@ import { AgentState } from '../agent-state';
 import { EMIT_CHART_DESCRIPTION, emitChart, emitChartSchema } from '../emit-chart';
 import { comparePlayersTool } from './compare-players';
 import { defineTermTool } from './define-term';
+import { explainShotTool } from './explain-shot';
 import { findSimilarTool } from './find-similar';
 import { flagSeriesTool } from './flag-series';
 import { getCardTool } from './get-card';
@@ -37,6 +38,7 @@ export const DATA_TOOLS: readonly ToolDef[] = [
   teamSummaryTool,
   squadWhatIfTool,
   getCardTool,
+  explainShotTool,
   flagSeriesTool,
   queryMatchesTool,
 ];
@@ -54,7 +56,7 @@ const PLAYER_TOOLS = ['get_player_profile', 'compare_players', 'find_similar'];
  * Match-by-match tools are team-page only; the core three are never dropped.
  */
 const TOOLS_BY_VIEW: Record<string, readonly string[]> = {
-  player: [...CORE_TOOLS, ...PLAYER_TOOLS],
+  player: [...CORE_TOOLS, ...PLAYER_TOOLS, 'explain_shot'],
   compare: [...CORE_TOOLS, ...PLAYER_TOOLS],
   team: [...CORE_TOOLS, 'team_summary', 'run_squad_whatif', 'flag_series', 'query_matches'],
   match: [...CORE_TOOLS, 'team_summary', 'get_player_profile'],

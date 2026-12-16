@@ -42,7 +42,7 @@ const SPECS: Record<Exclude<PitchKind, 'touches'>, PitchSpec> = {
     title: 'Shot map',
     type: 'shot_map',
     subtitle: 'Every shot of the competition-season; size is xG',
-    sql: `SELECT event_id::VARCHAR AS event_id, match_id::INTEGER AS match_id, minute, x, y, xg, outcome, is_goal, is_penalty, body_part, shot_type,
+    sql: `SELECT event_id::VARCHAR AS event_id, match_id::INTEGER AS match_id, minute, x, y, xg, xgot, xg_why, outcome, is_goal, is_penalty, body_part, shot_type,
                  (count(*) OVER ())::INTEGER AS total
           FROM shots WHERE player_id = ? AND ${IN_COMP}
           ORDER BY xg DESC NULLS LAST, match_id, minute LIMIT ${LIMIT_PLACEHOLDER}`,
