@@ -22,7 +22,7 @@ test('search, profile, compare, similar, shortlist, report', async ({ page }) =>
   const profileUrl = page.url();
 
   // 3. Compare: the profile link carries this player; add the second one.
-  await page.getByRole('main').getByRole('link', { name: 'Compare', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Compare', exact: true }).first().click();
   await expect(page).toHaveURL(/\/compare\?ids=\d+/);
   const box = page.getByRole('combobox', { name: /add a player/i });
   await box.fill(second);
@@ -43,8 +43,11 @@ test('search, profile, compare, similar, shortlist, report', async ({ page }) =>
   await expect(page).toHaveURL(/\/players\/\d+/);
 
   // 5. Shortlist: add, then find the player on the board.
-  await page.getByRole('button', { name: /^Add to shortlist/ }).click();
-  await expect(page.getByRole('link', { name: 'On your shortlist' })).toBeVisible();
+  await page
+    .getByRole('button', { name: /^Add to shortlist/ })
+    .first()
+    .click();
+  await expect(page.getByRole('link', { name: 'On your shortlist' }).first()).toBeVisible();
   await page.getByRole('link', { name: 'Shortlist', exact: true }).first().click();
   await expect(page).toHaveURL(/\/shortlist/);
   await expect(page.getByTestId('column-watching').getByText(name)).toBeVisible();
