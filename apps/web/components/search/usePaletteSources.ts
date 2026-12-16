@@ -152,13 +152,26 @@ export function usePaletteSources(
             href: `/matches/${m.match_id}/replay?comp=${encodeURIComponent(m.comp_season)}`,
           }));
 
-  const pages: PaletteItem[] = NAV.filter((n) => matches(q, n.label)).map((n) => ({
-    id: `page:${n.href}`,
-    group: 'pages',
-    label: n.label,
-    hint: keyCaps(n.keys, mod).caps.join(' '),
-    href: n.href,
-  }));
+  const pages: PaletteItem[] = [
+    ...NAV.filter((n) => matches(q, n.label)).map((n) => ({
+      id: `page:${n.href}`,
+      group: 'pages' as const,
+      label: n.label,
+      hint: keyCaps(n.keys, mod).caps.join(' '),
+      href: n.href,
+    })),
+    // Reachable from the palette and the footer only, not from the top navigation.
+    ...(matches(q, strings.search.howItWorks, 'methods', 'xg', 'reliability')
+      ? [
+          {
+            id: 'page:/how-it-works',
+            group: 'pages' as const,
+            label: strings.search.howItWorks,
+            href: '/how-it-works',
+          },
+        ]
+      : []),
+  ];
 
   const A = strings.search.actions;
   const playerId = /^\/players\/(\d+)/.exec(pathname ?? '')?.[1];
