@@ -64,7 +64,6 @@ export function TopActionsVisual({ card }: { card: Card }) {
         <li key={r.key}>
           <Link
             href={`/matches/${r.matchId}/replay?from=${r.idx}`}
-            aria-label={V.watch(r.label, r.minute, r.opponent)}
             className="flex items-baseline justify-between gap-3 py-2 text-base text-chalk hover:bg-slate-2 focus-visible:outline-2"
           >
             <span className="min-w-0">
@@ -76,7 +75,10 @@ export function TopActionsVisual({ card }: { card: Card }) {
             </span>
             <span className="flex shrink-0 items-baseline gap-3">
               <span className="tabular-nums">{V.value(r.vaep)}</span>
-              <span className="text-sm text-chalk-2">{V.watchLink}</span>
+              <span className="text-sm text-chalk-2">
+                {V.watchLink}
+                <span className="sr-only"> {V.watchHidden}</span>
+              </span>
             </span>
           </Link>
         </li>

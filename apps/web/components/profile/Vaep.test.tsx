@@ -35,7 +35,7 @@ describe('VAEP visuals', () => {
         ])}
       />,
     );
-    const link = screen.getByRole('link', { name: /Watch the carry in minute 34 against Rivals/ });
+    const link = screen.getByRole('link', { name: /Carry.*Rivals.*Watch/ });
     expect(link.getAttribute('href')).toBe('/matches/12/replay?from=345');
     expect(screen.queryByText('Broken')).toBeNull();
   });

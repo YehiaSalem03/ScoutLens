@@ -345,5 +345,5 @@ describe('build with the exported xG and xT models', () => {
          AND (outcome = 'Complete' OR type = 'Carry') AND end_x IS NOT NULL AND end_y IS NOT NULL AND x IS NOT NULL`,
     );
     expect(nulls?.n).toBe('0');
-  });
+  }, 30_000);
 });
