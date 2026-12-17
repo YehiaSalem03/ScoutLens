@@ -159,7 +159,9 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
     }
     if (options.models?.similarity) {
       const sim = await applySimilarity(duck.conn, options.models.similarity, available, log);
-      log(`similarity ${options.models.similarity.similarity_id}: ${sim.whitened} vectors whitened`);
+      log(
+        `similarity ${options.models.similarity.similarity_id}: ${sim.whitened} vectors whitened`,
+      );
     }
     log(
       `metrics: ${player.playerSeasons} player-seasons, ${player.metricRows} metric rows, ${player.reliabilityRows} reliability rows, ${player.stateMetricRows} game-state rows, ${player.shrunkRows} shrunk rows, ${team.teamMatches} team-matches, ${team.teamSeasons} team-seasons, ${team.positionStrengths} position strengths`,

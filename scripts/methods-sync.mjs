@@ -215,7 +215,10 @@ export function buildModels(read = readReport) {
       paired: [],
       curve: null,
       facts: [
-        { label: 'Players with a distinguishable finishing effect', value: String(fin.distinguishable_players) },
+        {
+          label: 'Players with a distinguishable finishing effect',
+          value: String(fin.distinguishable_players),
+        },
         { label: 'Player-effect spread, upper 95% bound', value: fixed(fin.tau.upper95, 2) },
       ],
     });
@@ -238,8 +241,12 @@ export function buildModels(read = readReport) {
         ...ci(t.scores.ci[k].log_loss),
       })),
       paired: [
-        ...t.scores.paired.filter((d) => d.metric === 'log_loss').map((d) => diff('Scoring: XGBoost minus logistic regression', d)),
-        ...t.concedes.paired.filter((d) => d.metric === 'log_loss').map((d) => diff('Conceding: XGBoost minus logistic regression', d)),
+        ...t.scores.paired
+          .filter((d) => d.metric === 'log_loss')
+          .map((d) => diff('Scoring: XGBoost minus logistic regression', d)),
+        ...t.concedes.paired
+          .filter((d) => d.metric === 'log_loss')
+          .map((d) => diff('Conceding: XGBoost minus logistic regression', d)),
       ],
       curve: {
         xLabel: 'Training matches',
@@ -290,7 +297,10 @@ export function buildModels(read = readReport) {
         ),
       },
       facts: [
-        { label: 'Shipped', value: nn.decision.ship_network ? 'The transformer' : 'XGBoost, not the network' },
+        {
+          label: 'Shipped',
+          value: nn.decision.ship_network ? 'The transformer' : 'XGBoost, not the network',
+        },
         { label: 'Training cost against XGBoost', value: `${fixed(nn.cost.ratio, 1)}x` },
         { label: 'Network parameters', value: nn.cost.neural_parameters.toLocaleString('en-GB') },
       ],
@@ -303,23 +313,38 @@ export function buildModels(read = readReport) {
     out.push({
       id: 'similarity',
       card: `${CARD_DIR}/similarity/model_card.md`,
-      metric: { label: 'Recall@5, same player found again', direction: 'higher', digits: 3, percent: false },
+      metric: {
+        label: 'Recall@5, same player found again',
+        direction: 'higher',
+        digits: 3,
+        percent: false,
+      },
       rows: names.map((k) => ({ name: SIM_NAMES[k] ?? k, ...ci(e.models[k].recall['recall@5']) })),
       paired: names
         .filter((k) => e.models[k].paired['recall@5'])
-        .map((k) => diff(`${SIM_NAMES[k] ?? k} minus ${SIM_NAMES[sim.decision_rule.baseline]}`, e.models[k].paired['recall@5'])),
+        .map((k) =>
+          diff(
+            `${SIM_NAMES[k] ?? k} minus ${SIM_NAMES[sim.decision_rule.baseline]}`,
+            e.models[k].paired['recall@5'],
+          ),
+        ),
       curve: {
         xLabel: 'Players used to fit',
         yLabel: 'Recall@5',
         series: curveOf(
-          Object.fromEntries(Object.entries(sim.learning_curve).map(([k, v]) => [SIM_NAMES[k] ?? k, v])),
+          Object.fromEntries(
+            Object.entries(sim.learning_curve).map(([k, v]) => [SIM_NAMES[k] ?? k, v]),
+          ),
           'n_players',
         ),
       },
       facts: [
         { label: 'Player-seasons', value: String(e.n_players) },
         { label: 'Chance, recall@5', value: fixed(e.chance['recall@5'], 3) },
-        { label: 'Recall@1, shipped against before', value: `${fixed(e.models[e.decision.shipped].recall['recall@1'].estimate, 3)}, ${fixed(e.models[sim.decision_rule.baseline].recall['recall@1'].estimate, 3)}` },
+        {
+          label: 'Recall@1, shipped against before',
+          value: `${fixed(e.models[e.decision.shipped].recall['recall@1'].estimate, 3)}, ${fixed(e.models[sim.decision_rule.baseline].recall['recall@1'].estimate, 3)}`,
+        },
       ],
     });
   }
@@ -329,14 +354,27 @@ export function buildModels(read = readReport) {
     out.push({
       id: 'roles',
       card: `${CARD_DIR}/roles/model_card.md`,
-      metric: { label: 'Adjusted Rand index of refits (5th to 95th percentile)', direction: 'higher', digits: 2, percent: false },
-      rows: groups.map(([g, r]) => ({ name: `${g}, k = ${r.k}`, estimate: r.subsample.ari.mean, lo: r.subsample.ari.lo, hi: r.subsample.ari.hi })),
+      metric: {
+        label: 'Adjusted Rand index of refits (5th to 95th percentile)',
+        direction: 'higher',
+        digits: 2,
+        percent: false,
+      },
+      rows: groups.map(([g, r]) => ({
+        name: `${g}, k = ${r.k}`,
+        estimate: r.subsample.ari.mean,
+        lo: r.subsample.ari.lo,
+        hi: r.subsample.ari.hi,
+      })),
       paired: [],
       curve: null,
       facts: [
         {
           label: 'Players with a clear second role',
-          value: pct(groups.reduce((a, [, r]) => a + r.soft.secondary_share * r.n, 0) / groups.reduce((a, [, r]) => a + r.n, 0)),
+          value: pct(
+            groups.reduce((a, [, r]) => a + r.soft.secondary_share * r.n, 0) /
+              groups.reduce((a, [, r]) => a + r.n, 0),
+          ),
         },
         { label: 'Player-seasons', value: String(roles.n_player_seasons) },
       ],
