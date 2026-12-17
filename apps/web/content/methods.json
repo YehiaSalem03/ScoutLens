@@ -987,28 +987,28 @@
       ],
       "paired": [
         {
-          "label": "Scoring: XGBoost minus logistic regression",
+          "label": "Scoring: XGBoost minus Logistic regression",
           "estimate": -0.001547106627110599,
           "lo": -0.0017474770937474483,
           "hi": -0.001345684682361894,
           "excludes_zero": true
         },
         {
-          "label": "Scoring: XGBoost minus logistic regression",
+          "label": "Scoring: XGBoost minus Prior (base rate)",
           "estimate": -0.01211701852394493,
           "lo": -0.012921534583881256,
           "hi": -0.011301424503532916,
           "excludes_zero": true
         },
         {
-          "label": "Conceding: XGBoost minus logistic regression",
+          "label": "Conceding: XGBoost minus Logistic regression",
           "estimate": -0.0004144145637487665,
           "lo": -0.0005278533664342589,
           "hi": -0.00030945803525550287,
           "excludes_zero": true
         },
         {
-          "label": "Conceding: XGBoost minus logistic regression",
+          "label": "Conceding: XGBoost minus Prior (base rate)",
           "estimate": -0.0031207758794646843,
           "lo": -0.0034635757678813783,
           "hi": -0.002806153046111421,

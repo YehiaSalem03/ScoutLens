@@ -71,3 +71,12 @@ describe('ModelsSection', () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe('methods.json paired differences', () => {
+  it('gives every comparison in a model a distinct label', () => {
+    for (const model of methods.models) {
+      const labels = model.paired.map((d) => d.label);
+      expect(new Set(labels).size, model.id).toBe(labels.length);
+    }
+  });
+});
