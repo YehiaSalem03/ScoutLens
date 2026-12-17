@@ -82,11 +82,16 @@ export async function applyPlayerMetrics(
   for (const t of TEMP_TABLES) await conn.run(`DROP TABLE IF EXISTS ${t}`);
   for (const t of OUTPUT_TABLES) await conn.run(`DELETE FROM ${t}`);
 
-  const [avail] = await rows<{ xg: string; xt: string }>(
+  const [avail] = await rows<{ xg: string; xt: string; vaep: string }>(
     conn,
-    `SELECT (SELECT count(xg) FROM shots)::VARCHAR AS xg, (SELECT count(xt_added) FROM events)::VARCHAR AS xt`,
+    `SELECT (SELECT count(xg) FROM shots)::VARCHAR AS xg, (SELECT count(xt_added) FROM events)::VARCHAR AS xt,
+            (SELECT count(*) FROM action_value)::VARCHAR AS vaep`,
   );
-  const available = { xg: Number(avail?.xg ?? 0) > 0, xt: Number(avail?.xt ?? 0) > 0 };
+  const available = {
+    xg: Number(avail?.xg ?? 0) > 0,
+    xt: Number(avail?.xt ?? 0) > 0,
+    vaep: Number(avail?.vaep ?? 0) > 0,
+  };
 
   const catalogRows = METRICS_CATALOG.map((m, i) => ({
     id: m.id,
@@ -105,9 +110,12 @@ export async function applyPlayerMetrics(
     ...SUPPORT_COUNT_IDS,
   ];
   for (const id of countIds) if (!(id in COUNT_SQL)) throw new Error(`no COUNT_SQL for ${id}`);
-  // Metrics whose model (xG or xT) was not applied have no counts, here as in the season table.
+  // Metrics whose model (xG, xT or VAEP) was not applied have no counts, here as in the season table.
   const unavailable = METRICS_CATALOG.filter(
-    (m) => (m.needs === 'xg' && !available.xg) || (m.needs === 'xt' && !available.xt),
+    (m) =>
+      (m.needs === 'xg' && !available.xg) ||
+      (m.needs === 'xt' && !available.xt) ||
+      (m.needs === 'vaep' && !available.vaep),
   ).map((m) => m.id);
   const computable = (id: string): boolean => !unavailable.includes(id);
   const stateIds = METRICS_CATALOG.filter((m) => m.gameState && computable(m.id)).map((m) => m.id);

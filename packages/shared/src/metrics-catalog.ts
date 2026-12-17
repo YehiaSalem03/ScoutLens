@@ -28,8 +28,8 @@ export interface MetricDef {
   groups: readonly PositionGroupId[];
   /** Position groups for which it is a key metric (weak positions, key-metrics table). */
   keyFor: readonly PositionGroupId[];
-  /** Needs the xG model or the xT grid to have been applied; NULL when it has not. */
-  needs: 'xg' | 'xt' | null;
+  /** Needs the xG model, the xT grid or the VAEP models to have been applied; NULL when it has not. */
+  needs: 'xg' | 'xt' | 'vaep' | null;
   /** Rate metrics: ids of the two count metrics the percentage divides. */
   rate?: { numerator: string; denominator: string };
   /** Split by game state (winning, drawing, losing) in `player_season_state_metric`. Per-90 count metrics only. */
@@ -53,7 +53,7 @@ function def(
   groups: readonly PositionGroupId[],
   keyFor: readonly PositionGroupId[] = [],
   extra: {
-    needs?: 'xg' | 'xt';
+    needs?: 'xg' | 'xt' | 'vaep';
     rate?: MetricDef['rate'];
     gameState?: true;
     noVector?: true;
@@ -225,6 +225,66 @@ export const METRICS_CATALOG: readonly MetricDef[] = [
     { needs: 'xt' },
   ),
   def(
+    'vaep',
+    'VAEP',
+    'per90',
+    'higher_better',
+    'Sum of the possession value of every action: how much it raised its team\'s chance of scoring and lowered the chance of conceding within the next ten actions (data/ml/reports/vaep/model_card.md).',
+    [...OUTFIELD],
+    [],
+    { needs: 'vaep', noVector: true },
+  ),
+  def(
+    'vaep_pass',
+    'VAEP from passes',
+    'per90',
+    'higher_better',
+    'The part of VAEP earned by passes, set-piece deliveries and crosses.',
+    [...OUTFIELD],
+    [],
+    { needs: 'vaep', noVector: true },
+  ),
+  def(
+    'vaep_carry',
+    'VAEP from carries',
+    'per90',
+    'higher_better',
+    'The part of VAEP earned by carrying the ball.',
+    [...OUTFIELD],
+    [],
+    { needs: 'vaep', noVector: true },
+  ),
+  def(
+    'vaep_dribble',
+    'VAEP from take-ons',
+    'per90',
+    'higher_better',
+    'The part of VAEP earned by take-ons; a failed one costs the team its chance, so it can be negative.',
+    [...OUTFIELD],
+    [],
+    { needs: 'vaep', noVector: true },
+  ),
+  def(
+    'vaep_shot',
+    'VAEP from shots',
+    'per90',
+    'higher_better',
+    'The part of VAEP earned by shots; a goal is worth the chance it ended, a wasted shot costs the possession.',
+    [...OUTFIELD],
+    [],
+    { needs: 'vaep', noVector: true },
+  ),
+  def(
+    'vaep_defend',
+    'VAEP from defending',
+    'per90',
+    'higher_better',
+    'The part of VAEP earned by tackles, interceptions, clearances, blocks, recoveries and lost aerial duels.',
+    [...OUTFIELD],
+    [],
+    { needs: 'vaep', noVector: true },
+  ),
+  def(
     'tackles_won',
     'Tackles won',
     'per90',
@@ -342,6 +402,7 @@ export function keyMetricIds(group: PositionGroupId): string[] {
 export interface ModelAvailability {
   xg: boolean;
   xt: boolean;
+  vaep?: boolean;
 }
 
 /**

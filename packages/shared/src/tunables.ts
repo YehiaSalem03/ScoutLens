@@ -152,6 +152,11 @@ export const TUNABLES = {
       300,
       'Design choice (3c): a season of shots is under 150; passes are the only kind that exceeds it, and 300 marks keeps the SVG responsive.',
     ),
+    /** Most actions the top-actions list and the top_actions tool return, whatever the caller asks. */
+    topActions: tunable(
+      8,
+      'Design choice (round 6): a short list a reader scans in one look; a hard cap also keeps the per-action values of the licensed data from being enumerated through the API.',
+    ),
   },
   /** Player similarity and the compare screen (PLAN §9 similarity row, §7 /compare). */
   similarity: {
