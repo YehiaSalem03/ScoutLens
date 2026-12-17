@@ -601,11 +601,26 @@ export const strings = {
       hide: 'Hide estimates',
       tag: 'Estimate',
     },
+    vaep: {
+      perNinety: (v: number) => `${v >= 0 ? '+' : '-'}${Math.abs(v).toFixed(2)} per 90`,
+      split: (off: number, def: number) =>
+        `${off >= 0 ? '+' : '-'}${Math.abs(off).toFixed(2)} from chances, ${def >= 0 ? '+' : '-'}${Math.abs(def).toFixed(2)} from preventing them`,
+      empty: 'No action values for this player in this season.',
+      topEmpty: 'No action values for this player in this season.',
+      watch: (label: string, minute: number, opponent: string | null) =>
+        `Watch the ${label.toLowerCase()} in minute ${minute}${opponent ? ` against ${opponent}` : ''} in the replay`,
+      minute: (m: number) => `${m}'`,
+      against: (o: string) => `v ${o}`,
+      value: (v: number) => `${v >= 0 ? '+' : '-'}${Math.abs(v).toFixed(2)}`,
+      watchLink: 'Watch',
+    },
     cardTitles: {
       radar: 'Season radar',
       form_trend: 'Form trend',
       key_metrics_table: 'Key metrics',
       game_state: 'Game state',
+      vaep: 'Possession value (VAEP)',
+      top_actions: 'Biggest actions',
       similar_preview: 'Similar players',
       shot_map: 'Shot map',
       heatmap: 'Touch heatmap',

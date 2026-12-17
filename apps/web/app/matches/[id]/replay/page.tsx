@@ -31,7 +31,10 @@ export default async function ReplayPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
-  const speed = parseReplaySpeed((await searchParams)['speed']);
+  const query = await searchParams;
+  const speed = parseReplaySpeed(query['speed']);
+  const fromRaw = Number(Array.isArray(query['from']) ? query['from'][0] : query['from']);
+  const from = Number.isInteger(fromRaw) && fromRaw > 0 ? fromRaw : 0;
   const matchId = Number(id);
   if (!Number.isInteger(matchId) || matchId <= 0) notFound();
   const [match, stats] = await Promise.all([
@@ -64,6 +67,7 @@ export default async function ReplayPage({
         <ReplayView
           match={match}
           initialSpeed={speed}
+          initialFrom={from}
           score={<FinalScore match={match} />}
           fullTime={
             <FullTimeStats

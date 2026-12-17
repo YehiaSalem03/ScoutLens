@@ -58,6 +58,8 @@ export function useReplay(opts: {
   matchId: number;
   speed: ReplaySpeed;
   factory?: ReplaySourceFactory;
+  /** Event index to start from (a deep link to one moment); the default is the kick-off. */
+  startFrom?: number;
 }): UseReplay {
   const { matchId, speed } = opts;
   const factory = opts.factory ?? browserSource;
@@ -66,7 +68,7 @@ export function useReplay(opts: {
   const [paused, setPaused] = useState(false);
   const [ended, setEnded] = useState(false);
   const [run, setRun] = useState(0);
-  const lastIdx = useRef(0);
+  const lastIdx = useRef(opts.startFrom && opts.startFrom > 0 ? opts.startFrom - 1 : 0);
 
   useEffect(() => {
     if (paused || ended) return;

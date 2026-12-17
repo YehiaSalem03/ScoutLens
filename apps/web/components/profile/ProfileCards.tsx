@@ -23,6 +23,8 @@ export const PROFILE_CARD_IDS = [
   'form_trend',
   'key_metrics_table',
   'game_state',
+  'vaep',
+  'top_actions',
   'similar_preview',
 ] as const;
 
@@ -87,6 +89,10 @@ export function ProfileCards({
           </div>
           {slot('key_metrics_table')}
           {slot('game_state')}
+          <div className="grid gap-4 lg:grid-cols-2">
+            {slot('vaep')}
+            {slot('top_actions')}
+          </div>
           <HalfwayDivider />
           <BoardSection title={strings.profile.ask.title} id="ask">
             <AskBlock playerId={playerId} />

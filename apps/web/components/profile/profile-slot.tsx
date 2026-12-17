@@ -10,6 +10,7 @@ import { KeyMetricsVisual } from './KeyMetrics';
 import { BoardShotMap } from '@/components/pitch/BoardShotMap';
 import { readShots } from '@/components/pitch/parse';
 import { SimilarBench } from './SimilarBench';
+import { TopActionsVisual, VaepVisual } from './Vaep';
 
 /** Recharts is the heaviest dependency and only this card needs it here, so it loads on demand. */
 const FormTrendVisual = dynamic(
@@ -31,6 +32,8 @@ export function profileVisual(card: Card, playerName?: string): ReactNode {
   if (card.id === 'shot_map') return <PitchShots card={card} playerName={playerName} />;
   if (card.id === 'form_trend') return <FormTrendVisual card={card} />;
   if (card.id === 'key_metrics_table') return <KeyMetricsVisual card={card} />;
+  if (card.id === 'vaep') return <VaepVisual card={card} />;
+  if (card.id === 'top_actions') return <TopActionsVisual card={card} />;
   if (card.id === 'similar_preview') return <SimilarBench card={card} />;
   return undefined;
 }
