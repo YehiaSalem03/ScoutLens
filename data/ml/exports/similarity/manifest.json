@@ -1,0 +1,7 @@
+{
+  "shipped": "noise_whitened_cosine",
+  "scope": "pl1516",
+  "reason": "not distinguishable from noise_whitened (paired intervals include zero) and keeps the cosine score the page shows",
+  "similarity_id": "sim-nwc-dc8c6e5a",
+  "min_half_minutes": 450
+}

@@ -7,7 +7,8 @@
     python -m ml finishing evaluate|card|all
     python -m ml nn train|evaluate|card|all   (needs torch: pip install -e .[dl])
     python -m ml xt --parquet ../build/parquet --scope pl1516
-    python -m ml roles ...
+    python -m ml roles ...   (see also `python -m ml roles all` for stability and soft memberships)
+    python -m ml similarity evaluate|export|card|all
     python -m ml all     every model that can run without extra arguments (xG and xGOT)
     python -m ml gate    refit and compare with the committed models and reports
 """
@@ -25,6 +26,7 @@ MODELS = {
     "nn": ("ml.nn.cli", "main"),
     "xt": ("ml.xt.run", "main"),
     "roles": ("ml.roles.run", "main"),
+    "similarity": ("ml.similarity.cli", "main"),
 }
 
 
@@ -44,7 +46,7 @@ def main(argv: list[str] | None = None) -> None:
     model = args.pop(0)
     module, func = MODELS[model]
     handler = getattr(import_module(module), func)
-    if model in ("xg", "xgot", "vaep", "shrinkage", "finishing", "nn"):
+    if model in ("xg", "xgot", "vaep", "shrinkage", "finishing", "nn", "similarity"):
         handler(args)
     else:
         sys.argv = [f"ml {model}", *args]

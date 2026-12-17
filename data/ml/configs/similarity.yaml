@@ -1,0 +1,29 @@
+# Same-player retrieval benchmark for the Similar page, and the whitening export of the winner.
+# Reads the pipeline's exported vectors and the built DuckDB (per-match counts), so it needs
+# `pnpm data:build --scope=pl1516` first.
+data:
+  parquet: ../build/parquet
+  duckdb: ../build/scoutlens.duckdb
+  comp_season: "2_27"          # Premier League 2015/16
+  scope: pl1516
+
+evaluate:
+  min_half_minutes: 450        # each half needs this much play for a player to count (the published bar is 900 in all)
+  sensitivity_minutes: [225, 700]
+  folds: 5                     # player folds: a learned candidate is fitted on the other folds' players only
+  n_boot: 1000
+  seed: 20260106
+  curve_fractions: [0.25, 0.5, 0.75, 1.0]
+  curve_repeats: 5
+
+# The decision rule is fixed before the numbers are read: a candidate qualifies when its paired difference to the
+# baseline excludes zero at recall@1 AND recall@5, in the right direction. The best qualifying candidate by
+# recall@5 wins, unless a candidate that keeps the page's cosine score is not distinguishable from it (paired
+# interval includes zero at both k), in which case the cosine-scored one ships. No qualifier: the baseline stays.
+decision:
+  baseline: weighted_cosine
+  cosine_scored: [weighted_cosine, cosine, cosine_magnitude, pca_whitened_cosine, noise_whitened_cosine]
+
+export:
+  ridge: 1.0e-9
+  parity_rows: 8
