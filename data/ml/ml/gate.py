@@ -92,7 +92,8 @@ def check_xgot(shots: Path, tol: float) -> tuple[list[str], str]:
 def check_shrinkage() -> tuple[list[str], str]:
     """Refit the shrinkage priors from the built DuckDB and compare them with the committed priors.json."""
     from ml.shrinkage import data as sdata
-    from ml.shrinkage import export, pipeline as spipe
+    from ml.shrinkage import export
+    from ml.shrinkage import pipeline as spipe
 
     cfg = load_config("shrinkage")
     db = (ML_ROOT / cfg["data"]["duckdb"]).resolve()
