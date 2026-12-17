@@ -89,6 +89,28 @@ def check_xgot(shots: Path, tol: float) -> tuple[list[str], str]:
     return problems, shipped
 
 
+def check_shrinkage() -> tuple[list[str], str]:
+    """Refit the shrinkage priors from the built DuckDB and compare them with the committed priors.json."""
+    from ml.shrinkage import data as sdata
+    from ml.shrinkage import export, pipeline as spipe
+
+    cfg = load_config("shrinkage")
+    db = (ML_ROOT / cfg["data"]["duckdb"]).resolve()
+    if not db.exists():
+        return [f"shrinkage: {db} is missing, run `pnpm data:build --scope=pl1516`"], "none"
+    matches, counts = sdata.load_duckdb(db, cfg["data"]["comp_season"])
+    fitted = spipe.fit_priors(matches, counts, spipe.build_specs(counts, cfg), cfg)
+    priors = export.build_priors(fitted, cfg)
+    with tempfile.TemporaryDirectory() as tmp:
+        export.write_exports(priors, Path(tmp))
+        problems = [
+            f"exports/shrinkage/{name} differs from a fresh export"
+            for name in ("priors.json", "parity.json")
+            if (Path(tmp) / name).read_bytes() != (ML_ROOT / "exports" / "shrinkage" / name).read_bytes()
+        ]
+    return problems, str(priors["model_id"])
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="python -m ml gate", description=__doc__)
     ap.add_argument("--tolerance", type=float, default=METRIC_TOLERANCE)
@@ -114,9 +136,11 @@ def main(argv: list[str] | None = None) -> None:
 
     xgot_problems, xgot_shipped = check_xgot(shots, args.tolerance)
     problems += xgot_problems
+    shrink_problems, shrink_shipped = check_shrinkage()
+    problems += shrink_problems
     if problems:
         print("ml:gate FAILED, the committed models and reports are out of step with the code:")
         print("\n".join(f"  - {p}" for p in problems))
         sys.exit(1)
     shipped = json.loads((exports / "manifest.json").read_text(encoding="utf-8"))["shipped_model_id"]
-    print(f"ml:gate ok: held-out metrics within {args.tolerance} and exports unchanged (shipped {shipped}, {xgot_shipped}).")
+    print(f"ml:gate ok: held-out metrics within {args.tolerance} and exports unchanged (shipped {shipped}, {xgot_shipped}, {shrink_shipped}).")
