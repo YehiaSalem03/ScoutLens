@@ -53,40 +53,41 @@ export function roundTo(value: number, step: number): number {
   return clean === 0 ? 0 : clean;
 }
 
-/** One match of a player, the unit the split-half range is built from. */
-export interface MatchRates {
-  minutes: number;
-  np_goals: number;
-  npxg: number;
-  xa: number;
+/**
+ * What the shrinkage model (data/ml/ml/shrinkage) says about one player's contribution per 90: the
+ * shrunk rate, the variance of the rate itself, and the variance of one 90 minutes of play around
+ * it. Components are summed (np_goals or npxG, plus xA), treated as independent.
+ */
+export interface RateSpread {
+  mean: number;
+  /** Variance of the rate itself (posterior sd squared). */
+  rateVar: number;
+  /** Variance of one 90 minutes of play around the rate: the noise a future stretch adds. */
+  unitVar: number;
+}
+
+/** One component row of player_season_shrunk. */
+export interface ShrunkRate {
+  shrunk: number;
+  post_sd: number;
+  unit_var: number | null;
 }
 
 /**
- * Standard error of a player's contribution per 90 from a split-half comparison.
- *
- * Matches (chronological) are split into a first and second half by count; each half's per-90
- * contribution is computed from its own minutes. Two halves give a sample sd of |h1 - h2| / sqrt(2)
- * and a standard error of the mean of that over sqrt(2), i.e. |h1 - h2| / 2. It is a crude
- * estimate from two points and says so in the assumptions list; it is returned only when both
- * halves have `minHalfMinutes`, because below that the gap is mostly one shot.
+ * Spread of a contribution from its component rows, or null when a component the contribution uses
+ * has no shrinkage row or no sampling variance (a rate metric, which contribution never uses).
  */
-export function splitHalfStdError(
-  matches: readonly MatchRates[],
-  finishingRegresses: boolean,
-  minHalfMinutes: number = TUNABLES.squadLab.minHalfMinutes.value,
-): number | null {
-  const played = matches.filter((m) => m.minutes > 0);
-  if (played.length < 2) return null;
-  const cut = Math.ceil(played.length / 2);
-  const per90 = (part: readonly MatchRates[]): { rate: number; minutes: number } => {
-    const minutes = part.reduce((s, m) => s + m.minutes, 0);
-    const total = part.reduce((s, m) => s + (finishingRegresses ? m.npxg : m.np_goals) + m.xa, 0);
-    return { rate: minutes > 0 ? (total / minutes) * 90 : 0, minutes };
+export function spreadOf(
+  finish: ShrunkRate | null,
+  xa: ShrunkRate | null,
+): RateSpread | null {
+  const parts = [finish, xa].filter((p): p is ShrunkRate => p !== null);
+  if (parts.length === 0 || parts.some((p) => p.unit_var === null)) return null;
+  return {
+    mean: parts.reduce((s, p) => s + p.shrunk, 0),
+    rateVar: parts.reduce((s, p) => s + p.post_sd ** 2, 0),
+    unitVar: parts.reduce((s, p) => s + (p.unit_var ?? 0), 0),
   };
-  const first = per90(played.slice(0, cut));
-  const second = per90(played.slice(cut));
-  if (first.minutes < minHalfMinutes || second.minutes < minHalfMinutes) return null;
-  return Math.abs(first.rate - second.rate) / 2;
 }
 
 export interface EstimateInput {
@@ -100,9 +101,9 @@ export interface EstimateInput {
   matches: number;
   /** The team's xG for per match now; null when the xG model was not applied. */
   teamXgForPerMatch: number | null;
-  /** Split-half standard errors per 90 of each player; null = could not be computed. */
-  outgoingStdError: number | null;
-  incomingStdError: number | null;
+  /** Shrinkage spread of each player's contribution; null = no shrinkage estimate for them. */
+  outgoingSpread: RateSpread | null;
+  incomingSpread: RateSpread | null;
 }
 
 export interface Estimate {
@@ -110,7 +111,7 @@ export interface Estimate {
   projectedPerMatch: number | null;
   deltaPerMatch: number;
   deltaSeasonGoals: number;
-  /** null when either player's split-half error is unavailable. */
+  /** null when either player has no shrinkage estimate. */
   range: {
     perMatchLow: number;
     perMatchHigh: number;
@@ -127,12 +128,7 @@ export function estimate(input: EstimateInput): Estimate {
   const xgStep = T.xgRoundingStep.value;
   const goalStep = T.goalsRoundingStep.value;
 
-  const seRaw =
-    input.outgoingStdError === null || input.incomingStdError === null
-      ? null
-      : Math.sqrt(input.outgoingStdError ** 2 + input.incomingStdError ** 2) *
-        scale *
-        T.rangeStdErrors.value;
+  const range = rangeOf(input, scale, deltaRaw);
 
   return {
     currentPerMatch:
@@ -142,13 +138,34 @@ export function estimate(input: EstimateInput): Estimate {
     deltaPerMatch: roundTo(deltaRaw, xgStep),
     deltaSeasonGoals: roundTo(deltaRaw * input.matches, goalStep),
     range:
-      seRaw === null
+      range === null
         ? null
         : {
-            perMatchLow: roundTo(deltaRaw - seRaw, xgStep),
-            perMatchHigh: roundTo(deltaRaw + seRaw, xgStep),
-            seasonLow: roundTo((deltaRaw - seRaw) * input.matches, goalStep),
-            seasonHigh: roundTo((deltaRaw + seRaw) * input.matches, goalStep),
+            perMatchLow: roundTo(range.low, xgStep),
+            perMatchHigh: roundTo(range.high, xgStep),
+            seasonLow: roundTo(range.low * input.matches, goalStep),
+            seasonHigh: roundTo(range.high * input.matches, goalStep),
           },
   };
+}
+
+/**
+ * The 80% posterior predictive range of the change per match. Each player's contribution over the
+ * stretch they would play is the shrunk rate plus the noise of that many minutes: variance of the
+ * rate plus unit variance over the 90s played (the share of the slot, over the matches). The range
+ * is centred on the shrunk difference and widened to hold the headline figure, which is computed
+ * from the raw rates and can sit a little outside it for a player with few minutes.
+ */
+function rangeOf(
+  input: EstimateInput,
+  scale: number,
+  headline: number,
+): { low: number; high: number } | null {
+  if (input.outgoingSpread === null || input.incomingSpread === null) return null;
+  const { outgoingSpread: o, incomingSpread: i } = input;
+  const exposure = Math.max(input.minutesShare * input.matches, 1e-9);
+  const variance = o.rateVar + i.rateVar + (o.unitVar + i.unitVar) / exposure;
+  const half = scale * Math.sqrt(variance) * TUNABLES.squadLab.rangeStdErrors.value;
+  const centre = (i.mean - o.mean) * scale;
+  return { low: Math.min(centre - half, headline), high: Math.max(centre + half, headline) };
 }

@@ -3,15 +3,15 @@ import {
   contributionPer90,
   estimate,
   roundTo,
-  splitHalfStdError,
-  type MatchRates,
+  spreadOf,
+  type RateSpread,
 } from './contribution';
 
 const base = {
   matches: 38,
   teamXgForPerMatch: 1.64,
-  outgoingStdError: null,
-  incomingStdError: null,
+  outgoingSpread: null,
+  incomingSpread: null,
   adjustment: 1,
 };
 
@@ -84,9 +84,32 @@ describe('estimate (hand-computed)', () => {
     expect(Object.is(flat.deltaPerMatch, 0)).toBe(true);
   });
 
-  it('builds the range in quadrature: sqrt(0.1^2 + 0.2^2) x 0.6 = 0.1342 either side', () => {
-    const e = estimate({ ...regress, outgoingStdError: 0.1, incomingStdError: 0.2 });
-    expect(e.range).toEqual({ perMatchLow: 0, perMatchHigh: 0.3, seasonLow: 1.5, seasonHigh: 12 });
+  it('builds the 80% predictive range from the rates and the noise of the minutes played', () => {
+    const out: RateSpread = { mean: 0.4, rateVar: 0.01, unitVar: 0.4 };
+    const inc: RateSpread = { mean: 0.7, rateVar: 0.02, unitVar: 0.7 };
+    // 22.8 ninety-minute stretches: var = 0.03 + 1.1 / 22.8 = 0.07825, sd 0.2797; 0.6 x 0.2797 x 1.2816 = 0.2151.
+    // Centre 0.18 per match, so 0.18 -/+ 0.2151 = -0.035 to 0.395 per match.
+    const e = estimate({ ...regress, outgoingSpread: out, incomingSpread: inc });
+    expect(e.range).toEqual({ perMatchLow: 0, perMatchHigh: 0.4, seasonLow: -1.5, seasonHigh: 15 });
+  });
+
+  it('gives a wider range for fewer minutes and a longer one for more', () => {
+    const out: RateSpread = { mean: 0.4, rateVar: 0.01, unitVar: 0.4 };
+    const inc: RateSpread = { mean: 0.7, rateVar: 0.02, unitVar: 0.7 };
+    const wide = (share: number) => {
+      const r = estimate({ ...regress, minutesShare: share, outgoingSpread: out, incomingSpread: inc })
+        .range;
+      return r === null ? 0 : r.seasonHigh - r.seasonLow;
+    };
+    expect(wide(1)).toBeGreaterThan(wide(0.6));
+  });
+
+  it('widens the range to hold the headline when the shrunk centre sits away from it', () => {
+    // Shrunk difference is 0, but the raw headline is +0.18 per match; the range must still contain it.
+    const same: RateSpread = { mean: 0.5, rateVar: 0, unitVar: 0 };
+    const e = estimate({ ...regress, outgoingSpread: same, incomingSpread: same });
+    expect(e.range?.perMatchHigh).toBe(0.2);
+    expect(e.range?.perMatchLow).toBe(0);
   });
 
   it('leaves xG-for blank when the model was not applied', () => {
@@ -97,35 +120,19 @@ describe('estimate (hand-computed)', () => {
   });
 });
 
-describe('splitHalfStdError', () => {
-  const match = (npxg: number, xa: number, minutes = 90): MatchRates => ({
-    minutes,
-    np_goals: 0,
-    npxg,
-    xa,
-  });
-  const season = (n: number, firstHalf: MatchRates, secondHalf: MatchRates): MatchRates[] =>
-    Array.from({ length: n }, (_, i) => (i < Math.ceil(n / 2) ? firstHalf : secondHalf));
+describe('spreadOf', () => {
+  const goals = { shrunk: 0.3, post_sd: 0.1, unit_var: 0.3 };
+  const xa = { shrunk: 0.1, post_sd: 0.05, unit_var: 0.1 };
 
-  it('is half the gap between the halves: (0.5 - 0.2) / 2 = 0.15 per 90', () => {
-    expect(splitHalfStdError(season(10, match(0.4, 0.1), match(0.2, 0)), true)).toBeCloseTo(
-      0.15,
-      12,
-    );
+  it('adds the components: means, variances and unit variances', () => {
+    const s = spreadOf(goals, xa);
+    expect(s?.mean).toBeCloseTo(0.4, 12);
+    expect(s?.rateVar).toBeCloseTo(0.01 + 0.0025, 12);
+    expect(s?.unitVar).toBeCloseTo(0.4, 12);
   });
 
-  it('uses goals instead of npxG when finishing persists', () => {
-    const goals = (g: number): MatchRates => ({ minutes: 90, np_goals: g, npxg: 0, xa: 0 });
-    expect(splitHalfStdError(season(10, goals(1), goals(0)), false)).toBeCloseTo(0.5, 12);
-  });
-
-  it('refuses when a half is short of minutes, or there is one match', () => {
-    expect(splitHalfStdError(season(6, match(0.4, 0.1), match(0.2, 0)), true)).toBeNull();
-    expect(splitHalfStdError([match(0.4, 0.1)], true)).toBeNull();
-  });
-
-  it('ignores matches with no minutes', () => {
-    const withBench = [...season(10, match(0.4, 0.1), match(0.2, 0)), match(9, 9, 0)];
-    expect(splitHalfStdError(withBench, true)).toBeCloseTo(0.15, 12);
+  it('is null with no component, or when one has no sampling variance', () => {
+    expect(spreadOf(null, null)).toBeNull();
+    expect(spreadOf(goals, { ...xa, unit_var: null })).toBeNull();
   });
 });

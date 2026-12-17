@@ -13,9 +13,9 @@ import { POSITION_LABELS } from '../teams/context';
 import {
   contributionPer90,
   estimate,
-  splitHalfStdError,
+  spreadOf,
   type Contribution,
-  type MatchRates,
+  type ShrunkRate,
   type PlayerRates,
 } from './contribution';
 import { FORMATION_NAME, FORMATION_SLOTS } from './formation';
@@ -232,12 +232,11 @@ export class SquadLabService {
         );
       }
 
-      const [outMatches, inMatches] = await Promise.all([
-        this.matchRates(db, outgoing),
-        this.matchRates(db, incoming),
+      const finishKey = req.finishingRegresses ? 'npxg' : 'np_goals';
+      const [outSpread, inSpread] = await Promise.all([
+        this.spread(db, outgoing, finishKey),
+        this.spread(db, incoming, finishKey),
       ]);
-      const outSe = splitHalfStdError(outMatches, req.finishingRegresses);
-      const inSe = splitHalfStdError(inMatches, req.finishingRegresses);
       const result = estimate({
         outgoing: outContribution,
         incoming: inContribution,
@@ -246,8 +245,8 @@ export class SquadLabService {
         matches: team.matches,
         teamXgForPerMatch:
           team.xg_for === null || team.matches === 0 ? null : team.xg_for / team.matches,
-        outgoingStdError: outSe,
-        incomingStdError: inSe,
+        outgoingSpread: outSpread,
+        incomingSpread: inSpread,
       });
 
       const line = (p: PlayerSeason, c: Contribution) => ({
@@ -256,7 +255,6 @@ export class SquadLabService {
         comp_season: p.comp_season,
         contribution_per90: c.per90,
       });
-      const T = TUNABLES.squadLab;
       return {
         available: true,
         reason: null,
@@ -272,11 +270,12 @@ export class SquadLabService {
           xg_for_per_match_high: result.range.perMatchHigh,
           season_goals_low: result.range.seasonLow,
           season_goals_high: result.range.seasonHigh,
-          method: `${T.rangeStdErrors.value} standard error either side, from the gap between each player's first and second half of the season (needs ${T.minHalfMinutes.value} minutes in each half). A rough guide from two data points.`,
+          method:
+            "80% posterior predictive range. Each player's rate is shrunk towards their position group (empirical Bayes, fitted in data/ml/ml/shrinkage), then the noise of the minutes they would play is added. On an odd/even split of the season the same interval covered about 4 in 5 realised values; the old split-half range covered 37% of the 68% it claimed. The range is centred on the shrunk difference and widened to hold the headline figure.",
         },
         range_reason: result.range
           ? null
-          : `No range: each player needs ${T.minHalfMinutes.value} minutes in both halves of their season for a split-half comparison.`,
+          : 'No range: one of the players has no shrinkage estimate for goals, xG or xA in this season, so there is no honest interval.',
         outgoing: line(outgoing, outContribution),
         incoming: line(incoming, inContribution),
         matches: team.matches,
@@ -350,20 +349,16 @@ export class SquadLabService {
     return { np_goals: get('np_goals'), npxg: get('npxg'), xa: get('xa') };
   }
 
-  /** Chronological per-match contribution inputs for the split-half range. */
-  private matchRates(db: Db, p: PlayerSeason): Promise<MatchRates[]> {
-    return db.all<MatchRates>(
-      `SELECT pm.minutes AS minutes,
-         (SELECT count(*) FROM shots s WHERE s.match_id = pm.match_id AND s.player_id = pm.player_id
-            AND s.is_goal AND NOT s.is_penalty)::DOUBLE AS np_goals,
-         (SELECT coalesce(sum(s.xg), 0) FROM shots s WHERE s.match_id = pm.match_id AND s.player_id = pm.player_id
-            AND NOT s.is_penalty) AS npxg,
-         (SELECT coalesce(sum(s.xg), 0) FROM shots s JOIN events e ON e.event_id = s.key_pass_id
-          WHERE s.match_id = pm.match_id AND e.player_id = pm.player_id) AS xa
-       FROM player_match pm JOIN matches m ON m.match_id = pm.match_id
-       WHERE pm.player_id = ? AND m.comp_season = ? AND pm.minutes > 0
-       ORDER BY m.match_date, pm.match_id`,
-      [p.player_id, p.comp_season],
+  /** Shrunk rate and spread of finishing (goals or npxG) plus xA; null when either row is missing. */
+  private async spread(db: Db, p: PlayerSeason, finishKey: string) {
+    const rows = await db.all<ShrunkRate & { metric_id: string }>(
+      `SELECT metric_id, shrunk, post_sd, unit_var FROM player_season_shrunk
+       WHERE comp_season = ? AND player_id = ? AND metric_id IN (?, 'xa')`,
+      [p.comp_season, p.player_id, finishKey],
     );
+    const get = (id: string): ShrunkRate | null => rows.find((r) => r.metric_id === id) ?? null;
+    const finish = get(finishKey);
+    const xa = get('xa');
+    return finish && xa ? spreadOf(finish, xa) : null;
   }
 }

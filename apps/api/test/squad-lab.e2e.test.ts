@@ -7,15 +7,29 @@ import { createTestApp } from './test-app';
 
 /**
  * Hand-built season: team 10 played 38 matches with 62.32 xG for (1.64 per match). Players 5
- * (out) and 2 (in) have ten 90-minute matches (101-110). Player 5 scores in the first five and
- * not in the last five (a split-half gap of 1.0 goal per 90, so a standard error of 0.5); player
- * 2 is constant (error 0). Seeded per-90 rates: both 0.35 npxG and 0.1 xA; goals 0.4 vs 0.6.
+ * (out) and 2 (in) have ten 90-minute matches (101-110). Seeded per-90 rates: both 0.35 npxG and
+ * 0.1 xA; goals 0.4 vs 0.6. Their shrinkage rows equal the raw rates, with a posterior sd of 0.05
+ * per component and a unit variance equal to the rate (a Poisson count); player 1 has none.
  */
 async function seededDb(withFormation = false): Promise<string> {
   const path = await createSeededDb(1);
   const instance = await DuckDBInstance.create(path);
   const conn = await instance.connect();
   try {
+    for (const [player, goals] of [
+      [5, 0.4],
+      [2, 0.6],
+    ] as const) {
+      for (const [metric, rate] of [
+        ['np_goals', goals],
+        ['npxg', 0.35],
+        ['xa', 0.1],
+      ] as const) {
+        await conn.run(
+          `INSERT INTO player_season_shrunk VALUES ('9001_1', ${player}, '${metric}', 900, ${rate}, ${rate * 0.7}, ${rate * 1.3}, 0.05, ${rate}, 50, 40, 60)`,
+        );
+      }
+    }
     await conn.run(
       `INSERT INTO team_season VALUES ('9001_1', 10, 38, 60, 70, 40, 0, 0, 62.32, 40, 58, 58, NULL, NULL, NULL, NULL, NULL, 1, 1, 1, NULL, 1, NULL, NULL, NULL, NULL)`,
     );
@@ -175,14 +189,15 @@ describe('POST /squad-lab/whatif', () => {
     expect(res.body.assumptions.join(' ')).toContain('Finishing persists');
   });
 
-  it('gives a split-half range: 0.5 standard error x 0.6 = 0.3 either side', async () => {
+  it('gives the 80% posterior predictive range', async () => {
     const res = await http().post('/squad-lab/whatif').send(body()).expect(200);
+    // Contribution 0.5 -> 0.7: rate variance 0.005 + 0.005, noise (0.5 + 0.7) / (0.6 x 38) = 0.0526;
+    // sd 0.2502, so 0.6 x 0.2502 x 1.2816 = 0.1924 either side of the 0.12 shrunk change.
     expect(res.body.range).toMatchObject({
-      xg_for_per_match_low: -0.2,
-      xg_for_per_match_high: 0.4,
-      season_goals_low: -7,
-      season_goals_high: 16,
+      xg_for_per_match_low: -0.1,
+      xg_for_per_match_high: 0.3,
     });
+    expect(res.body.range.method).toContain('posterior predictive');
     expect(res.body.range_reason).toBeNull();
   });
 
@@ -205,15 +220,15 @@ describe('POST /squad-lab/whatif', () => {
     });
   });
 
-  it('omits the range with a reason when a player has too few minutes in a half', async () => {
-    // Player 1 has no match rows at all: a swap involving them has an estimate but no range.
+  it('omits the range with a reason when a player has no shrinkage estimate', async () => {
+    // Player 1 has per-90 rows but no shrinkage rows: a swap involving them has an estimate but no range.
     const res = await http()
       .post('/squad-lab/whatif')
       .send(body({ incomingId: 1 }))
       .expect(200);
     expect(res.body.available).toBe(true);
     expect(res.body.range).toBeNull();
-    expect(res.body.range_reason).toContain('450 minutes');
+    expect(res.body.range_reason).toContain('no shrinkage estimate');
   });
 
   it('is unavailable, with a reason, for the same player or one with no per-90 figures', async () => {

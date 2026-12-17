@@ -430,15 +430,10 @@ export const TUNABLES = {
       1,
       'Neutral: no league-strength adjustment unless the user asks for one.',
     ),
-    /** Minutes each half of a player's season needs before a split-half range is computed. */
-    minHalfMinutes: tunable(
-      450,
-      'Design choice (5b): five full matches per half; below it the half-to-half gap is mostly one shot.',
-    ),
-    /** Standard errors either side of the estimate that the range spans. */
+    /** Standard deviations either side of the estimate that the range spans. */
     rangeStdErrors: tunable(
-      1,
-      'Design choice (5b): one standard error, about a two-in-three range; the panel says so.',
+      1.2816,
+      'Round 6: the z of an 80% interval, so the range is the 80% posterior predictive interval (ml/shrinkage); its coverage is checked on an odd/even split in the shrinkage model card.',
     ),
   },
   replay: {
