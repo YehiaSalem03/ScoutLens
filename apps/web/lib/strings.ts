@@ -1141,6 +1141,82 @@ export const strings = {
         `${model}: xG ${predicted.toFixed(3)}, scored ${(observed * 100).toFixed(1)}%`,
       unavailable: 'The expected goals scores are not available.',
     },
+    models: {
+      title: 'The models',
+      intro:
+        'Eight models sit behind the numbers. Each is measured the same way: tested on matches it never saw, with a 95% interval from resampling whole matches, and compared with a simpler model on the same resamples. Where a model did not beat a simpler one, that is stated, and the simpler one ships.',
+      finding:
+        'Several benchmarks ended with the simpler model shipping, and that is on record as well.',
+      cardLink: 'Model card on GitHub',
+      cardNote: 'Details, limitations and licence notes for every model are in its model card.',
+      verdictLabel: 'Outcome',
+      pairedTitle: 'Paired differences',
+      pairedNote:
+        'Each line is one model minus another, on the same resamples. An interval that excludes zero is a real difference; one that includes zero is not.',
+      distinct: 'Differs from zero',
+      notDistinct: 'Not distinguishable from zero',
+      curveTitle: 'Learning curve',
+      curveNote: (direction: string) =>
+        `Shaded bands are one standard deviation across repeats. ${direction}`,
+      lowerBetter: 'Lower is better.',
+      higherBetter: 'Higher is better.',
+      tableLabel: (name: string) => `${name}: results with 95% intervals`,
+      colModel: 'Model',
+      colValue: 'Result [95% interval]',
+      colRange: 'Range',
+      curveLabel: (name: string) => `Learning curve of ${name}`,
+      curveTable: (name: string) => `Learning curve values of ${name}`,
+      list: {
+        xg: {
+          title: 'Expected goals (xG)',
+          what: 'The chance a shot scores, from where and how it was taken.',
+          verdict:
+            'Logistic regression ships. A tuned XGBoost is not distinguishable from it, and StatsBomb’s own xG is only slightly better on these shots.',
+        },
+        xgot: {
+          title: 'Post-shot expected goals (xGOT)',
+          what: 'The chance an on-target shot scores, given where in the goal it went. It drives the goalkeeper and shot-placement figures.',
+          verdict:
+            'The placement features beat shot context alone by a margin whose interval excludes zero.',
+        },
+        shrinkage: {
+          title: 'Shrinkage (empirical Bayes)',
+          what: 'Pulls a player’s noisy rate toward their position’s average, by how much play there is, and gives a range instead of a single number.',
+          verdict:
+            'Shrunk values predict a player’s other matches better for every metric, and the Squad lab range now covers what it states.',
+        },
+        finishing: {
+          title: 'Finishing skill (hierarchical)',
+          what: 'Asks whether players differ in how well they finish beyond the chances they get.',
+          verdict:
+            'No. Once xG and position are in, a player effect adds nothing measurable in one season, so ScoutLens does not rank finishing skill.',
+        },
+        vaep: {
+          title: 'Action values (VAEP)',
+          what: 'Values every pass, carry and tackle by how it changes the chance of scoring and conceding in the next ten actions. Written in this repository.',
+          verdict:
+            'Boosting beats logistic regression. VAEP is not steadier than expected threat for passes and carries, and the model card says so.',
+        },
+        nn: {
+          title: 'Neural network benchmark (PyTorch)',
+          what: 'A transformer over the same actions, folds and labels as VAEP, to test whether deep learning earns its place at this data size.',
+          verdict:
+            'It does not: worse than XGBoost on both targets with intervals that exclude zero, and about nine times the training cost. XGBoost ships.',
+        },
+        similarity: {
+          title: 'Similar players',
+          what: 'Does the ranking find a player’s own other half-season among the whole position group? Eight scorers were compared.',
+          verdict:
+            'Whitening by the player’s own game-to-game noise finds the same player more often than the key-metric weighting did, and now powers the Similar page.',
+        },
+        roles: {
+          title: 'Player roles',
+          what: 'k-means clusters of each position’s profile, named by a person. Checked for stability and for how soft the boundaries are.',
+          verdict:
+            'Some groups are stable and some are loose; read a role as a region, not a box. The model card compares each group with a noise reference.',
+        },
+      } as Record<string, { title: string; what: string; verdict: string }>,
+    },
     reliability: {
       title: 'How much data a metric needs',
       intro: (targetR: number, seasonMinutes: number) =>

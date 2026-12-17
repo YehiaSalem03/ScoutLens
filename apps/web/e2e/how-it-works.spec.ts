@@ -1,18 +1,37 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('How it works', () => {
-  test('shows the seven sections, the calibration chart and the reliability table', async ({
+  test('shows the eight sections, the calibration chart and the reliability table', async ({
     page,
   }) => {
     await page.goto('/how-it-works');
     await expect(page.getByRole('heading', { level: 1, name: 'How it works' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(7);
+    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(8);
     await expect(page.getByTestId('coverage-table')).toBeVisible();
     await expect(page.getByTestId('xg-table')).toBeVisible();
     await expect(page.getByRole('img', { name: /Calibration of/ })).toBeVisible();
     await expect(page.getByTestId('reliability-table')).toBeVisible();
     await expect(page.getByTestId('eval-table')).toBeVisible();
     await expect(page.getByRole('list', { name: /checks/i })).toBeVisible();
+  });
+
+  test('lists every model card with its intervals, and states the neural benchmark outcome', async ({
+    page,
+  }) => {
+    await page.goto('/how-it-works#models');
+    await expect(page.getByRole('heading', { level: 2, name: 'The models' })).toBeVisible();
+    await expect(
+      page.locator(
+        '[data-testid^="model-"][data-testid$="-table"], article[data-testid^="model-"]',
+      ),
+    ).not.toHaveCount(0);
+    const nn = page.getByTestId('model-nn');
+    await expect(nn).toContainText('XGBoost ships');
+    await expect(nn.getByRole('img', { name: /Learning curve of/ })).toBeVisible();
+    await expect(page.getByTestId('model-similarity')).toContainText('Recall@5');
+    await expect(
+      page.getByTestId('model-xg').getByRole('link', { name: /Model card on GitHub/ }),
+    ).toHaveAttribute('href', /model_card\.md$/);
   });
 
   test('is linked from the footer and the command palette but not the top nav', async ({

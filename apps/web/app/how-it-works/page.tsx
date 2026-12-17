@@ -10,6 +10,7 @@ import {
   SpeedSection,
   XgSection,
 } from '@/components/methods/Sections';
+import { ModelsSection } from '@/components/methods/ModelCards';
 import { methods } from '@/components/methods/methods-data';
 import { fetchMeta } from '@/lib/api';
 import { strings } from '@/lib/strings';
@@ -27,6 +28,7 @@ export default async function HowItWorksPage() {
   const contents = [
     { id: 'data', title: M.data.title },
     { id: 'xg', title: M.xg.title },
+    { id: 'models', title: M.models.title },
     { id: 'reliability', title: M.reliability.title },
     { id: 'honest', title: M.honest.title },
     { id: 'evals', title: M.evals.title },
@@ -42,6 +44,7 @@ export default async function HowItWorksPage() {
       </header>
       <DataSection meta={meta} />
       <XgSection xg={methods.xg} />
+      <ModelsSection models={methods.models} />
       <ReliabilitySection
         targetR={TUNABLES.reliability.targetR.value}
         seasonMinutes={TUNABLES.reliability.seasonMinutes.value}
