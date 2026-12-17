@@ -30,7 +30,7 @@ def to_onnx(fitted: FittedNet) -> bytes:
     sample = torch.zeros(2, len(FEATURE_NAMES))
     buffer = io.BytesIO()
     torch.onnx.export(
-        wrapper, (sample,), buffer,  # type: ignore[arg-type]
+        wrapper, (sample,), buffer,  # type: ignore[arg-type, unused-ignore]  # needed only when torch is installed
         input_names=[ONNX_INPUT_NAME], output_names=["probabilities"],
         dynamic_axes={ONNX_INPUT_NAME: {0: "n"}, "probabilities": {0: "n"}}, opset_version=ONNX_OPSET, dynamo=False,
     )
