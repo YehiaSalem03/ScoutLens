@@ -10,6 +10,14 @@ export interface MetricRow {
   total: number | null;
   per90: number | null;
   percentile: number | null;
+  /** A shrinkage estimate for a player under the minutes bar, not a published figure. */
+  estimated: boolean;
+  /** 80% interval of the percentile, when the shrinkage model gave one. */
+  interval: { lo: number; hi: number } | null;
+}
+
+function interval(lo: number | null, hi: number | null): MetricRow['interval'] {
+  return lo !== null && hi !== null && lo <= hi ? { lo, hi } : null;
 }
 
 export function readMetricRows(card: Card): MetricRow[] {
@@ -25,6 +33,8 @@ export function readMetricRows(card: Card): MetricRow[] {
             total: n(r.total),
             per90: n(r.per90),
             percentile: n(r.percentile),
+            estimated: r.estimated === true,
+            interval: interval(n(r.percentile_lo), n(r.percentile_hi)),
           },
         ]
       : [],
@@ -33,6 +43,11 @@ export function readMetricRows(card: Card): MetricRow[] {
 
 /** Rate metrics store their percentage in `total` and have no per-90 (METRICS.md). */
 export function figure(r: MetricRow): string {
+  const text = published(r);
+  return r.estimated && text !== strings.profile.notAvailable ? `~${text}` : text;
+}
+
+function published(r: MetricRow): string {
   if (r.per90 !== null) return formatPer90(r.per90, r.unit || 'per 90');
   if (r.total !== null) return `${r.total.toFixed(1)}${r.unit}`;
   return strings.profile.notAvailable;

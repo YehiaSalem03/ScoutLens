@@ -160,6 +160,18 @@ location: `Pass`, `Shot`, `Dribble`, `Miscontrol`, `Dispossessed`, `Clearance`, 
 receive-carry-pass sequence is one touch and would otherwise be counted three times.
 Test: `metrics.test.ts` (player_season and heatmap_bins).
 
+## Shrinkage and intervals
+
+A raw per-90 over few minutes is mostly noise. `player_season_shrunk` holds, for every player with at least 300 minutes (the per-90 bar is 900), an empirical-Bayes estimate and an 80% interval for every per-90 and rate metric:
+
+- Counts and sums (goals, xG, xT totals, tackles) are Gamma-Poisson, rates (pass completion, tackle and dribble success) are beta-binomial, and the signed metrics (xT added, goals prevented, shot placement) are Normal-Normal.
+- The prior is fitted per metric and position group by marginal likelihood (`data/ml/ml/shrinkage`) and committed as `data/ml/exports/shrinkage/priors.json`; `data:build` only applies it, so it needs no Python.
+- A Pearson dispersion per metric and group widens the interval for match-to-match clustering.
+- `pct`, `pct_lo` and `pct_hi` read the shrunk value and the interval ends against the same raw percentile pool, so the interval can be drawn on a percentile bar.
+- The raw per-90 and percentile columns are unchanged. A shrunk value is a second, labelled estimate.
+- Out of sample (fit on odd matches, test on even) it removes 26.5% of squared error on average, and helps 29 of 29 metrics. The model card is `data/ml/reports/shrinkage/model_card.md`.
+- Players under 900 minutes show only these estimates, flagged as estimates. The Squad lab range is the 80% posterior predictive interval built from the same rows.
+
 ## Team metrics
 
 Implementation: SQL in `data/pipeline/src/transforms/team/sql.ts` plus the exact xPts
