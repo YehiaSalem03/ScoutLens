@@ -10,6 +10,30 @@ body {
 }
 
 /*
+ * Stadium night, dark theme on screen only (print and the light theme stay flat): a soft floodlight
+ * cone from the top centre and a faint noise grain. Both are fixed layers behind the page content
+ * (z-index -1 puts them above the canvas colour but under everything else), so they never sit on
+ * text and never take a click.
+ */
+@media screen {
+  :root.dark:not(.print) body::before,
+  :root.dark:not(.print) body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  :root.dark:not(.print) body::before {
+    background: radial-gradient(ellipse 90% 55% at 50% -8%, var(--floodlight), transparent 70%);
+  }
+  :root.dark:not(.print) body::after {
+    opacity: var(--grain-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+/*
  * Display voice: Archivo's width axis does the talking. Names, hero numbers and the page and
  * section titles run wide and heavy; body and tables stay at the normal width.
  */
@@ -69,6 +93,94 @@ table {
 @keyframes sl-glass {
   from {
     transform: translate(-4px, 3px) rotate(-35deg) scale(0.6);
+  }
+}
+
+/*
+ * The opening splash (components/brand/SplashOverlay.tsx, docs/redesign/PLAN.md section 5.0). The server
+ * renders it with the glass parts hidden; Splash.tsx draws them in. `splash-skip` (set before paint
+ * by SPLASH_SCRIPT) hides it, `splash-running` hides the header glass and clips the word until it
+ * lands, and each has a CSS-only 2 s safety net so a script that never runs cannot strand the page.
+ */
+[data-splash] {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  animation: sl-splash-safety 1ms linear 2s forwards;
+}
+[data-splash-bg] {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -8%, var(--floodlight), transparent 70%), var(--night-0);
+}
+[data-splash-stage] {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+[data-splash-mark] {
+  width: min(42vmin, 320px);
+  aspect-ratio: 1;
+}
+[data-splash] :is([data-part='rim'], [data-part='halfway'], [data-part='centre']) {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+[data-splash] :is([data-part='red'], [data-part='blue'], [data-part='handle']) {
+  opacity: 0;
+}
+.splash-skip [data-splash] {
+  display: none;
+}
+.splash-running [data-brand-target] {
+  visibility: hidden;
+  animation: sl-splash-show 1ms linear 2s forwards;
+}
+.sl-word {
+  clip-path: inset(-4px -4px -4px 0);
+  transition: clip-path 250ms var(--ease-chalk);
+}
+.splash-running .sl-word {
+  clip-path: inset(-4px 100% -4px 0);
+  animation: sl-splash-word 1ms linear 2s forwards;
+}
+@keyframes sl-splash-safety {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes sl-splash-show {
+  to {
+    visibility: visible;
+  }
+}
+@keyframes sl-splash-word {
+  to {
+    clip-path: inset(-4px -4px -4px 0);
+  }
+}
+@media print {
+  [data-splash] {
+    display: none;
+  }
+}
+
+/*
+ * Motion's entrances start from a hidden state set inline on the server HTML. In print, and for a
+ * visitor who asked for reduced motion, show the resting state at once so nothing is ever stuck
+ * invisible (Reveal, Stagger, MagnetDrop and ChalkPath mark themselves with these attributes).
+ */
+@media print, (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  [data-chalk] {
+    stroke-dasharray: none !important;
+    stroke-dashoffset: 0 !important;
   }
 }
 

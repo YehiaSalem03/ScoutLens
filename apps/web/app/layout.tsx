@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
+import { Splash } from '@/components/brand/SplashOverlay';
+import { SPLASH_SCRIPT } from '@/components/brand/splash';
 import { AppShell } from '@/components/layout/AppShell';
 import { THEME_SCRIPT, ThemeProvider } from '@/components/ui/ThemeProvider';
 import { fetchMeta, type Meta } from '@/lib/api';
@@ -39,12 +41,17 @@ const archivo = localFont({
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const meta: Meta | null = await fetchMeta().catch(() => null);
   return (
-    // The inline script sets `.dark` before first paint, so the class differs from the server HTML.
+    // The inline scripts set `.dark` and `.splash-*` before first paint, so the class differs from the server HTML.
     <html lang="en" className={archivo.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_SCRIPT }} />
+        <noscript>
+          <style>{'[data-splash]{display:none}'}</style>
+        </noscript>
       </head>
       <body>
+        <Splash />
         <ThemeProvider>
           <Providers>
             <AppShell meta={meta}>{children}</AppShell>

@@ -116,6 +116,41 @@
   }
 }
 
+/*
+ * Stadium night additions: the redesign's depth tokens. They colour backgrounds, glows and
+ * shadows only; no text is drawn in them, so the contrast figures above are unchanged. Light
+ * values are the calm base, dark overrides them on screen.
+ */
+:root {
+  --night-0: #e8eee9;
+  --night-1: #f4f6f3;
+  --floodlight: rgba(175, 132, 0, 0.08);
+  --glow-red: 0 6px 18px -8px rgba(210, 63, 59, 0.45);
+  --glow-blue: 0 6px 18px -8px rgba(47, 111, 224, 0.45);
+  --glow-handle: 0 6px 22px -8px rgba(175, 132, 0, 0.45);
+  --chalk-glow: none;
+  --grain-opacity: 0.03;
+
+  /* Motion: the longer steps for the hero, chart draw-ins and count-ups (--dur-1..3 are above). */
+  --dur-4: 800ms;
+  --dur-5: 1400ms;
+  --stagger: 35ms;
+  --ease-chalk: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media screen {
+  :root.dark:not(.print) {
+    --night-0: #0b1411;
+    --night-1: #101c18;
+    --floodlight: rgba(242, 201, 76, 0.1);
+    --glow-red: 0 0 0 1px rgba(233, 90, 87, 0.35), 0 6px 24px -6px rgba(233, 90, 87, 0.55);
+    --glow-blue: 0 0 0 1px rgba(77, 143, 245, 0.35), 0 6px 24px -6px rgba(77, 143, 245, 0.55);
+    --glow-handle: 0 0 0 1px rgba(242, 201, 76, 0.4), 0 8px 32px -8px rgba(242, 201, 76, 0.6);
+    --chalk-glow: drop-shadow(0 0 6px rgba(233, 238, 232, 0.25));
+    --grain-opacity: 0.05;
+  }
+}
+
 @theme inline {
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 
