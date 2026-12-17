@@ -9,11 +9,7 @@
  * eligible players the raw percentile uses, so the two are comparable on one bar.
  */
 import type { DuckDBConnection } from '@duckdb/node-api';
-import type {
-  GroupPrior,
-  MetricPrior,
-  ShrinkagePriors,
-} from '../../apply-models/shrinkage.ts';
+import type { GroupPrior, MetricPrior, ShrinkagePriors } from '../../apply-models/shrinkage.ts';
 import { rows } from '../../build/duck.ts';
 import { betaQuantile, gammaQuantile, normalQuantile } from './stats-math.ts';
 
@@ -88,7 +84,13 @@ export function posterior(
   const sd = Math.sqrt(w * s2);
   const z = normalQuantile(1 - tail);
   // A one-90 outcome has the variance the rate's sampling variance would be at E = 1.
-  return { mean, lo: mean - z * sd, hi: mean + z * sd, sd, unitVar: x.e === undefined ? null : s2 * x.e };
+  return {
+    mean,
+    lo: mean - z * sd,
+    hi: mean + z * sd,
+    sd,
+    unitVar: x.e === undefined ? null : s2 * x.e,
+  };
 }
 
 /** Percentile of x in a sorted pool, in the "high is good" direction (same formula as the raw percentile). */
@@ -179,7 +181,12 @@ export async function applyShrinkage(
   if (metricRows.length === 0) return 0;
 
   // The pool each percentile is read against: the eligible players the raw percentile ranks.
-  const poolRows = await rows<{ comp_season: string; position_group: string; metric_id: string; v: number }>(
+  const poolRows = await rows<{
+    comp_season: string;
+    position_group: string;
+    metric_id: string;
+    v: number;
+  }>(
     conn,
     `SELECT comp_season, position_group, metric_id, v::DOUBLE AS v
      FROM _metric WHERE v IS NOT NULL AND applicable AND position_group IS NOT NULL AND metric_id IN (${idList})`,
@@ -198,7 +205,14 @@ export async function applyShrinkage(
   const variance = new Map<string, { s2: number; e: number }>();
   if (normalIds.length > 0) {
     const nl = normalIds.map((i) => `'${i}'`).join(', ');
-    const ss = await rows<{ comp_season: string; player_id: number; metric_id: string; n: number; e: number; ss: number }>(
+    const ss = await rows<{
+      comp_season: string;
+      player_id: number;
+      metric_id: string;
+      n: number;
+      e: number;
+      ss: number;
+    }>(
       conn,
       `WITH pm AS (
          SELECT m.comp_season, p.player_id, p.match_id, p.minutes / 90.0 AS e

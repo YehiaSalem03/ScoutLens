@@ -77,10 +77,7 @@ export interface ShrunkRate {
  * Spread of a contribution from its component rows, or null when a component the contribution uses
  * has no shrinkage row or no sampling variance (a rate metric, which contribution never uses).
  */
-export function spreadOf(
-  finish: ShrunkRate | null,
-  xa: ShrunkRate | null,
-): RateSpread | null {
+export function spreadOf(finish: ShrunkRate | null, xa: ShrunkRate | null): RateSpread | null {
   const parts = [finish, xa].filter((p): p is ShrunkRate => p !== null);
   if (parts.length === 0 || parts.some((p) => p.unit_var === null)) return null;
   return {

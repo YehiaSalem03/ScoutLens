@@ -4,7 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { SHRINKAGE_EXPORT_DIR } from '../../apply-models/shrinkage.ts';
 import type { GroupPrior } from '../../apply-models/shrinkage.ts';
 import { poolPercentile, posterior } from './shrinkage.ts';
-import { betaI, betaQuantile, gammaP, gammaQuantile, lnGamma, normalQuantile } from './stats-math.ts';
+import {
+  betaI,
+  betaQuantile,
+  gammaP,
+  gammaQuantile,
+  lnGamma,
+  normalQuantile,
+} from './stats-math.ts';
 
 interface Case {
   family: 'gamma' | 'beta' | 'normal';
@@ -34,7 +41,9 @@ describe('stats-math', () => {
 
 describe('posteriors against the scipy parity fixture', () => {
   it('reproduces every case to 1e-6', async () => {
-    const fixture = JSON.parse(await readFile(join(SHRINKAGE_EXPORT_DIR, 'parity.json'), 'utf8')) as {
+    const fixture = JSON.parse(
+      await readFile(join(SHRINKAGE_EXPORT_DIR, 'parity.json'), 'utf8'),
+    ) as {
       level: number;
       cases: Case[];
     };
@@ -68,7 +77,12 @@ describe('shrinkage behaviour', () => {
     const rate = posterior('beta', { a: 40, b: 12, deff: 1.2, n: 50 }, { k: 6, n: 10 }, 0.8);
     expect(rate.lo).toBeLessThan(rate.mean);
     expect(rate.hi).toBeGreaterThan(rate.mean);
-    const signed = posterior('normal', { mu: 0, tau2: 0.04, n: 50 }, { r: 0.6, s2: 0.2, e: 3 }, 0.8);
+    const signed = posterior(
+      'normal',
+      { mu: 0, tau2: 0.04, n: 50 },
+      { r: 0.6, s2: 0.2, e: 3 },
+      0.8,
+    );
     expect(signed.mean).toBeGreaterThan(0);
     expect(signed.mean).toBeLessThan(0.6);
   });

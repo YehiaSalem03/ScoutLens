@@ -62,7 +62,12 @@ beforeAll(async () => {
       { id: 3, date: '2020-01-15' },
     ],
     appearances: [1, 2, 3].flatMap((m) => [
-      ...[1, 2, 3].map((p) => ({ player: p, match: m, minutes: 90, spells: [['CB', 90]] as [string, number][] })),
+      ...[1, 2, 3].map((p) => ({
+        player: p,
+        match: m,
+        minutes: 90,
+        spells: [['CB', 90]] as [string, number][],
+      })),
       ...(m === 1
         ? [
             { player: 4, match: m, minutes: 90, spells: [['CB', 90]] as [string, number][] },
@@ -127,7 +132,7 @@ describe('player_season_shrunk', () => {
     expect(p4?.pct as number).toBeLessThanOrEqual(p4?.pct_hi as number);
   });
 
-  it('gives a signed metric a posterior from the player\'s own match-to-match spread', async () => {
+  it("gives a signed metric a posterior from the player's own match-to-match spread", async () => {
     const r = await q<{ player_id: number; shrunk: number; post_sd: number; unit_var: number }>(
       duck,
       `SELECT player_id, shrunk, post_sd, unit_var FROM player_season_shrunk WHERE metric_id = 'xt_added' ORDER BY player_id`,
@@ -141,7 +146,10 @@ describe('player_season_shrunk', () => {
 
   it('writes nothing without priors', async () => {
     await applyPlayerMetrics(duck.conn, cfg);
-    const [r] = await q<{ n: string }>(duck, 'SELECT count(*)::VARCHAR AS n FROM player_season_shrunk');
+    const [r] = await q<{ n: string }>(
+      duck,
+      'SELECT count(*)::VARCHAR AS n FROM player_season_shrunk',
+    );
     expect(r?.n).toBe('0');
   });
 });

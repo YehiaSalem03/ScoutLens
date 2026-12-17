@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  contributionPer90,
-  estimate,
-  roundTo,
-  spreadOf,
-  type RateSpread,
-} from './contribution';
+import { contributionPer90, estimate, roundTo, spreadOf, type RateSpread } from './contribution';
 
 const base = {
   matches: 38,
@@ -97,8 +91,12 @@ describe('estimate (hand-computed)', () => {
     const out: RateSpread = { mean: 0.4, rateVar: 0.01, unitVar: 0.4 };
     const inc: RateSpread = { mean: 0.7, rateVar: 0.02, unitVar: 0.7 };
     const wide = (share: number) => {
-      const r = estimate({ ...regress, minutesShare: share, outgoingSpread: out, incomingSpread: inc })
-        .range;
+      const r = estimate({
+        ...regress,
+        minutesShare: share,
+        outgoingSpread: out,
+        incomingSpread: inc,
+      }).range;
       return r === null ? 0 : r.seasonHigh - r.seasonLow;
     };
     expect(wide(1)).toBeGreaterThan(wide(0.6));

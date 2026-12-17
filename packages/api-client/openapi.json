@@ -402,6 +402,7 @@
                 "np_goals",
                 "np_shots",
                 "npxg",
+                "shot_placement",
                 "xa",
                 "key_passes",
                 "assists",
@@ -425,6 +426,7 @@
                 "dispossessed",
                 "miscontrols",
                 "dribbled_past",
+                "gk_goals_prevented",
                 "gk_actions"
               ]
             }

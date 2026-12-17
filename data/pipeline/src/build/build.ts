@@ -134,11 +134,7 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       log(`applied ${options.models.xgot.modelId} to ${nGot} on-target shot(s)`);
     }
 
-    const player = await applyPlayerMetrics(
-      duck.conn,
-      undefined,
-      options.models?.shrinkage,
-    );
+    const player = await applyPlayerMetrics(duck.conn, undefined, options.models?.shrinkage);
     const team = await applyTeamMetrics(duck.conn);
     // Same test the player transform used to decide which metrics (and so vector dimensions) exist.
     const [avail] = await rows<{ xg: string; xt: string }>(

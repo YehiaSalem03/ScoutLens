@@ -71,7 +71,7 @@ export async function buildKeyMetricsTable(ctx: PlayerCtx): Promise<CardBuilder>
       return [
         {
           ...common,
-          total: def.kind === 'rate' ? row.shrunk ?? null : null,
+          total: def.kind === 'rate' ? (row.shrunk ?? null) : null,
           per90: def.kind === 'rate' ? null : (row.shrunk ?? null),
           percentile: row.pct ?? null,
           reliable: false,
@@ -102,7 +102,11 @@ export async function buildKeyMetricsTable(ctx: PlayerCtx): Promise<CardBuilder>
   const card = new CardBuilder({
     ...base,
     rows,
-    meta: { position_group: ctx.positionGroup, comp_season: ctx.compSeason },
+    meta: {
+      position_group: ctx.positionGroup,
+      comp_season: ctx.compSeason,
+      minutes: Math.round(ctx.minutes),
+    },
   });
   if (rows.every((r) => r.estimated)) {
     card.note(
