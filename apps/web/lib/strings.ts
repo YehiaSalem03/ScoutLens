@@ -591,6 +591,16 @@ export const strings = {
     weaknesses: 'Weaknesses',
     seeEvidence: 'See evidence',
     percentile: (n: number) => `${ordinal(Math.round(n))} percentile`,
+    percentileRange: (p: number, lo: number, hi: number) =>
+      `${ordinal(Math.round(p))} percentile, 80% range ${ordinal(Math.round(lo))} to ${ordinal(Math.round(hi))}`,
+    estimate: {
+      show: (minutes: number | null) =>
+        minutes === null
+          ? 'Show estimates'
+          : `Show estimates (${Math.round(minutes)} minutes played)`,
+      hide: 'Hide estimates',
+      tag: 'Estimate',
+    },
     cardTitles: {
       radar: 'Season radar',
       form_trend: 'Form trend',
@@ -1658,7 +1668,7 @@ export const strings = {
     termHint: (term: string) => `What is ${term}?`,
     sortBy: (label: string) => `Sort by ${label}`,
     percentileLegend: {
-      note: 'Each bar is a percentile among players in the same position. The number is always shown.',
+      note: 'Each bar is a percentile among players in the same position. The number is always shown. A thin line with end caps is the 80% range the data supports: the wider it is, the less the figure says.',
       teamNote: (of: number) =>
         `Bar = league rank. A full bar is 1st of ${of}, an empty bar is last.`,
     },

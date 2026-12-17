@@ -229,6 +229,17 @@ export const TUNABLES = {
     ),
   },
   /**
+   * Empirical-Bayes shrinkage of per-90 and rate metrics. Read by the pipeline's player transforms, so
+   * it must stay import-free (Node loads this file directly, see transforms/player/config.ts).
+   */
+  shrinkage: {
+    /** Minutes a player needs before they get a shrunk estimate and interval at all (the per-90 bar is 900). */
+    minMinutes: tunable(
+      300,
+      'Design choice (round 6): about three full matches. Below it the interval is mostly the prior, so showing it adds nothing; the shrinkage priors are fitted on players above this bar.',
+    ),
+  },
+  /**
    * Split-half reliability of the per-90 metrics. Read by the pipeline's player transforms, so
    * it must stay import-free (Node loads this file directly, see transforms/player/config.ts).
    */
@@ -419,15 +430,10 @@ export const TUNABLES = {
       1,
       'Neutral: no league-strength adjustment unless the user asks for one.',
     ),
-    /** Minutes each half of a player's season needs before a split-half range is computed. */
-    minHalfMinutes: tunable(
-      450,
-      'Design choice (5b): five full matches per half; below it the half-to-half gap is mostly one shot.',
-    ),
-    /** Standard errors either side of the estimate that the range spans. */
+    /** Standard deviations either side of the estimate that the range spans. */
     rangeStdErrors: tunable(
-      1,
-      'Design choice (5b): one standard error, about a two-in-three range; the panel says so.',
+      1.2816,
+      'Round 6: the z of an 80% interval, so the range is the 80% posterior predictive interval (ml/shrinkage); its coverage is checked on an odd/even split in the shrinkage model card.',
     ),
   },
   replay: {
@@ -631,6 +637,10 @@ export const TUNABLES = {
       'Design choice (6b): about 40 pages of cards; each entry is under 2 KB, so the cache stays under 4 MB.',
     ),
     /** Figures a card may offer the model as placeholders. */
+    narrationWideIntervalPoints: tunable(
+      40,
+      'Design choice (round 6): an 80% percentile interval at least this many points wide (say 30th to 70th) cannot place the player in a band, so the narration is told to hedge it like a thin sample.',
+    ),
     narrationMaxFacts: tunable(
       60,
       'Design choice (6b): the widest card (a 12-metric radar with value and percentile) offers 24 figures; 60 leaves headroom and caps the prompt near 1.5K tokens.',

@@ -121,6 +121,18 @@ CREATE TABLE player_season_state_metric (
   per90 DOUBLE NULL, PRIMARY KEY (comp_season, player_id, state, metric_id)
 );
 
+-- Empirical-Bayes estimate of every player-metric with at least shrinkage.minMinutes of play, including
+-- players under the per-90 bar. shrunk/lo/hi are in the metric's own units (per 90, or percent for a rate);
+-- lo and hi are the 80% central posterior interval. post_sd is the sd of the rate itself and unit_var the
+-- variance of one 90 minutes of play around it (NULL for rates), which together give a predictive range.
+-- pct, pct_lo and pct_hi read the shrunk value and the interval ends against the raw percentile pool, in the
+-- "high is good" direction (pct_lo <= pct_hi). NULL when the pool is under the minimum size.
+CREATE TABLE player_season_shrunk (
+  comp_season TEXT, player_id INT, metric_id TEXT, minutes DOUBLE, shrunk DOUBLE, lo DOUBLE, hi DOUBLE,
+  post_sd DOUBLE, unit_var DOUBLE NULL, pct DOUBLE NULL, pct_lo DOUBLE NULL, pct_hi DOUBLE NULL,
+  PRIMARY KEY (comp_season, player_id, metric_id)
+);
+
 CREATE TABLE player_vector (
   comp_season TEXT, player_id INT, position_group TEXT, z DOUBLE[]
 );

@@ -22,6 +22,8 @@ export interface PlayerMetricConfig {
   binYards: number;
   /** Split-half reliability: minutes per half, target r and the smallest pool a correlation is reported for. */
   reliability: { minHalfMinutes: number; targetR: number; minPlayers: number };
+  /** Minutes before a player gets an empirical-Bayes estimate and interval. */
+  shrinkageMinMinutes: number;
 }
 
 export function defaultPlayerMetricConfig(): PlayerMetricConfig {
@@ -43,5 +45,6 @@ export function defaultPlayerMetricConfig(): PlayerMetricConfig {
       targetR: t.reliability.targetR.value,
       minPlayers: t.reliability.minPlayers.value,
     },
+    shrinkageMinMinutes: t.shrinkage.minMinutes.value,
   };
 }

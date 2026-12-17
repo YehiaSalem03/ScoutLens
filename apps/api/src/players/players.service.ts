@@ -199,6 +199,7 @@ export class PlayersService {
 
   private context(db: Db, playerId: number, name: string, season: SeasonRow): PlayerCtx {
     let metrics: Promise<PlayerMetricRow[]> | undefined;
+    let estimates: Promise<PlayerMetricRow[]> | undefined;
     let teamMatches: Promise<TeamMatch[]> | undefined;
     return {
       db,
@@ -210,10 +211,25 @@ export class PlayersService {
       metrics: () =>
         (metrics ??= db.all<PlayerMetricRow>(
           `SELECT m.metric_id, m.total, m.per90, m.percentile, m.pool_size::INTEGER AS pool_size,
-                  r.r_half, r.minutes_to_reliable
+                  r.r_half, r.minutes_to_reliable,
+                  s.shrunk, s.lo, s.hi, s.pct, s.pct_lo, s.pct_hi
            FROM player_season_metric m
            LEFT JOIN metric_reliability r ON r.comp_season = m.comp_season AND r.metric_id = m.metric_id
+           LEFT JOIN player_season_shrunk s ON s.comp_season = m.comp_season
+             AND s.player_id = m.player_id AND s.metric_id = m.metric_id
            WHERE m.player_id = ? AND m.comp_season = ?`,
+          [playerId, season.comp_season],
+        )),
+      estimates: () =>
+        (estimates ??= db.all<PlayerMetricRow>(
+          `SELECT s.metric_id, NULL::DOUBLE AS total, NULL::DOUBLE AS per90, NULL::DOUBLE AS percentile,
+                  0::INTEGER AS pool_size, r.r_half, r.minutes_to_reliable,
+                  s.shrunk, s.lo, s.hi, s.pct, s.pct_lo, s.pct_hi
+           FROM player_season_shrunk s
+           LEFT JOIN metric_reliability r ON r.comp_season = s.comp_season AND r.metric_id = s.metric_id
+           WHERE s.player_id = ? AND s.comp_season = ?
+             AND NOT EXISTS (SELECT 1 FROM player_season_metric m WHERE m.comp_season = s.comp_season
+                             AND m.player_id = s.player_id AND m.metric_id = s.metric_id)`,
           [playerId, season.comp_season],
         )),
       similar: (limit) => this.similarity.similar(playerId, { comp: season.comp_season, limit }),

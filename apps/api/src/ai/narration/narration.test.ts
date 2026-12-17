@@ -131,6 +131,43 @@ describe('buildCardFacts: internal scores', () => {
   });
 });
 
+describe('buildCardFacts: shrinkage intervals', () => {
+  const row = (over: Record<string, unknown>) =>
+    new CardBuilder({
+      id: 'key_metrics_table',
+      title: 'Key metrics',
+      type: 'table',
+      rows: [
+        {
+          metric_id: 'key_passes',
+          label: 'Key passes',
+          per90: 1.1,
+          percentile: 62,
+          reliable: true,
+          shrunk: 1.0,
+          interval_lo: 0.8,
+          interval_hi: 1.3,
+          percentile_lo: 50,
+          percentile_hi: 75,
+          ...over,
+        },
+      ],
+    }).toCard();
+  const flagged = (card: ReturnType<typeof row>) =>
+    buildCardFacts(card, subject).lines.some((l) => l.low_sample);
+
+  it('does not register the interval ends as figures', () => {
+    const labels = buildCardFacts(row({}), subject).lines.map((l) => l.label);
+    expect(labels.some((l) => /interval|shrunk|percentile lo|percentile hi/i.test(l))).toBe(false);
+  });
+
+  it('hedges a row whose percentile interval is wide, or that is only an estimate', () => {
+    expect(flagged(row({}))).toBe(false);
+    expect(flagged(row({ percentile_lo: 20, percentile_hi: 70 }))).toBe(true);
+    expect(flagged(row({ estimated: true }))).toBe(true);
+  });
+});
+
 describe('buildCardFacts: bands, trends and low samples', () => {
   const metricCard = () =>
     new CardBuilder({

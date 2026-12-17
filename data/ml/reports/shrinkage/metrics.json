@@ -1,0 +1,503 @@
+{
+ "scope": "pl1516",
+ "model_id": "shrink-eb-8b3bae65",
+ "n_players": 550,
+ "n_player_matches": 10469,
+ "fit_min_minutes": 300,
+ "priors": {
+  "assists": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "ball_recoveries": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "blocks": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "box_touches": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "clearances": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "dispossessed": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "dribbled_past": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "dribbles_completed": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "fouls_committed": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "fouls_won": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "gk_actions": {
+   "family": "gamma",
+   "groups": 1
+  },
+  "gk_goals_prevented": {
+   "family": "normal",
+   "groups": 6
+  },
+  "interceptions": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "key_passes": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "miscontrols": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "np_goals": {
+   "family": "gamma",
+   "groups": 5
+  },
+  "np_shots": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "npxg": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "pressures": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "progressive_carries": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "progressive_passes": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "shot_placement": {
+   "family": "normal",
+   "groups": 6
+  },
+  "tackles_won": {
+   "family": "gamma",
+   "groups": 5
+  },
+  "xa": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "xt_added": {
+   "family": "normal",
+   "groups": 6
+  },
+  "dribble_success_pct": {
+   "family": "beta",
+   "groups": 5
+  },
+  "pass_completion_pct": {
+   "family": "beta",
+   "groups": 6
+  },
+  "pass_completion_under_pressure_pct": {
+   "family": "beta",
+   "groups": 6
+  },
+  "tackle_win_pct": {
+   "family": "beta",
+   "groups": 5
+  }
+ },
+ "evaluation": {
+  "level": 0.8,
+  "min_half_minutes": 150.0,
+  "rows": [
+   {
+    "metric_id": "assists",
+    "family": "gamma",
+    "n_players": 379,
+    "n_short": 74,
+    "gain": 0.4577931950162337,
+    "gain_lo": 0.37494338752428447,
+    "gain_hi": 0.531103476362233,
+    "gain_short": 0.5701159023702452,
+    "coverage": 0.862796833773087,
+    "median_width": 0.1912246592897817
+   },
+   {
+    "metric_id": "ball_recoveries",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.2530460358068972,
+    "gain_lo": 0.18895316632471798,
+    "gain_hi": 0.30971717715638664,
+    "gain_short": 0.37345517505491155,
+    "coverage": 0.7632850241545893,
+    "median_width": 2.3124141572428822
+   },
+   {
+    "metric_id": "blocks",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.28681396882951626,
+    "gain_lo": 0.19974998402074468,
+    "gain_hi": 0.37477949582194925,
+    "gain_short": 0.48190397116274497,
+    "coverage": 0.8115942028985508,
+    "median_width": 1.2526163520250262
+   },
+   {
+    "metric_id": "box_touches",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.20631659188479445,
+    "gain_lo": 0.11925772410077663,
+    "gain_hi": 0.28430086811253535,
+    "gain_short": 0.24136533932912574,
+    "coverage": 0.8357487922705314,
+    "median_width": 1.590865292010259
+   },
+   {
+    "metric_id": "clearances",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.26042533916770894,
+    "gain_lo": 0.1590170888423497,
+    "gain_hi": 0.35167857583979073,
+    "gain_short": 0.5255409230979693,
+    "coverage": 0.8260869565217391,
+    "median_width": 1.510296778589297
+   },
+   {
+    "metric_id": "dispossessed",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.29674554191814995,
+    "gain_lo": 0.2072911235881338,
+    "gain_hi": 0.3849185578325992,
+    "gain_short": 0.5266505438548779,
+    "coverage": 0.821256038647343,
+    "median_width": 1.1044916006442778
+   },
+   {
+    "metric_id": "dribbled_past",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.31230932570494185,
+    "gain_lo": 0.23265473831807426,
+    "gain_hi": 0.38195463558763815,
+    "gain_short": 0.39274390823358774,
+    "coverage": 0.782608695652174,
+    "median_width": 1.026213037256979
+   },
+   {
+    "metric_id": "dribbles_completed",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.2694408651987743,
+    "gain_lo": 0.20209745675958732,
+    "gain_hi": 0.33311237630516627,
+    "gain_short": 0.4166492821423924,
+    "coverage": 0.8164251207729468,
+    "median_width": 0.9875521350561824
+   },
+   {
+    "metric_id": "fouls_committed",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.17347162874802025,
+    "gain_lo": 0.08559748565223049,
+    "gain_hi": 0.2507418474309741,
+    "gain_short": 0.18374398785873558,
+    "coverage": 0.7729468599033816,
+    "median_width": 1.0470279967497391
+   },
+   {
+    "metric_id": "fouls_won",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.22744606128476608,
+    "gain_lo": 0.1363339222946889,
+    "gain_hi": 0.30764588704547385,
+    "gain_short": 0.20489036771817093,
+    "coverage": 0.8188405797101449,
+    "median_width": 1.0121934708242484
+   },
+   {
+    "metric_id": "gk_actions",
+    "family": "gamma",
+    "n_players": 35,
+    "n_short": 8,
+    "gain": 0.3238030024060925,
+    "gain_lo": -0.04304352397849336,
+    "gain_hi": 0.5358749530271768,
+    "gain_short": null,
+    "coverage": 0.8571428571428571,
+    "median_width": 5.02023527840915
+   },
+   {
+    "metric_id": "gk_goals_prevented",
+    "family": "normal",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.4490072249545265,
+    "gain_lo": 0.20585145377232822,
+    "gain_hi": 0.6130432106181926,
+    "gain_short": 0.2054324305343247,
+    "coverage": 0.9879227053140096,
+    "median_width": 0.0001145910306478524
+   },
+   {
+    "metric_id": "interceptions",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.3421108250031033,
+    "gain_lo": 0.24325927298648137,
+    "gain_hi": 0.43002136378247535,
+    "gain_short": 0.3438792931296164,
+    "coverage": 0.8454106280193237,
+    "median_width": 0.777010030266116
+   },
+   {
+    "metric_id": "key_passes",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.19731155015172674,
+    "gain_lo": 0.08737293134982274,
+    "gain_hi": 0.29585614715866015,
+    "gain_short": 0.41104367654978713,
+    "coverage": 0.8309178743961353,
+    "median_width": 0.8933859165073323
+   },
+   {
+    "metric_id": "miscontrols",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.2109693658202928,
+    "gain_lo": 0.11295122337181192,
+    "gain_hi": 0.31304843415489525,
+    "gain_short": 0.3288286393729716,
+    "coverage": 0.7995169082125604,
+    "median_width": 1.0271922650597567
+   },
+   {
+    "metric_id": "np_goals",
+    "family": "gamma",
+    "n_players": 379,
+    "n_short": 74,
+    "gain": 0.43460789783710363,
+    "gain_lo": 0.3382433506768659,
+    "gain_hi": 0.5180837973148981,
+    "gain_short": 0.3723353781543224,
+    "coverage": 0.8364116094986808,
+    "median_width": 0.19096176207495716
+   },
+   {
+    "metric_id": "np_shots",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.17841082744500414,
+    "gain_lo": 0.07659831926208319,
+    "gain_hi": 0.2686579214333548,
+    "gain_short": 0.3787218259037306,
+    "coverage": 0.8115942028985508,
+    "median_width": 1.0227860731938543
+   },
+   {
+    "metric_id": "npxg",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.29972810108444836,
+    "gain_lo": 0.19676828512228592,
+    "gain_hi": 0.3855387860462424,
+    "gain_short": 0.39911004813913165,
+    "coverage": 0.857487922705314,
+    "median_width": 0.10596298346375863
+   },
+   {
+    "metric_id": "pressures",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.1807960714967194,
+    "gain_lo": 0.11485339492343402,
+    "gain_hi": 0.24731883854150255,
+    "gain_short": 0.3185761180909942,
+    "coverage": 0.8115942028985508,
+    "median_width": 5.687593957425163
+   },
+   {
+    "metric_id": "progressive_carries",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.1479114471350368,
+    "gain_lo": 0.08894289928317999,
+    "gain_hi": 0.20528053232216376,
+    "gain_short": 0.3218196990972173,
+    "coverage": 0.8429951690821256,
+    "median_width": 1.54945322049524
+   },
+   {
+    "metric_id": "progressive_passes",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.16875672246287798,
+    "gain_lo": 0.10064627236377047,
+    "gain_hi": 0.23413809286465848,
+    "gain_short": 0.27601559456901914,
+    "coverage": 0.8188405797101449,
+    "median_width": 2.511696792009394
+   },
+   {
+    "metric_id": "shot_placement",
+    "family": "normal",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.17260093194877024,
+    "gain_lo": 0.013364682711953737,
+    "gain_hi": 0.30559853620539795,
+    "gain_short": 0.08146724640375258,
+    "coverage": 0.7463768115942029,
+    "median_width": 0.06666456999943027
+   },
+   {
+    "metric_id": "tackles_won",
+    "family": "gamma",
+    "n_players": 379,
+    "n_short": 74,
+    "gain": 0.21417825498292797,
+    "gain_lo": 0.13387983860359348,
+    "gain_hi": 0.2948200006991362,
+    "gain_short": 0.2488425779163247,
+    "coverage": 0.820580474934037,
+    "median_width": 1.0434921905962191
+   },
+   {
+    "metric_id": "xa",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.2055494874350191,
+    "gain_lo": 0.08839927044012656,
+    "gain_hi": 0.29621647157289505,
+    "gain_short": 0.3789857426929478,
+    "coverage": 0.8357487922705314,
+    "median_width": 0.10028547970096657
+   },
+   {
+    "metric_id": "xt_added",
+    "family": "normal",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.017031839110093205,
+    "gain_lo": -0.1823782680341716,
+    "gain_hi": 0.19867888746425377,
+    "gain_short": 0.342348171115046,
+    "coverage": 0.7657004830917874,
+    "median_width": 0.083782274187401
+   },
+   {
+    "metric_id": "dribble_success_pct",
+    "family": "beta",
+    "n_players": 356,
+    "n_short": 62,
+    "gain": 0.5044759332195483,
+    "gain_lo": 0.425212407943444,
+    "gain_hi": 0.5747034365056319,
+    "gain_short": 0.40241302631400633,
+    "coverage": 0.8061797752808989,
+    "median_width": 37.110397755280964
+   },
+   {
+    "metric_id": "pass_completion_pct",
+    "family": "beta",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.14103179416216471,
+    "gain_lo": 0.06444217825603225,
+    "gain_hi": 0.212402560669773,
+    "gain_short": 0.24473808243886375,
+    "coverage": 0.821256038647343,
+    "median_width": 9.531034817394282
+   },
+   {
+    "metric_id": "pass_completion_under_pressure_pct",
+    "family": "beta",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.2558014759155073,
+    "gain_lo": 0.1636704487600467,
+    "gain_hi": 0.3334754669339133,
+    "gain_short": 0.3624978312299193,
+    "coverage": 0.8091787439613527,
+    "median_width": 19.50164555804692
+   },
+   {
+    "metric_id": "tackle_win_pct",
+    "family": "beta",
+    "n_players": 371,
+    "n_short": 66,
+    "gain": 0.4941221651198322,
+    "gain_lo": 0.4057329746589313,
+    "gain_hi": 0.5671570491547477,
+    "gain_short": 0.6653105747199317,
+    "coverage": 0.7870619946091644,
+    "median_width": 32.32559007788867
+   }
+  ],
+  "macro_gain": {
+   "estimate": 0.2648970162500206,
+   "lo": 0.2386805888993978,
+   "hi": 0.2864180118718611
+  },
+  "metrics_improved": 29,
+  "metrics_total": 29,
+  "coverage_overall": 0.8196305052097014,
+  "squad_lab": {
+   "components": [
+    "np_goals",
+    "xa"
+   ],
+   "n_players": 379,
+   "level": 0.8,
+   "split_half_stated": 0.68,
+   "split_half_coverage": 0.36675461741424803,
+   "split_half_median_halfwidth": 0.040823400076237866,
+   "posterior_rate_coverage": 0.287598944591029,
+   "posterior_rate_median_halfwidth": 0.03655484084592588,
+   "predictive_coverage": 0.820580474934037,
+   "predictive_median_halfwidth": 0.13385262463853304,
+   "mean_even_minutes": 957.9059366754617
+  }
+ }
+}

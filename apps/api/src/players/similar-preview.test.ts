@@ -58,6 +58,7 @@ function ctxWith(result: Partial<SimilarResult>, asked: number[] = []): PlayerCt
     positionGroup: 'ST',
     minutes: 900,
     metrics: async () => [],
+    estimates: async () => [],
     teamMatches: async () => [],
     similar: async (limit) => {
       asked.push(limit);
@@ -74,7 +75,12 @@ describe('similar preview card', () => {
     expect(asked).toEqual([5]);
     expect(card.has_data).toBe(true);
     expect(card.rows).toHaveLength(5);
-    expect(card.rows[0]).toMatchObject({ player_id: 2, name: 'Player 2', nickname: 'Nick', similarity: '93%' });
+    expect(card.rows[0]).toMatchObject({
+      player_id: 2,
+      name: 'Player 2',
+      nickname: 'Nick',
+      similarity: '93%',
+    });
     expect(card.empty_reason).toBeNull();
   });
 

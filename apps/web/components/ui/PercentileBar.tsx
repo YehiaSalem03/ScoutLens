@@ -3,6 +3,39 @@ import { strings } from '@/lib/strings';
 import { termForLabel } from '@/lib/term-for';
 import { TermInfo } from './TermHint';
 
+/** The 80% range of a percentile, in percentile points. */
+export interface PercentileInterval {
+  lo: number;
+  hi: number;
+}
+
+const clampPct = (n: number): number => Math.max(0, Math.min(100, n));
+
+/**
+ * The range as a 2px line with a cap at each end, in the text colour with a board-coloured ring so it
+ * stays visible over both the blue fill and the track in either theme. Decorative: the same range is
+ * in the meter's value text.
+ */
+function IntervalWhisker({ lo, hi }: PercentileInterval) {
+  const a = clampPct(lo);
+  const b = clampPct(hi);
+  return (
+    <span aria-hidden="true" data-interval="">
+      <span
+        className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-chalk ring-1 ring-board"
+        style={{ left: `${a}%`, width: `${Math.max(0, b - a)}%` }}
+      />
+      {[a, b].map((x, i) => (
+        <span
+          key={i}
+          className="absolute top-1/2 h-3.5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-chalk ring-1 ring-board"
+          style={{ left: `${x}%` }}
+        />
+      ))}
+    </span>
+  );
+}
+
 /** Strength and the ordinary case fill magnet-blue; a weakness fills neutral. Never green. */
 export type PercentileTone = 'normal' | 'weak';
 
@@ -22,6 +55,7 @@ export function PercentileBar({
   sortedBy = false,
   rank = false,
   compact = false,
+  interval,
   className,
 }: {
   label: string;
@@ -43,6 +77,8 @@ export function PercentileBar({
    * already names the metric. The label still names the meter for screen readers.
    */
   compact?: boolean;
+  /** The 80% range of the percentile, drawn as a thin line with end caps over the bar. */
+  interval?: PercentileInterval | null;
   className?: string;
 }) {
   const known = percentile !== null;
@@ -59,6 +95,7 @@ export function PercentileBar({
         display={display}
         tone={tone}
         text={text}
+        interval={interval ?? null}
         compact
         className={cn('text-sm', className)}
       />
@@ -90,6 +127,7 @@ export function PercentileBar({
         display={display}
         tone={tone}
         text={text}
+        interval={interval ?? null}
       />
     </div>
   );
@@ -103,6 +141,7 @@ function Meter({
   display,
   tone,
   text,
+  interval,
   compact = false,
   className,
 }: {
@@ -113,9 +152,11 @@ function Meter({
   display: string | undefined;
   tone: PercentileTone;
   text: string;
+  interval: PercentileInterval | null;
   compact?: boolean;
   className?: string;
 }) {
+  const range = known && percentile !== null && interval ? interval : null;
   return (
     <div
       // A meter must carry a value; with no percentile it is a plain labelled figure instead.
@@ -126,7 +167,12 @@ function Meter({
             'aria-valuemin': 0,
             'aria-valuemax': 100,
             'aria-valuenow': percentile,
-            'aria-valuetext': rank && display ? display : strings.profile.percentile(percentile),
+            'aria-valuetext':
+              rank && display
+                ? display
+                : range
+                  ? strings.profile.percentileRange(percentile, range.lo, range.hi)
+                  : strings.profile.percentile(percentile),
           }
         : { role: 'img', 'aria-label': `${name}: ${strings.home.noPercentile}` })}
       className={cn('flex min-w-0 flex-1 items-center', compact ? 'gap-x-2' : 'gap-x-3', className)}
@@ -141,6 +187,7 @@ function Meter({
             width: `${known && percentile !== null ? Math.max(0, Math.min(100, percentile)) : 0}%`,
           }}
         />
+        {range && <IntervalWhisker lo={range.lo} hi={range.hi} />}
       </span>
       {!rank && <span className="num w-8 shrink-0 text-end text-chalk">{text}</span>}
       {display && (
