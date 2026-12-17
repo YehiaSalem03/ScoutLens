@@ -112,6 +112,38 @@ def check_shrinkage() -> tuple[list[str], str]:
     return problems, str(priors["model_id"])
 
 
+def check_vaep() -> tuple[list[str], str]:
+    """VAEP is too slow to refit here (minutes), so check the committed export holds together: the model id is the
+    hash of the ONNX files, and the parity fixture's probabilities are reproduced by the files on disk."""
+    import hashlib
+
+    import numpy as np
+
+    from ml.vaep.export import onnx_probability
+
+    exports = ML_ROOT / "exports" / "vaep"
+    manifest = json.loads((exports / "manifest.json").read_text(encoding="utf-8"))
+    problems: list[str] = []
+    digest = hashlib.sha256()
+    blobs: dict[str, list[bytes]] = {}
+    for target in ("scores", "concedes"):
+        blobs[target] = [(exports / name).read_bytes() for name in manifest["models"][target]]
+        for blob in blobs[target]:
+            digest.update(blob)
+    if f"vaep-xgb-{digest.hexdigest()[:8]}" != manifest["model_id"]:
+        problems.append("exports/vaep: model_id does not match the ONNX files")
+    parity = json.loads((exports / "parity.json").read_text(encoding="utf-8"))
+    x = np.asarray(parity["features"], dtype=float)
+    folds = np.asarray(parity["folds"])
+    for target, key in (("scores", "p_score"), ("concedes", "p_concede")):
+        fresh = np.zeros(len(x))
+        for f in set(folds.tolist()):
+            fresh[folds == f] = onnx_probability(blobs[target][f], x[folds == f])
+        if np.abs(fresh - np.asarray(parity[key])).max() > 1e-6:
+            problems.append(f"exports/vaep: parity.json {key} is not reproduced by the ONNX files")
+    return problems, str(manifest["model_id"])
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="python -m ml gate", description=__doc__)
     ap.add_argument("--tolerance", type=float, default=METRIC_TOLERANCE)
@@ -139,9 +171,11 @@ def main(argv: list[str] | None = None) -> None:
     problems += xgot_problems
     shrink_problems, shrink_shipped = check_shrinkage()
     problems += shrink_problems
+    vaep_problems, vaep_shipped = check_vaep()
+    problems += vaep_problems
     if problems:
         print("ml:gate FAILED, the committed models and reports are out of step with the code:")
         print("\n".join(f"  - {p}" for p in problems))
         sys.exit(1)
     shipped = json.loads((exports / "manifest.json").read_text(encoding="utf-8"))["shipped_model_id"]
-    print(f"ml:gate ok: held-out metrics within {args.tolerance} and exports unchanged (shipped {shipped}, {xgot_shipped}, {shrink_shipped}).")
+    print(f"ml:gate ok: held-out metrics within {args.tolerance} and exports unchanged (shipped {shipped}, {xgot_shipped}, {shrink_shipped}, {vaep_shipped}).")
