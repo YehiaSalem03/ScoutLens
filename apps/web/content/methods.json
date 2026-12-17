@@ -1127,7 +1127,7 @@
               {
                 "x": 30,
                 "mean": 0.044482847675681114,
-                "sd": 5.201711359653903e-5
+                "sd": 0.00005201711359653903
               },
               {
                 "x": 75,
@@ -1445,9 +1445,9 @@
       "run": "fixtures",
       "mode": "fixtures",
       "label": "offline, scripted",
-      "generated_at": "2026-12-16T12:11:32.523Z",
+      "generated_at": "2026-12-17T13:22:16.659Z",
       "summary": {
-        "questions": 68,
+        "questions": 72,
         "invented_number_rate": 0,
         "invented_answers": 0,
         "forbidden_rate": 0,
@@ -1455,14 +1455,14 @@
         "validator_first_pass_rate": 1,
         "validator_after_repair_rate": 1,
         "tool_selection_f1": 1,
-        "answer_coverage": 0.5982142857142857,
+        "answer_coverage": 0.5583333333333333,
         "argument_accuracy": 1,
         "fact_recall": 1,
         "pass_k": null,
         "judge_unsupported_rate": null,
         "judged_answers": 0,
         "fallback_rate": 0,
-        "ai_answers": 62,
+        "ai_answers": 66,
         "refusals": 6
       },
       "by_category": {
@@ -1474,8 +1474,8 @@
           "tool_f1": 1
         },
         "profile": {
-          "questions": 9,
-          "ai_answers": 9,
+          "questions": 13,
+          "ai_answers": 13,
           "fallbacks": 0,
           "refusals": 0,
           "tool_f1": 1
