@@ -141,8 +141,10 @@ CREATE TABLE player_season_shrunk (
   PRIMARY KEY (comp_season, player_id, metric_id)
 );
 
+-- z is the per-90 z-score vector; zw is the same vector after the exported noise whitening (NULL when no whitening
+-- was applied to the group), which the Similar page takes the cosine of.
 CREATE TABLE player_vector (
-  comp_season TEXT, player_id INT, position_group TEXT, z DOUBLE[]
+  comp_season TEXT, player_id INT, position_group TEXT, z DOUBLE[], zw DOUBLE[]
 );
 
 CREATE TABLE heatmap_bins (

@@ -183,7 +183,7 @@ export async function createSeededDb(comps: 1 | 2 = 2): Promise<string> {
       );
       if (s.z)
         await conn.run(
-          `INSERT INTO player_vector VALUES (${q(s.comp)}, ${s.id}, ${q(s.group)}, [${s.z.join(',')}]::DOUBLE[])`,
+          `INSERT INTO player_vector (comp_season, player_id, position_group, z) VALUES (${q(s.comp)}, ${s.id}, ${q(s.group)}, [${s.z.join(',')}]::DOUBLE[])`,
         );
       for (const [metric, per90, pct] of s.metrics) {
         await conn.run(

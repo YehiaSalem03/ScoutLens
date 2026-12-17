@@ -2,10 +2,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  keyMetricIds,
-  vectorMetricIds,
-} from '../../../../packages/shared/src/metrics-catalog.ts';
+import { keyMetricIds, vectorMetricIds } from '../../../../packages/shared/src/metrics-catalog.ts';
 import { rows } from '../build/duck.ts';
 import { newDb } from '../transforms/player/test-support.ts';
 import { applyRoles, exportVectors, loadRoles, nearestCentroid, rolesIdOf } from './roles.ts';
@@ -59,7 +56,7 @@ describe('applyRoles', () => {
       ('c', 1, 10, 1000, 10, 'ST'), ('c', 1, 11, 100, 2, 'ST'), ('c', 2, 10, 1000, 10, 'ST'), ('c', 3, 10, 1000, 10, 'CB')`);
     const wide = (v: number) => `[${stDims.map(() => v).join(',')}]`;
     await duck.conn.run(
-      `INSERT INTO player_vector VALUES ('c', 1, 'ST', ${wide(1.5)}), ('c', 2, 'ST', ${wide(-1.5)})`,
+      `INSERT INTO player_vector (comp_season, player_id, position_group, z) VALUES ('c', 1, 'ST', ${wide(1.5)}), ('c', 2, 'ST', ${wide(-1.5)})`,
     );
     return duck;
   }
@@ -119,7 +116,9 @@ describe('exportVectors', () => {
       await duck.conn.run(
         `INSERT INTO player_season (comp_season, player_id, team_id, minutes, matches, position_group) VALUES ('c', 1, 10, 1000, 10, 'ST')`,
       );
-      await duck.conn.run(`INSERT INTO player_vector VALUES ('c', 1, 'ST', [1.0, 2.0])`);
+      await duck.conn.run(
+        `INSERT INTO player_vector (comp_season, player_id, position_group, z) VALUES ('c', 1, 'ST', [1.0, 2.0])`,
+      );
       expect(await exportVectors(duck.conn, dir, NONE)).toBe(1);
       const back = await rows<{ name: string; minutes: number; z: number[] }>(
         duck.conn,
@@ -132,9 +131,10 @@ describe('exportVectors', () => {
       >;
       expect(dims.ST).toEqual(vectorMetricIds('ST', NONE));
       expect(Object.keys(dims)).toEqual(['GK', 'CB', 'FB', 'DM_CM', 'AM_W', 'ST']);
-      const keys = JSON.parse(
-        await readFile(join(dir, 'vector_key_dims.json'), 'utf8'),
-      ) as Record<string, string[]>;
+      const keys = JSON.parse(await readFile(join(dir, 'vector_key_dims.json'), 'utf8')) as Record<
+        string,
+        string[]
+      >;
       expect(keys.ST).toEqual(keyMetricIds('ST').filter((id) => dims.ST?.includes(id)));
     } finally {
       duck.close();

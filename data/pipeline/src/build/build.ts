@@ -26,6 +26,7 @@ import { applyVaep } from '../apply-models/vaep-apply.ts';
 import { xtAddedSql } from '../apply-models/xt.ts';
 import { applyRoles, exportVectors, rolesIdOf } from '../apply-models/roles.ts';
 import type { RolesExport } from '../apply-models/roles.ts';
+import { applySimilarity, similarityIdOf } from '../apply-models/similarity.ts';
 import { applyPlayerMetrics } from '../transforms/player/index.ts';
 import { applyTeamMetrics } from '../transforms/team/index.ts';
 import { openDuck, rows, sqlString } from './duck.ts';
@@ -100,6 +101,7 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
     xgotId: options.models?.xgot.modelId ?? NO_MODEL_ID,
     shrinkageId: options.models?.shrinkage.model_id ?? NO_MODEL_ID,
     vaepId: options.models?.vaep.modelId ?? NO_MODEL_ID,
+    similarityId: similarityIdOf(options.models?.similarity),
     tunablesHash: await tunablesHash(),
   });
 
@@ -154,6 +156,10 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       );
     } else {
       log(`roles: none applied (${vectors} vectors exported for data/ml/ml/roles)`);
+    }
+    if (options.models?.similarity) {
+      const sim = await applySimilarity(duck.conn, options.models.similarity, available, log);
+      log(`similarity ${options.models.similarity.similarity_id}: ${sim.whitened} vectors whitened`);
     }
     log(
       `metrics: ${player.playerSeasons} player-seasons, ${player.metricRows} metric rows, ${player.reliabilityRows} reliability rows, ${player.stateMetricRows} game-state rows, ${player.shrunkRows} shrunk rows, ${team.teamMatches} team-matches, ${team.teamSeasons} team-seasons, ${team.positionStrengths} position strengths`,
