@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { BoardShotMap } from '@/components/pitch/BoardShotMap';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClass } from '@/components/ui/Button';
+import { RoleBadge } from '@/components/similar/RoleBadge';
 import { ShareButton } from '@/components/ui/ShareButton';
 import type { PlayerHeader as Header } from '@/lib/api';
 import { compLabel, displayName, formatAge, positionLabel } from '@/lib/format';
@@ -78,6 +79,7 @@ export function PlayerHeader({
               {name !== header.name && <span>{header.name}</span>}
               <span className="font-semibold text-chalk">{header.team_name ?? '–'}</span>
               <Badge>{position}</Badge>
+              {header.role_label && <RoleBadge label={header.role_label} />}
               <span>{age}</span>
               <span>{strings.profile.minutesApps(header.minutes, header.matches)}</span>
               <span>{compLabel(header.comp_season, [header])}</span>

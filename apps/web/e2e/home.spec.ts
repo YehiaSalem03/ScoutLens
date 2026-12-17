@@ -17,8 +17,20 @@ test.describe('Home', () => {
     );
     const start = page.getByRole('region', { name: 'Start here' });
     await expect(start.getByRole('button', { name: 'Show the answer' })).toBeVisible();
+    // The path is an ordered list a first visit can follow, ending on the question.
+    const steps = start.locator('ol > li');
+    await expect(steps.last()).toContainText('Ask a question');
+    await expect(steps.first()).toContainText('1');
     // The search sits below the board and is unchanged.
     await expect(page.getByRole('searchbox', { name: 'Search players' })).toBeVisible();
+  });
+
+  test('says why Compare is disabled in text, not only in a tooltip', async ({ page }) => {
+    await page.goto('/?minMinutes=0');
+    await page.getByTestId('player-row').first().getByRole('checkbox').check();
+    const button = page.getByRole('button', { name: 'Compare selected' });
+    await expect(button).toBeDisabled();
+    await expect(page.getByText('Select 2 or 3 players to compare')).toBeVisible();
   });
 
   test('search narrows the list and a row click opens the profile route', async ({ page }) => {

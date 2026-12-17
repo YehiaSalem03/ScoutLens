@@ -21,6 +21,7 @@ export const strings = {
     shortlist: 'Shortlist',
     squadLab: 'Squad lab',
     matches: 'Matches',
+    howItWorks: 'How it works',
   },
   shell: {
     skipToContent: 'Skip to content',
@@ -171,10 +172,23 @@ export const strings = {
     },
     entries: {
       label: 'Start here',
+      intro: 'Four steps, about two minutes.',
+      team: {
+        title: 'Read a team’s season',
+        body: (team: string) =>
+          `Where ${team} gained and lost points against what their chances were worth.`,
+        cta: 'Open the team',
+      },
+      player: {
+        title: 'Open a player',
+        body: (name: string) =>
+          `${name} scored the most non-penalty goals. Every figure shows its percentile and, for short spells, a range.`,
+        cta: 'Open the profile',
+      },
       compare: {
         title: 'Compare the top three',
         body: (names: string) => `${names}, side by side.`,
-        cta: 'Open the comparison',
+        cta: 'Or compare the top three',
       },
       match: {
         title: 'Relive a match',
@@ -209,6 +223,7 @@ export const strings = {
     selectedCount: (n: number) => `${n} selected`,
     compareSelected: 'Compare selected',
     compareNeed: 'Select 2 or 3 players to compare',
+    roleTitle: 'Role: a cluster of players with a similar playing style within the position',
     compareMax: 'Compare takes at most 3 players',
     addSelected: 'Add to shortlist',
     clearSelection: 'Clear selection',

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { buttonClass } from '@/components/ui/Button';
 import { displayName } from '@/lib/format';
 import { strings } from '@/lib/strings';
@@ -44,6 +45,75 @@ export function HomeBoard({
   const compareHref = `/compare?ids=${compareIds.join(',')}${comp ? `&comp=${encodeURIComponent(comp)}` : ''}`;
   const question = team ? H.entries.ask.question(team.name) : strings.chat.starters.scouting[0];
   const hasStats = counts.players !== null || counts.teams !== null || counts.matches !== null;
+  const top = spotlight[0];
+  // The path a first visit takes, and the script of the demo: team story, a player, a replay, a question.
+  const steps: { id: string; title: string; body: ReactNode }[] = [];
+  if (team) {
+    steps.push({
+      id: 'team',
+      title: H.entries.team.title,
+      body: (
+        <>
+          <p className="text-base text-chalk-2">{H.entries.team.body(team.name)}</p>
+          <Link
+            href={teamHref(team.team_id, comp ? { comp } : {})}
+            className={buttonClass('secondary', 'md')}
+          >
+            {H.entries.team.cta}
+          </Link>
+        </>
+      ),
+    });
+  }
+  if (top) {
+    steps.push({
+      id: 'player',
+      title: H.entries.player.title,
+      body: (
+        <>
+          <p className="text-base text-chalk-2">{H.entries.player.body(displayName(top.row))}</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Link
+              href={`/players/${top.row.player_id}?comp=${encodeURIComponent(top.row.comp_season)}`}
+              className={buttonClass('secondary', 'md')}
+            >
+              {H.entries.player.cta}
+            </Link>
+            {spotlight.length >= 2 && (
+              <Link
+                href={compareHref}
+                className="text-base underline"
+                title={compareNames.join(', ')}
+              >
+                {H.entries.compare.cta}
+              </Link>
+            )}
+          </div>
+        </>
+      ),
+    });
+  }
+  if (match) {
+    steps.push({
+      id: 'match',
+      title: H.entries.match.title,
+      body: (
+        <>
+          <p className="text-base text-chalk-2">
+            {H.entries.match.body(match.home, match.away, match.score)}
+          </p>
+          <Link href={`/matches/${match.id}/replay`} className={buttonClass('secondary', 'md')}>
+            {H.entries.match.cta}
+          </Link>
+        </>
+      ),
+    });
+  }
+  steps.push({
+    id: 'ask',
+    title: H.entries.ask.title,
+    body: <HomeAsk question={question} persona={team ? 'season' : 'scouting'} />,
+  });
   return (
     <>
       <section
@@ -97,37 +167,28 @@ export function HomeBoard({
       </section>
 
       <section aria-labelledby="home-start" className="mt-8">
-        <h2 id="home-start" className="sr-only">
-          {H.entries.label}
-        </h2>
-        <ul className="grid divide-y-2 divide-line border-y-2 border-line md:auto-cols-fr md:grid-flow-col md:divide-x-2 md:divide-y-0">
-          {spotlight.length >= 2 && (
-            <li className="space-y-3 py-5 md:px-6 md:first:pl-0">
-              <h3 className="text-lg">{H.entries.compare.title}</h3>
-              <p className="text-base text-chalk-2">
-                {H.entries.compare.body(compareNames.join(', '))}
-              </p>
-              <Link href={compareHref} className={buttonClass('secondary', 'md')}>
-                {H.entries.compare.cta}
-              </Link>
+        <div className="mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h2 id="home-start" className="text-2xl">
+            {H.entries.label}
+          </h2>
+          <p className="text-base text-chalk-2">{H.entries.intro}</p>
+        </div>
+        <ol className="grid divide-y-2 divide-line border-y-2 border-line md:auto-cols-fr md:grid-flow-col md:divide-x-2 md:divide-y-0">
+          {steps.map((step, i) => (
+            <li key={step.id} className="space-y-3 py-5 md:px-6 md:first:pl-0 md:last:pr-0">
+              <h3 className="flex items-center gap-2 text-lg">
+                <span
+                  aria-hidden="true"
+                  className="num grid size-7 shrink-0 place-items-center rounded-full border-2 border-line-strong text-base"
+                >
+                  {i + 1}
+                </span>
+                {step.title}
+              </h3>
+              {step.body}
             </li>
-          )}
-          {match && (
-            <li className="space-y-3 py-5 md:px-6">
-              <h3 className="text-lg">{H.entries.match.title}</h3>
-              <p className="text-base text-chalk-2">
-                {H.entries.match.body(match.home, match.away, match.score)}
-              </p>
-              <Link href={`/matches/${match.id}/replay`} className={buttonClass('secondary', 'md')}>
-                {H.entries.match.cta}
-              </Link>
-            </li>
-          )}
-          <li className="space-y-3 py-5 md:px-6 md:last:pr-0">
-            <h3 className="text-lg">{H.entries.ask.title}</h3>
-            <HomeAsk question={question} persona={team ? 'season' : 'scouting'} />
-          </li>
-        </ul>
+          ))}
+        </ol>
       </section>
     </>
   );

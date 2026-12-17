@@ -234,18 +234,17 @@ export function ResultsTable({
                   {strings.home.compareSelected}
                 </Link>
               ) : (
-                <Button
-                  size="sm"
-                  variant="primary"
-                  disabled
-                  title={
-                    distinctPlayers > MAX_COMPARE
+                <>
+                  {/* Visible text, not a title: touch and keyboard users never see a tooltip on a disabled button. */}
+                  <span id="compare-hint" className="text-sm text-chalk-2">
+                    {distinctPlayers > MAX_COMPARE
                       ? strings.home.compareMax
-                      : strings.home.compareNeed
-                  }
-                >
-                  {strings.home.compareSelected}
-                </Button>
+                      : strings.home.compareNeed}
+                  </span>
+                  <Button size="sm" variant="primary" disabled aria-describedby="compare-hint">
+                    {strings.home.compareSelected}
+                  </Button>
+                </>
               )}
               <Button size="sm" onClick={addSelected}>
                 {strings.home.addSelected}
@@ -507,7 +506,17 @@ function CompactRow({
         </div>
       </td>
       <td role="cell" className="px-3 py-1 max-md:hidden">
-        <Badge className="whitespace-nowrap">{position}</Badge>
+        <div className="flex flex-col items-start leading-tight">
+          <Badge className="whitespace-nowrap">{position}</Badge>
+          {row.role_label && (
+            <span
+              className="max-w-full truncate text-sm text-chalk-2"
+              title={strings.home.roleTitle}
+            >
+              {row.role_label}
+            </span>
+          )}
+        </div>
       </td>
       <td role="cell" className="px-3 py-1 tabular-nums max-md:hidden">
         {formatAge(row.age)}
@@ -688,6 +697,11 @@ function DetailedRow({ row, selected, onToggle, onOpen, sort, scored }: RowProps
       </td>
       <td role="cell" className="px-3 py-2 max-md:hidden">
         <Badge>{position}</Badge>
+        {row.role_label && (
+          <span className="mt-1 block text-sm text-chalk-2" title={strings.home.roleTitle}>
+            {row.role_label}
+          </span>
+        )}
       </td>
       <td role="cell" className="px-3 py-2 tabular-nums max-md:hidden">
         {formatAge(row.age)}

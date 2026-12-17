@@ -241,12 +241,14 @@ export function buildModels(read = readReport) {
         ...ci(t.scores.ci[k].log_loss),
       })),
       paired: [
+        // Each target has several baselines (logistic regression, the base rate): name every row
+        // from its own model and baseline so no two rows share a label.
         ...t.scores.paired
           .filter((d) => d.metric === 'log_loss')
-          .map((d) => diff('Scoring: XGBoost minus logistic regression', d)),
+          .map((d) => diff(`Scoring: ${ACTION_NAMES[d.model]} minus ${ACTION_NAMES[d.baseline]}`, d)),
         ...t.concedes.paired
           .filter((d) => d.metric === 'log_loss')
-          .map((d) => diff('Conceding: XGBoost minus logistic regression', d)),
+          .map((d) => diff(`Conceding: ${ACTION_NAMES[d.model]} minus ${ACTION_NAMES[d.baseline]}`, d)),
       ],
       curve: {
         xLabel: 'Training matches',

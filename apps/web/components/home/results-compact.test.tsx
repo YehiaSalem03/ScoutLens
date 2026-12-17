@@ -127,3 +127,25 @@ describe('ResultsTable compact view', () => {
     expect(within(screen.getByTestId('player-row')).getByText('Sorted by')).toBeInTheDocument();
   });
 });
+
+describe('ResultsTable role and compare hint', () => {
+  it.each(['?sort=np_goals', '?sort=np_goals&view=detailed'])(
+    'shows the role next to the position (%s)',
+    (search) => {
+      view(search, undefined, { ...striker(), role_label: 'Link-up target man' });
+      expect(
+        within(screen.getByTestId('player-row')).getByText('Link-up target man'),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it('says in visible text why Compare is disabled until two players are chosen', async () => {
+    view('?sort=np_goals');
+    await userEvent.setup().click(screen.getByRole('checkbox', { name: /Jamie Vardy/ }));
+    const hint = screen.getByText('Select 2 or 3 players to compare');
+    expect(hint).toBeVisible();
+    const button = screen.getByRole('button', { name: 'Compare selected' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-describedby', hint.id);
+  });
+});

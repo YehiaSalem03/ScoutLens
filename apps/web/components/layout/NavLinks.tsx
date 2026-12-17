@@ -26,13 +26,16 @@ export function NavLinks({
         {NAV.map((item) => {
           const active = isActive(item, pathname);
           return (
-            <li key={item.href} className="flex">
+            <li
+              key={item.href}
+              className={cn('flex', top && item.wideOnly && 'max-[1439px]:hidden')}
+            >
               <Link
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 onClick={onNavigate}
                 className={cn(
-                  'relative flex items-center font-medium transition-colors duration-(--dur-1)',
+                  'relative flex items-center font-medium min-[1440px]:whitespace-nowrap transition-colors duration-(--dur-1)',
                   top
                     ? 'h-14 px-3 text-base text-chalk-2 hover:text-chalk aria-[current=page]:text-chalk after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-chalk after:transition-transform after:duration-(--dur-2) aria-[current=page]:after:scale-x-100'
                     : 'w-full gap-3 rounded-ctl px-3 py-3 text-lg text-chalk hover:bg-slate-2 aria-[current=page]:bg-slate-2',

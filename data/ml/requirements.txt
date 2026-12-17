@@ -80,7 +80,6 @@ scikit-learn==1.9.1
 scipy==1.18.1
 skl2onnx==1.20.0
 smmap==5.0.3
-socceraction==1.5.3
 SQLAlchemy==2.1.10
 sqlparse==0.6.1
 starlette==1.10.0
