@@ -76,6 +76,9 @@ function countSqlFor(src: CountSource): Readonly<Record<string, string>> {
     `SELECT ${cols('p.')}, ${agg}::DOUBLE AS total FROM ${src.shots} s JOIN ${src.ev} p ON p.event_id = s.key_pass_id WHERE ${where} GROUP BY ${cols('p.')}`;
   const shotAgg = (agg: string, where: string): string =>
     `SELECT ${cols()}, ${agg}::DOUBLE AS total FROM ${src.shots} WHERE ${where} GROUP BY ${cols()}`;
+  /** Sum of the VAEP value of the player's actions, all of them or one profile group; empty without the VAEP models. */
+  const vaepSum = (group?: string): string =>
+    `SELECT ${cols()}, sum(vaep)::DOUBLE AS total FROM ${src.ev} WHERE vaep IS NOT NULL${group ? ` AND vaep_group = '${group}'` : ''} GROUP BY ${cols()}`;
   /** Shots a goalkeeper FACED: the same grouping with the keeper (from the freeze frame) as the player. */
   const faced = (agg: string, where: string): string => {
     const asKeeper = (k: string): string => (k === 'player_id' ? 'gk_id' : k);
@@ -109,6 +112,12 @@ function countSqlFor(src: CountSource): Readonly<Record<string, string>> {
     passes_completed_under_pressure: evCount(
       `type = 'Pass' AND outcome = 'Complete' AND under_pressure`,
     ),
+    vaep: vaepSum(),
+    vaep_pass: vaepSum('pass'),
+    vaep_carry: vaepSum('carry'),
+    vaep_dribble: vaepSum('dribble'),
+    vaep_shot: vaepSum('shot'),
+    vaep_defend: vaepSum('defend'),
     xt_added: `SELECT ${cols()}, sum(xt_added)::DOUBLE AS total FROM ${src.ev} WHERE type IN ('Pass', 'Carry') GROUP BY ${cols()}`,
     // duel_type is 'Tackle' or 'Aerial Lost'. A NULL duel_type (older data, or a provider without
     // the field) falls back to the old rule: only a tackle carries an outcome on a Duel.
@@ -164,9 +173,11 @@ export function createEvSql(cfg: PlayerMetricConfig): string {
 WITH base AS (
   SELECT m.comp_season, e.player_id, e.match_id, e.event_id, e.type, e.outcome, e.x, e.y,
          e.end_x, e.end_y, e.xt_added, e.duel_type, COALESCE(e.under_pressure, FALSE) AS under_pressure,
+         av.vaep, av.action_group AS vaep_group,
          COALESCE(e.type = 'Pass' AND e.play_pattern = 'From Throw In'
           AND row_number() OVER (PARTITION BY e.match_id, e.possession, e.type ORDER BY e.idx) = 1, FALSE) AS is_throw_in
   FROM events e JOIN matches m ON m.match_id = e.match_id
+  LEFT JOIN action_value av ON av.event_id = e.event_id
   WHERE e.player_id IS NOT NULL
 ), geo AS (
   SELECT *,
@@ -177,7 +188,7 @@ WITH base AS (
          WHEN x >= ${half} AND end_x >= ${half} THEN ${cfg.progressiveYards.opp} END AS need
   FROM base
 )
-SELECT comp_season, player_id, match_id, event_id, type, outcome, x, y, xt_added, duel_type, under_pressure,
+SELECT comp_season, player_id, match_id, event_id, type, outcome, x, y, xt_added, vaep, vaep_group, duel_type, under_pressure,
   COALESCE(type = 'Pass' AND outcome = 'Complete' AND NOT is_throw_in AND gain >= need, FALSE) AS is_prog_pass,
   COALESCE(type = 'Carry' AND gain >= need, FALSE) AS is_prog_carry,
   (type IN (${list(TOUCH_TYPES)}) AND x IS NOT NULL) AS is_touch,
@@ -287,7 +298,7 @@ export function createTotalsSql(
  * player has too few minutes (or a rate has too few attempts), which keeps them out of the
  * percentile pool as well as unranked.
  */
-export function createMetricSql(available: { xg: boolean; xt: boolean }): string {
+export function createMetricSql(available: { xg: boolean; xt: boolean; vaep?: boolean }): string {
   return `CREATE TEMP TABLE _metric AS
 WITH j AS (
   SELECT s.comp_season, s.player_id, s.position_group, s.minutes, s.eligible,
@@ -303,6 +314,7 @@ WITH j AS (
     CASE WHEN kind = 'rate' THEN CASE WHEN COALESCE(t_den, 0) > 0 THEN 100.0 * COALESCE(t_num, 0) / t_den END
          WHEN needs = 'xg' AND NOT ${available.xg} THEN NULL
          WHEN needs = 'xt' AND NOT ${available.xt} THEN NULL
+         WHEN needs = 'vaep' AND NOT ${available.vaep ?? false} THEN NULL
          ELSE COALESCE(t_total, 0) END AS total
   FROM j
 )

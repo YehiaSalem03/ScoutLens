@@ -33,3 +33,7 @@ finishing:
   min_shots: 5                  # a player needs this many non-penalty shots to be scored
   seed: 20260104
   n_boot: 100
+
+# Published metrics that are not shrunk (yet): VAEP per 90 has a different noise structure (a sum of signed values, not a
+# count), so it needs its own family and check before it gets intervals.
+unshrunk: [vaep, vaep_pass, vaep_carry, vaep_dribble, vaep_shot, vaep_defend]

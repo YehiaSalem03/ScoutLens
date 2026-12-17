@@ -63,6 +63,9 @@ export interface ShotPoint {
   cls: ShotClass;
   penalty: boolean;
   bodyPart: string | null;
+  /** Where to watch the shot in the replay: the match and the event index, or null when the row has neither. */
+  matchId: number | null;
+  idx: number | null;
 }
 
 /** StatsBomb shot outcomes grouped into the four the legend names. */
@@ -92,6 +95,8 @@ export function readShots(rows: readonly Row[]): ShotPoint[] {
         cls: classifyShot(outcome, r.is_goal === true),
         penalty: r.is_penalty === true,
         bodyPart: str(r.body_part),
+        matchId: num(r.match_id),
+        idx: num(r.idx),
       },
     ];
   });

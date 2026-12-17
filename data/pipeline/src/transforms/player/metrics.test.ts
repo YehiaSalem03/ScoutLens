@@ -7,7 +7,7 @@ import type { Duck } from '../../build/duck.ts';
 import { applyPlayerMetrics } from './apply.ts';
 import { defaultPlayerMetricConfig } from './config.ts';
 import { COUNT_SQL } from './sql.ts';
-import { addCompetition, addEvents, addShots, newDb, q } from './test-support.ts';
+import { addCompetition, addEvents, addShots, newDb, q, uuid } from './test-support.ts';
 import type { Ev } from './test-support.ts';
 
 /**
@@ -158,6 +158,13 @@ const EXPECT: Record<string, [number | null, number | null, number | null, numbe
   // P1: 2 pressured passes (ids 4, 6), one complete. P2: one, complete. Others have none.
   pass_completion_under_pressure_pct: [50, 100, null, null],
   xt_added: [0.1, 0, 0, 0],
+  // action_value rows seeded below: P1 pass 0.05 and carry 0.1; P3 take-on 0.2 and interception 0.3.
+  vaep: [0.15, 0, 0.5, 0],
+  vaep_pass: [0.05, 0, 0, 0],
+  vaep_carry: [0.1, 0, 0, 0],
+  vaep_dribble: [0, 0, 0.2, 0],
+  vaep_shot: [0, 0, 0, 0],
+  vaep_defend: [0, 0, 0.3, 0],
   tackles_won: [0, 0, 2, 0],
   tackle_win_pct: [null, null, (2 / 3) * 100, null],
   interceptions: [0, 0, 1, 0],
@@ -197,6 +204,16 @@ beforeAll(async () => {
     { id: 23, player: 1, goal: true, penalty: true, xg: 0.78 },
     { id: 24, player: 1, xg: 0.05 },
   ]);
+  const value = (event: number, player: number, type: string, group: string, vaep: number): string =>
+    `('${uuid(event)}', 1, ${player}, 1, '${type}', '${group}', 0.1, 0.01, ${vaep}, 0, ${vaep})`;
+  await duck.conn.run(
+    `INSERT INTO action_value VALUES ${[
+      value(7, 1, 'pass', 'pass', 0.05),
+      value(9, 1, 'carry', 'carry', 0.1),
+      value(64, 3, 'take_on', 'dribble', 0.2),
+      value(45, 3, 'interception', 'defend', 0.3),
+    ].join(', ')}`,
+  );
   await applyPlayerMetrics(duck.conn, cfg);
 });
 afterAll(() => duck.close());

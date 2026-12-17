@@ -28,7 +28,7 @@ class Spec:
 def build_specs(counts: pd.DataFrame, cfg: dict[str, Any]) -> list[Spec]:
     """Every per-90 metric in the counts (gamma, or normal when it can go negative), plus the rate metrics."""
     rates = cfg["rates"]
-    skip = set(cfg["support"]) | set(rates)
+    skip = set(cfg["support"]) | set(rates) | set(cfg.get("unshrunk", []))
     low = counts.groupby("metric_id")["total"].min()
     specs = [
         Spec(m, "normal" if low[m] < 0 else "gamma")

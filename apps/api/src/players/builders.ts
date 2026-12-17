@@ -7,6 +7,7 @@ import { buildHighlights } from './highlights';
 import { buildKeyMetricsTable } from './key-metrics-table';
 import { buildRadar } from './radar';
 import { buildSimilarPreview } from './similar-preview';
+import { buildTopActions, buildVaep } from './vaep-card';
 
 export const PLAYER_BUILDERS: readonly BuilderDescriptor<PlayerCtx>[] = [
   { id: 'highlights', scope: 'snapshot', build: buildHighlights },
@@ -14,5 +15,7 @@ export const PLAYER_BUILDERS: readonly BuilderDescriptor<PlayerCtx>[] = [
   { id: 'form_trend', scope: 'window', build: buildFormTrend },
   { id: 'key_metrics_table', scope: 'snapshot', build: buildKeyMetricsTable },
   { id: 'game_state', scope: 'snapshot', build: buildGameState },
+  { id: 'vaep', scope: 'snapshot', build: buildVaep },
+  { id: 'top_actions', scope: 'snapshot', build: buildTopActions },
   { id: 'similar_preview', scope: 'snapshot', build: buildSimilarPreview },
 ];

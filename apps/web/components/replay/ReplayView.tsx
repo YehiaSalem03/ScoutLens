@@ -52,6 +52,7 @@ export function ReplayView({
   match,
   factory,
   initialSpeed = DEFAULT_REPLAY_SPEED,
+  initialFrom = 0,
   score,
   fullTime,
   boards,
@@ -60,6 +61,8 @@ export function ReplayView({
   match: MatchDetail;
   factory?: ReplaySourceFactory;
   initialSpeed?: ReplaySpeed;
+  /** Event index to open the replay at, from a `?from=` link. */
+  initialFrom?: number;
   /** The pre-kick-off final score, full-time stats panel and line-ups, drawn on the server. */
   score: ReactNode;
   fullTime?: ReactNode;
@@ -68,9 +71,17 @@ export function ReplayView({
   stats?: MatchStats | null;
 }) {
   const [speed, setSpeed] = useState<ReplaySpeed>(initialSpeed);
-  const [started, setStarted] = useState(false);
+  // A link to one moment (?from=) skips the pre-kick-off screen: the visitor came to watch that action.
+  const [started, setStarted] = useState(initialFrom > 0);
   return started ? (
-    <ReplayStage match={match} factory={factory} speed={speed} onSpeed={setSpeed} stats={stats} />
+    <ReplayStage
+      match={match}
+      factory={factory}
+      speed={speed}
+      onSpeed={setSpeed}
+      stats={stats}
+      startFrom={initialFrom}
+    />
   ) : (
     <PreKickoff
       score={score}
@@ -95,18 +106,25 @@ function ReplayStage({
   speed,
   onSpeed,
   stats,
+  startFrom,
 }: {
   match: MatchDetail;
   factory?: ReplaySourceFactory | undefined;
   speed: ReplaySpeed;
   onSpeed: (s: ReplaySpeed) => void;
   stats: MatchStats | null;
+  startFrom?: number | undefined;
 }) {
   // Followed players are kept in `?follow=` (a comma list); the figures are counted from the frames.
   const [followParam, setFollowParam] = useQueryState('follow', parseAsArrayOf(parseAsInteger));
   const [cursor, setCursor] = useState<number | null>(null);
   const [networkSide, setNetworkSide] = useState<Side>('home');
-  const replay = useReplay({ matchId: match.match_id, speed, factory });
+  const replay = useReplay({
+    matchId: match.match_id,
+    speed,
+    factory,
+    ...(startFrom ? { startFrom } : {}),
+  });
 
   const teamNames = useMemo<Record<Side, string>>(
     () => ({ home: match.home.name, away: match.away.name }),

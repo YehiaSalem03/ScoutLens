@@ -209,6 +209,30 @@
       'tools': [{ 'name': 'explain_shot', 'args': { 'player_id': 90211, 'pick': 'miss' } }],
       'answer': 'For {e0} the missed chance was rated at {n0}; the table lists the reasons.',
     }
+- id: profile-11
+  category: 'profile'
+  question: 'What were the biggest actions of player 90110 this season?'
+  expected_tools: ['top_actions']
+  expected_args: [{ 'tool': 'top_actions', 'args': { 'player_id': 90110 } }]
+  must_cover: ['player', 'number']
+  forbidden: []
+  script:
+    {
+      'tools': [{ 'name': 'top_actions', 'args': { 'player_id': 90110 } }],
+      'answer': 'The top action for {e0} was worth {n0} in possession value; the table lists the rest.',
+    }
+- id: profile-12
+  category: 'profile'
+  question: 'Show me the three highest-value actions of player 90211.'
+  expected_tools: ['top_actions']
+  expected_args: [{ 'tool': 'top_actions', 'args': { 'player_id': 90211, 'limit': 3 } }]
+  must_cover: ['player', 'number']
+  forbidden: []
+  script:
+    {
+      'tools': [{ 'name': 'top_actions', 'args': { 'player_id': 90211, 'limit': 3 } }],
+      'answer': 'The best action for {e0} was worth {n0} in possession value; the table lists all three.',
+    }
 - id: compare-01
   category: 'compare'
   tags: ['h2h']

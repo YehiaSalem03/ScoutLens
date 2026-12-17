@@ -2,6 +2,7 @@
 
     python -m ml xg train|evaluate|export|card|all
     python -m ml xgot train|evaluate|export|card|all
+    python -m ml vaep train|evaluate|export|card|all
     python -m ml shrinkage train|evaluate|export|card|all
     python -m ml finishing evaluate|card|all
     python -m ml xt --parquet ../build/parquet --scope pl1516
@@ -17,6 +18,7 @@ from importlib import import_module
 MODELS = {
     "xg": ("ml.xg.cli", "main"),
     "xgot": ("ml.xgot.cli", "main"),
+    "vaep": ("ml.vaep.cli", "main"),
     "shrinkage": ("ml.shrinkage.cli", "main"),
     "finishing": ("ml.finishing.cli", "main"),
     "xt": ("ml.xt.run", "main"),
@@ -40,7 +42,7 @@ def main(argv: list[str] | None = None) -> None:
     model = args.pop(0)
     module, func = MODELS[model]
     handler = getattr(import_module(module), func)
-    if model in ("xg", "xgot", "shrinkage", "finishing"):
+    if model in ("xg", "xgot", "vaep", "shrinkage", "finishing"):
         handler(args)
     else:
         sys.argv = [f"ml {model}", *args]

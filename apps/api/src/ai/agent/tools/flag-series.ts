@@ -51,7 +51,7 @@ const schema = z.object({
 export const flagSeriesTool = defineTool({
   name: 'flag_series',
   description:
-    "Scan a team's per-match series for matches where it stepped up or down far more than its own typical movement, biggest first. Finds WHERE a season changed; then use query_matches.",
+    "Scan a team's per-match series for matches that moved far more than its own norm, biggest first. Finds WHERE a season changed; then query_matches.",
   schema,
   async run(args, deps) {
     const team = await loadTeamMatches(deps, args);

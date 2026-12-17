@@ -15,7 +15,7 @@ import type { ToolOutcome } from '../agent-state';
  */
 export interface AgentDeps {
   search: Pick<SearchService, 'searchPlayers'>;
-  players: Pick<PlayersService, 'header' | 'dashboard' | 'shotExplanations'>;
+  players: Pick<PlayersService, 'header' | 'dashboard' | 'shotExplanations' | 'topActions'>;
   compare: Pick<CompareService, 'compare'>;
   similarity: Pick<SimilarityService, 'similar'>;
   teams: Pick<TeamsService, 'leagueTable' | 'header' | 'dashboard'>;

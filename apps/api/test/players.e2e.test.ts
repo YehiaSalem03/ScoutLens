@@ -71,7 +71,7 @@ describe('GET /players/:id', () => {
 });
 
 describe('GET /players/:id/dashboard', () => {
-  it('builds all six cards, none failed, with the scope declared on each', async () => {
+  it('builds all eight cards, none failed, with the scope declared on each', async () => {
     const dash = (await http().get(`/players/${ST}/dashboard`).expect(200)).body as Dashboard;
     expect(dash.charts.map((c) => c.id)).toEqual([
       'highlights',
@@ -79,6 +79,8 @@ describe('GET /players/:id/dashboard', () => {
       'form_trend',
       'key_metrics_table',
       'game_state',
+      'vaep',
+      'top_actions',
       'similar_preview',
     ]);
     expect(dash.failed_charts).toEqual([]);
@@ -91,6 +93,8 @@ describe('GET /players/:id/dashboard', () => {
       form_trend: 'filtered',
       key_metrics_table: 'snapshot',
       game_state: 'snapshot',
+      vaep: 'snapshot',
+      top_actions: 'snapshot',
       similar_preview: 'snapshot',
     });
   });

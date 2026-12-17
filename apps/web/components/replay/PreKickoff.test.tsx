@@ -215,4 +215,28 @@ describe('PreKickoff', () => {
     expect(source).toHaveBeenCalledWith(expect.stringContaining('speed=20'));
     expect(screen.queryByTestId('pre-kickoff')).toBeNull();
   });
+
+  it('opens a linked moment straight away, from that event', () => {
+    const source = vi.fn(() => ({
+      readyState: 0,
+      onopen: null,
+      onmessage: null,
+      onerror: null,
+      addEventListener: vi.fn(),
+      close: vi.fn(),
+    }));
+    render(
+      <NuqsTestingAdapter>
+        <ReplayView
+          match={match}
+          factory={source}
+          initialFrom={345}
+          score={<FinalScore match={match} />}
+          boards={<LineupBoards match={match} />}
+        />
+      </NuqsTestingAdapter>,
+    );
+    expect(screen.queryByTestId('pre-kickoff')).toBeNull();
+    expect(source).toHaveBeenCalledWith(expect.stringContaining('from=345'));
+  });
 });
