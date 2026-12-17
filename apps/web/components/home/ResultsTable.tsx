@@ -234,18 +234,17 @@ export function ResultsTable({
                   {strings.home.compareSelected}
                 </Link>
               ) : (
-                <Button
-                  size="sm"
-                  variant="primary"
-                  disabled
-                  title={
-                    distinctPlayers > MAX_COMPARE
+                <>
+                  {/* Visible text, not a title: touch and keyboard users never see a tooltip on a disabled button. */}
+                  <span id="compare-hint" className="text-sm text-chalk-2">
+                    {distinctPlayers > MAX_COMPARE
                       ? strings.home.compareMax
-                      : strings.home.compareNeed
-                  }
-                >
-                  {strings.home.compareSelected}
-                </Button>
+                      : strings.home.compareNeed}
+                  </span>
+                  <Button size="sm" variant="primary" disabled aria-describedby="compare-hint">
+                    {strings.home.compareSelected}
+                  </Button>
+                </>
               )}
               <Button size="sm" onClick={addSelected}>
                 {strings.home.addSelected}

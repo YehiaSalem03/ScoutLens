@@ -21,6 +21,14 @@ test.describe('Home', () => {
     await expect(page.getByRole('searchbox', { name: 'Search players' })).toBeVisible();
   });
 
+  test('says why Compare is disabled in text, not only in a tooltip', async ({ page }) => {
+    await page.goto('/?minMinutes=0');
+    await page.getByTestId('player-row').first().getByRole('checkbox').check();
+    const button = page.getByRole('button', { name: 'Compare selected' });
+    await expect(button).toBeDisabled();
+    await expect(page.getByText('Select 2 or 3 players to compare')).toBeVisible();
+  });
+
   test('search narrows the list and a row click opens the profile route', async ({ page }) => {
     await page.goto('/?minMinutes=0');
     const rows = page.getByTestId('player-row');
