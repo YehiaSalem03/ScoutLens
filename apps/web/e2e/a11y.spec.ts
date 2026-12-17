@@ -38,6 +38,12 @@ for (const scheme of THEMES) {
       await expectNoViolations(page);
     });
 
+    test('How it works (the models section)', async ({ page }) => {
+      await page.goto('/how-it-works#models');
+      await expect(page.getByTestId('model-nn')).toBeVisible();
+      await expectNoViolations(page);
+    });
+
     test('Profile (every tab)', async ({ page }) => {
       const path = await profileUrl(page);
       await page.goto(path);

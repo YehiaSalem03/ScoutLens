@@ -62,6 +62,7 @@ function result(over: Partial<SimilarResult> = {}): SimilarResult {
     role_label: 'Target forward',
     available: true,
     reason: null,
+    method: 'weighted_cosine' as const,
     dimensions: 12,
     pool_size: 40,
     filters: {

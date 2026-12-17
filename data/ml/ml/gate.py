@@ -90,6 +90,18 @@ def check_xgot(shots: Path, tol: float) -> tuple[list[str], str]:
     return problems, shipped
 
 
+def _close(a: Any, b: Any, tol: float = 1e-4) -> bool:
+    """Equal JSON values, with numbers compared to a relative tolerance: the optimiser stops at slightly different digits
+    between machines. The content-hashed `model_id` is skipped for the same reason; the numbers it hashes are checked."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_close(a[k], b[k], tol) for k in a if k != "model_id")
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(_close(x, y, tol) for x, y in zip(a, b))
+    if isinstance(a, bool) or isinstance(b, bool) or not isinstance(a, int | float) or not isinstance(b, int | float):
+        return bool(a == b)
+    return abs(a - b) <= tol * max(1.0, abs(b))
+
+
 def check_shrinkage() -> tuple[list[str], str]:
     """Refit the shrinkage priors from the built DuckDB and compare them with the committed priors.json."""
     from ml.shrinkage import data as sdata
@@ -108,7 +120,10 @@ def check_shrinkage() -> tuple[list[str], str]:
         problems = [
             f"exports/shrinkage/{name} differs from a fresh export"
             for name in ("priors.json", "parity.json")
-            if (Path(tmp) / name).read_bytes() != (ML_ROOT / "exports" / "shrinkage" / name).read_bytes()
+            if not _close(
+                json.loads((Path(tmp) / name).read_text(encoding="utf-8")),
+                json.loads((ML_ROOT / "exports" / "shrinkage" / name).read_text(encoding="utf-8")),
+            )
         ]
     return problems, str(priors["model_id"])
 

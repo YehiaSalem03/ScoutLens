@@ -21,6 +21,7 @@ const SYNTHETIC = (playerId: number) => ({
   role_label: 'Target forward',
   available: true,
   reason: null,
+  method: 'weighted_cosine',
   dimensions: 12,
   pool_size: 3,
   filters: {

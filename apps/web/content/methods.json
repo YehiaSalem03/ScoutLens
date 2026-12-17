@@ -569,6 +569,877 @@
       }
     }
   },
+  "models": [
+    {
+      "id": "xg",
+      "card": "data/ml/reports/xg/model_card.md",
+      "metric": {
+        "label": "Held-out log loss",
+        "direction": "lower",
+        "digits": 4,
+        "percent": false
+      },
+      "rows": [
+        {
+          "name": "Logistic regression",
+          "estimate": 0.2567095869815708,
+          "lo": 0.23459565250294726,
+          "hi": 0.2803802654210666
+        },
+        {
+          "name": "XGBoost",
+          "estimate": 0.25983259081840515,
+          "lo": 0.2367377003747406,
+          "hi": 0.28434761585211404
+        },
+        {
+          "name": "XGBoost, tuned",
+          "estimate": 0.25916150212287903,
+          "lo": 0.2369361411637911,
+          "hi": 0.28256839327215805
+        },
+        {
+          "name": "Logistic regression v1",
+          "estimate": 0.25872446776106267,
+          "lo": 0.23525386075538451,
+          "hi": 0.2826528174403016
+        },
+        {
+          "name": "StatsBomb xG",
+          "estimate": 0.2521730854864172,
+          "lo": 0.22718312063759954,
+          "hi": 0.27629373150795755
+        }
+      ],
+      "paired": [
+        {
+          "label": "XGBoost minus Logistic regression",
+          "estimate": 0.003123003836834337,
+          "lo": -0.0015256330064843922,
+          "hi": 0.007884540303329976,
+          "excludes_zero": false
+        },
+        {
+          "label": "XGBoost, tuned minus Logistic regression",
+          "estimate": 0.002451915141308214,
+          "lo": -0.0022662610558156003,
+          "hi": 0.007138429352815175,
+          "excludes_zero": false
+        },
+        {
+          "label": "StatsBomb xG minus Logistic regression",
+          "estimate": -0.004536501495153611,
+          "lo": -0.013790235299880306,
+          "hi": 0.003951119836812232,
+          "excludes_zero": false
+        },
+        {
+          "label": "Logistic regression minus Logistic regression v1",
+          "estimate": -0.0020148807794918566,
+          "lo": -0.007405776393432,
+          "hi": 0.003417308851583002,
+          "excludes_zero": false
+        },
+        {
+          "label": "XGBoost, tuned minus XGBoost",
+          "estimate": -0.000671088695526123,
+          "lo": -0.003912569523125434,
+          "hi": 0.0024449611859099275,
+          "excludes_zero": false
+        }
+      ],
+      "curve": {
+        "xLabel": "Training matches",
+        "yLabel": "Held-out log loss",
+        "series": [
+          {
+            "name": "Logistic regression",
+            "points": [
+              {
+                "x": 26,
+                "mean": 0.26961175311196833,
+                "sd": 0.0036578571306741803
+              },
+              {
+                "x": 52,
+                "mean": 0.26377773061295084,
+                "sd": 0.0007865650285489121
+              },
+              {
+                "x": 103,
+                "mean": 0.2597160625716792,
+                "sd": 0.0013363531322309564
+              },
+              {
+                "x": 155,
+                "mean": 0.2586973247664842,
+                "sd": 0.0010115201770173102
+              },
+              {
+                "x": 206,
+                "mean": 0.25767277226495916,
+                "sd": 0.00040545867137325623
+              },
+              {
+                "x": 258,
+                "mean": 0.2567095869815708,
+                "sd": 0
+              }
+            ]
+          },
+          {
+            "name": "XGBoost",
+            "points": [
+              {
+                "x": 26,
+                "mean": 0.2758869528770447,
+                "sd": 0.004160435755209211
+              },
+              {
+                "x": 52,
+                "mean": 0.27232292890548704,
+                "sd": 0.001198556546483583
+              },
+              {
+                "x": 103,
+                "mean": 0.2687627911567688,
+                "sd": 0.0013540958966151036
+              },
+              {
+                "x": 155,
+                "mean": 0.26674808859825133,
+                "sd": 0.0015890009937128816
+              },
+              {
+                "x": 206,
+                "mean": 0.2641430377960205,
+                "sd": 0.001198346907404935
+              },
+              {
+                "x": 258,
+                "mean": 0.25983259081840515,
+                "sd": 0
+              }
+            ]
+          }
+        ]
+      },
+      "facts": [
+        {
+          "label": "Held-out shots",
+          "value": "2009"
+        },
+        {
+          "label": "Matches",
+          "value": "76"
+        }
+      ]
+    },
+    {
+      "id": "xgot",
+      "card": "data/ml/reports/xgot/model_card.md",
+      "metric": {
+        "label": "Held-out log loss, on-target shots",
+        "direction": "lower",
+        "digits": 4,
+        "percent": false
+      },
+      "rows": [
+        {
+          "name": "xGOT (logistic regression)",
+          "estimate": 0.4626951611030865,
+          "lo": 0.4281341669100602,
+          "hi": 0.4986673880285001
+        },
+        {
+          "name": "Shot context only",
+          "estimate": 0.5248211038377509,
+          "lo": 0.4931918169167253,
+          "hi": 0.5565109000536009
+        },
+        {
+          "name": "StatsBomb xG, recalibrated",
+          "estimate": 0.520207796617611,
+          "lo": 0.480727587231769,
+          "hi": 0.5562386277978081
+        },
+        {
+          "name": "Base rate",
+          "estimate": 0.6051463945251362,
+          "lo": 0.5730447189243005,
+          "hi": 0.637355740045359
+        }
+      ],
+      "paired": [
+        {
+          "label": "xGOT (logistic regression) minus Shot context only",
+          "estimate": -0.06212594273466443,
+          "lo": -0.08237185295830204,
+          "hi": -0.042399699656336505,
+          "excludes_zero": true
+        },
+        {
+          "label": "xGOT (logistic regression) minus StatsBomb xG, recalibrated",
+          "estimate": -0.05751263551452446,
+          "lo": -0.0826794878500978,
+          "hi": -0.028624849165566693,
+          "excludes_zero": true
+        },
+        {
+          "label": "xGOT (logistic regression) minus Base rate",
+          "estimate": -0.14245123342204968,
+          "lo": -0.17868709315975392,
+          "hi": -0.10234542298399718,
+          "excludes_zero": true
+        }
+      ],
+      "curve": {
+        "xLabel": "Training matches",
+        "yLabel": "Held-out log loss",
+        "series": [
+          {
+            "name": "xGOT (logistic regression)",
+            "points": [
+              {
+                "x": 26,
+                "mean": 0.5413037353358686,
+                "sd": 0.011645392400043994
+              },
+              {
+                "x": 52,
+                "mean": 0.5240489877852861,
+                "sd": 0.020800003758258058
+              },
+              {
+                "x": 103,
+                "mean": 0.48244157482244565,
+                "sd": 0.020696159068835745
+              },
+              {
+                "x": 155,
+                "mean": 0.4600871576692741,
+                "sd": 0.0039954732544256995
+              },
+              {
+                "x": 206,
+                "mean": 0.4594914304151028,
+                "sd": 0.0037107229184205636
+              },
+              {
+                "x": 258,
+                "mean": 0.4626951611030865,
+                "sd": 0
+              }
+            ]
+          },
+          {
+            "name": "Shot context only",
+            "points": [
+              {
+                "x": 26,
+                "mean": 0.5486886583717677,
+                "sd": 0.0049772456975170935
+              },
+              {
+                "x": 52,
+                "mean": 0.5348195582689905,
+                "sd": 0.005800523666737098
+              },
+              {
+                "x": 103,
+                "mean": 0.5316791550659853,
+                "sd": 0.007020036579850888
+              },
+              {
+                "x": 155,
+                "mean": 0.5313849414215162,
+                "sd": 0.002167514069766829
+              },
+              {
+                "x": 206,
+                "mean": 0.5281498614316208,
+                "sd": 0.00156958999714818
+              },
+              {
+                "x": 258,
+                "mean": 0.5248211038377509,
+                "sd": 0
+              }
+            ]
+          }
+        ]
+      },
+      "facts": [
+        {
+          "label": "Held-out shots",
+          "value": "634"
+        },
+        {
+          "label": "Matches",
+          "value": "76"
+        }
+      ]
+    },
+    {
+      "id": "shrinkage",
+      "card": "data/ml/reports/shrinkage/model_card.md",
+      "metric": {
+        "label": "Squared error removed out of sample",
+        "direction": "higher",
+        "digits": 1,
+        "percent": true
+      },
+      "rows": [
+        {
+          "name": "Average over all metrics",
+          "estimate": 0.2648970162500206,
+          "lo": 0.2386805888993978,
+          "hi": 0.2864180118718611
+        }
+      ],
+      "paired": [],
+      "curve": null,
+      "facts": [
+        {
+          "label": "Metrics improved",
+          "value": "29 of 29"
+        },
+        {
+          "label": "Squad lab 80% range covers",
+          "value": "82%"
+        },
+        {
+          "label": "Old split-half range (stated 68%) covered",
+          "value": "37%"
+        }
+      ]
+    },
+    {
+      "id": "finishing",
+      "card": "data/ml/reports/finishing/model_card.md",
+      "metric": {
+        "label": "Held-out log loss",
+        "direction": "lower",
+        "digits": 4,
+        "percent": false
+      },
+      "rows": [
+        {
+          "name": "xG only",
+          "estimate": 0.2592860569903378,
+          "lo": null,
+          "hi": null
+        },
+        {
+          "name": "xG and position",
+          "estimate": 0.25845655457114675,
+          "lo": null,
+          "hi": null
+        },
+        {
+          "name": "xG, position and player",
+          "estimate": 0.2584565795540219,
+          "lo": null,
+          "hi": null
+        }
+      ],
+      "paired": [],
+      "curve": null,
+      "facts": [
+        {
+          "label": "Players with a distinguishable finishing effect",
+          "value": "0"
+        },
+        {
+          "label": "Player-effect spread, upper 95% bound",
+          "value": "0.14"
+        }
+      ]
+    },
+    {
+      "id": "vaep",
+      "card": "data/ml/reports/vaep/model_card.md",
+      "metric": {
+        "label": "Out-of-fold log loss, P(score)",
+        "direction": "lower",
+        "digits": 4,
+        "percent": false
+      },
+      "rows": [
+        {
+          "name": "Prior (base rate)",
+          "estimate": 0.05577929452665803,
+          "lo": 0.05282086414410531,
+          "hi": 0.05921753880155784
+        },
+        {
+          "name": "Logistic regression",
+          "estimate": 0.0452093826298237,
+          "lo": 0.04294216174209103,
+          "hi": 0.04790572393359363
+        },
+        {
+          "name": "XGBoost",
+          "estimate": 0.0436622760027131,
+          "lo": 0.04140621863610247,
+          "hi": 0.04623886127230393
+        }
+      ],
+      "paired": [
+        {
+          "label": "Scoring: XGBoost minus logistic regression",
+          "estimate": -0.001547106627110599,
+          "lo": -0.0017474770937474483,
+          "hi": -0.001345684682361894,
+          "excludes_zero": true
+        },
+        {
+          "label": "Scoring: XGBoost minus logistic regression",
+          "estimate": -0.01211701852394493,
+          "lo": -0.012921534583881256,
+          "hi": -0.011301424503532916,
+          "excludes_zero": true
+        },
+        {
+          "label": "Conceding: XGBoost minus logistic regression",
+          "estimate": -0.0004144145637487665,
+          "lo": -0.0005278533664342589,
+          "hi": -0.00030945803525550287,
+          "excludes_zero": true
+        },
+        {
+          "label": "Conceding: XGBoost minus logistic regression",
+          "estimate": -0.0031207758794646843,
+          "lo": -0.0034635757678813783,
+          "hi": -0.002806153046111421,
+          "excludes_zero": true
+        }
+      ],
+      "curve": {
+        "xLabel": "Training matches",
+        "yLabel": "Held-out log loss (scoring)",
+        "series": [
+          {
+            "name": "XGBoost",
+            "points": [
+              {
+                "x": 30,
+                "mean": 0.04474153974019832,
+                "sd": 0.0004495756844389425
+              },
+              {
+                "x": 75,
+                "mean": 0.043973109841612894,
+                "sd": 0.0002148978777404539
+              },
+              {
+                "x": 150,
+                "mean": 0.04292189401587642,
+                "sd": 0.00020604176676420504
+              },
+              {
+                "x": 226,
+                "mean": 0.04266631700675458,
+                "sd": 0.0001382217393982807
+              },
+              {
+                "x": 301,
+                "mean": 0.04251406038940352,
+                "sd": 0
+              }
+            ]
+          }
+        ]
+      },
+      "facts": [
+        {
+          "label": "Actions valued",
+          "value": "830,078"
+        },
+        {
+          "label": "Match-to-match reliability, passes and carries (VAEP, xT)",
+          "value": "0.77, 0.88"
+        },
+        {
+          "label": "Team-match VAEP against goal difference, r",
+          "value": "0.68"
+        }
+      ]
+    },
+    {
+      "id": "nn",
+      "card": "data/ml/reports/nn/model_card.md",
+      "metric": {
+        "label": "Out-of-fold log loss, P(score)",
+        "direction": "lower",
+        "digits": 4,
+        "percent": false
+      },
+      "rows": [
+        {
+          "name": "Logistic regression",
+          "estimate": 0.0452093826298237,
+          "lo": 0.04300708024769067,
+          "hi": 0.047820847807774354
+        },
+        {
+          "name": "XGBoost",
+          "estimate": 0.0436622760027131,
+          "lo": 0.041419602924499484,
+          "hi": 0.04617329871499406
+        },
+        {
+          "name": "Transformer (PyTorch)",
+          "estimate": 0.044319604744703714,
+          "lo": 0.04203342157386312,
+          "hi": 0.04684568249923548
+        },
+        {
+          "name": "Average of both",
+          "estimate": 0.04368385852954499,
+          "lo": 0.041435088246576324,
+          "hi": 0.046178189501137674
+        }
+      ],
+      "paired": [
+        {
+          "label": "Scoring: transformer minus XGBoost",
+          "estimate": 0.0006573287419906135,
+          "lo": 0.000494953953543403,
+          "hi": 0.000890268682207798,
+          "excludes_zero": true
+        },
+        {
+          "label": "Conceding: transformer minus XGBoost",
+          "estimate": 0.00031044551130965034,
+          "lo": 0.00019796142830570142,
+          "hi": 0.0004186605589423663,
+          "excludes_zero": true
+        }
+      ],
+      "curve": {
+        "xLabel": "Training matches",
+        "yLabel": "Held-out log loss (scoring)",
+        "series": [
+          {
+            "name": "XGBoost",
+            "points": [
+              {
+                "x": 30,
+                "mean": 0.044482847675681114,
+                "sd": 5.201711359653903e-5
+              },
+              {
+                "x": 75,
+                "mean": 0.0439329594373703,
+                "sd": 0.00028755741067770227
+              },
+              {
+                "x": 150,
+                "mean": 0.042918166145682335,
+                "sd": 0.00029124262574437357
+              },
+              {
+                "x": 226,
+                "mean": 0.04272700287401676,
+                "sd": 0.00012693840518071702
+              },
+              {
+                "x": 301,
+                "mean": 0.04251405969262123,
+                "sd": 0
+              }
+            ]
+          },
+          {
+            "name": "Transformer (PyTorch)",
+            "points": [
+              {
+                "x": 30,
+                "mean": 0.04432577020418578,
+                "sd": 0.00041146237710710994
+              },
+              {
+                "x": 75,
+                "mean": 0.043953367509639546,
+                "sd": 0.00036443613099444147
+              },
+              {
+                "x": 150,
+                "mean": 0.043405608271404786,
+                "sd": 0.00023254559480623082
+              },
+              {
+                "x": 226,
+                "mean": 0.04320345001558194,
+                "sd": 0.0002929100371363039
+              },
+              {
+                "x": 301,
+                "mean": 0.043166683807141726,
+                "sd": 0
+              }
+            ]
+          }
+        ]
+      },
+      "facts": [
+        {
+          "label": "Shipped",
+          "value": "XGBoost, not the network"
+        },
+        {
+          "label": "Training cost against XGBoost",
+          "value": "8.6x"
+        },
+        {
+          "label": "Network parameters",
+          "value": "47,426"
+        }
+      ]
+    },
+    {
+      "id": "similarity",
+      "card": "data/ml/reports/similarity/model_card.md",
+      "metric": {
+        "label": "Recall@5, same player found again",
+        "direction": "higher",
+        "digits": 3,
+        "percent": false
+      },
+      "rows": [
+        {
+          "name": "Weighted cosine (before)",
+          "estimate": 0.618380062305296,
+          "lo": 0.5700934579439252,
+          "hi": 0.6651479750778816
+        },
+        {
+          "name": "Cosine, no weights",
+          "estimate": 0.6417445482866043,
+          "lo": 0.5934579439252337,
+          "hi": 0.6900311526479751
+        },
+        {
+          "name": "Euclidean distance",
+          "estimate": 0.6479750778816199,
+          "lo": 0.6027647975077882,
+          "hi": 0.6947040498442367
+        },
+        {
+          "name": "Cosine times length ratio",
+          "estimate": 0.6651090342679128,
+          "lo": 0.618380062305296,
+          "hi": 0.7118380062305296
+        },
+        {
+          "name": "PCA-whitened cosine",
+          "estimate": 0.5311526479750779,
+          "lo": 0.4797118380062306,
+          "hi": 0.5809968847352025
+        },
+        {
+          "name": "Mahalanobis distance",
+          "estimate": 0.5467289719626168,
+          "lo": 0.5046339563862928,
+          "hi": 0.5950155763239875
+        },
+        {
+          "name": "Noise-whitened distance",
+          "estimate": 0.6978193146417445,
+          "lo": 0.6557632398753894,
+          "hi": 0.7429906542056075
+        },
+        {
+          "name": "Noise-whitened cosine (ships)",
+          "estimate": 0.6900311526479751,
+          "lo": 0.6448598130841121,
+          "hi": 0.735202492211838
+        }
+      ],
+      "paired": [
+        {
+          "label": "Cosine, no weights minus Weighted cosine (before)",
+          "estimate": 0.02336448598130836,
+          "lo": 0,
+          "hi": 0.04672897196261683,
+          "excludes_zero": false
+        },
+        {
+          "label": "Euclidean distance minus Weighted cosine (before)",
+          "estimate": 0.029595015576323935,
+          "lo": -0.009345794392523366,
+          "hi": 0.06542056074766356,
+          "excludes_zero": false
+        },
+        {
+          "label": "Cosine times length ratio minus Weighted cosine (before)",
+          "estimate": 0.04672897196261683,
+          "lo": 0.014018691588785104,
+          "hi": 0.07788161993769471,
+          "excludes_zero": true
+        },
+        {
+          "label": "PCA-whitened cosine minus Weighted cosine (before)",
+          "estimate": -0.08722741433021808,
+          "lo": -0.13084112149532712,
+          "hi": -0.04513239875389407,
+          "excludes_zero": true
+        },
+        {
+          "label": "Mahalanobis distance minus Weighted cosine (before)",
+          "estimate": -0.07165109034267914,
+          "lo": -0.11370716510903423,
+          "hi": -0.029556074766355123,
+          "excludes_zero": true
+        },
+        {
+          "label": "Noise-whitened distance minus Weighted cosine (before)",
+          "estimate": 0.07943925233644855,
+          "lo": 0.04045950155763244,
+          "hi": 0.11530373831775699,
+          "excludes_zero": true
+        },
+        {
+          "label": "Noise-whitened cosine (ships) minus Weighted cosine (before)",
+          "estimate": 0.07165109034267914,
+          "lo": 0.04361370716510904,
+          "hi": 0.10124610591900307,
+          "excludes_zero": true
+        }
+      ],
+      "curve": {
+        "xLabel": "Players used to fit",
+        "yLabel": "Recall@5",
+        "series": [
+          {
+            "name": "Weighted cosine (before)",
+            "points": [
+              {
+                "x": 10.7,
+                "mean": 0.618380062305296,
+                "sd": 0
+              },
+              {
+                "x": 21.4,
+                "mean": 0.618380062305296,
+                "sd": 0
+              },
+              {
+                "x": 32.1,
+                "mean": 0.618380062305296,
+                "sd": 0
+              },
+              {
+                "x": 42.8,
+                "mean": 0.618380062305296,
+                "sd": 0
+              }
+            ]
+          },
+          {
+            "name": "Noise-whitened cosine (ships)",
+            "points": [
+              {
+                "x": 10.7,
+                "mean": 0.6566978193146418,
+                "sd": 0.009782129886671393
+              },
+              {
+                "x": 21.4,
+                "mean": 0.6732087227414331,
+                "sd": 0.0026798521081129833
+              },
+              {
+                "x": 32.1,
+                "mean": 0.6800623052959502,
+                "sd": 0.004361370716510897
+              },
+              {
+                "x": 42.8,
+                "mean": 0.6900311526479751,
+                "sd": 0
+              }
+            ]
+          }
+        ]
+      },
+      "facts": [
+        {
+          "label": "Player-seasons",
+          "value": "321"
+        },
+        {
+          "label": "Chance, recall@5",
+          "value": "0.093"
+        },
+        {
+          "label": "Recall@1, shipped against before",
+          "value": "0.355, 0.305"
+        }
+      ]
+    },
+    {
+      "id": "roles",
+      "card": "data/ml/reports/roles/model_card.md",
+      "metric": {
+        "label": "Adjusted Rand index of refits (5th to 95th percentile)",
+        "direction": "higher",
+        "digits": 2,
+        "percent": false
+      },
+      "rows": [
+        {
+          "name": "GK, k = 3",
+          "estimate": 0.9045157483039464,
+          "lo": 0.6227589242636434,
+          "hi": 1
+        },
+        {
+          "name": "CB, k = 3",
+          "estimate": 0.7054117925524437,
+          "lo": 0.3595828947509948,
+          "hi": 0.9422121769017683
+        },
+        {
+          "name": "FB, k = 3",
+          "estimate": 0.6352584270213052,
+          "lo": 0.27717130463611067,
+          "hi": 0.9209054309658505
+        },
+        {
+          "name": "DM_CM, k = 3",
+          "estimate": 0.585617763386115,
+          "lo": 0.2656983389999441,
+          "hi": 0.8747286052924775
+        },
+        {
+          "name": "AM_W, k = 5",
+          "estimate": 0.4670193037267272,
+          "lo": 0.2691643739906965,
+          "hi": 0.7339005366330443
+        },
+        {
+          "name": "ST, k = 3",
+          "estimate": 0.7821642379826899,
+          "lo": 0.49160335811769784,
+          "hi": 0.9240750336822469
+        }
+      ],
+      "paired": [],
+      "curve": null,
+      "facts": [
+        {
+          "label": "Players with a clear second role",
+          "value": "1%"
+        },
+        {
+          "label": "Player-seasons",
+          "value": "332"
+        }
+      ]
+    }
+  ],
   "evals": [
     {
       "run": "fixtures",

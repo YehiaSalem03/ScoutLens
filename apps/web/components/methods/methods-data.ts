@@ -36,7 +36,48 @@ const evalSummary = z.object({
   refusals: nullableNumber,
 });
 
+const interval = z.object({
+  estimate: z.number(),
+  lo: z.number().nullable(),
+  hi: z.number().nullable(),
+});
+
+const modelEntry = z.object({
+  id: z.string(),
+  card: z.string(),
+  metric: z.object({
+    label: z.string(),
+    direction: z.enum(['lower', 'higher']),
+    digits: z.number().int(),
+    percent: z.boolean(),
+  }),
+  rows: z.array(interval.extend({ name: z.string() })),
+  paired: z.array(
+    z.object({
+      label: z.string(),
+      estimate: z.number(),
+      lo: z.number(),
+      hi: z.number(),
+      excludes_zero: z.boolean(),
+    }),
+  ),
+  curve: z
+    .object({
+      xLabel: z.string(),
+      yLabel: z.string(),
+      series: z.array(
+        z.object({
+          name: z.string(),
+          points: z.array(z.object({ x: z.number(), mean: z.number(), sd: z.number() })),
+        }),
+      ),
+    })
+    .nullable(),
+  facts: z.array(z.object({ label: z.string(), value: z.string() })),
+});
+
 export const methodsSchema = z.object({
+  models: z.array(modelEntry),
   xg: z.object({
     source: z.string(),
     context: z.object({
@@ -95,6 +136,7 @@ export const methodsSchema = z.object({
 
 export type Methods = z.infer<typeof methodsSchema>;
 export type EvalRun = Methods['evals'][number];
+export type ModelEntry = z.infer<typeof modelEntry>;
 export type CalibrationBin = z.infer<typeof calibrationBin>;
 
 export const methods: Methods = methodsSchema.parse(raw);

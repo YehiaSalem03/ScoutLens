@@ -116,7 +116,9 @@ export class SimilarityService {
     // The whitened vector when the build applied the exported whitening to this group, else the weighted z.
     const whitened = target.zw !== null && target.zw.length === dims.length;
     const method = whitened ? ('noise_whitened_cosine' as const) : ('weighted_cosine' as const);
-    const weights = whitened ? flatWeights(dims.length) : dimensionWeights(target.position_group, dims);
+    const weights = whitened
+      ? flatWeights(dims.length)
+      : dimensionWeights(target.position_group, dims);
     const vectorOf = (r: VectorRow): number[] | null => (whitened ? r.zw : r.z);
     const group = await db.all<VectorRow>(
       `${VECTOR_SELECT} WHERE v.position_group = ? AND v.player_id <> ?`,
