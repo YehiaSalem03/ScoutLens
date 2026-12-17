@@ -75,6 +75,14 @@ CREATE TABLE shots (
   xgot DOUBLE NULL, xg_why VARCHAR NULL
 );
 
+-- VAEP value of every action (ml/vaep): the models' P(score) and P(concede) for the state after the action and the
+-- offensive, defensive and total value. action_type is the SPADL-like type, action_group the profile group (pass, carry,
+-- dribble, shot, defend, other). Empty when the VAEP models were not applied.
+CREATE TABLE action_value (
+  event_id UUID, match_id INT, player_id INT NULL, team_id INT, action_type TEXT, action_group TEXT,
+  p_score DOUBLE, p_concede DOUBLE, offensive DOUBLE, defensive DOUBLE, vaep DOUBLE
+);
+
 CREATE TABLE substitutions (
   match_id INT, team_id INT, t_ms BIGINT, minute INT, player_off INT, player_on INT
 );
