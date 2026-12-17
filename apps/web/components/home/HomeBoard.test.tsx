@@ -72,7 +72,7 @@ describe('HomeBoard', () => {
     { team_id: 5, name: 'Aston Villa', pts: 17, xpts: 29.4, points_left: 12.4 },
   ] as LeagueTable['rows'];
 
-  it('opens on the league story, the spotlight and three ways in', () => {
+  it('opens on the league story, the spotlight and the start-here path', () => {
     render(
       <HomeBoard
         compName="Premier League 2015/2016"
@@ -92,7 +92,7 @@ describe('HomeBoard', () => {
     const how = screen.getByRole('link', { name: 'See how Leicester City did it' });
     expect(how.querySelector('svg')).toBeNull();
     expect(how).toHaveAttribute('href', '/teams/4?comp=2%2F27');
-    expect(screen.getByRole('link', { name: 'Open the comparison' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Or compare the top three' })).toHaveAttribute(
       'href',
       '/compare?ids=7,8,9&comp=2%2F27',
     );
@@ -118,7 +118,9 @@ describe('HomeBoard', () => {
       'Open football data, read like a scout',
     );
     expect(screen.queryByTestId('home-stats')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Open the comparison' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Or compare the top three' }),
+    ).not.toBeInTheDocument();
   });
 
   it('asks the suggested question and shows the checked answer in place', async () => {

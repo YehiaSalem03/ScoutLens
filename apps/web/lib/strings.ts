@@ -172,10 +172,23 @@ export const strings = {
     },
     entries: {
       label: 'Start here',
+      intro: 'Four steps, about two minutes.',
+      team: {
+        title: 'Read a team’s season',
+        body: (team: string) =>
+          `Where ${team} gained and lost points against what their chances were worth.`,
+        cta: 'Open the team',
+      },
+      player: {
+        title: 'Open a player',
+        body: (name: string) =>
+          `${name} scored the most non-penalty goals. Every figure shows its percentile and, for short spells, a range.`,
+        cta: 'Open the profile',
+      },
       compare: {
         title: 'Compare the top three',
         body: (names: string) => `${names}, side by side.`,
-        cta: 'Open the comparison',
+        cta: 'Or compare the top three',
       },
       match: {
         title: 'Relive a match',
