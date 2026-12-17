@@ -330,7 +330,7 @@ export function buildFeatures(actions: readonly Action[]): Float64Array {
     const opp = isLo ? (goalsHi[i] as number) : (goalsLo[i] as number);
     out[c++] = own;
     out[c++] = opp;
-    out[c++] = own - opp;
+    out[c] = own - opp;
   }
   return out;
 }
