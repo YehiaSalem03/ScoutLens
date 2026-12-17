@@ -1118,6 +1118,11 @@ export interface components {
             /** @description False when the player has no similarity profile; `reason` says why. */
             available: boolean;
             reason: string | null;
+            /**
+             * @description How the score is computed: the cosine of noise-whitened z vectors (the benchmarked default), or the key-metric weighted cosine of z when the build carries no whitening.
+             * @enum {string}
+             */
+            method: "noise_whitened_cosine" | "weighted_cosine";
             /** @description Width of the compared profile. */
             dimensions: number;
             /** @description Candidates compared after the filters. */
@@ -1149,7 +1154,7 @@ export interface components {
                 role_label: string | null;
                 age_at_start: number | null;
                 minutes: number;
-                /** @description Weighted cosine similarity of the z-score profiles, -1 to 1. */
+                /** @description Cosine similarity of the profiles (see `method` for which), -1 to 1. */
                 score: number;
                 /** @description Up to three metrics where both players are well above the position group. */
                 shared_strengths: {

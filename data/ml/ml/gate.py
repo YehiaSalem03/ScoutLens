@@ -166,6 +166,38 @@ def check_nn() -> tuple[list[str], str]:
     return problems, str(manifest["model_id"])
 
 
+def check_similarity() -> tuple[list[str], str]:
+    """Refit the noise whitening from the built data and compare it with the committed export, and check the committed
+    manifest agrees with the committed report's decision. The refit is cheap (a few seconds)."""
+    import numpy as np
+
+    from ml.similarity import cli as scli
+    from ml.similarity import export
+
+    exports, reports = ML_ROOT / "exports" / "similarity", ML_ROOT / "reports" / "similarity"
+    manifest = json.loads((exports / "manifest.json").read_text(encoding="utf-8"))
+    decision = json.loads((reports / "metrics.json").read_text(encoding="utf-8"))["evaluation"]["decision"]
+    problems: list[str] = []
+    if manifest["shipped"] != decision["shipped"]:
+        problems.append("exports/similarity: manifest.shipped disagrees with reports/similarity/metrics.json")
+    if manifest["shipped"] != "noise_whitened_cosine":
+        return problems, str(manifest["similarity_id"])
+    cfg = load_config("similarity")
+    committed = json.loads((exports / "whitening.json").read_text(encoding="utf-8"))
+    if committed["similarity_id"] != export.similarity_id(committed["groups"]):
+        problems.append("exports/similarity: similarity_id does not match the matrices")
+    try:
+        groups = scli.load_groups(cfg, cfg["evaluate"]["min_half_minutes"])
+    except FileNotFoundError:
+        return problems + ["similarity: the built vectors are missing, run `pnpm data:build --scope=pl1516`"], str(manifest["similarity_id"])
+    fresh, _ = export.build_whitening(groups, 1, cfg["evaluate"]["seed"])
+    for group, body in fresh.items():
+        old = np.asarray(committed["groups"][group]["w"])
+        if np.abs(np.asarray(body["w"]) - old).max() > 1e-6:
+            problems.append(f"exports/similarity: the {group} whitening differs from a fresh fit")
+    return problems, str(manifest["similarity_id"])
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="python -m ml gate", description=__doc__)
     ap.add_argument("--tolerance", type=float, default=METRIC_TOLERANCE)
@@ -197,9 +229,11 @@ def main(argv: list[str] | None = None) -> None:
     problems += vaep_problems
     nn_problems, nn_shipped = check_nn()
     problems += nn_problems
+    sim_problems, sim_shipped = check_similarity()
+    problems += sim_problems
     if problems:
         print("ml:gate FAILED, the committed models and reports are out of step with the code:")
         print("\n".join(f"  - {p}" for p in problems))
         sys.exit(1)
     shipped = json.loads((exports / "manifest.json").read_text(encoding="utf-8"))["shipped_model_id"]
-    print(f"ml:gate ok: held-out metrics within {args.tolerance} and exports unchanged (shipped {shipped}, {xgot_shipped}, {shrink_shipped}, {vaep_shipped}, {nn_shipped}).")
+    print(f"ml:gate ok: held-out metrics within {args.tolerance} and exports unchanged (shipped {shipped}, {xgot_shipped}, {shrink_shipped}, {vaep_shipped}, {nn_shipped}, {sim_shipped}).")

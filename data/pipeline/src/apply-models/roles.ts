@@ -16,6 +16,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { DuckDBConnection } from '@duckdb/node-api';
 import {
+  keyMetricIds,
   POSITION_GROUPS,
   vectorMetricIds,
 } from '../../../../packages/shared/src/metrics-catalog.ts';
@@ -119,7 +120,7 @@ export async function applyRoles(
 
 /**
  * Writes what data/ml/ml/roles reads: one row per player-season vector with the player's name
- * and minutes (for the human-review table) and the dimension names per group. Written under
+ * and minutes (for the human-review table) and the dimension names per group (plus which are key metrics). Written under
  * the gitignored build directory; nothing here is committed.
  */
 export async function exportVectors(
@@ -141,6 +142,11 @@ export async function exportVectors(
   );
   const dims = Object.fromEntries(POSITION_GROUPS.map((g) => [g, vectorMetricIds(g, available)]));
   await writeFile(join(dir, 'vector_dims.json'), JSON.stringify(dims, null, 2) + '\n', 'utf8');
+  // Which of those dimensions the Similar page weights up, so the retrieval benchmark scores the shipped variant.
+  const keys = Object.fromEntries(
+    POSITION_GROUPS.map((g) => [g, keyMetricIds(g).filter((id) => dims[g]?.includes(id))]),
+  );
+  await writeFile(join(dir, 'vector_key_dims.json'), JSON.stringify(keys, null, 2) + '\n', 'utf8');
   const [n] = await rows<{ n: string }>(conn, 'SELECT count(*)::VARCHAR AS n FROM player_vector');
   return Number(n?.n ?? 0);
 }

@@ -135,3 +135,26 @@ def test_validation_markdown_names_roles_and_typical_players():
     # role 1 is the blob in dimension a: "a" must be its strongest dimension
     assert "Strongest: a +" in md.split("### ST 1: Poacher")[1].split("###")[0]
     assert md.count("| Player ") == 3 * 5
+
+
+def test_stability_reports_aggregates_only_and_separates_blobs_from_noise():
+    from ml.roles.stability import group_report
+
+    z, _ = _blobs()
+    fit = fit_group(z)
+    cfg = {
+        "stability": {"n_subsamples": 12, "subsample_fraction": 0.8, "n_null": 6, "seed": 1},
+        "gmm": {"covariance_type": "diag", "n_init": 2, "reg_covar": 1e-3, "ambiguous_below": 0.6, "secondary_at_least": 0.3, "seed": 1},
+    }
+    committed = {"groups": {"ST": {"dims": ["a", "b", "c", "d"], "centroids": fit.centroids.tolist()}}}
+    rep = group_report(z, fit, cfg, 0, committed, "ST", ["a", "b", "c", "d"])
+    assert rep["n"] == len(z) and rep["k"] == 3
+    assert rep["subsample"]["ari"]["mean"] > 0.95 and rep["subsample"]["k_same_share"] == 1.0
+    assert rep["drift"]["ari"] == 1.0
+    assert rep["soft"]["mean_top_share"] > 0.95 and rep["soft"]["ari_with_kmeans"] > 0.95
+    assert [round(sum(row), 6) for row in rep["soft"]["mean_membership_by_role"]] == [1.0, 1.0, 1.0]
+    # Only aggregates: nothing per player (lists are role-sized, never player-sized).
+    flat = repr(rep)
+    assert str(len(z)) in flat and len(rep["soft"]["mean_membership_by_role"]) == 3
+    assert rep == group_report(z, fit, cfg, 0, committed, "ST", ["a", "b", "c", "d"])
+    assert group_report(z, fit, cfg, 0, committed, "ST", ["x", "b", "c", "d"])["drift"] is None

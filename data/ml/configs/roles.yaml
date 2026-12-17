@@ -1,0 +1,14 @@
+# Role stability and soft membership. The roles themselves are fitted by `python -m ml.roles.run` (k-means, silhouette);
+# this config only governs the checks reported next to them.
+stability:
+  n_subsamples: 200            # each refits k-means on a random share of the players
+  subsample_fraction: 0.8
+  n_null: 40                   # subsamples per structureless reference (same mean and covariance, no clusters)
+  seed: 20260107
+gmm:
+  covariance_type: diag        # full covariances need far more players than the 27-80 per group here
+  n_init: 5
+  reg_covar: 1.0e-3
+  ambiguous_below: 0.6         # a player whose best role gets under this share of the membership is "mixed"
+  secondary_at_least: 0.3      # a second role at or above this share is reported as a real secondary role
+  seed: 20151601

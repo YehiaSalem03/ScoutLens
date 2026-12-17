@@ -1,5 +1,10 @@
 /**
- * Similarity maths: weighted cosine over z-scored per-90 vectors, and the explanation of a pair.
+ * Similarity maths: cosine over z-scored per-90 vectors, and the explanation of a pair.
+ *
+ * Which vectors the cosine is taken over: when the build applied the exported noise whitening
+ * (python -m ml similarity, 'noise_whitened_cosine'; it finds a player's other half-season more
+ * often than the key-metric weighting, see data/ml/reports/similarity) it is the whitened vector
+ * with flat weights; otherwise it is the z vector with the key metrics weighted up.
  *
  * Design position: pure functions over plain arrays, so every figure a scout is shown can be
  * checked by hand (3-player vectors in the tests). Cosine compares the SHAPE of two profiles
@@ -15,6 +20,11 @@ import { keyMetricIds, metricById, TUNABLES, type PositionGroupId } from '@scout
 export function dimensionWeights(group: PositionGroupId, dims: readonly string[]): number[] {
   const key = new Set(keyMetricIds(group));
   return dims.map((d) => (key.has(d) ? TUNABLES.similarity.keyMetricWeight.value : 1));
+}
+
+/** Weight 1 on every dimension: the cosine of the noise-whitened vectors, whose weighting the whitening already did. */
+export function flatWeights(n: number): number[] {
+  return Array.from({ length: n }, () => 1);
 }
 
 /**

@@ -64,7 +64,9 @@ export const similarRowSchema = z.object({
   role_label: z.string().nullable(),
   age_at_start: z.number().nullable(),
   minutes: z.number(),
-  score: z.number().describe('Weighted cosine similarity of the z-score profiles, -1 to 1.'),
+  score: z
+    .number()
+    .describe('Cosine similarity of the profiles (see `method` for which), -1 to 1.'),
   shared_strengths: z
     .array(dimensionSchema)
     .describe('Up to three metrics where both players are well above the position group.'),
@@ -94,6 +96,11 @@ export const similarResultSchema = z.object({
     .boolean()
     .describe('False when the player has no similarity profile; `reason` says why.'),
   reason: z.string().nullable(),
+  method: z
+    .enum(['noise_whitened_cosine', 'weighted_cosine'])
+    .describe(
+      'How the score is computed: the cosine of noise-whitened z vectors (the benchmarked default), or the key-metric weighted cosine of z when the build carries no whitening.',
+    ),
   dimensions: z.number().int().describe('Width of the compared profile.'),
   pool_size: z.number().int().describe('Candidates compared after the filters.'),
   filters: z.object({

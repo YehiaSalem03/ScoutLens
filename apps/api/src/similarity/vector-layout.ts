@@ -41,6 +41,8 @@ export interface VectorRow {
   nickname: string | null;
   position_group: PositionGroupId;
   z: number[];
+  /** z after the exported noise whitening; null when none was applied to the group (the weighted cosine of z is used). */
+  zw: number[] | null;
   minutes: number;
   team_id: number | null;
   team_name: string | null;
@@ -52,7 +54,7 @@ export interface VectorRow {
 
 /** Columns every vector query selects; `WHERE` clauses are appended by the caller. */
 export const VECTOR_SELECT = `WITH ${PLAYER_SEASON_CTE}
-SELECT v.comp_season, v.player_id, p.name, p.nickname, v.position_group, v.z, ps.minutes, ps.team_id,
+SELECT v.comp_season, v.player_id, p.name, p.nickname, v.position_group, v.z, v.zw, ps.minutes, ps.team_id,
        t.name AS team_name, c.name AS competition_name, ps.age_at_start, ps.role_id, ps.role_label
 FROM player_vector v
 JOIN ps ON ps.comp_season = v.comp_season AND ps.player_id = v.player_id
