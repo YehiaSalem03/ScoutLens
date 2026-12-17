@@ -13,6 +13,14 @@ export interface PlayerMetricRow {
   r_half?: number | null;
   /** Minutes at which a per-90 of this metric reaches the target reliability; NULL when r is not above 0. */
   minutes_to_reliable?: number | null;
+  /** Empirical-Bayes estimate and 80% interval (player_season_shrunk), in the metric's units; absent when none. */
+  shrunk?: number | null;
+  lo?: number | null;
+  hi?: number | null;
+  /** The shrunk value and the interval ends read against the raw percentile pool, "high is good". */
+  pct?: number | null;
+  pct_lo?: number | null;
+  pct_hi?: number | null;
 }
 
 /** A match of the player's team(s), in chronological order. */
@@ -33,6 +41,11 @@ export interface PlayerCtx {
   minutes: number;
   /** Metric rows of the player in `compSeason`, loaded once and shared by the cards that need them. */
   metrics(): Promise<PlayerMetricRow[]>;
+  /**
+   * Shrinkage-only rows: metrics the player has an estimate for but no published per-90 (under the
+   * minutes bar). Empty for a player with a full set of rows. Loaded once.
+   */
+  estimates(): Promise<PlayerMetricRow[]>;
   /** The player's team(s)' matches in `compSeason`, chronological. */
   teamMatches(): Promise<TeamMatch[]>;
   /** The player's nearest neighbours in `compSeason` (the similarity engine's answer, `limit` rows). */

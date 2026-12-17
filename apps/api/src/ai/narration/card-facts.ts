@@ -38,7 +38,10 @@ export const NON_NARRATABLE_TYPES: ReadonlySet<ChartType> = new Set<ChartType>([
 const LABEL_KEYS = ['label', 'name', 'metric', 'metric_label', 'title', 'key'] as const;
 
 /** Keys that are identifiers, coordinates or internal ranking scores, never findings. */
-const SKIPPED_KEY = /(^|_)(id|x|y|idx|index|minute|rank_of|of)$|^impact$/i;
+// The interval ends are not registered as facts (a row would add seven figures to a 60-figure budget);
+// they reach the narration as the low_sample hedge below.
+const SKIPPED_KEY =
+  /(^|_)(id|x|y|idx|index|minute|rank_of|of)$|^impact$|^shrunk$|^interval_(lo|hi)$|^percentile_(lo|hi)$/i;
 
 export interface Subject {
   kind: 'player' | 'team';
@@ -74,6 +77,17 @@ interface RowContext {
 /** Keys that describe the sample or the pool, not the metric, so a band does not belong on them. */
 const NON_METRIC_KEY = /(^|_)(pool|minutes|size|n)(_|$)/i;
 
+/** True when the row's 80% percentile interval is too wide to place the player in a band. */
+function wideInterval(record: Record<string, unknown>): boolean {
+  const lo = record['percentile_lo'];
+  const hi = record['percentile_hi'];
+  return (
+    typeof lo === 'number' &&
+    typeof hi === 'number' &&
+    hi - lo >= TUNABLES.ai.narrationWideIntervalPoints.value
+  );
+}
+
 function rowContext(record: Record<string, unknown>): RowContext {
   const metricId = typeof record['metric_id'] === 'string' ? record['metric_id'] : undefined;
   // Polarity comes only from the catalog; a polarity written on a row is not trusted.
@@ -84,7 +98,9 @@ function rowContext(record: Record<string, unknown>): RowContext {
     ...(metricId ? { metricId } : {}),
     ...(polarity ? { polarity } : {}),
     ...(band ? { band } : {}),
-    ...(record['reliable'] === false ? { lowSample: true } : {}),
+    ...(record['reliable'] === false || record['estimated'] === true || wideInterval(record)
+      ? { lowSample: true }
+      : {}),
   };
 }
 

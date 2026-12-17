@@ -637,6 +637,10 @@ export const TUNABLES = {
       'Design choice (6b): about 40 pages of cards; each entry is under 2 KB, so the cache stays under 4 MB.',
     ),
     /** Figures a card may offer the model as placeholders. */
+    narrationWideIntervalPoints: tunable(
+      40,
+      'Design choice (round 6): an 80% percentile interval at least this many points wide (say 30th to 70th) cannot place the player in a band, so the narration is told to hedge it like a thin sample.',
+    ),
     narrationMaxFacts: tunable(
       60,
       'Design choice (6b): the widest card (a 12-metric radar with value and percentile) offers 24 figures; 60 leaves headroom and caps the prompt near 1.5K tokens.',

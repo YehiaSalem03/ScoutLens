@@ -77,7 +77,7 @@ export function systemPrompt(feature: Feature): string {
     'Each fact has an id, a kind, a label and the display text the id stands for. Some also have:',
     '- band: how the figure ranks against players in the same position (excellent, good, average, below_average, poor). It is already direction-adjusted: a high band is good news even for a metric where lower is better.',
     '- trend: which way the figure moved (improving, declining, stable). It already accounts for which direction is good, so a rise in fouls arrives as declining.',
-    '- low_sample: true means the player has too few minutes for this metric to be reliable. Say the sample is small and do not judge the figure.',
+    '- low_sample: true means the player has too few minutes for this metric to be reliable, or the estimate is uncertain (a wide range or an estimate under the minutes bar). Say the sample is small or the range wide and do not judge the figure.',
     'Only a band or a trend you were given may be turned into a word. Do not work either one out yourself.',
     'A placeholder does not say what it measures, so always name the metric or position group from the fact\'s label next to it. Percentile displays already include the word "percentile", so do not repeat it.',
     '',

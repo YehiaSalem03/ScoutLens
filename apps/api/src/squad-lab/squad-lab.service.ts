@@ -7,7 +7,7 @@
  * applied) is a 200 with `available: false` and a reason, not an error: the panel shows the reason.
  */
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { TUNABLES, formationLabel } from '@scoutlens/shared';
+import { formationLabel } from '@scoutlens/shared';
 import { DuckDbService, type Db } from '../data/duckdb.service';
 import { POSITION_LABELS } from '../teams/context';
 import {
