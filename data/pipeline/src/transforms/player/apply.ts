@@ -12,10 +12,12 @@ import {
   METRICS_CATALOG,
   SUPPORT_COUNT_IDS,
 } from '../../../../../packages/shared/src/metrics-catalog.ts';
+import type { ShrinkagePriors } from '../../apply-models/shrinkage.ts';
 import { rows } from '../../build/duck.ts';
 import { defaultPlayerMetricConfig } from './config.ts';
 import type { PlayerMetricConfig } from './config.ts';
 import { GAME_STATE_TEMP_TABLES, TIMELINE_SQL, insertStateMetricSql } from './game-state.ts';
+import { applyShrinkage } from './shrinkage.ts';
 import { INSERT_MATCH_METRIC_SQL, RELIABILITY_TEMP_TABLES, reliabilitySql } from './reliability.ts';
 import {
   CREATE_SHOTS_SQL,
@@ -42,6 +44,7 @@ export interface PlayerMetricCounts {
   reliabilityRows: number;
   timelineRows: number;
   stateMetricRows: number;
+  shrunkRows: number;
 }
 
 const TEMP_TABLES = [
@@ -63,6 +66,7 @@ const OUTPUT_TABLES = [
   'metric_reliability',
   'match_state_timeline',
   'player_season_state_metric',
+  'player_season_shrunk',
 ];
 
 async function count(conn: DuckDBConnection, table: string): Promise<number> {
@@ -73,6 +77,7 @@ async function count(conn: DuckDBConnection, table: string): Promise<number> {
 export async function applyPlayerMetrics(
   conn: DuckDBConnection,
   config: PlayerMetricConfig = defaultPlayerMetricConfig(),
+  shrinkage?: ShrinkagePriors,
 ): Promise<PlayerMetricCounts> {
   for (const t of TEMP_TABLES) await conn.run(`DROP TABLE IF EXISTS ${t}`);
   for (const t of OUTPUT_TABLES) await conn.run(`DELETE FROM ${t}`);
@@ -129,6 +134,14 @@ export async function applyPlayerMetrics(
     await conn.run(INSERT_MATCH_METRIC_SQL);
     for (const stmt of reliabilitySql(config, unavailable)) await conn.run(stmt);
 
+    // Empirical-Bayes estimates and intervals, from the committed priors; absent priors leave the table empty.
+    const shrunkRows = shrinkage
+      ? await applyShrinkage(conn, shrinkage, {
+          minMinutes: config.shrinkageMinMinutes,
+          minPoolSize: config.minPoolSize,
+        })
+      : 0;
+
     // Game state: score timeline, then the state-split metrics.
     for (const stmt of TIMELINE_SQL) await conn.run(stmt);
     await conn.run(createTotalsSql(stateIds, '_state_totals', STATE_COUNT_SQL));
@@ -142,6 +155,7 @@ export async function applyPlayerMetrics(
       reliabilityRows: await count(conn, 'metric_reliability'),
       timelineRows: await count(conn, 'match_state_timeline'),
       stateMetricRows: await count(conn, 'player_season_state_metric'),
+      shrunkRows,
     };
   } finally {
     for (const t of TEMP_TABLES) await conn.run(`DROP TABLE IF EXISTS ${t}`);

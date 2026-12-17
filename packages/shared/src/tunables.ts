@@ -229,6 +229,17 @@ export const TUNABLES = {
     ),
   },
   /**
+   * Empirical-Bayes shrinkage of per-90 and rate metrics. Read by the pipeline's player transforms, so
+   * it must stay import-free (Node loads this file directly, see transforms/player/config.ts).
+   */
+  shrinkage: {
+    /** Minutes a player needs before they get a shrunk estimate and interval at all (the per-90 bar is 900). */
+    minMinutes: tunable(
+      300,
+      'Design choice (round 6): about three full matches. Below it the interval is mostly the prior, so showing it adds nothing; the shrinkage priors are fitted on players above this bar.',
+    ),
+  },
+  /**
    * Split-half reliability of the per-90 metrics. Read by the pipeline's player transforms, so
    * it must stay import-free (Node loads this file directly, see transforms/player/config.ts).
    */

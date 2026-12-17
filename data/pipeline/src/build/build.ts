@@ -97,6 +97,7 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
     xtGridId,
     rolesId: rolesIdOf(options.roles),
     xgotId: options.models?.xgot.modelId ?? NO_MODEL_ID,
+    shrinkageId: options.models?.shrinkage.model_id ?? NO_MODEL_ID,
     tunablesHash: await tunablesHash(),
   });
 
@@ -133,7 +134,11 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       log(`applied ${options.models.xgot.modelId} to ${nGot} on-target shot(s)`);
     }
 
-    const player = await applyPlayerMetrics(duck.conn);
+    const player = await applyPlayerMetrics(
+      duck.conn,
+      undefined,
+      options.models?.shrinkage,
+    );
     const team = await applyTeamMetrics(duck.conn);
     // Same test the player transform used to decide which metrics (and so vector dimensions) exist.
     const [avail] = await rows<{ xg: string; xt: string }>(
@@ -151,7 +156,7 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       log(`roles: none applied (${vectors} vectors exported for data/ml/ml/roles)`);
     }
     log(
-      `metrics: ${player.playerSeasons} player-seasons, ${player.metricRows} metric rows, ${player.reliabilityRows} reliability rows, ${player.stateMetricRows} game-state rows, ${team.teamMatches} team-matches, ${team.teamSeasons} team-seasons, ${team.positionStrengths} position strengths`,
+      `metrics: ${player.playerSeasons} player-seasons, ${player.metricRows} metric rows, ${player.reliabilityRows} reliability rows, ${player.stateMetricRows} game-state rows, ${player.shrunkRows} shrunk rows, ${team.teamMatches} team-matches, ${team.teamSeasons} team-seasons, ${team.positionStrengths} position strengths`,
     );
 
     const coverage = manifest.compSeasons.map((c) => ({
@@ -187,6 +192,7 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       'metric_reliability',
       'match_state_timeline',
       'player_season_state_metric',
+      'player_season_shrunk',
       'team_match',
       'team_season',
       'position_strength',
