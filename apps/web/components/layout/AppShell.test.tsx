@@ -86,7 +86,7 @@ describe('AppShell navigation', () => {
       within(nav)
         .getAllByRole('link')
         .map((a) => a.textContent),
-    ).toEqual(['Players', 'Teams', 'Matches', 'Compare', 'Shortlist', 'Squad lab']);
+    ).toEqual(['Players', 'Teams', 'Matches', 'Compare', 'Shortlist', 'Squad lab', 'How it works']);
     expect(within(screen.getByRole('contentinfo')).getByText('Data abc123')).toBeInTheDocument();
     expect(within(screen.getByRole('banner')).queryByText('Data abc123')).not.toBeInTheDocument();
   });

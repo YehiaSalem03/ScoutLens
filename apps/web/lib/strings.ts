@@ -21,6 +21,7 @@ export const strings = {
     shortlist: 'Shortlist',
     squadLab: 'Squad lab',
     matches: 'Matches',
+    howItWorks: 'How it works',
   },
   shell: {
     skipToContent: 'Skip to content',

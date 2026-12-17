@@ -34,13 +34,16 @@ test.describe('How it works', () => {
     ).toHaveAttribute('href', /model_card\.md$/);
   });
 
-  test('is linked from the footer and the command palette but not the top nav', async ({
-    page,
-  }) => {
+  test('is linked from the top nav, the footer and the command palette', async ({ page }) => {
+    // The bar shows the link from 1440px up; narrower desktops reach it from the footer and the palette.
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/teams');
-    await expect(
-      page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'How it works' }),
-    ).toHaveCount(0);
+    await page
+      .getByRole('navigation', { name: 'Primary' })
+      .getByRole('link', { name: 'How it works' })
+      .click();
+    await expect(page).toHaveURL(/\/how-it-works$/);
+    await page.goto('/teams');
     await page.getByRole('contentinfo').getByRole('link', { name: 'How it works' }).click();
     await expect(page).toHaveURL(/\/how-it-works$/);
     await page.keyboard.press('Control+k');

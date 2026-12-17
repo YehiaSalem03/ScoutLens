@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   Bookmark,
   CalendarDays,
+  BookOpenCheck,
   FlaskConical,
   Shield,
   Users,
@@ -17,6 +18,10 @@ export interface NavItem {
   keys: string;
   /** Extra path prefixes that keep this item active (e.g. a profile page belongs to Players). */
   also?: readonly string[];
+  /** Extra words the command palette matches besides the label. */
+  keywords?: readonly string[];
+  /** Shown in the desktop bar only from 1440px up, where it fits; always in the phone menu and the palette. */
+  wideOnly?: boolean;
 }
 
 export const NAV: readonly NavItem[] = [
@@ -26,6 +31,14 @@ export const NAV: readonly NavItem[] = [
   { href: '/compare', label: strings.nav.compare, Icon: ArrowLeftRight, keys: 'g c' },
   { href: '/shortlist', label: strings.nav.shortlist, Icon: Bookmark, keys: 'g s' },
   { href: '/squad-lab', label: strings.nav.squadLab, Icon: FlaskConical, keys: 'g l' },
+  {
+    href: '/how-it-works',
+    label: strings.nav.howItWorks,
+    Icon: BookOpenCheck,
+    keys: 'g h',
+    keywords: ['methods', 'xg', 'reliability', 'models'],
+    wideOnly: true,
+  },
 ];
 
 /** Whether `pathname` belongs to a nav item: exact for Home, prefix for the rest. */

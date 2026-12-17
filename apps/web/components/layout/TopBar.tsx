@@ -44,11 +44,13 @@ export function TopBar({ meta }: { meta: Meta | null }) {
           icon={<Search aria-hidden="true" className="size-4" />}
           onClick={openSearch}
           aria-haspopup="dialog"
-          className="text-chalk-2"
+          className="text-chalk-2 min-[1440px]:whitespace-nowrap"
         >
           <span className="sr-only xl:not-sr-only">{strings.shell.searchButton}</span>
           <span className="hidden xl:inline-flex">
-            <Kbd aria-hidden="true">{mod} K</Kbd>
+            <Kbd aria-hidden="true" className="min-[1440px]:whitespace-nowrap">
+              {mod} K
+            </Kbd>
           </span>
         </Button>
         <span className="hidden xl:inline-flex">

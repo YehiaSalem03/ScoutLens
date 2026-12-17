@@ -153,24 +153,13 @@ export function usePaletteSources(
           }));
 
   const pages: PaletteItem[] = [
-    ...NAV.filter((n) => matches(q, n.label)).map((n) => ({
+    ...NAV.filter((n) => matches(q, n.label, ...(n.keywords ?? []))).map((n) => ({
       id: `page:${n.href}`,
       group: 'pages' as const,
       label: n.label,
       hint: keyCaps(n.keys, mod).caps.join(' '),
       href: n.href,
     })),
-    // Reachable from the palette and the footer only, not from the top navigation.
-    ...(matches(q, strings.search.howItWorks, 'methods', 'xg', 'reliability')
-      ? [
-          {
-            id: 'page:/how-it-works',
-            group: 'pages' as const,
-            label: strings.search.howItWorks,
-            href: '/how-it-works',
-          },
-        ]
-      : []),
   ];
 
   const A = strings.search.actions;
