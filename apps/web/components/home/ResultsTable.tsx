@@ -506,7 +506,17 @@ function CompactRow({
         </div>
       </td>
       <td role="cell" className="px-3 py-1 max-md:hidden">
-        <Badge className="whitespace-nowrap">{position}</Badge>
+        <div className="flex flex-col items-start leading-tight">
+          <Badge className="whitespace-nowrap">{position}</Badge>
+          {row.role_label && (
+            <span
+              className="max-w-full truncate text-sm text-chalk-2"
+              title={strings.home.roleTitle}
+            >
+              {row.role_label}
+            </span>
+          )}
+        </div>
       </td>
       <td role="cell" className="px-3 py-1 tabular-nums max-md:hidden">
         {formatAge(row.age)}
@@ -687,6 +697,11 @@ function DetailedRow({ row, selected, onToggle, onOpen, sort, scored }: RowProps
       </td>
       <td role="cell" className="px-3 py-2 max-md:hidden">
         <Badge>{position}</Badge>
+        {row.role_label && (
+          <span className="mt-1 block text-sm text-chalk-2" title={strings.home.roleTitle}>
+            {row.role_label}
+          </span>
+        )}
       </td>
       <td role="cell" className="px-3 py-2 tabular-nums max-md:hidden">
         {formatAge(row.age)}

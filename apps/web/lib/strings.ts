@@ -210,6 +210,7 @@ export const strings = {
     selectedCount: (n: number) => `${n} selected`,
     compareSelected: 'Compare selected',
     compareNeed: 'Select 2 or 3 players to compare',
+    roleTitle: 'Role: a cluster of players with a similar playing style within the position',
     compareMax: 'Compare takes at most 3 players',
     addSelected: 'Add to shortlist',
     clearSelection: 'Clear selection',

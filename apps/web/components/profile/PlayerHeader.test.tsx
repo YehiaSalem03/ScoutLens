@@ -90,4 +90,20 @@ describe('PlayerHeader board hero', () => {
     expect(screen.queryByTestId('board-magnet')).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: /Non-penalty goals/ })).not.toBeInTheDocument();
   });
+
+  it('shows the role beside the position, and nothing when the player has none', () => {
+    const { rerender } = render(
+      <PlayerHeader
+        header={{ ...header, role_label: 'Creative midfielder' }}
+        tally={null}
+        takeaway={null}
+      />,
+    );
+    expect(screen.getByText('Creative midfielder')).toBeInTheDocument();
+    rerender(
+      <PlayerHeader header={{ ...header, role_label: null }} tally={null} takeaway={null} />,
+    );
+    expect(screen.queryByText('Creative midfielder')).not.toBeInTheDocument();
+    expect(screen.queryByText('No role')).not.toBeInTheDocument();
+  });
 });
