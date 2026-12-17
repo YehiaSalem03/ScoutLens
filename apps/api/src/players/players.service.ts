@@ -21,6 +21,8 @@ import { SimilarityService } from '../similarity/similarity.service';
 import { PLAYER_BUILDERS } from './builders';
 import type { PlayerCtx, PlayerMetricRow, TeamMatch } from './context';
 import { buildPitchCard } from './pitch';
+import { readTopActions } from './vaep-card';
+import type { TopActionRow } from './vaep-card';
 import type { PitchKind, PlayerHeader } from './players.schemas';
 
 interface SeasonRow {
@@ -173,6 +175,14 @@ export class PlayersService {
         [playerId, season.comp_season],
       );
       return rows.map(({ xg_why, ...rest }) => ({ ...rest, why: parseShotWhy(xg_why) }));
+    });
+  }
+
+  /** The player's highest-value actions (VAEP), capped at `player.topActions`, for the top_actions tool. */
+  topActions(playerId: number, limit: number, comp?: string): Promise<TopActionRow[]> {
+    return this.duck.withConnection(async (db) => {
+      const { season } = await this.resolve(db, playerId, comp);
+      return readTopActions(db, playerId, season.comp_season, limit);
     });
   }
 
