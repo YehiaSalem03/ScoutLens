@@ -13,7 +13,13 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { TUNABLES, type PositionGroupId } from '@scoutlens/shared';
 import { DuckDbService, type Db } from '../data/duckdb.service';
 import type { SimilarQuery, SimilarResult } from './similarity.schemas';
-import { dimensionWeights, explainPair, roundScore, weightedCosine } from './similarity.math';
+import {
+  dimensionWeights,
+  explainPair,
+  flatWeights,
+  roundScore,
+  weightedCosine,
+} from './similarity.math';
 import { readDims, VECTOR_SELECT, type VectorRow } from './vector-layout';
 
 const MIN_MINUTES_NOTE = `${TUNABLES.metrics.minMinutesLeague.value} minutes in a league season or ${TUNABLES.metrics.minMinutesTournament.value} in a tournament`;
@@ -73,6 +79,7 @@ export class SimilarityService {
       position_group: season.position_group,
       role_id: null,
       role_label: null,
+      method: 'weighted_cosine' as const,
       dimensions: 0,
       pool_size: 0,
       filters: {
@@ -106,14 +113,20 @@ export class SimilarityService {
       };
     }
 
-    const weights = dimensionWeights(target.position_group, dims);
+    // The whitened vector when the build applied the exported whitening to this group, else the weighted z.
+    const whitened = target.zw !== null && target.zw.length === dims.length;
+    const method = whitened ? ('noise_whitened_cosine' as const) : ('weighted_cosine' as const);
+    const weights = whitened ? flatWeights(dims.length) : dimensionWeights(target.position_group, dims);
+    const vectorOf = (r: VectorRow): number[] | null => (whitened ? r.zw : r.z);
     const group = await db.all<VectorRow>(
       `${VECTOR_SELECT} WHERE v.position_group = ? AND v.player_id <> ?`,
       [target.position_group, playerId],
     );
     const caveats: string[] = [];
 
-    let pool = group.filter((c) => c.z.length === dims.length);
+    let pool = group.filter(
+      (c) => c.z.length === dims.length && vectorOf(c)?.length === dims.length,
+    );
     if (otherComps.applied) pool = pool.filter((c) => c.comp_season !== target.comp_season);
     if (q.maxMinutes !== undefined) pool = pool.filter((c) => c.minutes <= q.maxMinutes!);
     if (q.maxAge !== undefined) {
@@ -133,7 +146,7 @@ export class SimilarityService {
     // One row per player: the best-scoring season, so a player who appears twice is not listed twice.
     const best = new Map<number, { row: VectorRow; score: number }>();
     for (const c of pool) {
-      const score = weightedCosine(target.z, c.z, weights);
+      const score = weightedCosine(vectorOf(target) as number[], vectorOf(c) as number[], weights);
       const seen = best.get(c.player_id);
       if (!seen || score > seen.score) best.set(c.player_id, { row: c, score });
     }
@@ -172,6 +185,7 @@ export class SimilarityService {
       role_label: target.role_label,
       available: true,
       reason: null,
+      method,
       dimensions: dims.length,
       pool_size: ranked.length,
       results,

@@ -4079,6 +4079,14 @@
             "type": "string",
             "nullable": true
           },
+          "method": {
+            "type": "string",
+            "enum": [
+              "noise_whitened_cosine",
+              "weighted_cosine"
+            ],
+            "description": "How the score is computed: the cosine of noise-whitened z vectors (the benchmarked default), or the key-metric weighted cosine of z when the build carries no whitening."
+          },
           "dimensions": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -4207,7 +4215,7 @@
                 },
                 "score": {
                   "type": "number",
-                  "description": "Weighted cosine similarity of the z-score profiles, -1 to 1."
+                  "description": "Cosine similarity of the profiles (see `method` for which), -1 to 1."
                 },
                 "shared_strengths": {
                   "type": "array",
@@ -4312,6 +4320,7 @@
           "role_label",
           "available",
           "reason",
+          "method",
           "dimensions",
           "pool_size",
           "filters",

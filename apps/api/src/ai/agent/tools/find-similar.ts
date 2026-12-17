@@ -65,7 +65,7 @@ export const findSimilarTool = defineTool({
       id: 'find_similar',
       title: `Players similar to ${result.name}`,
       type: 'table',
-      subtitle: 'Weighted cosine similarity of z-score profiles; 1 is identical',
+      subtitle: 'Cosine similarity of z-score profiles; 1 is identical',
       rows,
       emptyReason:
         rows.length === 0 ? (result.reason ?? 'No similar players matched the filters.') : null,

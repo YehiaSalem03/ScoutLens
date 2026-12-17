@@ -34,6 +34,7 @@ function ctxWith(result: Partial<SimilarResult>, asked: number[] = []): PlayerCt
     role_label: null,
     available: true,
     reason: null,
+    method: 'weighted_cosine',
     dimensions: 12,
     pool_size: 80,
     filters: {
