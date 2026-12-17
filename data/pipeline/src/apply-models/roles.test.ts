@@ -2,7 +2,10 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { vectorMetricIds } from '../../../../packages/shared/src/metrics-catalog.ts';
+import {
+  keyMetricIds,
+  vectorMetricIds,
+} from '../../../../packages/shared/src/metrics-catalog.ts';
 import { rows } from '../build/duck.ts';
 import { newDb } from '../transforms/player/test-support.ts';
 import { applyRoles, exportVectors, loadRoles, nearestCentroid, rolesIdOf } from './roles.ts';
@@ -129,6 +132,10 @@ describe('exportVectors', () => {
       >;
       expect(dims.ST).toEqual(vectorMetricIds('ST', NONE));
       expect(Object.keys(dims)).toEqual(['GK', 'CB', 'FB', 'DM_CM', 'AM_W', 'ST']);
+      const keys = JSON.parse(
+        await readFile(join(dir, 'vector_key_dims.json'), 'utf8'),
+      ) as Record<string, string[]>;
+      expect(keys.ST).toEqual(keyMetricIds('ST').filter((id) => dims.ST?.includes(id)));
     } finally {
       duck.close();
     }
