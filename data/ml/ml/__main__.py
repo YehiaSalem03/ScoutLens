@@ -5,6 +5,7 @@
     python -m ml vaep train|evaluate|export|card|all
     python -m ml shrinkage train|evaluate|export|card|all
     python -m ml finishing evaluate|card|all
+    python -m ml nn train|evaluate|card|all   (needs torch: pip install -e .[dl])
     python -m ml xt --parquet ../build/parquet --scope pl1516
     python -m ml roles ...
     python -m ml all     every model that can run without extra arguments (xG and xGOT)
@@ -21,6 +22,7 @@ MODELS = {
     "vaep": ("ml.vaep.cli", "main"),
     "shrinkage": ("ml.shrinkage.cli", "main"),
     "finishing": ("ml.finishing.cli", "main"),
+    "nn": ("ml.nn.cli", "main"),
     "xt": ("ml.xt.run", "main"),
     "roles": ("ml.roles.run", "main"),
 }
@@ -42,7 +44,7 @@ def main(argv: list[str] | None = None) -> None:
     model = args.pop(0)
     module, func = MODELS[model]
     handler = getattr(import_module(module), func)
-    if model in ("xg", "xgot", "vaep", "shrinkage", "finishing"):
+    if model in ("xg", "xgot", "vaep", "shrinkage", "finishing", "nn"):
         handler(args)
     else:
         sys.argv = [f"ml {model}", *args]

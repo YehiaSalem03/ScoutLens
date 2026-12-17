@@ -1,0 +1,70 @@
+# Neural action value: a small transformer over the last three actions (plus a context token for the clock and the
+# score), benchmarked against the boosted VAEP on the same labels and the same match folds (configs/vaep.yaml).
+# The network ships only if the paired log-loss difference against XGBoost excludes zero in its favour on BOTH targets.
+data:
+  events: ../build/parquet/events
+  shots: ../build/parquet/shots.parquet
+  matches: ../build/parquet/matches.parquet
+  player_match: ../build/parquet/player_match.parquet
+  xt_grid: exports/xt/xt_grid.json
+  scope: pl1516
+
+labels:
+  horizon: 10
+  same_phase_seconds: 10
+
+folds:
+  k: 5
+
+# Same boosted baseline as configs/vaep.yaml.
+xgb:
+  n_estimators: 140
+  max_depth: 5
+  learning_rate: 0.08
+  subsample: 0.8
+  colsample_bytree: 0.7
+  min_child_weight: 30
+  reg_lambda: 5.0
+  tree_method: hist
+  n_jobs: 4
+  random_state: 42
+
+lr:
+  c: 0.1
+  max_iter: 300
+  max_rows: 150000
+
+net:
+  d_model: 48
+  heads: 4
+  layers: 2
+  ff: 96
+  dropout: 0.1
+  head_hidden: 48
+
+train:
+  seed: 20260105
+  batch_size: 2048
+  max_epochs: 24
+  patience: 3          # epochs without a better validation loss
+  lr: 0.002
+  weight_decay: 0.0001
+  validation_share: 10   # about one training match in ten stops training early (never a test-fold match)
+  threads: 4
+
+bootstrap:
+  n_boot: 200
+  seed: 20260105
+
+calibration:
+  bins: 10
+
+learning_curve:
+  fractions: [0.1, 0.25, 0.5, 0.75, 1.0]
+  repeats: 2
+  seed: 17
+  holdout_fold: 0
+
+decision:
+  metric: log_loss
+  rule: the network ships only if the upper end of the 95% interval of (network minus XGBoost) is below zero for both targets

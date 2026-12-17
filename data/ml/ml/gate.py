@@ -10,6 +10,7 @@ Exit code 0 on a match, 1 on any drift, 2 when the data is missing.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import tempfile
@@ -144,6 +145,27 @@ def check_vaep() -> tuple[list[str], str]:
     return problems, str(manifest["model_id"])
 
 
+def check_nn() -> tuple[list[str], str]:
+    """The network is a benchmark: check the committed manifest agrees with the committed report's decision, and that
+    ONNX files exist, with a matching content hash, only when the network won. Refitting takes about half an hour, so no refit here."""
+    exports, reports = ML_ROOT / "exports" / "nn", ML_ROOT / "reports" / "nn"
+    manifest = json.loads((exports / "manifest.json").read_text(encoding="utf-8"))
+    decision = json.loads((reports / "metrics.json").read_text(encoding="utf-8"))["decision"]
+    problems: list[str] = []
+    if manifest["shipped"] != decision["ship_network"]:
+        problems.append("exports/nn: manifest.shipped disagrees with reports/nn/metrics.json")
+    files = sorted(exports.glob("fold*.onnx"))
+    if manifest["shipped"]:
+        digest = hashlib.sha256()
+        for name in manifest["models"]:
+            digest.update((exports / name).read_bytes())
+        if f"nn-transformer-{digest.hexdigest()[:8]}" != manifest["model_id"]:
+            problems.append("exports/nn: model_id does not match the ONNX files")
+    elif files:
+        problems.append("exports/nn: ONNX files present although the network is not shipped")
+    return problems, str(manifest["model_id"])
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="python -m ml gate", description=__doc__)
     ap.add_argument("--tolerance", type=float, default=METRIC_TOLERANCE)
@@ -173,9 +195,11 @@ def main(argv: list[str] | None = None) -> None:
     problems += shrink_problems
     vaep_problems, vaep_shipped = check_vaep()
     problems += vaep_problems
+    nn_problems, nn_shipped = check_nn()
+    problems += nn_problems
     if problems:
         print("ml:gate FAILED, the committed models and reports are out of step with the code:")
         print("\n".join(f"  - {p}" for p in problems))
         sys.exit(1)
     shipped = json.loads((exports / "manifest.json").read_text(encoding="utf-8"))["shipped_model_id"]
-    print(f"ml:gate ok: held-out metrics within {args.tolerance} and exports unchanged (shipped {shipped}, {xgot_shipped}, {shrink_shipped}, {vaep_shipped}).")
+    print(f"ml:gate ok: held-out metrics within {args.tolerance} and exports unchanged (shipped {shipped}, {xgot_shipped}, {shrink_shipped}, {vaep_shipped}, {nn_shipped}).")
