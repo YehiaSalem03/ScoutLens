@@ -1,6 +1,11 @@
 'use client';
 
 import { shortName, type Card } from '@scoutlens/shared';
+import type { CSSProperties } from 'react';
+import { m } from 'motion/react';
+import { Fill } from '@/components/motion/Fill';
+import { dur, spring } from '@/lib/motion';
+import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { seriesColor } from '@/lib/chart-theme';
 import { strings } from '@/lib/strings';
 import { CATEGORY_ORDER, categoryOf, type MetricCategory } from './metric-categories';
@@ -141,6 +146,29 @@ export function barWidth(
 }
 
 /**
+ * The "best" mark. It pops on `spring.magnet` once the bars have landed (a bar takes `dur.slow` to
+ * grow), so the eye reads the bars first and the verdict on them second. The word stays whatever
+ * the animation does; the mark is never colour alone.
+ */
+function LeaderBadge() {
+  const reduced = useReducedMotion();
+  return (
+    <m.span
+      data-reveal=""
+      className="inline-block rounded-token border border-success/60 px-2 text-sm font-medium text-success"
+      title={strings.compare.leader}
+      initial={reduced ? false : { scale: 0.5, opacity: 0 }}
+      whileInView={{ scale: 1, opacity: 1 }}
+      viewport={{ once: true, amount: 0.6 }}
+      transition={reduced ? { duration: 0 } : { ...spring.magnet, delay: dur.slow }}
+    >
+      <span aria-hidden="true">▲ </span>
+      {strings.compare.leaderMark}
+    </m.span>
+  );
+}
+
+/**
  * Metrics by category, each row a pair (or trio) of horizontal bars in the players' own colours
  * (the same colours as the radar and the column-head magnets). The leader of a row is marked with
  * a "best" label and a heavier figure, never colour alone, and is decided by the API from the raw
@@ -193,13 +221,14 @@ export function MetricTable({ card }: { card: Card }) {
                             {short}
                           </span>
                         </span>
-                        <span className="relative h-2.5 min-w-8 rounded-token bg-slate-2">
-                          <span
-                            className="block h-2.5 rounded-token"
-                            style={{
-                              width: `${barWidth(row, c.value, c.percentile)}%`,
-                              background: seriesColor(i),
-                            }}
+                        <span
+                          className="relative h-2.5 min-w-8 rounded-token bg-slate-2"
+                          style={{ '--bar': seriesColor(i) } as CSSProperties}
+                        >
+                          <Fill
+                            animate
+                            pct={barWidth(row, c.value, c.percentile)}
+                            className="block h-2.5 rounded-token bg-[var(--bar)]"
                           />
                         </span>
                         <span
@@ -212,15 +241,7 @@ export function MetricTable({ card }: { card: Card }) {
                             {c.percentile !== null && (
                               <span>{strings.compare.percentileShort(c.percentile)}</span>
                             )}
-                            {leader && (
-                              <span
-                                className="rounded-token border border-success/60 px-2 text-sm font-medium text-success"
-                                title={strings.compare.leader}
-                              >
-                                <span aria-hidden="true">▲ </span>
-                                {strings.compare.leaderMark}
-                              </span>
-                            )}
+                            {leader && <LeaderBadge />}
                           </span>
                         )}
                       </li>

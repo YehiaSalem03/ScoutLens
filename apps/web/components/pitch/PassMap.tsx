@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { useAnimatedValues } from '@/components/motion/use-animated-values';
 import { strings } from '@/lib/strings';
 import type { Orientation } from './coords';
 import { useMarks } from './marks';
@@ -10,6 +11,15 @@ import { readPasses, type PassPoint } from './parse';
 const LINE_WIDTH = { progressive: 0.9, normal: 0.45 } as const;
 /** Invisible wider stroke so a thin pass line is still easy to hover. */
 const HIT_WIDTH = 3;
+/** At most this many passes are chalked in one after the other; any past that are there from the start. */
+export const MAX_DRAWN = 150;
+/** Seconds the whole sequence of passes takes. */
+const DRAW_SECONDS = 1.4;
+// Shares of that time (0 to 1): the last animated pass starts at SEQUENCE_SPAN, each takes DRAW_SPAN.
+const SEQUENCE_SPAN = 0.7;
+const DRAW_SPAN = 0.3;
+
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 
 /** Line style is the encoding: progressive = solid + thick, incomplete = dashed (not colour alone). */
 function lineStyle(p: PassPoint) {
@@ -29,12 +39,16 @@ function Marks({
   passes,
   markerId,
   markProps,
+  progress,
 }: {
   passes: PassPoint[];
   markerId: string;
   markProps: ReturnType<typeof useMarks>['markProps'];
+  /** The sequence, 0 (nothing drawn) to 1 (every pass drawn, the resting state). */
+  progress: number;
 }) {
   const { project } = usePitch();
+  const drawn = Math.min(passes.length, MAX_DRAWN);
   return (
     <g>
       <defs>
@@ -54,6 +68,11 @@ function Marks({
         const a = project(p.x, p.y);
         const b = project(p.endX, p.endY);
         const s = lineStyle(p);
+        // How much of this pass is chalked so far; 1 is the resting line, exactly as it always was.
+        const start = drawn > 1 ? (i / (drawn - 1)) * SEQUENCE_SPAN : 0;
+        const frac = i < MAX_DRAWN ? clamp01((progress - start) / DRAW_SPAN) : 1;
+        // A dashed line cannot also be drawn by dash, so an incomplete pass fades in instead.
+        const drawing = frac < 1 && s.dash === undefined;
         const text = strings.pitch.passTooltip({
           minute: p.minute,
           outcome: p.outcome,
@@ -69,9 +88,12 @@ function Marks({
               y2={b.y}
               stroke={s.stroke}
               strokeWidth={s.width}
-              strokeDasharray={s.dash}
-              strokeOpacity={s.opacity}
-              markerEnd={`url(#${markerId})`}
+              {...(s.dash !== undefined ? { strokeDasharray: s.dash } : {})}
+              strokeOpacity={s.dash === undefined ? s.opacity : s.opacity * frac}
+              markerEnd={frac >= 1 ? `url(#${markerId})` : undefined}
+              {...(drawing
+                ? { pathLength: 1, strokeDasharray: '1 1', strokeDashoffset: 1 - frac }
+                : {})}
             />
             <line
               x1={a.x}
@@ -99,6 +121,9 @@ export function PassMap({
   const [progressiveOnly, setProgressiveOnly] = useState(false);
   const passes = progressiveOnly ? all.filter((p) => p.progressive) : all;
   const { tip, markProps, svgProps } = useMarks();
+  // The passes are chalked in once the map is on screen; the final drawing is the resting state.
+  const { ref: drawRef, values } = useAnimatedValues([1], { duration: DRAW_SECONDS });
+  const progress = values[0] ?? 1;
   const markerId = `pass-arrow-${useId().replace(/:/g, '')}`;
   const progressiveCount = all.filter((p) => p.progressive).length;
   const label = strings.pitch.passMapLabel(
@@ -116,9 +141,11 @@ export function PassMap({
         />
         {strings.pitch.progressiveOnly} ({progressiveCount})
       </label>
-      <Pitch label={label} orientation={orientation} tip={tip} svgProps={svgProps}>
-        <Marks passes={passes} markerId={markerId} markProps={markProps} />
-      </Pitch>
+      <div ref={drawRef as React.RefObject<HTMLDivElement>}>
+        <Pitch label={label} orientation={orientation} tip={tip} svgProps={svgProps}>
+          <Marks passes={passes} markerId={markerId} markProps={markProps} progress={progress} />
+        </Pitch>
+      </div>
       <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-chalk-2">
         <span style={{ color: 'var(--success)' }}>━ {strings.pitch.legendPasses.progressive}</span>
         <span style={{ color: 'var(--chart-1)' }}>─ {strings.pitch.legendPasses.complete}</span>

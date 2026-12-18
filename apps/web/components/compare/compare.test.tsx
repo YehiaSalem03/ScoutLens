@@ -175,6 +175,10 @@ describe('MetricTable', () => {
     render(<MetricTable card={card} />);
     const [first, second] = screen.getAllByTestId('metric-row');
     expect(within(first!).getByText('best')).toBeInTheDocument();
+    expect(within(first!).getByText('best')).toHaveAttribute(
+      'title',
+      'Best of these players on this metric',
+    );
     expect(within(first!).getByText('0.55')).toBeInTheDocument();
     expect(within(first!).getByText('91st pct')).toBeInTheDocument();
     expect(within(second!).queryByText('best')).toBeNull();
@@ -339,6 +343,46 @@ describe('CompareView', () => {
     expect(screen.getAllByTestId('shot-map-player')).toHaveLength(2);
     // Chip names come from the dashboard when the server did not resolve them.
     expect(screen.getByRole('link', { name: /Bo Winger/ })).toBeInTheDocument();
+  });
+
+  it('dims the other radar overlays while a player card is hovered or focused, and clears on leave', async () => {
+    const user = userEvent.setup();
+    wrap(<CompareView dataVersion="v1" initialNames={{}} initialDashboard={dashboard()} />, {
+      searchParams: '?ids=1,2',
+    });
+    const radar = screen.getByTestId('card-radar_overlay');
+    const opacities = () =>
+      Array.from(radar.querySelectorAll('svg > g[style]')).map(
+        (g) => (g as SVGElement).style.opacity,
+      );
+    expect(opacities().length).toBeGreaterThan(0);
+    expect(opacities().every((o) => o === '1')).toBe(true);
+
+    const [first, second] = screen.getAllByTestId('compare-chip');
+    // Hover the second player: the first overlay (polygon and dots) fades.
+    await user.hover(second!);
+    expect(opacities()).toEqual(['0.25', '1', '0.25', '1']);
+    await user.unhover(second!);
+    expect(opacities().every((o) => o === '1')).toBe(true);
+
+    // Keyboard focus does the same, moving to the next card swaps it, and leaving the cards clears it.
+    await user.click(within(first!).getByRole('link'));
+    expect(opacities()).toEqual(['1', '0.25', '1', '0.25']);
+    await user.tab(); // the first card's remove button: still inside the same card
+    expect(opacities()).toEqual(['1', '0.25', '1', '0.25']);
+    await user.tab(); // into the second card
+    expect(opacities()).toEqual(['0.25', '1', '0.25', '1']);
+    await user.click(document.body);
+    expect(opacities().every((o) => o === '1')).toBe(true);
+  });
+
+  it('keeps the card names, links and remove buttons as they were', () => {
+    wrap(<CompareView dataVersion="v1" initialNames={{}} initialDashboard={dashboard()} />, {
+      searchParams: '?ids=1,2',
+    });
+    expect(screen.getAllByTestId('compare-chip')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: /Remove Ada Striker/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Bo Winger/ })).toHaveAttribute('href', '/players/2');
   });
 
   it("shows each player's role as a chip when one is assigned", () => {
@@ -570,6 +614,22 @@ describe('verdict and context', () => {
     expect(block).toHaveTextContent('Strongest at: Shooting (91st percentile)');
     expect(block).toHaveTextContent('Weakest at: Defending (12th percentile)');
     expect(block).toHaveTextContent('Not enough ranked metrics to say.');
+  });
+
+  it('is still in the page once the dashboard loads, behind its fade-in', () => {
+    wrap(
+      <CompareView
+        dataVersion="v1"
+        initialNames={{}}
+        initialDashboard={dashboard({ charts: [...dashboard().charts, verdict] })}
+      />,
+      { searchParams: '?ids=1,2' },
+    );
+    expect(screen.getByTestId('compare-verdict')).toHaveTextContent(
+      'Pick Sergio Agüero if you need a threat in front of goal.',
+    );
+    // The fade-in is a reveal, which print and reduced motion force visible.
+    expect(screen.getByTestId('compare-verdict').closest('[data-reveal]')).not.toBeNull();
   });
 
   const context = (over: Record<string, unknown> = {}) => ({

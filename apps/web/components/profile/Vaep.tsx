@@ -2,6 +2,7 @@
 
 import type { Card } from '@scoutlens/shared';
 import Link from 'next/link';
+import { Stagger } from '@/components/motion/Stagger';
 import { strings } from '@/lib/strings';
 import { MetricBar } from './MetricBar';
 
@@ -55,16 +56,27 @@ export function TopActionsVisual({ card }: { card: Card }) {
     const vaep = num(r['vaep']);
     if (matchId === null || idx === null || label === null || minute === null || vaep === null)
       return [];
-    return [{ key: str(r['event_id']) ?? `${matchId}-${idx}`, matchId, idx, label, minute, vaep, opponent: str(r['opponent']) }];
+    return [
+      {
+        key: str(r['event_id']) ?? `${matchId}-${idx}`,
+        matchId,
+        idx,
+        label,
+        minute,
+        vaep,
+        opponent: str(r['opponent']),
+      },
+    ];
   });
   if (rows.length === 0) return <p className="text-base text-chalk-2">{V.topEmpty}</p>;
   return (
-    <ol className="divide-y divide-line" aria-label={card.title}>
-      {rows.map((r) => (
-        <li key={r.key}>
+    <div role="group" aria-label={card.title}>
+      <Stagger as="ol" className="divide-y divide-line">
+        {rows.map((r) => (
           <Link
+            key={r.key}
             href={`/matches/${r.matchId}/replay?from=${r.idx}`}
-            className="flex items-baseline justify-between gap-3 py-2 text-base text-chalk hover:bg-slate-2 focus-visible:outline-2"
+            className="group flex items-baseline justify-between gap-3 py-2 text-base text-chalk hover:bg-slate-2 focus-visible:outline-2"
           >
             <span className="min-w-0">
               <span className="font-medium">{r.label}</span>{' '}
@@ -75,14 +87,23 @@ export function TopActionsVisual({ card }: { card: Card }) {
             </span>
             <span className="flex shrink-0 items-baseline gap-3">
               <span className="tabular-nums">{V.value(r.vaep)}</span>
-              <span className="text-sm text-chalk-2">
-                {V.watchLink}
-                <span className="sr-only"> {V.watchHidden}</span>
+              <span className="inline-flex items-baseline gap-1 text-sm text-chalk-2">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 8 8"
+                  className="size-2 translate-x-0 fill-current transition-transform duration-150 group-hover:translate-x-1 group-focus-visible:translate-x-1 motion-reduce:transition-none"
+                >
+                  <path d="M1 0.5L7.5 4L1 7.5Z" />
+                </svg>
+                <span>
+                  {V.watchLink}
+                  <span className="sr-only"> {V.watchHidden}</span>
+                </span>
               </span>
             </span>
           </Link>
-        </li>
-      ))}
-    </ol>
+        ))}
+      </Stagger>
+    </div>
   );
 }

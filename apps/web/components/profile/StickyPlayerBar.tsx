@@ -1,10 +1,14 @@
 'use client';
 
 import { GitCompareArrows } from 'lucide-react';
+import { m } from 'motion/react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { MagnetDrop } from '@/components/motion/MagnetDrop';
 import { Badge } from '@/components/ui/Badge';
 import { MagnetToken } from '@/components/ui/MagnetToken';
+import { dur, ease } from '@/lib/motion';
+import { useReducedMotion } from '@/lib/use-reduced-motion';
 import type { NewEntry } from '@/lib/storage/shortlist-store';
 import { strings } from '@/lib/strings';
 import { AddToShortlist } from './AddToShortlist';
@@ -36,6 +40,7 @@ export function StickyPlayerBar({
   player: NewEntry;
 }) {
   const [visible, setVisible] = useState(false);
+  const reduced = useReducedMotion();
 
   useEffect(() => {
     const marker = document.getElementById(HERO_END_ID);
@@ -51,12 +56,18 @@ export function StickyPlayerBar({
   return (
     <div className="sticky top-0 z-30 h-0 print:hidden">
       {visible && (
-        <div
+        <m.div
           role="region"
           aria-label={strings.profile.stickyLabel}
+          // Enter only: it slides down from the top edge when the hero leaves, and just goes when it returns.
+          initial={reduced ? false : { y: '-100%', opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: dur.base, ease: ease.out }}
           className="flex items-center gap-3 rounded-b-board border border-t-0 border-line bg-slate/95 px-3 py-2 backdrop-blur"
         >
-          <MagnetToken name={name} tone="red" size="sm" label="" />
+          <MagnetDrop>
+            <MagnetToken name={name} tone="red" size="sm" label="" />
+          </MagnetDrop>
           <p className="min-w-0 truncate text-sm">
             <span className="font-semibold text-chalk">{name}</span>
             <span className="text-chalk-2"> · {team ?? '–'}</span>
@@ -76,7 +87,7 @@ export function StickyPlayerBar({
             </Link>
             <AddToShortlist player={player} compact />
           </div>
-        </div>
+        </m.div>
       )}
     </div>
   );

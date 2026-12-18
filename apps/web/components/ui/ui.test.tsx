@@ -6,6 +6,7 @@ import { Card } from './Card';
 import { DataTable, type Column } from './DataTable';
 import { ErrorState } from './ErrorState';
 import { PercentileBar } from './PercentileBar';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './Tabs';
 import { TermHint } from './TermHint';
 import { ThemeProvider, THEME_STORAGE_KEY } from './ThemeProvider';
 import { ThemeToggle } from './ThemeToggle';
@@ -219,5 +220,67 @@ describe('CardMenu keyboard', () => {
     await userEvent.keyboard('{Enter}');
     expect(screen.queryByRole('menu')).toBeNull();
     expect(button).toHaveFocus();
+  });
+});
+
+describe('Tabs', () => {
+  function Demo({ onValueChange }: { onValueChange?: (v: string) => void }) {
+    return (
+      <Tabs defaultValue="a" {...(onValueChange ? { onValueChange } : {})}>
+        <TabsList aria-label="Demo">
+          <TabsTrigger value="a">Alpha</TabsTrigger>
+          <TabsTrigger value="b">Beta</TabsTrigger>
+          <TabsTrigger value="c">Gamma</TabsTrigger>
+        </TabsList>
+        <TabsContent value="a">First</TabsContent>
+        <TabsContent value="b">Second</TabsContent>
+        <TabsContent value="c">Third</TabsContent>
+      </Tabs>
+    );
+  }
+
+  it('puts one sliding bar in the active tab and moves it with the selection', async () => {
+    render(<Demo />);
+    const bars = () => screen.getAllByTestId('tab-bar');
+    expect(bars()).toHaveLength(1);
+    expect(within(screen.getByRole('tab', { name: 'Alpha' })).getByTestId('tab-bar')).toBeTruthy();
+    await userEvent.click(screen.getByRole('tab', { name: 'Gamma' }));
+    expect(bars()).toHaveLength(1);
+    expect(within(screen.getByRole('tab', { name: 'Gamma' })).getByTestId('tab-bar')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Gamma' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('shows exactly one panel, the new one slides in from the side of travel, and the first is just there', async () => {
+    const onValueChange = vi.fn();
+    render(<Demo onValueChange={onValueChange} />);
+    expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
+    // Nothing animates on first paint.
+    expect(screen.getByRole('tabpanel')).not.toHaveStyle({ opacity: '0' });
+    await userEvent.click(screen.getByRole('tab', { name: 'Beta' }));
+    expect(onValueChange).toHaveBeenCalledWith('b');
+    expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Second');
+    expect(screen.getByRole('tabpanel').style.transform).toContain('12px');
+    await userEvent.click(screen.getByRole('tab', { name: 'Alpha' }));
+    expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
+    expect(screen.getByRole('tabpanel').style.transform).toContain('-12px');
+  });
+
+  it('keeps arrow-key movement, and gives each set of tabs its own bar', async () => {
+    render(
+      <>
+        <Demo />
+        <Tabs value="x">
+          <TabsList aria-label="Other">
+            <TabsTrigger value="x">Ex</TabsTrigger>
+          </TabsList>
+          <TabsContent value="x">Why</TabsContent>
+        </Tabs>
+      </>,
+    );
+    expect(screen.getAllByTestId('tab-bar')).toHaveLength(2);
+    screen.getByRole('tab', { name: 'Alpha' }).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Beta' })).toHaveFocus();
   });
 });

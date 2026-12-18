@@ -1,8 +1,12 @@
 'use client';
 
-import './board.css';
+import { cubicBezier } from 'motion/react';
+import { useMemo } from 'react';
+import { MagnetDrop } from '@/components/motion/MagnetDrop';
+import { useAnimatedValues } from '@/components/motion/use-animated-values';
 import { MagnetToken } from '@/components/ui/MagnetToken';
 import { CHART_NEUTRAL, seriesColor } from '@/lib/chart-theme';
+import { ease } from '@/lib/motion';
 import { strings } from '@/lib/strings';
 import { toSvg, viewBoxFor } from './coords';
 import { useMarks } from './marks';
@@ -17,14 +21,46 @@ export function averageShotPosition(shots: readonly ShotPoint[]): { x: number; y
   return { x: sum.x / shots.length, y: sum.y / shots.length };
 }
 
+/** How long the whole rain of shots takes, seconds. */
+const RAIN_SECONDS = 1.2;
+// Shares of the rain's time (0 to 1): the last shot starts landing at RAIN_START_SPAN, a mark
+// takes LAND to land, and a goal's ring starts RING_AFTER later and spreads for RING_SPAN.
+const RAIN_START_SPAN = 0.45;
+const LAND = 0.2;
+const RING_AFTER = 0.1;
+const RING_SPAN = 0.45;
+
+const settle = cubicBezier(...ease.out);
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+/** 0 to 1 as the rain's progress `p` (already eased) goes through the time window [from, to]. */
+function within(p: number, from: number, to: number): number {
+  const a = settle(from);
+  const b = settle(to);
+  return b > a ? clamp01((p - a) / (b - a)) : p >= b ? 1 : 0;
+}
+
 function Marks({
   shots,
   markProps,
+  progress,
 }: {
   shots: readonly ShotPoint[];
   markProps: ReturnType<typeof useMarks>['markProps'];
+  /** The rain, 0 (nothing landed) to 1 (all landed, the resting state). */
+  progress: number;
 }) {
   const { project } = usePitch();
+  // The minute each shot lands in: the rain follows the match, first shot first.
+  const start = useMemo(() => {
+    const byMinute = shots
+      .map((s, i) => ({ i, minute: s.minute }))
+      .sort((a, b) => a.minute - b.minute || a.i - b.i);
+    const out = new Map<number, number>();
+    byMinute.forEach(({ i }, rank) =>
+      out.set(i, (rank / Math.max(1, shots.length - 1)) * RAIN_START_SPAN),
+    );
+    return out;
+  }, [shots]);
   // Big chances first, so a small mark is never buried under a bigger one.
   const ordered = shots.map((s, i) => ({ s, i })).sort((a, b) => (b.s.xg ?? 0) - (a.s.xg ?? 0));
   return (
@@ -40,18 +76,39 @@ function Marks({
           reasons: s.reasons,
           extra: s.bodyPart ? `, ${s.bodyPart.toLowerCase()}` : '',
         });
+        const from = start.get(i) ?? 0;
+        const landed = within(progress, from, from + LAND);
+        const ring = within(progress, from + RING_AFTER, from + RING_AFTER + RING_SPAN);
+        const r = shotRadius(s.xg);
         return (
-          <circle
-            key={s.id}
-            cx={p.x}
-            cy={p.y}
-            r={shotRadius(s.xg)}
-            fill={goal ? seriesColor(0) : 'none'}
-            stroke={goal ? CHART_NEUTRAL.surface : CHART_NEUTRAL.axis}
-            strokeWidth={0.35}
-            className="outline-none hover:stroke-[0.7] focus-visible:stroke-[0.9]"
-            {...markProps(i, p, text)}
-          />
+          <g key={s.id}>
+            <circle
+              cx={p.x}
+              cy={p.y}
+              // A shot drops in a little large and settles; at rest it is exactly `r`.
+              r={r * (1 + 0.8 * (1 - landed))}
+              opacity={landed}
+              fill={goal ? seriesColor(0) : 'none'}
+              stroke={goal ? CHART_NEUTRAL.surface : CHART_NEUTRAL.axis}
+              strokeWidth={0.35}
+              className="outline-none hover:stroke-[0.7] focus-visible:stroke-[0.9]"
+              {...markProps(i, p, text)}
+            />
+            {goal && ring > 0 && ring < 1 && (
+              <circle
+                aria-hidden="true"
+                data-testid="goal-ring"
+                cx={p.x}
+                cy={p.y}
+                r={r + 0.6 + 3 * ring}
+                opacity={0.9 * (1 - ring)}
+                fill="none"
+                stroke="var(--handle)"
+                strokeWidth={0.5}
+                className="pointer-events-none"
+              />
+            )}
+          </g>
         );
       })}
     </g>
@@ -72,6 +129,9 @@ export function BoardShotMap({
   playerName?: string | undefined;
 }) {
   const { tip, markProps, svgProps } = useMarks();
+  // Shots rain in by minute once the map is on screen; the final value is the resting state.
+  const { ref: rainRef, values } = useAnimatedValues([1], { duration: RAIN_SECONDS });
+  const progress = values[0] ?? 1;
   const box = viewBoxFor('vertical', 'third');
   const avg = averageShotPosition(shots);
   const at = avg && playerName ? toSvg(avg.x, avg.y, 'vertical') : null;
@@ -79,7 +139,7 @@ export function BoardShotMap({
   const d = strings.pitch.dataTable;
   return (
     <figure className="space-y-3">
-      <div className="relative">
+      <div className="relative" ref={rainRef as React.RefObject<HTMLDivElement>}>
         <Pitch
           label={label}
           orientation="vertical"
@@ -89,23 +149,25 @@ export function BoardShotMap({
           className="max-w-none"
           svgClassName="rounded-ctl"
         >
-          <Marks shots={shots} markProps={markProps} />
+          <Marks shots={shots} markProps={markProps} progress={progress} />
         </Pitch>
         {at && playerName && (
           <span
             data-testid="board-magnet"
-            className="board-magnet pointer-events-none absolute"
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
             style={{
               left: `${((at.x - box.minX) / box.width) * 100}%`,
               top: `${((at.y - box.minY) / box.height) * 100}%`,
             }}
           >
-            <MagnetToken
-              name={playerName}
-              tone="red"
-              size="md"
-              label={strings.profile.board.magnetLabel(playerName)}
-            />
+            <MagnetDrop delay={0.2}>
+              <MagnetToken
+                name={playerName}
+                tone="red"
+                size="md"
+                label={strings.profile.board.magnetLabel(playerName)}
+              />
+            </MagnetDrop>
           </span>
         )}
       </div>

@@ -1,8 +1,41 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeCard } from '@/test/factories';
 import { KeyMetricsVisual } from './KeyMetrics';
+
+/** jsdom cannot upgrade NumberFlow's custom element, so the library is a plain element with its label. */
+vi.mock('@number-flow/react', () => ({
+  default: (props: { value: number; 'aria-label'?: string }) => {
+    const Host = 'number-flow-react' as unknown as React.ElementType;
+    return <Host data-value={props.value} aria-label={props['aria-label']} />;
+  },
+}));
+
+/** jsdom has no IntersectionObserver. Nothing scrolls into view unless a test sets `onScreen`. */
+let onScreen = false;
+class IdleObserver {
+  constructor(private cb: IntersectionObserverCallback) {}
+  observe(el: Element) {
+    if (!onScreen) return;
+    queueMicrotask(() =>
+      this.cb(
+        [{ isIntersecting: true, intersectionRatio: 1, target: el } as IntersectionObserverEntry],
+        this as unknown as IntersectionObserver,
+      ),
+    );
+  }
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+beforeEach(() => {
+  onScreen = false;
+  vi.stubGlobal('IntersectionObserver', IdleObserver);
+});
+afterEach(() => vi.unstubAllGlobals());
 
 const row = (over: Record<string, unknown>) => ({
   metric_id: 'np_goals',
@@ -41,5 +74,23 @@ describe('KeyMetricsVisual', () => {
       'true',
     );
     expect(screen.getByText('~0.31 per 90')).toBeVisible();
+  });
+
+  it('prints the same figures whether or not the bars have animated in', async () => {
+    onScreen = true;
+    const { container } = render(<KeyMetricsVisual card={card([row({})])} />);
+    // The percentile rolls (NumberFlow), but it is labelled with its exact value for assistive tech.
+    expect(await screen.findByLabelText('48')).toBeInTheDocument();
+    expect(screen.getByText('0.31 per 90')).toBeVisible();
+    expect(container.querySelector('[data-interval]')).not.toBeNull();
+  });
+
+  it('settles the whisker on its exact span from its own left edge', () => {
+    const { container } = render(<KeyMetricsVisual card={card([row({})])} />);
+    const whisker = container.querySelector<HTMLElement>('[data-interval]');
+    expect(whisker?.style.transformOrigin).toBe('20% 50%');
+    const bar = whisker?.querySelector<HTMLElement>('span');
+    expect(bar?.style.left).toBe('20%');
+    expect(bar?.style.width).toBe('60%');
   });
 });

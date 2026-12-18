@@ -5,6 +5,7 @@ import { useQueryStates } from 'nuqs';
 import { useState, type ReactNode } from 'react';
 import type { Dashboard } from '@scoutlens/shared';
 import { NarrationScopeProvider } from '@/components/ai/narration-scope';
+import { RadarFocusProvider } from '@/components/pitch/radar-focus';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ShareButton } from '@/components/ui/ShareButton';
 import { resolveCard, type CardState } from '@/hooks/resolveCard';
@@ -111,97 +112,99 @@ export function CompareView({
       : C.takeawayPrompt;
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2 border-b-2 border-line pb-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-3xl">{C.title}</h1>
-          <ShareButton />
-        </div>
-        {verdict ? (
-          <VerdictBlock card={verdict} />
-        ) : (
-          <p className="max-w-prose text-lg leading-snug text-chalk">{takeaway}</p>
-        )}
-      </header>
-      <PlayerPicker
-        comp={comp}
-        excludeIds={ids}
-        max={MAX_COMPARE}
-        dataVersion={dataVersion}
-        onPick={add}
-      />
-
-      {ids.length > 0 && (
-        <PlayerCards
-          players={ids.map((id) => ({
-            playerId: id,
-            name: nameOf(id),
-            info: comparedInfo.find((p) => p.playerId === id),
-            leads: leadsOf(id),
-          }))}
+    <RadarFocusProvider>
+      <div className="space-y-6">
+        <header className="space-y-2 border-b-2 border-line pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-3xl">{C.title}</h1>
+            <ShareButton />
+          </div>
+          {verdict ? (
+            <VerdictBlock card={verdict} />
+          ) : (
+            <p className="max-w-prose text-lg leading-snug text-chalk">{takeaway}</p>
+          )}
+        </header>
+        <PlayerPicker
           comp={comp}
-          totalMetrics={metricRows.length}
-          onRemove={remove}
+          excludeIds={ids}
+          max={MAX_COMPARE}
+          dataVersion={dataVersion}
+          onPick={add}
         />
-      )}
 
-      {!enough ? (
-        <>
-          <EmptyState>
-            {ids.length === 0
-              ? strings.compare.prompt
-              : `${strings.compare.needMore(ids.length)} ${strings.compare.prompt}`}
-          </EmptyState>
-          {ids.length === 0 && suggestions}
-        </>
-      ) : query.isError && !query.data ? (
-        <ErrorState
-          title={strings.compare.errorTitle}
-          onRetry={() => void query.refetch()}
-          retryLabel={strings.compare.retry}
-        >
-          {strings.compare.errorBody}
-        </ErrorState>
-      ) : (
-        <NarrationScopeProvider
-          scope={{
-            view: 'compare',
-            id: ids[0] as number,
-            ids: ids.join(','),
-            comp: comp ?? '',
-            dataVersion,
-          }}
-        >
-          <div className="space-y-6">
-            {/* The radar and the metric list get a grid of their own, so the sticky radar is
+        {ids.length > 0 && (
+          <PlayerCards
+            players={ids.map((id) => ({
+              playerId: id,
+              name: nameOf(id),
+              info: comparedInfo.find((p) => p.playerId === id),
+              leads: leadsOf(id),
+            }))}
+            comp={comp}
+            totalMetrics={metricRows.length}
+            onRemove={remove}
+          />
+        )}
+
+        {!enough ? (
+          <>
+            <EmptyState>
+              {ids.length === 0
+                ? strings.compare.prompt
+                : `${strings.compare.needMore(ids.length)} ${strings.compare.prompt}`}
+            </EmptyState>
+            {ids.length === 0 && suggestions}
+          </>
+        ) : query.isError && !query.data ? (
+          <ErrorState
+            title={strings.compare.errorTitle}
+            onRetry={() => void query.refetch()}
+            retryLabel={strings.compare.retry}
+          >
+            {strings.compare.errorBody}
+          </ErrorState>
+        ) : (
+          <NarrationScopeProvider
+            scope={{
+              view: 'compare',
+              id: ids[0] as number,
+              ids: ids.join(','),
+              comp: comp ?? '',
+              dataVersion,
+            }}
+          >
+            <div className="space-y-6">
+              {/* The radar and the metric list get a grid of their own, so the sticky radar is
                 bounded by this row and cannot ride down over the shot maps below. */}
-            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-              <div className="min-w-0 bg-board lg:sticky lg:top-20 lg:z-10">
+              <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <div className="min-w-0 bg-board lg:sticky lg:top-20 lg:z-10">
+                  <CompareCard
+                    id="radar_overlay"
+                    state={stateOf('radar_overlay')}
+                    onRetry={() => void query.refetch()}
+                  />
+                </div>
                 <CompareCard
-                  id="radar_overlay"
-                  state={stateOf('radar_overlay')}
+                  id="metric_table"
+                  state={stateOf('metric_table')}
                   onRetry={() => void query.refetch()}
                 />
               </div>
               <CompareCard
-                id="metric_table"
-                state={stateOf('metric_table')}
+                id="shot_maps"
+                state={stateOf('shot_maps')}
+                onRetry={() => void query.refetch()}
+              />
+              <CompareCard
+                id="compare_context"
+                state={stateOf('compare_context')}
                 onRetry={() => void query.refetch()}
               />
             </div>
-            <CompareCard
-              id="shot_maps"
-              state={stateOf('shot_maps')}
-              onRetry={() => void query.refetch()}
-            />
-            <CompareCard
-              id="compare_context"
-              state={stateOf('compare_context')}
-              onRetry={() => void query.refetch()}
-            />
-          </div>
-        </NarrationScopeProvider>
-      )}
-    </div>
+          </NarrationScopeProvider>
+        )}
+      </div>
+    </RadarFocusProvider>
   );
 }

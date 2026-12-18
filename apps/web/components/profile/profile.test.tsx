@@ -2,11 +2,23 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Dashboard } from '@scoutlens/shared';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveCard } from '@/hooks/resolveCard';
 import { makeCard } from '@/test/factories';
 import { HighlightCards, readHighlights } from './HighlightCards';
 import { ProfileCards } from './ProfileCards';
+
+/** jsdom has no IntersectionObserver; nothing here scrolls into view. */
+class IdleObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+beforeEach(() => vi.stubGlobal('IntersectionObserver', IdleObserver));
+afterEach(() => vi.unstubAllGlobals());
 
 const fetchPitchCard = vi.fn();
 const fetchPlayerDashboard = vi.fn();

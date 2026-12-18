@@ -100,3 +100,33 @@ CLS or TBT number to put next to the old page. What the code does to protect the
 - Every animation is `transform`, `opacity`, `pathLength` or `filter`; the pass and shot marks mount
   one at a time and are memoised, so a frame re-renders only the mark that landed.
 - Re-measure on a production build (`next build`, then Lighthouse mobile on `/`) before quoting a figure.
+
+## First-load JavaScript, main against the redesign (2026-12-18)
+
+`next build` first-load chunks per route (`.next/diagnostics/route-bundle-stats.json`), each chunk
+gzipped at level 9. "main" is `2c4cb20`, the last commit before the redesign; "branch" is
+`redesign/phase-3-player`. Both built with the same Next, Node and lockfile resolution.
+
+| Route | main (gzip) | branch (gzip) | Change |
+|---|---|---|---|
+| `/` | 332.2 KB | 408.5 KB | +76.3 KB |
+| `/players/[id]` | 331.3 KB | 404.4 KB | +73.1 KB |
+| `/compare` | 329.2 KB | 403.8 KB | +74.6 KB |
+| `/matches` | 319.0 KB | 390.4 KB | +71.4 KB |
+| `/teams` | 318.5 KB | 390.0 KB | +71.5 KB |
+
+The plan (section 6) budgets about 40 KB gzipped for the redesign on Home, so this is over it by
+roughly 36 KB, and the growth is almost the same on every route, so it is shared code in the root
+layout, not one page. Where it comes from, measured by bundling each library on its own:
+
+| Piece | gzip |
+|---|---|
+| `motion` with `domAnimation` (what Phase 0 added) | about 33 KB |
+| `domMax` instead of `domAnimation` (Phase 2, for the sliding bar and row slide) | about +16 KB |
+| `animate()`, `useInView` and the motion values the splash, hero, tickers and radar use | about +6 KB |
+| `@number-flow/react` | about 6 KB (its chunk is 11.6 KB with its glue) |
+
+So Motion alone is about 55 KB of the 76 KB. Options if the budget matters: load Motion's features
+after hydration (`LazyMotion` takes an async `features` import, so the layout engine and animation
+code leave the first load; elements that start hidden need their `data-reveal` fallback to stay
+visible until it arrives), or drop layout animation and go back to `domAnimation` (-16 KB).

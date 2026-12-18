@@ -49,6 +49,34 @@ test.describe('Compare', () => {
     await expect(page.getByRole('img', { name: 'StatsBomb' })).toBeVisible();
   });
 
+  test('pointing at a player card dims the other radar overlay and leaving brings it back', async ({
+    page,
+  }) => {
+    const [a, b] = await twoPlayerNames(page);
+    await page.goto('/compare');
+    await addPlayer(page, a);
+    await addPlayer(page, b);
+    const cards = page.getByTestId('compare-chip');
+    await expect(cards).toHaveCount(2);
+    const radar = page.getByTestId('card-radar_overlay');
+    await expect(radar).toHaveAttribute('data-state', 'ready');
+    await expect(page.getByRole('img', { name: 'StatsBomb' })).toBeVisible();
+    // Fixture pools are below the percentile minimum, so the overlay may be empty with a reason.
+    const overlays = radar.locator('svg > g[style]');
+    if ((await overlays.count()) === 0) return;
+    const opacities = () =>
+      overlays.evaluateAll((gs) =>
+        gs.map((g) => Number.parseFloat((g as SVGElement).style.opacity)),
+      );
+
+    await expect.poll(opacities).toEqual(expect.not.arrayContaining([0.25]));
+    await cards.nth(0).hover();
+    await expect.poll(opacities).toContain(0.25);
+    await expect.poll(async () => (await opacities()).includes(1)).toBe(true);
+    await page.mouse.move(2, 2);
+    await expect.poll(opacities).toEqual(expect.not.arrayContaining([0.25]));
+  });
+
   test('Ask why puts its answer under the card header and moves focus to it', async ({ page }) => {
     const [a, b] = await twoPlayerNames(page);
     await page.goto('/compare');

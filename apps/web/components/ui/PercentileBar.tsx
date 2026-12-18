@@ -1,41 +1,13 @@
 import { Fill } from '@/components/motion/Fill';
+import { Ticker } from '@/components/motion/Ticker';
 import { cn } from '@/components/ui/cn';
 import { strings } from '@/lib/strings';
 import { termForLabel } from '@/lib/term-for';
+import { IntervalWhisker, type PercentileInterval } from './IntervalWhisker';
 import { TermInfo } from './TermHint';
 
 /** The 80% range of a percentile, in percentile points. */
-export interface PercentileInterval {
-  lo: number;
-  hi: number;
-}
-
-const clampPct = (n: number): number => Math.max(0, Math.min(100, n));
-
-/**
- * The range as a 2px line with a cap at each end, in the text colour with a board-coloured ring so it
- * stays visible over both the blue fill and the track in either theme. Decorative: the same range is
- * in the meter's value text.
- */
-function IntervalWhisker({ lo, hi }: PercentileInterval) {
-  const a = clampPct(lo);
-  const b = clampPct(hi);
-  return (
-    <span aria-hidden="true" data-interval="">
-      <span
-        className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-chalk ring-1 ring-board"
-        style={{ left: `${a}%`, width: `${Math.max(0, b - a)}%` }}
-      />
-      {[a, b].map((x, i) => (
-        <span
-          key={i}
-          className="absolute top-1/2 h-3.5 w-0.5 -translate-x-1/2 -translate-y-1/2 bg-chalk ring-1 ring-board"
-          style={{ left: `${x}%` }}
-        />
-      ))}
-    </span>
-  );
-}
+export type { PercentileInterval };
 
 /** Strength and the ordinary case fill magnet-blue; a weakness fills neutral. Never green. */
 export type PercentileTone = 'normal' | 'weak';
@@ -58,6 +30,7 @@ export function PercentileBar({
   compact = false,
   interval,
   animate = false,
+  reveal = false,
   className,
 }: {
   label: string;
@@ -83,6 +56,11 @@ export function PercentileBar({
   interval?: PercentileInterval | null;
   /** The bar grows from empty to its value the first time it scrolls into view. */
   animate?: boolean;
+  /**
+   * With `animate`: the percentile number rolls up to its value and the 80% range slides in from
+   * its left edge, as on the profile's key metrics. Off by default so a long table stays quiet.
+   */
+  reveal?: boolean;
   className?: string;
 }) {
   const known = percentile !== null;
@@ -101,6 +79,7 @@ export function PercentileBar({
         text={text}
         interval={interval ?? null}
         animate={animate}
+        reveal={reveal}
         compact
         className={cn('text-sm', className)}
       />
@@ -134,6 +113,7 @@ export function PercentileBar({
         text={text}
         interval={interval ?? null}
         animate={animate}
+        reveal={reveal}
       />
     </div>
   );
@@ -149,6 +129,7 @@ function Meter({
   text,
   interval,
   animate,
+  reveal,
   compact = false,
   className,
 }: {
@@ -161,6 +142,7 @@ function Meter({
   text: string;
   interval: PercentileInterval | null;
   animate: boolean;
+  reveal: boolean;
   compact?: boolean;
   className?: string;
 }) {
@@ -194,9 +176,17 @@ function Meter({
             tone === 'weak' ? 'bg-magnet-neutral' : 'bg-magnet-blue',
           )}
         />
-        {range && <IntervalWhisker lo={range.lo} hi={range.hi} />}
+        {range && <IntervalWhisker lo={range.lo} hi={range.hi} slide={animate && reveal} />}
       </span>
-      {!rank && <span className="num w-8 shrink-0 text-end text-chalk">{text}</span>}
+      {!rank && (
+        <span className="num w-8 shrink-0 text-end text-chalk">
+          {animate && reveal && known && percentile !== null ? (
+            <Ticker value={Math.round(percentile)} />
+          ) : (
+            text
+          )}
+        </span>
+      )}
       {display && (
         <span
           className={cn(

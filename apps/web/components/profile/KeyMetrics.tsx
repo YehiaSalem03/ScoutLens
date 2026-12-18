@@ -27,6 +27,8 @@ export function KeyMetricsVisual({ card }: { card: Card }) {
             percentile={r.percentile}
             display={figure(r)}
             interval={r.interval}
+            animate
+            reveal
           />
         </li>
       ))}

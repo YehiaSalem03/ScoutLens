@@ -10,7 +10,9 @@ import { compLabel, displayName, formatAge, positionLabel } from '@/lib/format';
 import { strings } from '@/lib/strings';
 import { AddToShortlist } from './AddToShortlist';
 import type { BoardTally } from './board-hero';
+import { FadeLift } from './FadeLift';
 import { HERO_END_ID, StickyPlayerBar } from './StickyPlayerBar';
+import { TallyTicker } from './TallyTicker';
 
 /** What the shortlist stores for this player, in the season on screen. */
 export function shortlistEntry(header: Header) {
@@ -72,18 +74,22 @@ export function PlayerHeader({
       >
         <div className="min-w-0 space-y-5">
           <div className="space-y-3">
-            <h1 className="text-3xl font-extrabold leading-none tracking-tight md:text-5xl">
-              {name}
-            </h1>
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-chalk-2">
-              {name !== header.name && <span>{header.name}</span>}
-              <span className="font-semibold text-chalk">{header.team_name ?? '–'}</span>
-              <Badge>{position}</Badge>
-              {header.role_label && <RoleBadge label={header.role_label} />}
-              <span>{age}</span>
-              <span>{strings.profile.minutesApps(header.minutes, header.matches)}</span>
-              <span>{compLabel(header.comp_season, [header])}</span>
-            </p>
+            <FadeLift>
+              <h1 className="text-3xl font-extrabold leading-none tracking-tight md:text-5xl">
+                {name}
+              </h1>
+            </FadeLift>
+            <FadeLift delay={0.08}>
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-chalk-2">
+                {name !== header.name && <span>{header.name}</span>}
+                <span className="font-semibold text-chalk">{header.team_name ?? '–'}</span>
+                <Badge>{position}</Badge>
+                {header.role_label && <RoleBadge label={header.role_label} />}
+                <span>{age}</span>
+                <span>{strings.profile.minutesApps(header.minutes, header.matches)}</span>
+                <span>{compLabel(header.comp_season, [header])}</span>
+              </p>
+            </FadeLift>
           </div>
           {tally && (
             <div
@@ -93,7 +99,7 @@ export function PlayerHeader({
             >
               <p className="grid">
                 <span className="type-display num text-3xl leading-none md:text-5xl">
-                  {tally.goals}
+                  <TallyTicker value={tally.goals} kind="goals" />
                 </span>
                 <span className="text-sm text-chalk-2">
                   <span aria-hidden="true" className="text-magnet-red">
@@ -105,7 +111,7 @@ export function PlayerHeader({
               <span className="pb-6 font-semibold text-chalk-2">{B.from}</span>
               <p className="grid">
                 <span className="type-display num text-3xl leading-none md:text-5xl">
-                  {tally.npxg.toFixed(1)}
+                  <TallyTicker value={tally.npxg} kind="xg" />
                 </span>
                 <span className="text-sm text-chalk-2">{B.expected}</span>
               </p>

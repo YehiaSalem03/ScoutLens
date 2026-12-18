@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Radar } from './Radar';
+import { RadarFocusProvider, useRadarFocus } from './radar-focus';
 
 const axes = ['npxG per 90', 'Expected assists', 'Pressures', 'Dribbles'];
 
@@ -83,3 +84,54 @@ describe('Radar', () => {
     );
   });
 });
+
+describe('Radar motion', () => {
+  const series = [
+    { name: 'Ozil', values: [97, 50, 40] },
+    { name: 'Deulofeu', values: [60, 50, 40] },
+  ];
+  const axes3 = ['Expected assists (xA)', 'Pressures', 'Dribbles'];
+
+  it('rests exactly on the data when nothing animates', () => {
+    const { container } = render(<Radar title="Compare" axes={axes3} series={series} />);
+    const poly = container.querySelectorAll('polygon');
+    expect(poly).toHaveLength(2);
+    // Vertex 0 of the 97th percentile sits 97% of the way from the centre to the top.
+    const [x0, y0] = (poly[0]!.getAttribute('points') ?? '').split(' ')[0]!.split(',').map(Number);
+    expect(x0).toBeCloseTo(230);
+    expect(y0).toBeCloseTo(170 - 0.97 * 100);
+    // No half-drawn outline: the series' own dash pattern is in force.
+    expect(poly[0]!.getAttribute('stroke-dasharray')).toBeNull();
+    expect(poly[1]!.getAttribute('stroke-dasharray')).toBe('5 3');
+    expect(poly[0]!.getAttribute('pathLength')).toBeNull();
+  });
+
+  it('dims every overlay but the focused one', () => {
+    const { container } = render(
+      <RadarFocusProvider>
+        <Focuser />
+        <Radar title="Compare" axes={axes3} series={series} />
+      </RadarFocusProvider>,
+    );
+    const opacities = () =>
+      Array.from(container.querySelectorAll('svg > g[style]')).map(
+        (g) => (g as SVGElement).style.opacity,
+      );
+    expect(opacities().every((o) => o === '1')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'focus second' }));
+    // Two polygon layers then two dot layers: the first overlay fades in both.
+    expect(opacities()).toEqual(['0.25', '1', '0.25', '1']);
+    fireEvent.click(screen.getByRole('button', { name: 'clear' }));
+    expect(opacities().every((o) => o === '1')).toBe(true);
+  });
+});
+
+function Focuser() {
+  const { setFocused } = useRadarFocus();
+  return (
+    <>
+      <button onClick={() => setFocused(1)}>focus second</button>
+      <button onClick={() => setFocused(null)}>clear</button>
+    </>
+  );
+}

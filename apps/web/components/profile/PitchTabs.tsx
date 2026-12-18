@@ -1,8 +1,11 @@
 'use client';
 
+import { m } from 'motion/react';
 import { useState, type KeyboardEvent } from 'react';
 import { usePitchCard } from '@/hooks/useCard';
 import { PITCH_KINDS, type PitchKind } from '@/lib/api';
+import { dur, ease } from '@/lib/motion';
+import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { strings } from '@/lib/strings';
 import { CardSlot } from '@/components/cards/CardSlot';
 import { profileSlotCopy, profileVisual } from './profile-slot';
@@ -32,6 +35,15 @@ export function PitchTabs({
   playerName?: string;
 }) {
   const [active, setActive] = useState<PitchKind>('shots');
+  // Which way the last switch went, so the new panel slides in from that side (0 before any switch).
+  const [direction, setDirection] = useState<-1 | 0 | 1>(0);
+  const reduced = useReducedMotion();
+  function select(kind: PitchKind) {
+    const from = PITCH_KINDS.indexOf(active);
+    const to = PITCH_KINDS.indexOf(kind);
+    setDirection(to === from ? 0 : to > from ? 1 : -1);
+    setActive(kind);
+  }
   const query = usePitchCard({ playerId, kind: active, comp, dataVersion, enabled: true });
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -50,7 +62,7 @@ export function PitchTabs({
     e.preventDefault();
     const kind = PITCH_KINDS[next];
     if (!kind) return;
-    setActive(kind);
+    select(kind);
     requestAnimationFrame(() => document.getElementById(`pitch-tab-${kind}`)?.focus());
   }
 
@@ -78,14 +90,24 @@ export function PitchTabs({
             aria-selected={kind === active}
             aria-controls="pitch-panel"
             tabIndex={kind === active ? 0 : -1}
-            onClick={() => setActive(kind)}
+            onClick={() => select(kind)}
             className={`rounded-full border px-3 py-1 text-sm ${kind === active ? 'border-marker bg-marker/10 font-medium text-chalk' : 'border-line text-chalk-2 hover:bg-slate-2 hover:text-chalk'}`}
           >
             {strings.profile.pitchTabs[kind]}
           </button>
         ))}
       </div>
-      <div id="pitch-panel" role="tabpanel" aria-labelledby={`pitch-tab-${active}`}>
+      {/* Keyed by tab: the old panel is gone before the new one mounts, so there is only ever one. */}
+      <m.div
+        key={active}
+        id="pitch-panel"
+        role="tabpanel"
+        aria-labelledby={`pitch-tab-${active}`}
+        data-reveal=""
+        initial={!reduced && direction !== 0 ? { opacity: 0, x: direction * 12 } : false}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: dur.base, ease: ease.out }}
+      >
         <CardSlot
           key={active}
           id={id}
@@ -95,7 +117,7 @@ export function PitchTabs({
           visual={(card) => profileVisual(card, playerName)}
           copy={profileSlotCopy}
         />
-      </div>
+      </m.div>
     </div>
   );
 }

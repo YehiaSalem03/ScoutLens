@@ -6,8 +6,12 @@ import {
   polar as polarIn,
   wrapAxisLabel,
 } from '@/lib/charts/radar-geometry';
+import type { RefObject } from 'react';
+import { useAnimatedValues } from '@/components/motion/use-animated-values';
 import { strings } from '@/lib/strings';
-import { MarkTooltip, useMarks } from './marks';
+import { useReducedMotion } from '@/lib/use-reduced-motion';
+import { MarkTooltip, useMarks, type MarkProps } from './marks';
+import { useRadarFocus } from './radar-focus';
 
 export interface RadarSeries {
   name: string;
@@ -38,6 +42,102 @@ const DASH = [undefined, '5 3', '1.5 3'] as const;
 const polar = (index: number, count: number, value: number) => polarIn(FRAME, index, count, value);
 const atRadius = (index: number, count: number, r: number) => atRadiusIn(FRAME, index, count, r);
 
+/** Seconds between one overlay starting to grow and the next. */
+const SERIES_DELAY = 0.25;
+/** An overlay that is not the focused one. */
+const DIMMED = 0.25;
+
+/** Fades an overlay that is not the focused one; nothing is dimmed when none is picked. */
+function useDim(si: number) {
+  const { focused } = useRadarFocus();
+  const reduced = useReducedMotion();
+  return {
+    opacity: focused !== null && focused !== si ? DIMMED : 1,
+    transition: reduced ? undefined : 'opacity var(--dur-2) ease-out',
+  };
+}
+
+/**
+ * One overlay's shape. It grows out of the centre once on screen (the next overlay a beat later)
+ * and its outline is chalked on while it grows; at rest it is exactly the data. The last animated
+ * number is the outline's progress, so both finish together.
+ */
+function SeriesPolygon({ s, si, axes }: { s: RadarSeries; si: number; axes: readonly string[] }) {
+  const n = axes.length;
+  const target = [...axes.map((_, i) => s.values[i] ?? 0), 1];
+  const { ref, values } = useAnimatedValues(target, { delay: SERIES_DELAY * si });
+  const progress = values[n] ?? 1;
+  const drawing = progress < 1;
+  const dim = useDim(si);
+  return (
+    <g ref={ref as RefObject<SVGGElement>} style={dim}>
+      <polygon
+        points={axes
+          .map((_, i) => polar(i, n, values[i] ?? 0))
+          .map((p) => `${p.x},${p.y}`)
+          .join(' ')}
+        fill={seriesColor(si)}
+        fillOpacity={0.18}
+        stroke={seriesColor(si)}
+        strokeWidth={2}
+        strokeDasharray={drawing ? `${progress} 1` : DASH[si]}
+        pathLength={drawing ? 1 : undefined}
+        pointerEvents="none"
+        aria-hidden="true"
+      />
+    </g>
+  );
+}
+
+/** One overlay's dots: the hit targets, moving with its shape and resting on the exact vertices. */
+function SeriesDots({
+  s,
+  si,
+  axes,
+  markBase,
+  markProps,
+}: {
+  s: RadarSeries;
+  si: number;
+  axes: readonly string[];
+  markBase: number;
+  markProps: (index: number, anchor: { x: number; y: number }, text: string) => MarkProps;
+}) {
+  const n = axes.length;
+  const target = [...axes.map((_, i) => s.values[i] ?? 0), 1];
+  const { ref, values } = useAnimatedValues(target, { delay: SERIES_DELAY * si });
+  const dim = useDim(si);
+  return (
+    <g ref={ref as RefObject<SVGGElement>} style={dim}>
+      {axes.map((axis, i) => {
+        const p = polar(i, n, values[i] ?? 0);
+        return (
+          <circle
+            key={axis}
+            cx={p.x}
+            cy={p.y}
+            r={5}
+            fill={seriesColor(si)}
+            stroke={CHART_NEUTRAL.surface}
+            strokeWidth={1}
+            className="cursor-pointer outline-none focus-visible:stroke-[var(--chalk)] focus-visible:stroke-2"
+            {...markProps(
+              markBase + i,
+              p,
+              strings.pitch.radarTooltip(
+                s.name,
+                axis,
+                s.values[i] ?? null,
+                s.readouts?.[i] ?? null,
+              ),
+            )}
+          />
+        );
+      })}
+    </g>
+  );
+}
+
 /**
  * Percentile radar, 0-100 with rings at 25/50/75/100. Up to three overlays; vertices are
  * keyboard focusable and a hidden table carries every number.
@@ -60,7 +160,6 @@ export function Radar({
     n,
   );
   const box = { minX: 0, minY: 0, width: W, height: H };
-  let markIndex = 0;
   return (
     <figure className="space-y-2">
       <div className="relative mx-auto w-full max-w-lg">
@@ -137,50 +236,18 @@ export function Radar({
           </g>
           {/* Polygons first, none of them pointer targets: a later series must never cover an earlier one's dots. */}
           {shown.map((s, si) => (
-            <polygon
-              key={s.name}
-              points={axes
-                .map((_, i) => polar(i, n, s.values[i] ?? 0))
-                .map((p) => `${p.x},${p.y}`)
-                .join(' ')}
-              fill={seriesColor(si)}
-              fillOpacity={0.18}
-              stroke={seriesColor(si)}
-              strokeWidth={2}
-              strokeDasharray={DASH[si]}
-              pointerEvents="none"
-              aria-hidden="true"
-            />
+            <SeriesPolygon key={s.name} s={s} si={si} axes={axes} />
           ))}
           {/* Every hit target sits above every polygon, so all series can be hovered and focused. */}
           {shown.map((s, si) => (
-            <g key={s.name}>
-              {axes.map((axis, i) => {
-                const p = polar(i, n, s.values[i] ?? 0);
-                return (
-                  <circle
-                    key={axis}
-                    cx={p.x}
-                    cy={p.y}
-                    r={5}
-                    fill={seriesColor(si)}
-                    stroke={CHART_NEUTRAL.surface}
-                    strokeWidth={1}
-                    className="cursor-pointer outline-none focus-visible:stroke-[var(--chalk)] focus-visible:stroke-2"
-                    {...markProps(
-                      markIndex++,
-                      p,
-                      strings.pitch.radarTooltip(
-                        s.name,
-                        axis,
-                        s.values[i] ?? null,
-                        s.readouts?.[i] ?? null,
-                      ),
-                    )}
-                  />
-                );
-              })}
-            </g>
+            <SeriesDots
+              key={s.name}
+              s={s}
+              si={si}
+              axes={axes}
+              markBase={si * n}
+              markProps={markProps}
+            />
           ))}
         </svg>
         <MarkTooltip tip={tip} box={box} />

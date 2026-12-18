@@ -60,6 +60,7 @@ export function FormTrendVisual({ card }: { card: Card }) {
             labels={points.map((p) => String(p.match))}
             series={[{ name, data: points.map((p) => p.value) }]}
             dotRadius={2}
+            drawIn
             labelOf={(m) => `${t.axisLabel} ${m}`}
           />
         </div>

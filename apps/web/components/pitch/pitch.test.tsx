@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { strings } from '@/lib/strings';
 import { makeCard } from '@/test/factories';
 import { CardVisual } from '../cards/CardVisual';
@@ -12,6 +12,31 @@ import { Radar } from './Radar';
 import { classifyShot, readBins, readPasses, readShots } from './parse';
 import { ShotMap, shotRadius } from './ShotMap';
 import { cumulativeXg, XgTimeline } from './XgTimeline';
+
+/** jsdom has no IntersectionObserver. Nothing scrolls into view unless a test sets `onScreen`. */
+let onScreen = false;
+class IdleObserver {
+  constructor(private cb: IntersectionObserverCallback) {}
+  observe(el: Element) {
+    if (!onScreen) return;
+    queueMicrotask(() =>
+      this.cb(
+        [{ isIntersecting: true, intersectionRatio: 1, target: el } as IntersectionObserverEntry],
+        this as unknown as IntersectionObserver,
+      ),
+    );
+  }
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+beforeEach(() => {
+  onScreen = false;
+  vi.stubGlobal('IntersectionObserver', IdleObserver);
+});
+afterEach(() => vi.unstubAllGlobals());
 
 const shot = (o: Record<string, unknown> = {}) => ({
   event_id: 's1',
@@ -168,6 +193,83 @@ describe('PassMap', () => {
     render(<PassMap rows={rows} />);
     await user.click(screen.getByRole('checkbox'));
     expect(screen.getByRole('img', { name: /1 pass, 1 progressive/ })).toBeInTheDocument();
+  });
+});
+
+describe('PassMap drawing in', () => {
+  const pass = (i: number, o: Record<string, unknown> = {}) => ({
+    event_id: `p${i}`,
+    minute: i,
+    x: 40,
+    y: 20 + (i % 30),
+    end_x: 80,
+    end_y: 30,
+    outcome: null,
+    is_progressive: false,
+    xt_added: 0,
+    ...o,
+  });
+  const visible = (c: HTMLElement) => [...c.querySelectorAll('g.outline-none > line:first-child')];
+
+  it('rests on whole lines with their arrowheads and the incomplete one still dashed', () => {
+    const { container } = render(
+      <PassMap rows={[pass(1), pass(2, { outcome: 'Incomplete' }), pass(3)]} />,
+    );
+    const [a, b, c] = visible(container);
+    for (const l of [a, b, c]) expect(l).toHaveAttribute('marker-end');
+    expect(a).not.toHaveAttribute('stroke-dasharray');
+    expect(a).not.toHaveAttribute('stroke-dashoffset');
+    expect(b).toHaveAttribute('stroke-dasharray', '1.2 0.9');
+    expect(c).not.toHaveAttribute('pathLength');
+  });
+
+  it('chalks the passes in one after the other, at most 150, and ends on the full drawing', async () => {
+    onScreen = true;
+    const rows = Array.from({ length: 160 }, (_, i) => pass(i));
+    const { container } = render(<PassMap rows={rows} />);
+    const drawn = () =>
+      visible(container)
+        .slice(0, 150)
+        .filter((l) => l.hasAttribute('marker-end'));
+    // The first 150 start empty; the 10 past the cap are there from the first frame.
+    await waitFor(() => expect(drawn()).toHaveLength(0));
+    expect(visible(container)).toHaveLength(160);
+    for (const l of visible(container).slice(150)) expect(l).toHaveAttribute('marker-end');
+    await waitFor(() => expect(drawn().length).toBeGreaterThan(0));
+    expect(drawn().length).toBeLessThan(150);
+    await waitFor(() => expect(drawn()).toHaveLength(150), { timeout: 3000 });
+    expect(container.querySelectorAll('[stroke-dasharray]')).toHaveLength(0);
+  });
+});
+
+describe('Heatmap fading in', () => {
+  const rows = [
+    { bx: 12, by: 8, touches: 9 },
+    { bx: 0, by: 0, touches: 9 },
+    { bx: 23, by: 15, touches: 4 },
+  ];
+  const opacities = (c: HTMLElement) =>
+    [...c.querySelectorAll('rect[fill-opacity]')]
+      .filter((r) => r.getAttribute('fill') === 'var(--chart-1)')
+      .map((r) => Number(r.getAttribute('fill-opacity')));
+
+  it('rests on each cell at its own opacity', () => {
+    const { container } = render(<Heatmap rows={rows} />);
+    expect(opacities(container)).toEqual([0.95, 0.95, 0.1 + (0.95 - 0.1) * (2 / 3)]);
+  });
+
+  it('fades in from the centre outward and ends on the same opacities', async () => {
+    const rest = opacities(render(<Heatmap rows={rows} />).container);
+    document.body.innerHTML = '';
+    onScreen = true;
+    const { container } = render(<Heatmap rows={rows} />);
+    // Starts empty, then the centre cell shows before the equally busy corner one does.
+    await waitFor(() => expect(opacities(container)[0]).toBeLessThan(0.95));
+    await waitFor(() => {
+      const [centre = 0, corner = 0] = opacities(container);
+      expect(centre).toBeGreaterThan(corner);
+    });
+    await waitFor(() => expect(opacities(container)).toEqual(rest), { timeout: 3000 });
   });
 });
 

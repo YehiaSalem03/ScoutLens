@@ -7,8 +7,12 @@
  * A null is a gap (a missed match), never a zero. The drawing is decorative; every caller also
  * renders a visually hidden table with the same numbers.
  */
+import { m } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { ChalkPath } from '@/components/motion/ChalkPath';
 import { CHART_NEUTRAL, CHART_TOOLTIP_CLASS, seriesColor } from '@/lib/chart-theme';
+import { dur, ease } from '@/lib/motion';
+import { useReducedMotion } from '@/lib/use-reduced-motion';
 
 export interface ChalkSeries {
   name: string;
@@ -41,6 +45,7 @@ export function ChalkChart({
   series,
   dotRadius = 3,
   labelOf = (label) => label,
+  drawIn = false,
 }: {
   kind: 'bar' | 'line';
   labels: string[];
@@ -48,7 +53,13 @@ export function ChalkChart({
   dotRadius?: number;
   /** The readout heading for a category (the label by default). */
   labelOf?: (label: string) => string;
+  /**
+   * Line charts only: the line is chalked on from left to right once on screen, then the last
+   * point pulses once. Off by default; at rest the chart is exactly the same either way.
+   */
+  drawIn?: boolean;
 }) {
+  const reduced = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(520);
   const [hover, setHover] = useState<number | null>(null);
@@ -84,12 +95,13 @@ export function ChalkChart({
 
   return (
     <div>
-      <div ref={box} className="relative" style={{ height: HEIGHT }}>
+      {/* The svg is taken out of flow: sized from a measurement of this box, it must never be what sets the box's own minimum width, or a card in a narrow grid column could not shrink. */}
+      <div ref={box} className="relative overflow-hidden" style={{ height: HEIGHT }}>
         <svg
           width={width}
           height={HEIGHT}
           aria-hidden="true"
-          className="block"
+          className="absolute left-0 top-0 block"
           onPointerMove={onMove}
           onPointerLeave={() => setHover(null)}
         >
@@ -159,6 +171,7 @@ export function ChalkChart({
             : series.map((s, si) => {
                 const segments: string[] = [];
                 let open = false;
+                let lastAt = -1;
                 s.data.forEach((v, i) => {
                   if (v === null) {
                     open = false;
@@ -166,14 +179,35 @@ export function ChalkChart({
                   }
                   segments.push(`${open ? 'L' : 'M'}${cx(i).toFixed(1)} ${y(v).toFixed(1)}`);
                   open = true;
+                  lastAt = i;
                 });
+                const lastValue = lastAt >= 0 ? s.data[lastAt] : null;
                 return (
                   <g key={s.name} stroke={seriesColor(si)} fill={seriesColor(si)}>
-                    <path d={segments.join('')} fill="none" strokeWidth={2} />
+                    {drawIn ? (
+                      <ChalkPath d={segments.join('')} inView strokeWidth={2} />
+                    ) : (
+                      <path d={segments.join('')} fill="none" strokeWidth={2} />
+                    )}
                     {s.data.map((v, i) =>
                       v === null ? null : (
                         <circle key={i} cx={cx(i)} cy={y(v)} r={dotRadius} stroke="none" />
                       ),
+                    )}
+                    {drawIn && !reduced && lastValue !== null && lastValue !== undefined && (
+                      <m.circle
+                        data-testid="chart-pulse"
+                        cx={cx(lastAt)}
+                        cy={y(lastValue)}
+                        r={dotRadius}
+                        fill="none"
+                        strokeWidth={1.5}
+                        style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+                        initial={{ opacity: 0, scale: 1 }}
+                        whileInView={{ opacity: [0, 0.8, 0], scale: [1, 1, 3.5] }}
+                        viewport={{ once: true, amount: 0.3 }}
+                        transition={{ duration: dur.slow, delay: dur.hero, ease: ease.out }}
+                      />
                     )}
                   </g>
                 );

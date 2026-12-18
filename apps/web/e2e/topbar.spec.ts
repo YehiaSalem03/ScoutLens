@@ -13,6 +13,19 @@ test.use({
   },
 });
 
+/** The first two fixture players' ids, read from the search list's profile links. */
+async function firstTwoIds(page: Page): Promise<[string, string]> {
+  await page.goto('/?minMinutes=0');
+  const rows = page.getByTestId('player-row');
+  await expect(rows.nth(1)).toBeVisible();
+  const ids: string[] = [];
+  for (const i of [0, 1]) {
+    const href = await rows.nth(i).getByRole('link').first().getAttribute('href');
+    ids.push(/\/players\/(\d+)/.exec(href ?? '')?.[1] ?? '');
+  }
+  return [ids[0] as string, ids[1] as string];
+}
+
 const sideways = (page: Page) =>
   page.evaluate(() => {
     const de = document.documentElement;
@@ -33,6 +46,28 @@ for (const width of [375, 768, 1440]) {
         expect(await sideways(page)).toEqual({ page: 0, bar: 0 });
       });
     }
+
+    // The profile (its form-trend chart used to hold the radar column at 520 px) and a compare
+    // page with two players (radar, metric table, shot maps) are reached the way a visitor does.
+    test('a player profile has no sideways scroll', async ({ page }) => {
+      await page.goto('/?minMinutes=0');
+      const rows = page.getByTestId('player-row');
+      await expect(rows.first()).toBeVisible();
+      await rows.first().getByRole('link').first().click();
+      await expect(page).toHaveURL(/\/players\/\d+/);
+      await expect(page.getByTestId('card-radar')).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      expect(await sideways(page)).toEqual({ page: 0, bar: 0 });
+    });
+
+    test('a compare page with two players has no sideways scroll', async ({ page }) => {
+      const [a, b] = await firstTwoIds(page);
+      await page.goto(`/compare?ids=${a},${b}`);
+      await expect(page.getByTestId('compare-chip')).toHaveCount(2);
+      await expect(page.getByTestId('card-radar_overlay')).toHaveAttribute('data-state', 'ready');
+      await page.waitForLoadState('networkidle');
+      expect(await sideways(page)).toEqual({ page: 0, bar: 0 });
+    });
   });
 }
 

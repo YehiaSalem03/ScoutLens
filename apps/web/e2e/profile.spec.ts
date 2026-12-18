@@ -66,6 +66,69 @@ test.describe('Player profile', () => {
     await expect(page.getByRole('img', { name: 'StatsBomb' })).toBeVisible();
   });
 
+  test('the active tab carries one sliding bar and two top-level panels never show at once', async ({
+    page,
+  }) => {
+    await openFirstProfile(page);
+    const list = page.getByRole('tablist', { name: 'Player sections' });
+    await expect(list.getByTestId('tab-bar')).toHaveCount(1);
+    await expect(list.getByRole('tab', { name: 'Overview' }).getByTestId('tab-bar')).toHaveCount(1);
+
+    // Record the number of Radix tab panels (those not nested inside another panel: the pitch
+    // views have a panel of their own inside the Pitch maps one) on every frame of the switches.
+    await page.evaluate(() => {
+      const w = window as unknown as { __maxPanels: number; __watch: boolean };
+      w.__maxPanels = 0;
+      w.__watch = true;
+      const sel = '[role="tabpanel"]:not([role="tabpanel"] [role="tabpanel"])';
+      const tick = () => {
+        w.__maxPanels = Math.max(w.__maxPanels, document.querySelectorAll(sel).length);
+        if (w.__watch) requestAnimationFrame(tick);
+      };
+      tick();
+      new MutationObserver(() => {
+        w.__maxPanels = Math.max(w.__maxPanels, document.querySelectorAll(sel).length);
+      }).observe(document.body, { childList: true, subtree: true, attributes: true });
+    });
+    for (const name of ['Similar', 'Report', 'Pitch maps', 'Overview']) {
+      await list.getByRole('tab', { name }).click();
+      await expect(list.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+      await expect(list.getByTestId('tab-bar')).toHaveCount(1);
+      await expect(list.getByRole('tab', { name }).getByTestId('tab-bar')).toHaveCount(1);
+      await page.waitForTimeout(500);
+    }
+    const max = await page.evaluate(() => {
+      const w = window as unknown as { __maxPanels: number; __watch: boolean };
+      w.__watch = false;
+      return w.__maxPanels;
+    });
+    expect(max).toBe(1);
+  });
+
+  test('the radar settles on the data: its table and its drawn shape stop changing', async ({
+    page,
+  }) => {
+    await openFirstProfile(page);
+    const radar = page.getByTestId('card-radar');
+    await expect(radar).toHaveAttribute('data-state', 'ready');
+    const table = radar.locator('table');
+    if ((await table.count()) === 0) return; // fixture pools too small for a radar: empty with a reason
+    const cells = () => table.locator('td').allInnerTexts();
+    const shape = () =>
+      radar.locator('polygon').evaluateAll((els) => els.map((e) => e.getAttribute('points')));
+    const before = await cells();
+    expect(before.length).toBeGreaterThan(0);
+    // Once the growth is over the polygon holds still and the figures are the ones it started with.
+    await page.waitForTimeout(2000);
+    const settled = await shape();
+    await page.waitForTimeout(500);
+    expect(await shape()).toEqual(settled);
+    expect(await cells()).toEqual(before);
+    for (const dot of await radar.locator('svg > g[style]').all()) {
+      await expect(dot).toHaveCSS('opacity', '1');
+    }
+  });
+
   test('the hero board draws his shots with the magnet when he has taken some', async ({
     page,
   }) => {
