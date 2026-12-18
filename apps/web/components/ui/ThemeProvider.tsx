@@ -39,6 +39,26 @@ function readChoice(): ThemeChoice {
   }
 }
 
+/**
+ * Applies a new theme. Where the browser has the View Transitions API the page cross-fades from
+ * the old colours to the new over `--dur-2` (240 ms, set in globals.css); everywhere else, and
+ * with reduced motion, the change is instant. The class on <html> is flipped inside the
+ * transition's callback, which is the moment the browser takes its "after" picture; `commit` then
+ * updates React's state to match (the effect that follows sets the same class again, harmlessly).
+ */
+function swapTheme(next: ThemeChoice, commit: () => void): void {
+  const apply = () => {
+    document.documentElement.classList.toggle('dark', resolve(next) === 'dark');
+    commit();
+  };
+  const reduced = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (reduced || typeof document.startViewTransition !== 'function') {
+    commit();
+    return;
+  }
+  document.startViewTransition(apply);
+}
+
 interface ThemeContextValue {
   choice: ThemeChoice;
   resolved: ResolvedTheme;
@@ -84,7 +104,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [choice]);
 
   const setChoice = useCallback((next: ThemeChoice) => {
-    setChoiceState(next);
+    swapTheme(next, () => setChoiceState(next));
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {

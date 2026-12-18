@@ -1,6 +1,7 @@
 'use client';
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { m } from 'motion/react';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -16,6 +17,8 @@ import {
 import { strings } from '@/lib/strings';
 import { useHomeParams } from '@/lib/use-home-params';
 import { toast } from 'sonner';
+import { Fill } from '@/components/motion/Fill';
+import { useRowMotion } from '@/components/motion/row-motion';
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -339,8 +342,10 @@ export function ResultsTable({
                       </td>
                     </tr>
                   ))}
-                {page?.items.map((row) => {
+                {page?.items.map((row, index) => {
                   const common = {
+                    index,
+                    total: page.items.length,
                     row,
                     selected: selected.has(rowKey(row)),
                     onToggle: () => toggle(row),
@@ -434,6 +439,9 @@ interface RowProps {
   onOpen: () => void;
   sort: string;
   scored: boolean;
+  /** Position on the page and rows on the page: they time the row's entrance and allow the sort slide. */
+  index: number;
+  total: number;
 }
 
 /** Ignore clicks on the row's own controls: they do their own thing. */
@@ -463,14 +471,19 @@ function CompactRow({
   sort,
   scored,
   basis,
+  index,
+  total,
 }: RowProps & { basis: 'total' | 'per90' }) {
+  const motion = useRowMotion(index, total);
   const position = positionLabel(row.position_group);
   const { sorted, rest } = rowMetrics(row, sort, ROW_METRICS + 1);
   const lead = sorted ?? rest[0] ?? null;
   const keys = (sorted ? rest : rest.slice(1)).slice(0, ROW_METRICS);
   const figure = lead ? compactFigure(lead, basis) : undefined;
   return (
-    <tr
+    <m.tr
+      {...motion}
+      data-reveal=""
       role="row"
       data-testid="player-row"
       aria-selected={selected}
@@ -528,6 +541,7 @@ function CompactRow({
         {scored && (
           <>
             <PercentileBar
+              animate
               compact
               label={strings.home.score.column}
               percentile={row.score}
@@ -545,6 +559,7 @@ function CompactRow({
         {!scored && lead && (
           <>
             <PercentileBar
+              animate
               compact
               label={lead.label}
               percentile={lead.percentile}
@@ -571,7 +586,7 @@ function CompactRow({
             : keys.map((m) => <KeyMetricChip key={m.metric_id} metric={m} />)}
         </div>
       </td>
-    </tr>
+    </m.tr>
   );
 }
 
@@ -622,10 +637,10 @@ function MatchedChip({ matched }: { matched: Matched }) {
         className="num relative inline-flex min-w-9 cursor-default justify-center rounded-token bg-slate-2 px-1.5 py-0.5 text-sm text-chalk"
       >
         {Math.round(matched.percentile)}
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-0.5 rounded-token bg-magnet-blue"
-          style={{ width: `${Math.max(0, Math.min(100, matched.percentile))}%` }}
+        <Fill
+          animate
+          pct={matched.percentile}
+          className="absolute inset-x-0 bottom-0 block h-0.5 rounded-token bg-magnet-blue"
         />
       </span>
     </Tooltip>
@@ -655,10 +670,10 @@ function KeyMetricChip({ metric }: { metric: RowMetric }) {
         className="num relative inline-flex min-w-9 cursor-default justify-center rounded-token bg-slate-2 px-1.5 py-0.5 text-sm text-chalk"
       >
         {text}
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-0.5 rounded-token bg-magnet-blue"
-          style={{ width: `${Math.max(0, Math.min(100, metric.percentile ?? 0))}%` }}
+        <Fill
+          animate
+          pct={metric.percentile ?? 0}
+          className="absolute inset-x-0 bottom-0 block h-0.5 rounded-token bg-magnet-blue"
         />
       </span>
     </Tooltip>
@@ -666,11 +681,14 @@ function KeyMetricChip({ metric }: { metric: RowMetric }) {
 }
 
 /** The long row: every metric as a labelled bar, the sorted one flagged. Page size 20. */
-function DetailedRow({ row, selected, onToggle, onOpen, sort, scored }: RowProps) {
+function DetailedRow({ row, selected, onToggle, onOpen, sort, scored, index, total }: RowProps) {
+  const motion = useRowMotion(index, total);
   const position = positionLabel(row.position_group);
   const { sorted, rest } = rowMetrics(row, sort);
   return (
-    <tr
+    <m.tr
+      {...motion}
+      data-reveal=""
       role="row"
       data-testid="player-row"
       aria-selected={selected}
@@ -725,6 +743,7 @@ function DetailedRow({ row, selected, onToggle, onOpen, sort, scored }: RowProps
         {scored &&
           row.matched.map((m) => (
             <PercentileBar
+              animate
               key={`matched-${m.metric_id}`}
               label={m.label}
               percentile={m.percentile}
@@ -733,6 +752,7 @@ function DetailedRow({ row, selected, onToggle, onOpen, sort, scored }: RowProps
           ))}
         {!scored && sorted && (
           <PercentileBar
+            animate
             key={`sort-${sorted.metric_id}`}
             label={sorted.label}
             percentile={sorted.percentile}
@@ -743,6 +763,7 @@ function DetailedRow({ row, selected, onToggle, onOpen, sort, scored }: RowProps
         )}
         {(scored ? [] : rest).map((m) => (
           <PercentileBar
+            animate
             key={m.metric_id}
             label={m.label}
             percentile={m.percentile}
@@ -750,7 +771,7 @@ function DetailedRow({ row, selected, onToggle, onOpen, sort, scored }: RowProps
           />
         ))}
       </td>
-    </tr>
+    </m.tr>
   );
 }
 

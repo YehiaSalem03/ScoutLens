@@ -249,6 +249,18 @@ test.describe('Home', () => {
       );
     });
 
+    test('labels every rolling count with its exact value, not just "image"', async ({ page }) => {
+      await page.goto('/?minMinutes=0');
+      await page.getByTestId('home-stats').scrollIntoViewIfNeeded();
+      const counts = page.locator('number-flow-react');
+      // Counts roll in once they are on screen, so wait for the rolling elements to exist.
+      await expect.poll(() => counts.count()).toBeGreaterThanOrEqual(3);
+      for (const count of await counts.all()) {
+        // The label is the final value from the first frame, whatever the digits are painting.
+        await expect(count).toHaveAttribute('aria-label', /^[+\-~]?\d[\d,.]*/);
+      }
+    });
+
     test('draws the shot map, labelled with its counts', async ({ page }) => {
       await page.goto('/?minMinutes=0');
       const pitch = heroPitch(page);

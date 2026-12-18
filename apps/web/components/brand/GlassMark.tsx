@@ -8,15 +8,19 @@ import { cn } from '@/components/ui/cn';
  * `animated` turns on the CSS hooks (`.sl-glass`, `.sl-red`, `.sl-blue`) that `.sl-mark` in
  * globals.css uses for the swing-in and the hover tilt; without it the mark is static. Every part
  * carries a `data-part` so the splash can draw it piece by piece. `size` is a pixel width, or any
- * CSS length; left out, the mark is 2.25rem wide like the header logo.
+ * CSS length; left out, the mark is 2.25rem wide like the header logo. `brand={false}` is for the
+ * mark used as a small icon (the focused search field): it is not the logo, so it does not carry
+ * `data-brand-mark`, which the splash and its test use to count logos on screen.
  */
 export function GlassMark({
   size,
   animated = true,
+  brand = true,
   className,
 }: {
   size?: number | string;
   animated?: boolean;
+  brand?: boolean;
   className?: string;
 }) {
   const hook = (name: string) => (animated ? name : undefined);
@@ -26,7 +30,7 @@ export function GlassMark({
       viewBox="0 0 32 32"
       className={cn(size === undefined && 'size-9', 'shrink-0 overflow-visible', className)}
       style={size === undefined ? undefined : { width: size, height: size }}
-      data-brand-mark=""
+      data-brand-mark={brand ? '' : undefined}
     >
       <g className={hook('sl-glass')} data-part="glass">
         <circle cx="13" cy="13" r="10" fill="var(--slate)" data-part="lens" />

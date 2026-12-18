@@ -2,6 +2,7 @@
 
 import { Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { GlassMark } from '@/components/brand/GlassMark';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useHomeParams } from '@/lib/use-home-params';
@@ -28,18 +29,28 @@ function NameSearch() {
   }, [text, q, setParams]);
 
   return (
-    <label className="relative block">
+    <label className="sl-search group relative block">
       <span className="sr-only">{strings.home.searchLabel}</span>
-      <Search
+      {/* On focus the magnifier becomes the glass mark and a yellow ring opens out from it. */}
+      <span
         aria-hidden="true"
-        className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-chalk-2"
-      />
+        className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2"
+      >
+        <Search className="absolute inset-0 size-5 text-chalk-2 transition-opacity duration-(--dur-1) group-focus-within:opacity-0" />
+        <GlassMark
+          size={20}
+          animated={false}
+          brand={false}
+          className="absolute inset-0 scale-75 opacity-0 transition duration-(--dur-2) ease-(--ease-snap) group-focus-within:scale-100 group-focus-within:opacity-100"
+        />
+        <span className="sl-search-ring absolute -inset-1 rounded-full border-2" />
+      </span>
       <Input
         type="search"
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={strings.home.searchPlaceholder}
-        className="py-3 pl-12 text-base"
+        className="py-3 pl-12 text-base transition-shadow duration-(--dur-2) focus:[box-shadow:var(--glow-handle)]"
       />
     </label>
   );

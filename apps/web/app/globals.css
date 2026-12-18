@@ -69,6 +69,61 @@ table {
  * (the skeleton pulse) runs once and lands on its resting frame, so nothing moves.
  */
 /*
+ * The nav bar under the current link: the glass handle's yellow. The marker yellow reads on the
+ * night board; on the whiteboard it is too pale for a 3:1 mark, so the deeper handle yellow is used.
+ */
+@media screen {
+  :root {
+    --handle: var(--magnet-yellow);
+  }
+  :root.dark:not(.print) {
+    --handle: var(--marker);
+  }
+}
+.sl-nav-bar {
+  background: var(--handle, var(--magnet-yellow));
+}
+
+/* The home search field: the ring that opens from the icon when the field takes focus. */
+@keyframes sl-search-ring {
+  from {
+    opacity: 0.9;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+.sl-search-ring {
+  opacity: 0;
+  border-color: var(--handle, var(--magnet-yellow));
+}
+.sl-search:focus-within .sl-search-ring {
+  animation: sl-search-ring var(--dur-4) var(--ease-out);
+}
+
+/* The theme toggle's icon turns once when it is picked. */
+@keyframes sl-spin {
+  from {
+    transform: rotate(-120deg) scale(0.6);
+  }
+}
+.sl-spin {
+  animation: sl-spin var(--dur-3) var(--ease-snap);
+}
+
+/*
+ * The theme change is a cross-fade of the whole page (components/ui/ThemeProvider.tsx), 240 ms. Only
+ * the colours differ between the two pictures, so it reads as the lights changing.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--dur-2);
+  animation-timing-function: var(--ease-out);
+}
+
+/*
  * The logo's motion (components/layout/Wordmark.tsx). The glass swings in once on load; hovering
  * or focusing the logo tilts it and draws the two magnets towards each other. Transform only, so it
  * stays cheap; the reduced-motion guard below makes it instant.

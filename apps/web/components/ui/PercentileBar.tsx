@@ -1,3 +1,4 @@
+import { Fill } from '@/components/motion/Fill';
 import { cn } from '@/components/ui/cn';
 import { strings } from '@/lib/strings';
 import { termForLabel } from '@/lib/term-for';
@@ -56,6 +57,7 @@ export function PercentileBar({
   rank = false,
   compact = false,
   interval,
+  animate = false,
   className,
 }: {
   label: string;
@@ -79,6 +81,8 @@ export function PercentileBar({
   compact?: boolean;
   /** The 80% range of the percentile, drawn as a thin line with end caps over the bar. */
   interval?: PercentileInterval | null;
+  /** The bar grows from empty to its value the first time it scrolls into view. */
+  animate?: boolean;
   className?: string;
 }) {
   const known = percentile !== null;
@@ -96,6 +100,7 @@ export function PercentileBar({
         tone={tone}
         text={text}
         interval={interval ?? null}
+        animate={animate}
         compact
         className={cn('text-sm', className)}
       />
@@ -128,6 +133,7 @@ export function PercentileBar({
         tone={tone}
         text={text}
         interval={interval ?? null}
+        animate={animate}
       />
     </div>
   );
@@ -142,6 +148,7 @@ function Meter({
   tone,
   text,
   interval,
+  animate,
   compact = false,
   className,
 }: {
@@ -153,6 +160,7 @@ function Meter({
   tone: PercentileTone;
   text: string;
   interval: PercentileInterval | null;
+  animate: boolean;
   compact?: boolean;
   className?: string;
 }) {
@@ -178,14 +186,13 @@ function Meter({
       className={cn('flex min-w-0 flex-1 items-center', compact ? 'gap-x-2' : 'gap-x-3', className)}
     >
       <span className="relative h-2 min-w-0 flex-1 rounded-token bg-slate-2">
-        <span
+        <Fill
+          animate={animate}
+          pct={known && percentile !== null ? percentile : 0}
           className={cn(
             'block h-2 rounded-token',
             tone === 'weak' ? 'bg-magnet-neutral' : 'bg-magnet-blue',
           )}
-          style={{
-            width: `${known && percentile !== null ? Math.max(0, Math.min(100, percentile)) : 0}%`,
-          }}
         />
         {range && <IntervalWhisker lo={range.lo} hi={range.hi} />}
       </span>

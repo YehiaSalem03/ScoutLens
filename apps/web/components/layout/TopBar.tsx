@@ -9,6 +9,7 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import type { Meta } from '@/lib/api';
 import { useModLabel } from '@/lib/shortcuts';
 import { strings } from '@/lib/strings';
+import { useScrolled } from '@/lib/use-scrolled';
 import { AiStatusPill } from './AiStatusPill';
 import { CompSwitcher } from './CompSwitcher';
 import { MobileNav } from './MobileNav';
@@ -18,22 +19,37 @@ import { useShell } from './ShellProvider';
 import { Wordmark } from './Wordmark';
 
 /**
- * The top bar. From `lg` it carries the wordmark and the six screens; below that the menu button
+ * The top bar: frosted glass over the page, with a hairline underneath that brightens once the page
+ * has scrolled. It carries the wordmark and the screens when they fit; otherwise the menu button
  * opens them in a sheet. Search, the shortlist and Scout Desk are always here, because the chat has
  * no floating button. The data version lives in the footer, not here.
+ *
+ * What shows is decided by the bar's own width (container queries on the header), not the window's:
+ * the window includes the scrollbar and the bar does not, and a viewport breakpoint cannot know
+ * either. Each step below is the smallest bar width at which that step's contents fit with room
+ * to spare; `e2e/topbar.spec.ts` sweeps the widths with a classic scrollbar to keep it so.
+ *   - below 21rem: the word "ScoutLens" gives way to the glass mark
+ *   - from NAV: the screens, the competition switcher and the theme toggle replace the menu button
+ *   - from WIDE: the search shortcut label and the How it works link
+ *   - from WIDEST: the AI status
  */
 export function TopBar({ meta }: { meta: Meta | null }) {
   const { openSearch } = useShell();
   const mod = useModLabel();
+  const scrolled = useScrolled();
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-board px-4 md:px-6 print:hidden">
+    <header
+      data-scrolled={scrolled}
+      className="@container sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-board/80 px-4 backdrop-blur-md transition-colors duration-(--dur-2) data-[scrolled=true]:border-line-strong supports-[not(backdrop-filter:blur(1px))]:bg-board md:px-6 print:hidden"
+    >
       <MobileNav meta={meta} />
-      <Wordmark />
-      <div className="ml-4 hidden lg:block">
+      {/* On the narrowest phones the glass stands for the name; the menu still shows both. */}
+      <Wordmark className="@max-[21rem]:[&_.sl-word]:hidden" />
+      <div className="ml-4 hidden @min-[72rem]:block">
         <NavLinks />
       </div>
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
-        <div className="hidden min-w-0 max-w-48 lg:block">
+        <div className="hidden min-w-0 max-w-48 @min-[72rem]:block">
           <Suspense fallback={null}>
             {meta ? <CompSwitcher competitions={meta.competitions} /> : null}
           </Suspense>
@@ -44,20 +60,20 @@ export function TopBar({ meta }: { meta: Meta | null }) {
           icon={<Search aria-hidden="true" className="size-4" />}
           onClick={openSearch}
           aria-haspopup="dialog"
-          className="text-chalk-2 min-[1440px]:whitespace-nowrap"
+          className="text-chalk-2 whitespace-nowrap"
         >
-          <span className="sr-only xl:not-sr-only">{strings.shell.searchButton}</span>
-          <span className="hidden xl:inline-flex">
-            <Kbd aria-hidden="true" className="min-[1440px]:whitespace-nowrap">
+          <span className="sr-only @min-[84rem]:not-sr-only">{strings.shell.searchButton}</span>
+          <span className="hidden @min-[84rem]:inline-flex">
+            <Kbd aria-hidden="true" className="whitespace-nowrap">
               {mod} K
             </Kbd>
           </span>
         </Button>
-        <span className="hidden xl:inline-flex">
+        <span className="hidden @min-[92rem]:inline-flex">
           <AiStatusPill />
         </span>
         <ShortlistLink />
-        <div className="hidden lg:block">
+        <div className="hidden @min-[72rem]:block">
           <ThemeToggle />
         </div>
         <IconButton

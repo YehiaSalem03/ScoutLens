@@ -13,7 +13,7 @@ import { NavLinks } from './NavLinks';
 import { Wordmark } from './Wordmark';
 
 /**
- * Below `lg` the top bar has no links; the menu button opens them in a bottom sheet that slides
+ * Where the top bar is too narrow for the links (see `TopBar`) it has none; the menu button opens them in a bottom sheet that slides
  * up. It is the shared Dialog, so it traps focus, closes on Escape or a tap outside, and gives
  * focus back to the button. It also closes when the route changes.
  */
@@ -22,7 +22,7 @@ export function MobileNav({ meta }: { meta: Meta | null }) {
   const pathname = usePathname();
   useEffect(() => setOpen(false), [pathname]);
   return (
-    <div className="lg:hidden">
+    <div className="@min-[72rem]:hidden">
       <IconButton
         label={strings.shell.openMenu}
         aria-haspopup="dialog"
