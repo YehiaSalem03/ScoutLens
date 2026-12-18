@@ -85,3 +85,18 @@ Known and left alone:
   excludes it.
 - The doubled apostrophe in some names ("N''Golo Kante") is a source-data trap recorded in the
   phase 4a notes; it is visible in the UI until the pipeline normalises names.
+
+## Home hero redesign (not measured)
+
+Home before and after the live tactics board hero: **not measured**. No Lighthouse CLI is installed in
+this checkout and the DevTools Lighthouse used above does not score performance, so there is no LCP,
+CLS or TBT number to put next to the old page. What the code does to protect them:
+
+- The headline is the first paint and the LCP element: it is server-rendered text, never faded in, and
+  only the figure inside it rolls (the sentence reads whole through the heading's `aria-label`).
+- The live pitch is its own chunk (`next/dynamic`, no SSR) over a server-rendered lines-only SVG that
+  fills the same box, so loading it moves nothing. Playback waits for the opening splash and the
+  browser being idle.
+- Every animation is `transform`, `opacity`, `pathLength` or `filter`; the pass and shot marks mount
+  one at a time and are memoised, so a frame re-renders only the mark that landed.
+- Re-measure on a production build (`next build`, then Lighthouse mobile on `/`) before quoting a figure.

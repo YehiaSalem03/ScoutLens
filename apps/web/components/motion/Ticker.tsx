@@ -13,6 +13,11 @@ import { useReducedMotion } from '@/lib/use-reduced-motion';
  * (pass the `lib/format.ts` helper the screen already uses); `options` tells the rolling digits
  * how many decimals and which sign to show, and must produce the same text as `format`.
  * With reduced motion the plain text is all there is.
+ *
+ * NumberFlow's own element is announced as "image" by some screen readers (it reports its label
+ * through ElementInternals, which not every one reads), so the rolling element also carries a real
+ * `aria-label` with the final value. The label is the final value for the whole roll, including
+ * while the digits are still parked at 0.
  */
 export function Ticker({
   value,
@@ -43,18 +48,18 @@ export function Ticker({
     return () => cancelAnimationFrame(id);
   }, [rolling]);
 
+  const label = `${prefix ?? ''}${format(value)}${suffix ?? ''}`;
   if (!rolling || phase === 'text') {
     return (
       <span ref={ref} className={className}>
-        {prefix}
-        {format(value)}
-        {suffix}
+        {label}
       </span>
     );
   }
   return (
     <span ref={ref} className={className}>
       <NumberFlow
+        aria-label={label}
         value={phase === 'zero' ? 0 : value}
         format={options}
         prefix={prefix}

@@ -5,6 +5,9 @@
  */
 import { ordinal } from '@scoutlens/shared';
 
+/** "58th minute"; a shot in the first minute (minute 0) is the "first minute", not the 0th. */
+const minuteText = (minute: number) => (minute < 1 ? 'first minute' : `${ordinal(minute)} minute`);
+
 /** Shown to the owner running the app locally; the public demo keeps the neutral reason. */
 const DEV_AI_HINT =
   process.env.NODE_ENV === 'development'
@@ -153,6 +156,35 @@ export const strings = {
     fallbackTitle: 'Open football data, read like a scout',
     fallbackBody: 'Search players, compare them, and see which teams beat their chances.',
     stats: { players: 'Players', teams: 'Teams', matches: 'Matches' },
+    hero: {
+      label: (shots: number, goals: number) =>
+        `Shot map: ${shots} non-penalty ${shots === 1 ? 'shot' : 'shots'}, ${goals} ${goals === 1 ? 'goal' : 'goals'}`,
+      source: (comp: string | null) =>
+        comp ? `StatsBomb open data, ${comp}` : 'StatsBomb open data',
+      caption: (name: string) => `${name}, non-penalty shots`,
+      counter: { goals: 'Goals', npxg: 'npxG' },
+      goalsLayer: 'Goals on the shot map',
+      card: {
+        versus: (opponent: string, venue: 'home' | 'away' | null) =>
+          `vs ${opponent}${venue ? ` (${venue})` : ''}`,
+        gameweek: (week: number | null, date: string) =>
+          week === null ? date : `Gameweek ${week} · ${date}`,
+        chance: (minute: number, xg: number | null, bodyPart: string | null) =>
+          [
+            minuteText(minute),
+            xg === null ? null : `xG ${xg.toFixed(2)}`,
+            bodyPart ? bodyPart.toLowerCase() : null,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        cardLabel: (isGoal: boolean, minute: number) =>
+          `${isGoal ? 'Goal' : 'Shot'}, ${minuteText(minute)}`,
+        watch: 'Watch the goal',
+        replay: 'Open the full replay',
+        goalLabel: (minute: number, xg: number | null, replay: boolean) =>
+          `Goal, ${minuteText(minute)}${xg === null ? '' : `, xG ${xg.toFixed(2)}`}${replay ? ', watch replay' : ''}`,
+      },
+    },
     story: {
       headline: (team: string, pts: number) =>
         `${team} beat their chances by ${pts.toFixed(1)} points`,

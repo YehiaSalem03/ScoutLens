@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LeagueTable } from '@/lib/api';
 import { makeRow } from '@/test/factories';
 import { leagueStory } from '@/components/team/league-story';
@@ -44,7 +44,21 @@ const spotlight = pickSpotlight([
   goals(9, 'Sergio Aguero', 19),
 ]);
 
-beforeEach(() => postChat.mockReset());
+/** jsdom has no IntersectionObserver, which the in-view animations ask for; nothing scrolls in these tests. */
+class IdleObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+
+beforeEach(() => {
+  postChat.mockReset();
+  vi.stubGlobal('IntersectionObserver', IdleObserver);
+});
+afterEach(() => vi.unstubAllGlobals());
 
 describe('Spotlight', () => {
   it('lists the top scorers as magnets that link to their profiles with the goal count', () => {
@@ -102,6 +116,23 @@ describe('HomeBoard', () => {
     );
     expect(screen.getByRole('button', { name: 'Show the answer' })).toBeInTheDocument();
     expect(screen.getByTestId('home-stats')).toHaveTextContent('Players');
+  });
+
+  it('draws a lit, decorative pitch with the source line when there is no shot data', () => {
+    render(
+      <HomeBoard
+        compName="Premier League 2015/2016"
+        story={leagueStory(rows)}
+        spotlight={spotlight}
+        match={null}
+        counts={{ players: 530, teams: 20, matches: 380 }}
+      />,
+    );
+    const pitch = screen.getByTestId('hero-pitch');
+    expect(pitch.querySelectorAll('svg[aria-hidden="true"]').length).toBeGreaterThan(0);
+    expect(pitch.querySelector('[role="img"]')).toBeNull();
+    expect(screen.getByText('StatsBomb open data, Premier League 2015/2016')).toBeInTheDocument();
+    expect(screen.getByTestId('home-stats')).toHaveTextContent('530');
   });
 
   it('still opens on a sentence when nothing could be loaded', () => {

@@ -194,3 +194,42 @@ table {
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * The home hero (components/home/HomeBoard.tsx): the night floodlight behind the live pitch, a
+ * scrim so the headline column stays readable over the pitch lines, and the goal targets. A goal's
+ * ring shows on hover, on keyboard focus and while its card is open; the focus ring is the chalk
+ * ring plus a yellow glow, in place of the browser outline, which would box the whole transparent
+ * hit circle.
+ */
+.hero-night {
+  background:
+    radial-gradient(ellipse 90% 70% at 60% -10%, var(--floodlight), transparent 70%), var(--night-0);
+}
+.hero-scrim {
+  background: linear-gradient(
+    90deg,
+    var(--night-0) 0%,
+    color-mix(in srgb, var(--night-0) 82%, transparent) 30%,
+    transparent 58%
+  );
+}
+.hero-goal {
+  outline: none;
+  cursor: pointer;
+}
+.hero-goal-ring {
+  opacity: 0;
+  transition: opacity var(--dur-1) ease-out;
+  filter: drop-shadow(0 0 1.5px var(--magnet-yellow));
+}
+.hero-goal:hover .hero-goal-ring,
+.hero-goal:focus-visible .hero-goal-ring,
+.hero-goal[aria-expanded='true'] .hero-goal-ring {
+  opacity: 1;
+}
+/* The rolling number in the headline would otherwise make its line taller than the rest. */
+#home-finding number-flow-react {
+  --number-flow-mask-height: 0px;
+  line-height: inherit;
+}

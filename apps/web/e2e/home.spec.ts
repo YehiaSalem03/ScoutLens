@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.describe('Home', () => {
   test('renders page 1 from the server with the attribution footer', async ({ page }) => {
@@ -217,5 +217,114 @@ test.describe('Home', () => {
   test('an impossible filter explains itself', async ({ page }) => {
     await page.goto('/?q=zzzzzzzz');
     await expect(page.getByRole('status')).toContainText('match these filters');
+  });
+
+  test.describe('live tactics board hero', () => {
+    // The synthetic fixture has no player with 900 minutes, so home has no top scorer to draw: the
+    // hero is then a lit, decorative pitch. The data-driven checks run wherever the board is live
+    // (data-hero="live") and are skipped, not faked, on the fixture.
+    const heroPitch = (page: Page) => page.getByTestId('hero-pitch');
+    const noSideScroll = (page: Page) =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+
+    test('is a lit decorative pitch when there is no shot data, with no sideways scroll', async ({
+      page,
+    }) => {
+      await page.goto('/?minMinutes=0');
+      const pitch = heroPitch(page);
+      test.skip((await pitch.getAttribute('data-hero')) === 'live', 'the board is live here');
+      await expect(pitch.locator('svg[aria-hidden="true"]').first()).toBeAttached();
+      await expect(pitch.getByRole('img')).toHaveCount(0);
+      await expect(page.getByTestId('home-stats').locator('dt')).toHaveCount(3);
+      await expect(page.getByText('StatsBomb open data, Synthetic League 2099/00')).toBeVisible();
+      expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
+    });
+
+    test('keeps the headline a whole sentence for assistive tech', async ({ page }) => {
+      await page.goto('/?minMinutes=0');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(
+        /beat their chances by \d+\.\d points$/,
+      );
+    });
+
+    test('draws the shot map, labelled with its counts', async ({ page }) => {
+      await page.goto('/?minMinutes=0');
+      const pitch = heroPitch(page);
+      test.skip(
+        (await pitch.getAttribute('data-hero')) !== 'live',
+        'no shot data in this database',
+      );
+      await expect(
+        pitch.getByRole('img', { name: /^Shot map: \d+ non-penalty shots?, \d+ goals?$/ }),
+      ).toBeVisible();
+    });
+
+    test.describe('with reduced motion', () => {
+      test.use({ reducedMotion: 'reduce' });
+
+      test('has every shot and goal at once', async ({ page }) => {
+        await page.goto('/?minMinutes=0');
+        const pitch = heroPitch(page);
+        test.skip(
+          (await pitch.getAttribute('data-hero')) !== 'live',
+          'no shot data in this database',
+        );
+        const map = pitch.getByRole('img', { name: /^Shot map:/ });
+        await expect(map).toBeVisible();
+        const label = (await map.getAttribute('aria-label')) ?? '';
+        const [, shots, goals] = /(\d+) non-penalty shots?, (\d+) goals?/.exec(label) ?? [];
+        expect(Number(shots)).toBeGreaterThan(0);
+        // Immediately, with no timeline to wait on.
+        expect(await map.locator('#marks circle[r]').count()).toBeGreaterThanOrEqual(Number(shots));
+        await expect(page.getByTestId('hero-goal')).toHaveCount(Number(goals));
+      });
+
+      test('opens a goal card on focus and goes on to the full replay', async ({ page }) => {
+        await page.goto('/?minMinutes=0');
+        test.skip(
+          (await heroPitch(page).getAttribute('data-hero')) !== 'live',
+          'no shot data in this database',
+        );
+        const goals = page.getByTestId('hero-goal');
+        await expect(heroPitch(page).getByRole('img', { name: /^Shot map:/ })).toBeVisible();
+        test.skip((await goals.count()) === 0, 'the top scorer has no non-penalty goals here');
+        await expect(goals.first()).toHaveAccessibleName(
+          /^Goal, (first|\d+(st|nd|rd|th)) minute, xG [\d.]+/,
+        );
+        await goals.first().focus();
+        const card = page.getByTestId('goal-card');
+        await expect(card).toBeVisible();
+        await expect(card).toContainText(/(first|\d+(st|nd|rd|th)) minute · xG/);
+        if ((await card.getByText(/^Gameweek \d+/).count()) === 0) {
+          // A goal whose match is not in the list shows the chance only, never a guess.
+          await expect(card.getByText(/^vs /)).toHaveCount(0);
+          return;
+        }
+        await expect(card.getByText(/^vs .+/)).toBeVisible();
+        await card.getByRole('button', { name: 'Watch the goal' }).click();
+        await card.getByRole('link', { name: 'Open the full replay' }).click();
+        await expect(page).toHaveURL(/\/matches\/\d+\/replay\?from=\d+/);
+      });
+    });
+
+    test('fits a phone: the pitch under the headline, three counts in a row, no sideways scroll', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 375, height: 800 });
+      await page.goto('/?minMinutes=0');
+      const box = await heroPitch(page).boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThan(300);
+      const head = await page.getByRole('heading', { level: 1 }).boundingBox();
+      expect(box?.y ?? 0).toBeGreaterThan(head?.y ?? 0);
+      expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
+      const tops = await page
+        .getByTestId('home-stats')
+        .locator('dt')
+        .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+      expect(tops).toHaveLength(3);
+      expect(new Set(tops).size).toBe(1);
+    });
   });
 });

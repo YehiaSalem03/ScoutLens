@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { MagnetDrop } from '@/components/motion/MagnetDrop';
+import { Stagger } from '@/components/motion/Stagger';
 import { buttonClass } from '@/components/ui/Button';
 import { displayName } from '@/lib/format';
 import { strings } from '@/lib/strings';
@@ -7,6 +9,10 @@ import { teamHref } from '@/lib/team-params';
 import type { LeagueStory } from '@/components/team/league-story';
 import type { ClassicMatch } from './classic-match';
 import { HomeAsk } from './HomeAsk';
+import { HeroPitch } from './hero/HeroPitch';
+import { HeroPitchStatic } from './hero/HeroPitchStatic';
+import { HeroTicker } from './hero/HeroTicker';
+import type { HeroData } from './hero/hero-data';
 import { Spotlight } from './Spotlight';
 import type { SpotlightPlayer } from './spotlight-picks';
 import { StoryBars } from './StoryBars';
@@ -30,6 +36,7 @@ export function HomeBoard({
   spotlight,
   match,
   counts,
+  hero = null,
 }: {
   compName: string | null;
   comp?: string | undefined;
@@ -37,6 +44,8 @@ export function HomeBoard({
   spotlight: readonly SpotlightPlayer[];
   match: ClassicMatch | null;
   counts: HomeCounts;
+  /** The live pitch's data; the hero reads it, null when the shot or pass cards are missing. */
+  hero?: HeroData | null;
 }) {
   const H = strings.home;
   const team = story?.over.row;
@@ -114,91 +123,153 @@ export function HomeBoard({
     title: H.entries.ask.title,
     body: <HomeAsk question={question} persona={team ? 'season' : 'scouting'} />,
   });
+  const heroName = top ? displayName(top.row) : '';
+  const hasStrip = hasStats || compName !== null;
   return (
     <>
       <section
         aria-labelledby="home-finding"
-        className="-mx-4 bg-slate px-4 py-8 md:mx-0 md:rounded-board md:p-10"
+        className="hero-night relative -mx-4 -mt-6 flex flex-col overflow-hidden md:-mx-6 lg:min-h-[80vh]"
       >
         <div
-          className={`grid gap-10 ${spotlight.length > 0 ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]' : ''}`}
-        >
-          <div className="min-w-0 space-y-5">
-            {compName && <p className="text-base text-chalk-2">{compName}</p>}
+          aria-hidden="true"
+          className="hero-scrim pointer-events-none absolute inset-0 z-[1] hidden lg:block"
+        />
+        <div className="pointer-events-none relative z-10 px-4 pt-8 lg:flex-1 md:px-12 md:pt-16">
+          <div className="min-w-0 max-w-xl space-y-5">
             <h1
               id="home-finding"
+              // The rolling digits read one character at a time; the label gives the sentence whole.
+              aria-label={
+                story && team ? H.story.headline(team.name, story.over.points) : undefined
+              }
               className="text-3xl font-extrabold leading-none tracking-tight md:text-5xl"
             >
-              {story && team ? H.story.headline(team.name, story.over.points) : H.fallbackTitle}
+              {story && team ? (
+                <Headline team={team.name} points={story.over.points} />
+              ) : (
+                H.fallbackTitle
+              )}
             </h1>
             {story && team ? (
               <>
                 <p className="max-w-prose text-lg leading-snug text-chalk">
                   {H.story.detail(team.pts, team.xpts)}
                 </p>
-                <StoryBars team={team.name} pts={team.pts} xpts={team.xpts} />
-                <Link
-                  href={teamHref(team.team_id, comp ? { comp } : {})}
-                  className={buttonClass('secondary', 'md')}
-                >
-                  {H.story.open(team.name)}
-                </Link>
+                <div className="pointer-events-auto space-y-5">
+                  <StoryBars team={team.name} pts={team.pts} xpts={team.xpts} />
+                  <Link
+                    href={teamHref(team.team_id, comp ? { comp } : {})}
+                    className={buttonClass('primary', 'md')}
+                  >
+                    {H.story.open(team.name)}
+                  </Link>
+                </div>
               </>
             ) : (
               <p className="max-w-prose text-lg leading-snug text-chalk">{H.fallbackBody}</p>
             )}
           </div>
-          <Spotlight players={spotlight} comp={comp} />
         </div>
-        {hasStats && (
-          <dl
-            data-testid="home-stats"
-            className="mt-8 flex flex-wrap gap-x-10 gap-y-2 border-t-2 border-line pt-5"
-          >
-            {counts.players !== null && (
-              <Count label={H.stats.players} value={counts.players.toLocaleString('en-GB')} />
+        <div
+          data-testid="hero-pitch"
+          data-hero={hero ? 'live' : 'empty'}
+          className={`relative mt-6 h-[55svh] lg:absolute lg:left-[max(42%,40rem)] lg:right-0 lg:top-0 lg:mt-0 lg:h-auto ${hasStrip ? 'lg:bottom-24' : 'lg:bottom-0'}`}
+        >
+          {hero ? <HeroPitch hero={hero} playerName={heroName} /> : <HeroPitchStatic />}
+        </div>
+        {hasStrip && (
+          <div className="relative z-10 flex flex-col gap-3 border-t-2 border-line px-4 py-4 md:flex-row md:items-baseline md:gap-x-10 md:px-12 md:py-5">
+            {hasStats && (
+              <dl data-testid="home-stats" className="grid grid-cols-3 gap-4 md:flex md:gap-x-10">
+                {counts.players !== null && (
+                  <Count label={H.stats.players} value={counts.players} />
+                )}
+                {counts.teams !== null && <Count label={H.stats.teams} value={counts.teams} />}
+                {counts.matches !== null && (
+                  <Count label={H.stats.matches} value={counts.matches} />
+                )}
+              </dl>
             )}
-            {counts.teams !== null && <Count label={H.stats.teams} value={String(counts.teams)} />}
-            {counts.matches !== null && (
-              <Count label={H.stats.matches} value={counts.matches.toLocaleString('en-GB')} />
-            )}
-          </dl>
+            <p className="text-sm text-chalk-2 md:ml-auto">{H.hero.source(compName)}</p>
+          </div>
         )}
       </section>
 
-      <section aria-labelledby="home-start" className="mt-8">
-        <div className="mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h2 id="home-start" className="text-2xl">
-            {H.entries.label}
-          </h2>
-          <p className="text-base text-chalk-2">{H.entries.intro}</p>
-        </div>
-        <ol className="grid divide-y-2 divide-line border-y-2 border-line md:auto-cols-fr md:grid-flow-col md:divide-x-2 md:divide-y-0">
-          {steps.map((step, i) => (
-            <li key={step.id} className="space-y-3 py-5 md:px-6 md:first:pl-0 md:last:pr-0">
-              <h3 className="flex items-center gap-2 text-lg">
-                <span
-                  aria-hidden="true"
-                  className="num grid size-7 shrink-0 place-items-center rounded-full border-2 border-line-strong text-base"
-                >
-                  {i + 1}
-                </span>
-                {step.title}
-              </h3>
-              {step.body}
-            </li>
-          ))}
-        </ol>
-      </section>
+      <div className="mx-auto max-w-7xl">
+        {spotlight.length > 0 && (
+          <div className="py-8">
+            <Spotlight players={spotlight} comp={comp} />
+          </div>
+        )}
+
+        <section aria-labelledby="home-start" className="mt-8">
+          <div className="mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <h2 id="home-start" className="text-2xl">
+              {H.entries.label}
+            </h2>
+            <p className="text-base text-chalk-2">{H.entries.intro}</p>
+          </div>
+          <Stagger
+            as="ol"
+            className="grid gap-4 md:auto-cols-fr md:grid-flow-col"
+            itemClassName="min-w-0"
+          >
+            {steps.map((step, i) => (
+              <div
+                key={step.id}
+                className="h-full space-y-3 rounded-board border-2 border-line bg-slate p-5 transition-[transform,box-shadow] duration-(--dur-1) hover:-translate-y-1 hover:shadow-(--glow-handle)"
+              >
+                <h3 className="flex items-center gap-3 text-lg">
+                  <MagnetDrop delay={i * 0.12}>
+                    <span
+                      aria-hidden="true"
+                      className={`num grid size-8 shrink-0 place-items-center rounded-full text-base font-semibold ${STEP_TONES[i % STEP_TONES.length]}`}
+                    >
+                      {i + 1}
+                    </span>
+                  </MagnetDrop>
+                  {step.title}
+                </h3>
+                {step.body}
+              </div>
+            ))}
+          </Stagger>
+        </section>
+      </div>
     </>
   );
 }
 
-function Count({ label, value }: { label: string; value: string }) {
+const STEP_TONES = [
+  'bg-magnet-red text-magnet-ink',
+  'bg-magnet-blue text-magnet-ink',
+  'bg-magnet-yellow text-magnet-yellow-ink',
+  'bg-magnet-neutral text-magnet-ink',
+];
+
+/** The headline, with only its number rolling up from zero: the sentence around it is static text. */
+function Headline({ team, points }: { team: string; points: number }) {
+  const full = strings.home.story.headline(team, points);
+  const figure = points.toFixed(1);
+  const at = full.lastIndexOf(figure);
+  if (at < 0) return <>{full}</>;
   return (
-    <div className="flex items-baseline gap-2">
+    <>
+      {full.slice(0, at)}
+      <HeroTicker value={points} kind="points" />
+      {full.slice(at + figure.length)}
+    </>
+  );
+}
+
+function Count({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex flex-col gap-0.5 md:flex-row md:items-baseline md:gap-2">
       <dt className="text-base text-chalk-2">{label}</dt>
-      <dd className="num text-lg font-semibold">{value}</dd>
+      <dd className="num text-lg font-semibold">
+        <HeroTicker value={value} kind="count" />
+      </dd>
     </div>
   );
 }

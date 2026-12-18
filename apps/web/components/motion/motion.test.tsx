@@ -1,4 +1,4 @@
-import { render, renderHook, screen } from '@testing-library/react';
+import { render, renderHook, screen, waitFor } from '@testing-library/react';
 import { domAnimation, LazyMotion } from 'motion/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,18 @@ import { Reveal } from './Reveal';
 import { Stagger } from './Stagger';
 import { TiltCard } from './TiltCard';
 import { Ticker } from './Ticker';
+
+/**
+ * jsdom cannot upgrade NumberFlow's custom element (its re-render calls methods the element does
+ * not have), so the library is a plain element that keeps the props Ticker passes it. What the
+ * real element does with `aria-label` is checked in a browser by e2e/home.spec.ts.
+ */
+vi.mock('@number-flow/react', () => ({
+  default: (props: { value: number; 'aria-label'?: string }) => {
+    const Host = 'number-flow-react' as unknown as React.ElementType;
+    return <Host data-value={props.value} aria-label={props['aria-label']} />;
+  },
+}));
 
 /** The app wraps everything in LazyMotion strict; the tests do the same. */
 function Wrap({ children }: { children: ReactNode }) {
@@ -34,9 +46,24 @@ function media(matching: string[]) {
 const REDUCED = 'prefers-reduced-motion';
 const FINE = 'pointer: fine';
 
-/** jsdom has no IntersectionObserver; nothing ever scrolls into view in these tests. */
+/**
+ * jsdom has no IntersectionObserver. Nothing scrolls into view unless a test sets `onScreen`.
+ * Motion keeps one observer per option set for the whole file, so the switch lives here, not in a
+ * subclass a later test could never reach.
+ */
+let onScreen = false;
 class IdleObserver {
-  observe() {}
+  constructor(private cb: IntersectionObserverCallback) {}
+  observe(el: Element) {
+    if (!onScreen) return;
+    // Like the real thing, report after the caller has finished setting up.
+    queueMicrotask(() =>
+      this.cb(
+        [{ isIntersecting: true, intersectionRatio: 1, target: el } as IntersectionObserverEntry],
+        this as unknown as IntersectionObserver,
+      ),
+    );
+  }
   unobserve() {}
   disconnect() {}
   takeRecords() {
@@ -45,7 +72,10 @@ class IdleObserver {
 }
 
 beforeEach(() => vi.stubGlobal('IntersectionObserver', IdleObserver));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  onScreen = false;
+  vi.unstubAllGlobals();
+});
 
 describe('shared motion values', () => {
   it('keeps the springs, durations and easings the design names', () => {
@@ -77,6 +107,37 @@ describe('Ticker', () => {
     media([REDUCED]);
     render(<Ticker value={550} prefix="~" suffix=" players" />);
     expect(screen.getByText('~550 players')).toBeInTheDocument();
+  });
+});
+
+describe('Ticker accessible label', () => {
+  it('gives the rolling number a label with its exact final value, from the first frame', async () => {
+    onScreen = true;
+    const { container } = render(
+      <Ticker
+        value={17.04}
+        format={(n) => signed(n, 1)}
+        options={{ minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' }}
+      />,
+    );
+    const host = await waitFor(() => {
+      const el = container.querySelector('number-flow-react');
+      expect(el).not.toBeNull();
+      return el as Element;
+    });
+    // Whatever the digits are painting, the label is the final value, never a mid-roll number.
+    expect(host).toHaveAttribute('aria-label', '+17.0');
+  });
+
+  it('keeps prefix and suffix in the label', async () => {
+    onScreen = true;
+    const { container } = render(<Ticker value={550} prefix="~" suffix=" players" />);
+    const host = await waitFor(() => {
+      const el = container.querySelector('number-flow-react');
+      expect(el).not.toBeNull();
+      return el as Element;
+    });
+    expect(host).toHaveAttribute('aria-label', '~550 players');
   });
 });
 
