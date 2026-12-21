@@ -15,7 +15,9 @@
  * box's width, so it is never cut off at either edge.
  */
 import { scaleBand, scaleLinear } from 'd3-scale';
+import type { RefObject } from 'react';
 import type { Card } from '@scoutlens/shared';
+import { useAnimatedValues } from '@/components/motion/use-animated-values';
 import { MarkTooltip, useMarks } from '@/components/pitch/marks';
 import { TermInfo } from '@/components/ui/TermHint';
 import { strings } from '@/lib/strings';
@@ -84,6 +86,10 @@ const STEP_TERMS: Readonly<Record<string, string>> = {
   own_goals: 'own_goals',
 };
 
+/** Seconds each bar takes to build when the bridge draws itself. */
+const BAR_SECONDS = 0.32;
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+
 const LABEL_BASELINE = HEIGHT - MARGIN.bottom + 18;
 const LABEL_LINE_GAP = 13;
 /** Space between the last label line and its (i) button, in view-box units. */
@@ -97,6 +103,12 @@ function fillFor(row: WaterfallRow): string {
 
 export function Waterfall({ title, rows }: { title: string; rows: readonly WaterfallRow[] }) {
   const { tip, markProps, svgProps } = useMarks();
+  // One progress value p from 0 to the row count: bar i is drawn by the fraction p - i. On the
+  // server, in tests and with reduced motion it is the row count, so every bar is fully drawn.
+  const { ref: drawRef, values } = useAnimatedValues([rows.length], {
+    duration: rows.length * BAR_SECONDS,
+  });
+  const p = values[0] ?? rows.length;
   const total = rows.find((r) => r.kind === 'total') ?? rows[rows.length - 1];
   const extent = rows.flatMap((r) => [r.start, r.end, 0]);
   const lo = Math.min(...extent);
@@ -119,6 +131,7 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
           <svg
             role="img"
             aria-label={label}
+            ref={drawRef as RefObject<SVGSVGElement>}
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
             className="h-auto w-full"
             {...svgProps}
@@ -134,6 +147,11 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
               const bx = x(r.key) ?? 0;
               const top = Math.min(y(r.start), y(r.end));
               const h = Math.max(1.5, Math.abs(y(r.start) - y(r.end)));
+              // The bar grows from where the previous one ended (its own start edge) to its end.
+              const f = clamp01(p - i);
+              const drawn = r.start + (r.end - r.start) * f;
+              const drawnTop = f >= 1 ? top : Math.min(y(r.start), y(drawn));
+              const drawnH = f >= 1 ? h : Math.abs(y(r.start) - y(drawn));
               const next = rows[i + 1];
               const text = strings.teams.waterfall.point(
                 r.label,
@@ -152,13 +170,15 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
                       y2={y(r.end)}
                       stroke="var(--chalk-2)"
                       strokeDasharray="3 3"
+                      opacity={clamp01(p - i - 0.7)}
                     />
                   )}
                   <rect
                     x={bx}
-                    y={top}
+                    y={drawnTop}
                     width={x.bandwidth()}
-                    height={h}
+                    height={drawnH}
+                    opacity={f > 0 ? 1 : 0}
                     rx={2}
                     fill={fillFor(r)}
                     stroke={r.kind === 'total' ? 'var(--chalk)' : 'none'}
@@ -171,6 +191,7 @@ export function Waterfall({ title, rows }: { title: string; rows: readonly Water
                     textAnchor="middle"
                     fontSize={13}
                     fill="var(--chalk)"
+                    opacity={f}
                     className="tabular-nums"
                   >
                     {signed(r.value)}

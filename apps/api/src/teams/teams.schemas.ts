@@ -63,6 +63,12 @@ export const leagueRowSchema = z.object({
   xg_for: z.number(),
   xg_against: z.number(),
   xgd: z.number(),
+  high_turnovers_per_match: z
+    .number()
+    .nullable()
+    .describe(
+      "Open-play possessions won within 40 m of the opponent's goal, per match; null with no matches.",
+    ),
   style_ranks: styleRanksSchema,
 });
 

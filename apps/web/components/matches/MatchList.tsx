@@ -70,8 +70,13 @@ export function MatchList({
               <ul aria-label={T.listLabel(label)} className="space-y-2">
                 {[...g.matches]
                   .sort((a, b) => a.match_date.localeCompare(b.match_date))
-                  .map((m) => (
-                    <FixtureStrip key={m.match_id} match={m} late={late.has(m.match_id)} />
+                  .map((m, i) => (
+                    <FixtureStrip
+                      key={m.match_id}
+                      match={m}
+                      late={late.has(m.match_id)}
+                      index={i}
+                    />
                   ))}
               </ul>
             </section>

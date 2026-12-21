@@ -11,6 +11,15 @@ import { WindowSwitch } from './WindowSwitch';
 import { TeamTabs } from './TeamTabs';
 import { formatStat } from './read';
 
+// MagnetDrop only animates; the mock exposes the delay each magnet was given.
+vi.mock('@/components/motion/MagnetDrop', () => ({
+  MagnetDrop: ({ children, delay }: { children: ReactNode; delay?: number }) => (
+    <span data-testid="drop" data-delay={delay}>
+      {children}
+    </span>
+  ),
+}));
+
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
     <a href={href} {...rest}>
@@ -80,13 +89,26 @@ describe('XiBoard', () => {
     expect(links[0]).toHaveAttribute('href', '/players/11?comp=2_27');
     expect(links[0]).toHaveAccessibleName("Open Kasper Schmeichel's profile");
     expect(links[1]).toHaveAccessibleName("Open Jamie Vardy's profile");
-    const slot = links[0]!.parentElement!;
+    const slot = links[0]!.closest('div')!;
     expect(slot.style.left).toBe('50%');
     expect(slot.style.top).toBe('92%');
     expect(screen.getByText('Schmeichel')).toBeInTheDocument();
     // The name carries a halo in the pitch colour so it reads over the pitch lines.
     expect(screen.getByText('Schmeichel').className).toContain('[paint-order:stroke_fill]');
     expect(screen.getByText(/most-used formation \(4-3-3\).* over 38 matches/)).toBeInTheDocument();
+  });
+
+  it('drops the goalkeeper first, then the rest from the back of the pitch to the front', () => {
+    render(<XiBoard lineup={lineup} comp="2_27" />);
+    const drops = screen.getAllByTestId('drop');
+    const order = drops.map((d) => [
+      within(d).getByRole('link').getAttribute('href'),
+      Number(d.getAttribute('data-delay')),
+    ]);
+    expect(order).toEqual([
+      ['/players/11?comp=2_27', 0],
+      ['/players/12?comp=2_27', 0.06],
+    ]);
   });
 
   it('names the formation on the plate when the slots carry a position', () => {

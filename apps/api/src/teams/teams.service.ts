@@ -96,6 +96,7 @@ export class TeamsService {
           xg_for: r.xg_for,
           xg_against: r.xg_against,
           xgd: r.xg_for - r.xg_against,
+          high_turnovers_per_match: r.matches > 0 ? r.high_turnovers / r.matches : null,
           style_ranks: {
             xpts: r.league_rank_xpts,
             xg_for: r.league_rank_xg_for,

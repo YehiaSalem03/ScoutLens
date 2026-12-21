@@ -116,6 +116,28 @@ test.describe('Teams', () => {
     // The fixture leader won the ball high 13 times in 2 matches, once going on to shoot.
     await expect(card.getByText(/6\.5 times a match \(1st of 2\)/)).toBeVisible();
     await expect(card.getByText(/Times a match the team won the ball in open play/)).toBeVisible();
+    // The funnel states the season totals (13 won high, 1 ended in a shot) in text as well as bars.
+    const zone = card.getByTestId('pressing-zone');
+    await expect(zone).toBeVisible();
+    await zone.scrollIntoViewIfNeeded();
+    // The shaded zone sweeps in once the pitch is on screen; a browser that never reports it visible leaves it at width 0.
+    await expect
+      .poll(async () => (await zone.locator('span[aria-hidden]').first().boundingBox())?.width ?? 0)
+      .toBeGreaterThan(50);
+    await expect(
+      card
+        .getByTestId('pressing-funnel')
+        .getByText(/13 high turnovers this season; 1 ended in a shot \(8%\)/),
+    ).toBeAttached();
+  });
+
+  test('the league table shows high turnovers a match, 6.5 for the fixture leader', async ({
+    page,
+  }) => {
+    await page.goto('/teams');
+    const table = page.getByTestId('league-table');
+    await expect(table.getByRole('columnheader', { name: /High turnovers/ })).toBeVisible();
+    await expect(page.getByTestId('team-row').first()).toContainText('6.5');
   });
 
   test('a weak position leads to the player search pre-filtered to that position', async ({

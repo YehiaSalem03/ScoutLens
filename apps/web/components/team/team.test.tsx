@@ -3,20 +3,35 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import type { Card, Dashboard } from '@scoutlens/shared';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '@/lib/api';
 import { searchHref, teamHref, parseTab, parseWindow } from '@/lib/team-params';
 import { ActionsPanel, parseActions } from './ActionsPanel';
 import { HeadlineFigure } from './HeadlineFigure';
 import { HeroKpis } from './HeroKpis';
-import { PtsVsExpected } from './LeagueTable';
+import { LeagueTable, PtsVsExpected } from './LeagueTable';
+import { DivergingBar } from './DivergingBar';
+import { TeamTabs } from './TeamTabs';
 import { SeasonGlance } from './SeasonGlance';
 import { TeamCards } from './TeamCards';
 import { TeamHero } from './TeamHero';
 import { WhatIfPanel } from './WhatIfPanel';
 import { dropoffNumbers, XptsTable } from './XptsTable';
 import { WeakPositions } from './WeakPositions';
+import { ResultChip } from './ResultChip';
 import { parseWaterfall, Waterfall, wrapLabel } from './Waterfall';
+
+/** jsdom has no IntersectionObserver; nothing scrolls into view in these tests. */
+class IdleObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+beforeEach(() => vi.stubGlobal('IntersectionObserver', IdleObserver));
+afterEach(() => vi.unstubAllGlobals());
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
@@ -147,6 +162,21 @@ describe('Waterfall', () => {
         if (d) Object.defineProperty(proto, n, d);
         else delete (proto as unknown as Record<string, unknown>)[n];
       });
+    }
+  });
+
+  it('draws every bar fully, at its exact geometry, when nothing animates', () => {
+    const { container } = render(<Waterfall title="Bridge" rows={parseWaterfall(bridge)} />);
+    const bars = container.querySelectorAll<SVGRectElement>('rect[data-mark]');
+    expect(bars).toHaveLength(5);
+    // Scale: domain -0.24..2.24 over 200 units of height, so xG difference (0 to 1.5) is 120.97 tall.
+    expect(Number(bars[0]!.getAttribute('height'))).toBeCloseTo(120.968, 2);
+    expect(Number(bars[0]!.getAttribute('y'))).toBeCloseTo(83.677, 2);
+    // The step with no change keeps its 1.5 unit minimum height.
+    expect(Number(bars[3]!.getAttribute('height'))).toBe(1.5);
+    expect(bars[1]!.getAttribute('opacity')).toBe('1');
+    for (const line of container.querySelectorAll('line[stroke-dasharray]')) {
+      expect(line.getAttribute('opacity')).toBe('1');
     }
   });
 
@@ -311,11 +341,37 @@ describe('XptsTable', () => {
     expect(first).toHaveTextContent('Beta (H)');
     expect(first).toHaveTextContent('▲ +0.90');
     expect(second).toHaveTextContent('▼ -1.80');
+    // The chip pictures the letter; the row still reads "2-0 (W)" to assistive tech.
+    expect(first).toHaveTextContent('W2-0 (W)');
+    expect(within(first!).getByTestId('result-chip')).toHaveTextContent('W');
+    expect(within(first!).getByText('(W)')).toHaveClass('sr-only');
     expect(second).toHaveTextContent('drop');
     expect(first).not.toHaveTextContent('drop');
     expect(screen.getByText(/Last 5: -0\.9 pts vs expected/)).toBeInTheDocument();
     expect(screen.queryByText(/left on the table/i)).toBeNull();
     expect(screen.getByRole('columnheader', { name: 'Pts vs exp.' })).toBeInTheDocument();
+  });
+});
+
+describe('ResultChip', () => {
+  it('shows the result letter as a picture and leaves the words to the row', () => {
+    render(<ResultChip result="W" />);
+    const chip = screen.getByTestId('result-chip');
+    expect(chip).toHaveTextContent('W');
+    expect(chip).toHaveAttribute('aria-hidden', 'true');
+    expect(chip.className).toContain('text-success');
+  });
+
+  it('colours a draw and a defeat differently from a win', () => {
+    render(
+      <>
+        <ResultChip result="D" />
+        <ResultChip result="L" />
+      </>,
+    );
+    const [d, l] = screen.getAllByTestId('result-chip');
+    expect(d!.className).toContain('text-warn');
+    expect(l!.className).toContain('text-danger');
   });
 });
 
@@ -734,5 +790,78 @@ describe('PtsVsExpected', () => {
     );
     expect(screen.getByText('+15.2').parentElement).toHaveTextContent('▲ +15.2');
     expect(screen.getByText('-4.0').parentElement).toHaveTextContent('▼ -4.0');
+  });
+});
+
+describe('LeagueTable', () => {
+  const row = (over: Partial<api.LeagueRow>) =>
+    ({
+      team_id: 1,
+      name: 'Alpha',
+      rank: 1,
+      matches: 38,
+      pts: 80,
+      xpts: 70.4,
+      points_left: -9.6,
+      gd: 40,
+      xgd: 31.25,
+      high_turnovers_per_match: 6.5,
+      ...over,
+    }) as api.LeagueRow;
+  const table = (rows: api.LeagueRow[]) =>
+    ({
+      comp_season: '2/27',
+      competition_name: 'League',
+      season_name: '2015/16',
+      rows,
+    }) as api.LeagueTable;
+
+  it('shows high turnovers per match after xGD, a dash when there is no figure', () => {
+    render(
+      <LeagueTable
+        table={table([
+          row({}),
+          row({ team_id: 2, name: 'Beta', rank: 2, high_turnovers_per_match: null }),
+        ])}
+      />,
+    );
+    expect(screen.getByRole('columnheader', { name: /High turnovers/ })).toBeInTheDocument();
+    const [alpha, beta] = screen.getAllByTestId('team-row');
+    const cells = (tr: HTMLElement) => within(tr).getAllByRole('cell');
+    expect(cells(alpha as HTMLElement).at(-1)).toHaveTextContent('6.5');
+    expect(cells(alpha as HTMLElement).at(-2)).toHaveTextContent('+31.3');
+    expect(cells(beta as HTMLElement).at(-1)).toHaveTextContent('–');
+  });
+
+  it('keeps every row, link and existing figure', () => {
+    render(<LeagueTable table={table([row({})])} />);
+    expect(screen.getByRole('link', { name: 'Alpha' })).toHaveAttribute(
+      'href',
+      teamHref(1, { comp: '2/27' }),
+    );
+    expect(screen.getByTestId('team-row')).toHaveTextContent('80');
+    expect(screen.getByTestId('team-row')).toHaveTextContent('70.4');
+    expect(screen.getByText('9.6 points above expected')).toBeInTheDocument();
+  });
+
+  it('draws the diverging bar at its resting width even with motion off', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const { container } = render(<DivergingBar value={5} max={10} />);
+    const bar = container.querySelector('[style*="width"]') as HTMLElement;
+    expect(bar.style.width).toBe('25%');
+  });
+});
+
+describe('TeamTabs', () => {
+  it('marks the active tab with the handle underline and aria-current', () => {
+    render(<TeamTabs teamId={1} comp="2/27" tab="insights" />);
+    const active = screen.getByRole('link', { current: 'page' });
+    expect(active.className).toContain('border-[var(--handle)]');
+    expect(screen.getAllByRole('link')).toHaveLength(4);
   });
 });

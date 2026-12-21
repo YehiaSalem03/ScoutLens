@@ -8,6 +8,7 @@ import { resolveCard, type CardState } from '@/hooks/resolveCard';
 import { fetchTeamDashboard, type TeamWindow } from '@/lib/api';
 import { CARD_TAB, teamHref, type TeamTab } from '@/lib/team-params';
 import { ActionsPanel } from './ActionsPanel';
+import { PressingCard } from './PressingCard';
 import { StyleRanks } from './StyleRanks';
 import { CardSlot } from '@/components/cards/CardSlot';
 import { CardVisual } from '@/components/cards/CardVisual';
@@ -96,7 +97,7 @@ export function TeamCards({
     team_pressing: (card) => (
       <div className="space-y-3">
         {intro('team_pressing')}
-        <StyleRanks card={card} />
+        <PressingCard card={card} />
       </div>
     ),
     actions: (card) => (

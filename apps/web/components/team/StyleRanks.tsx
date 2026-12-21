@@ -10,23 +10,35 @@ import { formatStat, num, str } from './read';
  * league), plus the set-piece share the API attaches as a KPI so it is not lost in the bars.
  */
 
+/** The glossary key behind a team rank row's label, when the glossary has one. */
+export function styleTermOf(row: Record<string, unknown>): string | undefined {
+  const id = str(row.metric_id);
+  const key = TEAM_STAT_TERMS[id] ?? id;
+  return glossaryEntry(key) ? key : undefined;
+}
+
+/** The caption under a card's rank bars: how to read a full bar in a league of this size. */
+export function styleLegend(card: Card): string | null {
+  const leagueSize = num(card.rows[0]?.of);
+  return leagueSize === null ? null : strings.ui.percentileLegend.teamNote(leagueSize);
+}
+
+/** The one plain line under a rank row's label: what the metric means. */
+export const styleNote = (row: Record<string, unknown>): string | undefined =>
+  strings.teams.style[str(row.metric_id)];
+
 export function StyleRanks({ card }: { card: Card }) {
   const sp = card.kpis.find((k) => k.id === 'set_piece_xg_share');
   const share = num(sp?.value);
-  const leagueSize = num(card.rows[0]?.of);
-  const termOf = (row: Record<string, unknown>) => {
-    const id = str(row.metric_id);
-    const key = TEAM_STAT_TERMS[id] ?? id;
-    return glossaryEntry(key) ? key : undefined;
-  };
   return (
     <div className="space-y-3">
       <PercentileBarsVisual
         card={card}
         rank
-        term={termOf}
-        note={(row) => strings.teams.style[str(row.metric_id)]}
-        legend={leagueSize === null ? null : strings.ui.percentileLegend.teamNote(leagueSize)}
+        animate
+        term={styleTermOf}
+        note={styleNote}
+        legend={styleLegend(card)}
       />
       {sp && share !== null && (
         <p data-testid="set-piece-share" className="text-sm">

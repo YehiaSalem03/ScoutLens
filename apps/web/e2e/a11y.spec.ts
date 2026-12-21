@@ -28,7 +28,9 @@ async function expectNoViolations(page: Page) {
 for (const scheme of THEMES) {
   test.describe(`axe, ${scheme} theme`, () => {
     test.beforeEach(async ({ page }) => {
-      await page.emulateMedia({ colorScheme: scheme });
+      // Reduced motion shows every page in its final state at once. Axe reads the blended colour of
+      // anything still fading in, so a row or magnet mid-entrance fails contrast for a frame.
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
       await page.addInitScript((s) => localStorage.setItem('scoutlens-theme', s), scheme);
     });
 

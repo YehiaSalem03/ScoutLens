@@ -1284,6 +1284,8 @@ export interface components {
                 xg_for: number;
                 xg_against: number;
                 xgd: number;
+                /** @description Open-play possessions won within 40 m of the opponent's goal, per match; null with no matches. */
+                high_turnovers_per_match: number | null;
                 style_ranks: {
                     xpts: number | null;
                     xg_for: number | null;

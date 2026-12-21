@@ -56,6 +56,31 @@ describe('GET /teams', () => {
     expect(res.headers['etag']).toBeDefined();
   });
 
+  it('adds high turnovers per match to each league row without changing the rest', async () => {
+    const res = await http().get('/teams').expect(200);
+    const alpha = res.body.rows[0];
+    // Alpha won the ball high 13 times in 2 matches.
+    expect(alpha.high_turnovers_per_match).toBe(6.5);
+    expect(alpha).toMatchObject({ matches: 2, pts: 6, gd: 3 });
+    expect(Object.keys(alpha)).toEqual([
+      'rank',
+      'team_id',
+      'name',
+      'matches',
+      'pts',
+      'xpts',
+      'points_left',
+      'gf',
+      'ga',
+      'gd',
+      'xg_for',
+      'xg_against',
+      'xgd',
+      'high_turnovers_per_match',
+      'style_ranks',
+    ]);
+  });
+
   it('answers 404 for an unknown competition-season', async () => {
     await http().get('/teams?comp=nope').expect(404);
   });

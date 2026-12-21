@@ -1,5 +1,7 @@
 import type { Card } from '@scoutlens/shared';
+import { Reveal } from '@/components/motion/Reveal';
 import { Term } from '@/components/ui/Term';
+import { STAGGER } from '@/lib/motion';
 import { strings } from '@/lib/strings';
 import { TEAM_STAT_TERMS } from '@/lib/term-for';
 import { formatStat, num, str } from './read';
@@ -21,7 +23,11 @@ export function HeroKpis({ card }: { card: Card }) {
         const rank = num(k.rank);
         const of = num(k.of);
         return (
-          <div key={str(k.id, String(i))} className="space-y-1 py-4 sm:px-5 sm:first:pl-0">
+          <Reveal
+            key={str(k.id, String(i))}
+            delay={i * STAGGER}
+            className="space-y-1 py-4 sm:px-5 sm:first:pl-0"
+          >
             <dt className="text-base text-chalk-2">
               {TEAM_STAT_TERMS[str(k.id)] ? (
                 <Term id={TEAM_STAT_TERMS[str(k.id)] as string}>{str(k.label)}</Term>
@@ -35,7 +41,7 @@ export function HeroKpis({ card }: { card: Card }) {
             <dd className="text-base text-chalk-2">
               {rank !== null && of !== null ? T.rank(rank, of) : ''}
             </dd>
-          </div>
+          </Reveal>
         );
       })}
     </dl>

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MatchSummary } from '@/lib/api';
 import { FixtureStrip } from './FixtureStrip';
 
@@ -11,6 +11,29 @@ vi.mock('next/link', () => ({
     </a>
   ),
 }));
+
+/** jsdom has no IntersectionObserver; nothing scrolls into view here. */
+class IdleObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() {
+    return [];
+  }
+}
+function media(reduced: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: reduced && query.includes('prefers-reduced-motion'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+beforeEach(() => {
+  vi.stubGlobal('IntersectionObserver', IdleObserver);
+  media(false);
+});
+afterEach(() => vi.unstubAllGlobals());
 
 const match = (over: Partial<MatchSummary> = {}): MatchSummary =>
   ({
@@ -49,5 +72,29 @@ describe('FixtureStrip', () => {
       screen.getByRole('link', { name: 'Replay Leicester City v Sunderland, Sat 8 Aug' }),
     ).toBeInTheDocument();
     expect(screen.getByText('v')).toBeInTheDocument();
+  });
+
+  it('carries a hidden Watch chip that the link name does not repeat', () => {
+    render(
+      <ul>
+        <FixtureStrip match={match()} index={3} />
+      </ul>,
+    );
+    const chip = screen.getByTestId('watch-chip');
+    expect(chip).toHaveTextContent('Watch');
+    expect(chip).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('link', { name: /^Replay Leicester City 4/ })).toBeInTheDocument();
+  });
+
+  it('shows both score discs, home 4 and away 2, with reduced motion', () => {
+    media(true);
+    render(
+      <ul>
+        <FixtureStrip match={match()} index={3} />
+      </ul>,
+    );
+    const row = screen.getByTestId('match-row');
+    expect(row).toHaveTextContent('Leicester City42Sunderland');
+    expect(row.querySelector('[style*="opacity: 0"]')).toBeNull();
   });
 });

@@ -6,6 +6,7 @@ import { DataTable, type Column } from '@/components/ui/DataTable';
 import { strings } from '@/lib/strings';
 import { PtsVsExpected } from './LeagueTable';
 import { num, str } from './read';
+import { ResultChip } from './ResultChip';
 
 /** Match numbers the API flagged as a sharp fall in expected points (`meta.dropoffs[].label` is `#n`). */
 export function dropoffNumbers(card: Card): Set<number> {
@@ -56,8 +57,8 @@ export function XptsTable({ card }: { card: Card }) {
       header: T.result,
       cell: (r) => (
         <>
-          {num(r.gf) ?? '-'}-{num(r.ga) ?? '-'}{' '}
-          <span className="text-sm text-chalk-2">({str(r.result)})</span>
+          <ResultChip result={str(r.result)} index={card.rows.indexOf(r)} />
+          {num(r.gf) ?? '-'}-{num(r.ga) ?? '-'} <span className="sr-only">({str(r.result)})</span>
         </>
       ),
     },

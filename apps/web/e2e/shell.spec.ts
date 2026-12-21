@@ -80,6 +80,8 @@ test.describe('desktop shell', () => {
     await expect(
       page.getByRole('heading', { level: 2, name: /^Gameweek \d+/ }).first(),
     ).toBeVisible();
+    // Each fixture strip offers the replay: the Watch chip is there for pointer users.
+    await expect(page.getByTestId('match-row').first()).toContainText('Watch');
     const select = page.getByLabel('Team');
     const first = (await select.locator('option').nth(1).textContent()) ?? '';
     await select.selectOption({ label: first });

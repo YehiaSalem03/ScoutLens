@@ -89,6 +89,7 @@ export function PercentileBarsVisual({
   legend,
   note,
   rank = false,
+  animate = false,
 }: {
   card: Card;
   term?: (row: Record<string, unknown>) => string | undefined;
@@ -97,6 +98,8 @@ export function PercentileBarsVisual({
   note?: (row: Record<string, unknown>) => string | undefined;
   /** The bars are league ranks (a team card): the figure carries the rank, not a percentile. */
   rank?: boolean;
+  /** Each bar grows from empty the first time it scrolls into view. Off unless a card asks. */
+  animate?: boolean;
 }) {
   return (
     <div className="space-y-2">
@@ -110,6 +113,7 @@ export function PercentileBarsVisual({
               percentile={typeof r.percentile === 'number' ? r.percentile : null}
               display={rowFigure(r)}
               rank={rank}
+              animate={animate}
               {...(hint ? { term: hint } : {})}
             />
             {line && <p className="mt-0.5 text-sm text-chalk-2">{line}</p>}

@@ -1,6 +1,7 @@
 import type { Card } from '@scoutlens/shared';
 import { strings } from '@/lib/strings';
-import { num, signed, str } from './read';
+import { HeadlineRing, HeadlineValue } from './HeadlineValue';
+import { num, str } from './read';
 
 /**
  * The tally the team page opens on: points won minus expected points ("+13.1 pts vs expected",
@@ -16,7 +17,8 @@ export function HeadlineFigure({ card }: { card: Card }) {
   const arrow =
     direction === 'left_on_table' ? '▼' : direction === 'ahead_of_expectation' ? '▲' : '';
   return (
-    <div data-testid="headline-figure" className="space-y-2 border-y-2 border-line py-4">
+    <div data-testid="headline-figure" className="relative space-y-2 border-y-2 border-line py-4">
+      <HeadlineRing />
       <p className="text-base text-chalk-2">{strings.teams.columns.left}</p>
       <p className="type-display num text-5xl leading-none md:text-6xl">
         {arrow && (
@@ -24,7 +26,7 @@ export function HeadlineFigure({ card }: { card: Card }) {
             {arrow}{' '}
           </span>
         )}
-        {signed(direction === 'in_line' ? 0 : -value)}{' '}
+        <HeadlineValue value={direction === 'in_line' ? 0 : -value || 0} />{' '}
         <span className="text-2xl font-medium">{T.unit}</span>
       </p>
       <p className="text-lg">

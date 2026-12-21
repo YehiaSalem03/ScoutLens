@@ -954,6 +954,23 @@ export const strings = {
       left: 'Pts vs expected',
       gd: 'GD',
       xgd: 'xGD',
+      highTurnovers: 'High turnovers',
+    },
+    highTurnoversHint: 'Balls won within 40 m of the opponent goal, per match',
+    pressing: {
+      zoneTitle: 'Where a high turnover is won',
+      zoneDiagram: (metres: number) =>
+        `A pitch seen from above, own goal on the left. The last ${metres} metres in front of the opponent's goal on the right are shaded: a ball won there is a high turnover.`,
+      zoneLabel: (metres: number) => `Within ${metres} m of goal`,
+      ownGoal: 'Own goal',
+      attackGoal: 'Opponent goal',
+      funnelTitle: 'What the high turnovers led to',
+      totalLabel: 'High turnovers',
+      shotLabel: 'Ended in a shot',
+      shareLabel: 'of them ended in a shot',
+      funnelSummary: (total: number, shots: number, pct: number) =>
+        `${total.toLocaleString('en-GB')} high turnovers this season; ${shots.toLocaleString('en-GB')} ended in a shot (${pct}%).`,
+      perMatchTitle: 'League rank, per match',
     },
     leftHint:
       'Points won minus expected points (xPts). Positive (▲) = the team won more points than its chances were worth; negative (▼) = fewer.',
@@ -1601,6 +1618,7 @@ export const strings = {
         ? `Replay ${home} v ${away}, ${date}`
         : `Replay ${home} ${hs}, ${away} ${as}, ${date}`,
     versus: 'v',
+    watch: 'Watch',
     showing: (shown: number, total: number) => `Showing ${shown} of ${total} matches`,
     showEarlier: 'Show earlier gameweeks',
     listLabel: (group: string) => `Matches, ${group}`,

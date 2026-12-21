@@ -1,4 +1,8 @@
+'use client';
+
+import { m } from 'motion/react';
 import Link from 'next/link';
+import { LAYOUT_ROW_LIMIT, useRowMotion } from '@/components/motion/row-motion';
 import type { LeagueTable as League } from '@/lib/api';
 import { TermHint } from '@/components/ui/TermHint';
 import { strings } from '@/lib/strings';
@@ -25,8 +29,9 @@ export function PtsVsExpected({ value, digits = 1 }: { value: number; digits?: n
 
 /**
  * The league table with the one column this product adds: points won minus expected points, drawn
- * as a bar that grows from a neutral midpoint on one shared scale. Server-rendered and static:
- * sorting by points is the table's meaning, so there is nothing to sort client-side.
+ * as a bar that grows from a neutral midpoint on one shared scale. Rows stagger in as they scroll
+ * into view. Sorting by points is the table's meaning, so there is nothing to sort client-side and
+ * no layout animation runs.
  */
 export function LeagueTable({ table }: { table: League }) {
   const C = strings.teams.columns;
@@ -63,39 +68,71 @@ export function LeagueTable({ table }: { table: League }) {
             <th scope="col" className="py-2 pr-3 text-right font-medium max-sm:hidden">
               {C.gd}
             </th>
-            <th scope="col" className="py-2 text-right font-medium max-sm:hidden">
+            <th scope="col" className="py-2 pr-3 text-right font-medium max-sm:hidden">
               <TermHint term="xgd">{C.xgd}</TermHint>
+            </th>
+            <th
+              scope="col"
+              className="py-2 text-right font-medium max-sm:hidden"
+              title={strings.teams.highTurnoversHint}
+            >
+              <TermHint term="high_turnover">{C.highTurnovers}</TermHint>
             </th>
           </tr>
         </thead>
         <tbody>
-          {table.rows.map((r) => (
-            <tr key={r.team_id} data-testid="team-row" className="border-t border-line">
-              <td className="py-2 pr-3 text-chalk-2">{r.rank}</td>
-              <td className="py-2 pr-3">
-                <Link
-                  href={teamHref(r.team_id, { comp: table.comp_season })}
-                  className="font-semibold text-chalk hover:underline"
-                >
-                  {r.name}
-                </Link>
-              </td>
-              <td className="py-2 pr-3 text-right max-sm:hidden">{r.matches}</td>
-              <td className="py-2 pr-3 text-right font-semibold">{r.pts}</td>
-              <td className="py-2 pr-3 text-right">{r.xpts.toFixed(1)}</td>
-              <td className="w-20 whitespace-nowrap py-2 pr-2 text-right">
-                <PtsVsExpected value={-r.points_left} />
-              </td>
-              <td className="w-40 py-2 pr-3 max-sm:w-24">
-                <DivergingBar value={-r.points_left} max={max} />
-                <span className="sr-only">{strings.teams.divergeLabel(-r.points_left)}</span>
-              </td>
-              <td className="py-2 pr-3 text-right max-sm:hidden">{signed(r.gd, 0)}</td>
-              <td className="py-2 text-right max-sm:hidden">{signed(r.xgd)}</td>
-            </tr>
+          {table.rows.map((r, i) => (
+            <LeagueRow key={r.team_id} row={r} comp={table.comp_season} index={i} max={max} />
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+type Row = League['rows'][number];
+
+function LeagueRow({
+  row: r,
+  comp,
+  index,
+  max,
+}: {
+  row: Row;
+  comp: string;
+  index: number;
+  max: number;
+}) {
+  // One past the layout limit: the table is never re-sorted, so rows only fade and lift in.
+  const motion = useRowMotion(index, LAYOUT_ROW_LIMIT + 1);
+  return (
+    <m.tr {...motion} data-reveal="" data-testid="team-row" className="border-t border-line">
+      <td className="py-2 pr-3 text-chalk-2">{r.rank}</td>
+      <td className="py-2 pr-3">
+        <Link
+          href={teamHref(r.team_id, { comp: comp })}
+          className="font-semibold text-chalk hover:underline"
+        >
+          {r.name}
+        </Link>
+      </td>
+      <td className="py-2 pr-3 text-right max-sm:hidden">{r.matches}</td>
+      <td className="py-2 pr-3 text-right font-semibold">{r.pts}</td>
+      <td className="py-2 pr-3 text-right">{r.xpts.toFixed(1)}</td>
+      <td className="w-20 whitespace-nowrap py-2 pr-2 text-right">
+        <PtsVsExpected value={-r.points_left} />
+      </td>
+      <td className="w-40 py-2 pr-3 max-sm:w-24">
+        <DivergingBar value={-r.points_left} max={max} />
+        <span className="sr-only">{strings.teams.divergeLabel(-r.points_left)}</span>
+      </td>
+      <td className="py-2 pr-3 text-right max-sm:hidden">{signed(r.gd, 0)}</td>
+      <td className="py-2 pr-3 text-right max-sm:hidden">{signed(r.xgd)}</td>
+      <td className="py-2 text-right max-sm:hidden">
+        {typeof r.high_turnovers_per_match === 'number'
+          ? r.high_turnovers_per_match.toFixed(1)
+          : '–'}
+      </td>
+    </m.tr>
   );
 }
