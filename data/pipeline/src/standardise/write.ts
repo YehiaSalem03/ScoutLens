@@ -45,6 +45,7 @@ export const PARQUET_TABLES = {
     ['gk_type', 'VARCHAR'],
     ['duel_type', 'VARCHAR'],
     ['card', 'VARCHAR'],
+    ['aerial_won', 'BOOLEAN'],
   ],
   shots: [
     ['event_id', 'VARCHAR'],

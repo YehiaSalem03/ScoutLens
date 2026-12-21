@@ -46,6 +46,12 @@ const NOMINAL_PERIOD_MS: Record<number, number> = {
   4: 15 * 60_000,
 };
 
+/**
+ * Event types that can carry `aerial_won` (the winner's side of an aerial duel). Checked on the full
+ * 2015/16 Premier League: 16,845 flags on exactly these types against 16,845 'Aerial Lost' duels.
+ */
+const AERIAL_WON_TYPES: ReadonlySet<string> = new Set(['Pass', 'Clearance', 'Miscontrol', 'Shot']);
+
 /** Type names whose detail object is keyed differently from the lowercased snake-case name. */
 const DETAIL_KEY_ALIASES: Record<string, string> = { goal_keeper: 'goalkeeper' };
 
@@ -249,6 +255,8 @@ export function standardiseStatsBomb(
       duel_type: type === 'Duel' ? nameOf(detail?.['type']) : null,
       // A foul or bad behaviour carries the booking under its own detail object.
       card: type === 'Foul Committed' || type === 'Bad Behaviour' ? nameOf(detail?.['card']) : null,
+      // Present only when true, so absence is false on the types that can carry it.
+      aerial_won: AERIAL_WON_TYPES.has(type) ? flag(detail?.['aerial_won']) : null,
     });
 
     if (type === 'Starting XI') {

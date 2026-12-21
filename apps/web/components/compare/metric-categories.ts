@@ -48,6 +48,9 @@ const BY_ID: Record<string, MetricCategory> = {
   dribbled_past: 'defending',
   gk_actions: 'defending',
   gk_goals_prevented: 'defending',
+  aerials_won: 'defending',
+  aerials_lost: 'defending',
+  aerial_win_pct: 'defending',
 };
 
 export function categoryOf(metricId: string): MetricCategory {

@@ -7,6 +7,8 @@ export interface MetricRow {
   label: string;
   unit: string;
   kind: string;
+  /** Catalog polarity; a `neutral` row is a figure for context, never ranked good or bad. */
+  polarity: string;
   total: number | null;
   per90: number | null;
   percentile: number | null;
@@ -30,6 +32,7 @@ export function readMetricRows(card: Card): MetricRow[] {
             label: r.label,
             unit: typeof r.unit === 'string' ? r.unit : '',
             kind: typeof r.kind === 'string' ? r.kind : 'per90',
+            polarity: typeof r.polarity === 'string' ? r.polarity : 'higher_better',
             total: n(r.total),
             per90: n(r.per90),
             percentile: n(r.percentile),

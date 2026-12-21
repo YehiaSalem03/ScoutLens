@@ -46,6 +46,11 @@ describe('commonMetrics', () => {
     expect(mixed).toContain('progressive_carries');
     expect(mixed).not.toContain('np_goals');
   });
+  it('leaves panel metrics out, so the comparison and its verdict stay on the core set', () => {
+    const cb = commonMetrics([player('CB'), player('CB')]).map((m) => m.id);
+    expect(cb).not.toContain('aerials_won');
+    expect(cb).not.toContain('aerial_win_pct');
+  });
   it('is empty when a player has no position group', () => {
     expect(commonMetrics([player('ST'), player(null)])).toEqual([]);
   });

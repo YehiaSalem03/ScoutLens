@@ -258,6 +258,17 @@ describe('kept subtype fields', () => {
     expect(gk.every((e) => e.gk_type === 'Collected')).toBe(true);
   });
 
+  it('keeps aerial_won: true on the flagged clearance, false on other carriers, NULL elsewhere', () => {
+    const won = A1.events.filter((e) => e.aerial_won === true);
+    // One headed clearance per period and side, the other side of the four Aerial Lost duels.
+    expect(won).toHaveLength(4);
+    expect(won.every((e) => e.type === 'Clearance')).toBe(true);
+    const carriers = new Set(['Pass', 'Clearance', 'Miscontrol', 'Shot']);
+    const others = A1.events.filter((e) => !carriers.has(e.type));
+    expect(others.every((e) => e.aerial_won === null)).toBe(true);
+    expect(passes.every((p) => p.aerial_won === false)).toBe(true);
+  });
+
   it('keeps the shot end height, NULL for a 2D end location', () => {
     const blocked = A1.shots.filter((s) => s.outcome === 'Blocked');
     expect(blocked.length).toBeGreaterThan(0);

@@ -1,9 +1,15 @@
-import { POSITION_GROUPS, TUNABLES } from '@scoutlens/shared';
+import { metricById, POSITION_GROUPS, TUNABLES } from '@scoutlens/shared';
 import { z } from 'zod';
 import { CardBuilder } from '../../../cards/card';
 import { SORT_KEYS, playerSearchQuerySchema } from '../../../search/search.schemas';
 import type { ToolEntity } from '../agent-state';
 import { defineTool, describePlayer } from './types';
+
+/**
+ * Sort keys the agent may use: every search sort key except the panel metrics (aerials and later),
+ * which keeps the tool schema, and so the first call's size, where the ADR 0011 trim left it.
+ */
+const AGENT_SORT_KEYS = SORT_KEYS.filter((k) => !metricById(k)?.panel) as [string, ...string[]];
 
 /** Key metrics shown per row: enough to rank by, few enough to keep ten rows inside the output cap. */
 const METRICS_PER_ROW = 3;
@@ -24,7 +30,7 @@ const schema = z.object({
     .optional()
     .describe('Least minutes.'),
   sort: z
-    .enum(SORT_KEYS)
+    .enum(AGENT_SORT_KEYS)
     .optional()
     .describe('minutes, age, name or a metric id (by percentile). Default minutes.'),
   dir: z.enum(['asc', 'desc']).optional(),

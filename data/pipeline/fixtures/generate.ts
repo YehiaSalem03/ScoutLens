@@ -11,7 +11,8 @@
  * outcome and completed ones without, under_pressure only when true, a penalty, a shot
  * with a hand-built freeze frame (2 defenders in the cone + keeper), an own goal, a
  * substitution in period 2, a substitution during first-half stoppage (46:30), a player
- * whose position group changes mid-match (mode by minutes), real stoppage times
+ * whose position group changes mid-match (mode by minutes), a headed clearance that won an
+ * aerial duel (aerial_won) next to an Aerial Lost duel, real stoppage times
  * (period 1 ends 47:10, period 2 ends 93:40), non-ASCII names, a player who appears in
  * two competitions (fixture B), and an unused substitute.
  *
@@ -380,7 +381,8 @@ function buildEvents(spec: MatchSpec): Json[] {
         2300,
         `clr-${period}-${side}`,
         base('Clearance', 9, side, 3, [12, 40], {
-          clearance: { body_part: { id: 37, name: 'Head' } },
+          // A headed clearance that won an aerial duel: StatsBomb flags the winner's action.
+          clearance: { body_part: { id: 37, name: 'Head' }, aerial_won: true },
         }),
       );
       // Bookings: a yellow (period 1 home), no card (period 1 away), a second yellow

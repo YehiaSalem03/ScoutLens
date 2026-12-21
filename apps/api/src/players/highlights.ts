@@ -46,7 +46,8 @@ export function selectHighlights(
   const byId = new Map(rows.map((r) => [r.metric_id, r]));
   const candidates: HighlightRow[] = [];
   for (const def of METRICS_CATALOG) {
-    if (def.polarity === 'neutral' || !def.groups.includes(group)) continue;
+    // Panel metrics have their own card; keeping them out leaves the core highlights as they were.
+    if (def.polarity === 'neutral' || def.panel !== null || !def.groups.includes(group)) continue;
     const r = byId.get(def.id);
     if (!r || r.percentile === null) continue;
     candidates.push({

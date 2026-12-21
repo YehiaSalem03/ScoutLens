@@ -40,7 +40,7 @@ export async function addTeamEvents(duck: Duck, events: TeamEv[]): Promise<strin
     return `('${id}', ${e.match ?? 1}, ${idx}, ${e.period ?? 1}, 0, 0, ${idx * 1000}, ${e.team}, 1, ${idx},
       ${str(e.pattern ?? 'Regular Play')}, '${e.type}', ${str(e.outcome)}, ${num(e.x)}, ${num(e.y)},
       ${num(e.endX)}, ${num(e.endY)}, NULL, FALSE, NULL, ${num(e.xt)}, NULL,
-      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)`;
+      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)`;
   });
   if (values.length > 0) await duck.conn.run(`INSERT INTO events VALUES ${values.join(',\n')}`);
   return ids;

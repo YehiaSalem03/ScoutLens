@@ -63,6 +63,12 @@ export interface StdEvent {
   duel_type?: string | null;
   /** Booking on a Foul Committed or Bad Behaviour: 'Yellow Card', 'Second Yellow' or 'Red Card'. */
   card?: string | null;
+  /**
+   * The won side of an aerial duel. StatsBomb sets `aerial_won` on the winner's Pass, Clearance,
+   * Miscontrol or Shot (the loser's is a Duel of type 'Aerial Lost'). FALSE on those four types when
+   * absent, NULL on every other type.
+   */
+  aerial_won?: boolean | null;
 }
 
 export interface StdShot {

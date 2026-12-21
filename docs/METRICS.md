@@ -132,6 +132,25 @@ metric; a test fails if a catalog metric has no row). Event names are the standa
 | Dribbled past (`dribbled_past`) | lower | `Dribbled Past` | |
 | Goals prevented (`gk_goals_prevented`) | higher | sum of `shots.xgot` minus goals over the non-penalty on-target shots the keeper faced; the keeper is `shots.gk_id`, read from the shot's freeze frame | Shots with no freeze frame (under 1%) cannot be attributed and are left out. Does not separate keeper from defence. Not in the similarity vector. Per 90 of the keeper's minutes. |
 | Goalkeeper actions (`gk_actions`) | neutral | `Goal Keeper` events | See the goalkeeper note. |
+| Aerial duels won (`aerials_won`) | higher | events with `aerial_won` (the winner's `Pass`, `Clearance`, `Miscontrol` or `Shot`) | Panel metric, see below. |
+| Aerial duels lost (`aerials_lost`) | neutral | `Duel` with `duel_type = 'Aerial Lost'` | Volume mixes how often a player goes up with how often they lose; the rate is the judgement. Panel metric. |
+| Aerial win rate (`aerial_win_pct`) | higher | 100 x aerials won / (won + lost); the denominator is the support count `aerial_duels` | Needs 20 aerial duels to rank. No duels: NULL. Panel metric. |
+
+### Panel metrics
+
+Metrics added after the core set carry a `panel` in the catalog (`aerials` so far). They are
+computed, ranked and given reliability like any other metric, and the profile shows them in their
+own card, but they are kept out of the highlights, the radar, the comparison, the key metrics, the
+similarity vector and the roles, and the agent's `search_players` sort list. Adding one therefore
+moves no figure, highlight, radar spoke, similarity score or role that was there before. They have
+no shrinkage prior yet, so they show no 80% interval until the priors are refitted.
+
+**Aerial duels.** An aerial duel has two sides in StatsBomb data. The loser's is a `Duel` of type
+`Aerial Lost`; the winner's action carries `aerial_won: true` on its `Pass`, `Clearance`,
+`Miscontrol` or `Shot` detail. On the full 2015/16 Premier League the two sides match one for one:
+16,845 `aerial_won` flags (10,519 passes, 4,847 clearances, 909 shots, 570 miscontrols) against
+16,845 `Aerial Lost` duels. The flag is kept as `events.aerial_won`: TRUE when set, FALSE on those
+four types when absent, NULL on every other type.
 
 Every polarity has a one-line provenance in the catalog (`polarityProvenance`).
 
@@ -239,14 +258,15 @@ ball-in-play clock). A big chance is a shot with xG at or above `TUNABLES.match.
 
 ## Source fields kept for later metrics
 
-No published metric reads these yet except `tackles` (above). They are nullable, and NULL means
+No published metric reads these yet except the duel fields (above). They are nullable, and NULL means
 "not recorded or not applicable", never a default.
 
 - `events.pass_type`, `pass_height`, `pass_technique`, `pass_cross`, `pass_cut_back`,
   `pass_switch`: the pass subtype. The three flags are StatsBomb's present-only-when-true
   fields, so they are `false` on a pass and NULL on every other event.
 - `events.gk_type`: the `Goal Keeper` event subtype (collected, shot saved, goal conceded...).
-- `events.duel_type`: `Tackle` or `Aerial Lost`.
+- `events.duel_type`: `Tackle` or `Aerial Lost` (read by `tackles` and `aerials_lost`).
+- `events.aerial_won`: the winner's side of an aerial duel (read by `aerials_won`).
 - `shots.end_z`: the height at which the shot crossed the goal line. NULL when the end
   location is 2D (a blocked shot, for example).
 - `players.height_cm`, `preferred_foot` (`left`, `right`, `both`) and `nationality`: from
@@ -259,7 +279,8 @@ No published metric reads these yet except `tackles` (above). They are nullable,
   `Aerial Lost`), and `tackles` counts `duel_type = 'Tackle'`. Where `duel_type` is NULL (a
   provider without it) the count falls back to "a `Duel` with a non-NULL outcome", because in
   StatsBomb only a tackle carries an outcome. `tackles_won` still reads the outcome. Aerial
-  duels won are not derivable and are not published.
+  duels are published as their own panel: an earlier version of this list said aerials won
+  were not derivable, which was wrong (see "Aerial duels" above).
 - **Goalkeeper shot-stopping** is `gk_goals_prevented` (post-shot xG faced minus goals
   conceded). It is a few dozen on-target shots per keeper-season, so it is noisy; the
   shrinkage work puts an interval on it. Save percentage is not computed. `end_z` is in pitch

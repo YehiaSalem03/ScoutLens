@@ -71,8 +71,9 @@ const playersMeta = (ctx: CompareCtx) =>
 export function commonMetrics(players: readonly ComparedPlayer[]): MetricDef[] {
   const groups = players.map((p) => p.positionGroup);
   if (groups.some((g) => g === null)) return [];
-  const shared = METRICS_CATALOG.filter((m) =>
-    groups.every((g) => m.groups.includes(g as PositionGroupId)),
+  // Panel metrics are shown on the profile only, so the comparison and its verdict stay on the core set.
+  const shared = METRICS_CATALOG.filter(
+    (m) => m.panel === null && groups.every((g) => m.groups.includes(g as PositionGroupId)),
   );
   const first = groups[0] as PositionGroupId;
   const key = new Set(keyMetricIds(first));

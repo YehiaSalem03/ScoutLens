@@ -36,7 +36,17 @@ export interface MetricDef {
   gameState: boolean;
   /** False for metrics that are ranked and shown but kept out of the z-vector (similarity and roles). */
   inVector: boolean;
+  /**
+   * The profile panel that shows this metric, for metrics added after the core set. A panel metric is
+   * ranked and shown in its own card but kept out of the highlights, the radar, the comparison and the
+   * z-vector, so adding one never moves a figure, a highlight or a similarity score that was there before.
+   */
+  panel: MetricPanel | null;
 }
+
+/** Profile panels for the metrics added after the core set (see MetricDef.panel). */
+export const METRIC_PANELS = ['aerials'] as const;
+export type MetricPanel = (typeof METRIC_PANELS)[number];
 
 const OUTFIELD = ['CB', 'FB', 'DM_CM', 'AM_W', 'ST'] as const;
 
@@ -57,6 +67,7 @@ function def(
     rate?: MetricDef['rate'];
     gameState?: true;
     noVector?: true;
+    panel?: MetricPanel;
   } = {},
 ): MetricDef {
   return {
@@ -70,7 +81,8 @@ function def(
     keyFor,
     needs: extra.needs ?? null,
     gameState: extra.gameState ?? false,
-    inVector: !extra.noVector,
+    inVector: !extra.noVector && !extra.panel,
+    panel: extra.panel ?? null,
     ...(extra.rate ? { rate: extra.rate } : {}),
   };
 }
@@ -229,7 +241,7 @@ export const METRICS_CATALOG: readonly MetricDef[] = [
     'VAEP',
     'per90',
     'higher_better',
-    'Sum of the possession value of every action: how much it raised its team\'s chance of scoring and lowered the chance of conceding within the next ten actions (data/ml/reports/vaep/model_card.md).',
+    "Sum of the possession value of every action: how much it raised its team's chance of scoring and lowered the chance of conceding within the next ten actions (data/ml/reports/vaep/model_card.md).",
     [...OUTFIELD],
     [],
     { needs: 'vaep', noVector: true },
@@ -378,6 +390,37 @@ export const METRICS_CATALOG: readonly MetricDef[] = [
     'The standardised events do not keep the goalkeeper event subtype, so volume alone says nothing about quality.',
     ['GK'],
   ),
+  // Panel metrics: appended after the core set, so no existing order (vector, display) moves.
+  def(
+    'aerials_won',
+    'Aerial duels won',
+    'per90',
+    'higher_better',
+    "Headers won against an opponent. StatsBomb records the winner's action (a pass, clearance, shot or miscontrol) with aerial_won and the loser's as an Aerial Lost duel.",
+    [...OUTFIELD],
+    [],
+    { panel: 'aerials' },
+  ),
+  def(
+    'aerials_lost',
+    'Aerial duels lost',
+    'per90',
+    'neutral',
+    'Volume mixes how often a player goes up for the ball with how often they lose, so no direction is asserted; the win rate is the judgement.',
+    [...OUTFIELD],
+    [],
+    { panel: 'aerials' },
+  ),
+  def(
+    'aerial_win_pct',
+    'Aerial win rate',
+    'rate',
+    'higher_better',
+    'Share of contested headers won: the centre-back and target-striker stat in every scouting template.',
+    [...OUTFIELD],
+    [],
+    { panel: 'aerials', rate: { numerator: 'aerials_won', denominator: 'aerial_duels' } },
+  ),
 ];
 
 /** Count metrics a rate divides but that are not published themselves. */
@@ -388,10 +431,16 @@ export const SUPPORT_COUNT_IDS = [
   'passes_completed',
   'passes_attempted_under_pressure',
   'passes_completed_under_pressure',
+  'aerial_duels',
 ] as const;
 
 export function metricById(id: string): MetricDef | undefined {
   return METRICS_CATALOG.find((m) => m.id === id);
+}
+
+/** The metrics a profile panel shows, in catalog order. */
+export function panelMetricIds(panel: MetricPanel): string[] {
+  return METRICS_CATALOG.filter((m) => m.panel === panel).map((m) => m.id);
 }
 
 /** Key metrics for a position group, in catalog order. */

@@ -35,6 +35,9 @@ const BOX_X_MIN = 102;
 const BOX_Y_MIN = 18;
 const BOX_Y_MAX = 62;
 
+/** The loser's side of an aerial duel. */
+const AERIAL_LOST = `type = 'Duel' AND duel_type = 'Aerial Lost'`;
+
 /** Tackle outcomes that count as won. Only tackles carry an outcome on a Duel (aerials do not). */
 const WON = `('Won', 'Success In Play', 'Success Out')`;
 
@@ -136,6 +139,11 @@ function countSqlFor(src: CountSource): Readonly<Record<string, string>> {
     miscontrols: evCount(`type = 'Miscontrol'`),
     dribbled_past: evCount(`type = 'Dribbled Past'`),
     gk_actions: evCount(`type = 'Goal Keeper'`),
+    // An aerial duel has two sides: the winner's action carries aerial_won, the loser's is a Duel
+    // of type 'Aerial Lost'. On StatsBomb data the two counts match across a match, one for one.
+    aerials_won: evCount('aerial_won'),
+    aerials_lost: evCount(AERIAL_LOST),
+    aerial_duels: evCount(`aerial_won OR (${AERIAL_LOST})`),
   };
 }
 
@@ -173,6 +181,7 @@ export function createEvSql(cfg: PlayerMetricConfig): string {
 WITH base AS (
   SELECT m.comp_season, e.player_id, e.match_id, e.event_id, e.type, e.outcome, e.x, e.y,
          e.end_x, e.end_y, e.xt_added, e.duel_type, COALESCE(e.under_pressure, FALSE) AS under_pressure,
+         COALESCE(e.aerial_won, FALSE) AS aerial_won,
          av.vaep, av.action_group AS vaep_group,
          COALESCE(e.type = 'Pass' AND e.play_pattern = 'From Throw In'
           AND row_number() OVER (PARTITION BY e.match_id, e.possession, e.type ORDER BY e.idx) = 1, FALSE) AS is_throw_in
@@ -189,6 +198,7 @@ WITH base AS (
   FROM base
 )
 SELECT comp_season, player_id, match_id, event_id, type, outcome, x, y, xt_added, vaep, vaep_group, duel_type, under_pressure,
+  aerial_won,
   COALESCE(type = 'Pass' AND outcome = 'Complete' AND NOT is_throw_in AND gain >= need, FALSE) AS is_prog_pass,
   COALESCE(type = 'Carry' AND gain >= need, FALSE) AS is_prog_carry,
   (type IN (${list(TOUCH_TYPES)}) AND x IS NOT NULL) AS is_touch,

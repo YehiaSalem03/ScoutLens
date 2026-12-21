@@ -66,6 +66,24 @@ test.describe('Player profile', () => {
     await expect(page.getByRole('img', { name: 'StatsBomb' })).toBeVisible();
   });
 
+  test("the aerial duels card counts a centre-back's headers won, with lost duels for context", async ({
+    page,
+  }) => {
+    // Fixture player 90104 is the left centre-back who makes the headed clearance in each half.
+    await page.goto('/players/90104?comp=9001_1');
+    const card = page.getByTestId('card-aerials');
+    await expect(card).toHaveAttribute('data-state', 'ready');
+    await expect(card.getByRole('heading', { name: 'Aerial duels' })).toBeVisible();
+    await expect(card.getByText('Won 4 of 4 aerial duels (100.0%).')).toBeVisible();
+    const ranked = card.getByRole('list', { name: 'Aerial duels' });
+    await expect(ranked.getByText('Aerial duels won')).toBeVisible();
+    await expect(ranked.getByText('Aerial win rate')).toBeVisible();
+    // The neutral count is a figure for context, not a ranked bar.
+    await expect(ranked.getByText('Aerial duels lost')).toHaveCount(0);
+    await expect(card.getByText('For context, not ranked')).toBeVisible();
+    await expect(card.getByText('Aerial duels lost')).toBeVisible();
+  });
+
   test('the active tab carries one sliding bar and two top-level panels never show at once', async ({
     page,
   }) => {

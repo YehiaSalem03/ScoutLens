@@ -60,7 +60,10 @@ CREATE TABLE events (
   pass_type TEXT NULL, pass_height TEXT NULL, pass_technique TEXT NULL, pass_cross BOOLEAN NULL,
   pass_cut_back BOOLEAN NULL, pass_switch BOOLEAN NULL, gk_type TEXT NULL, duel_type TEXT NULL,
   -- Booking shown on a Foul Committed or Bad Behaviour: 'Yellow Card', 'Second Yellow' or 'Red Card'.
-  card TEXT NULL
+  card TEXT NULL,
+  -- The winner's side of an aerial duel (the loser's is a Duel with duel_type 'Aerial Lost'). FALSE on
+  -- Pass, Clearance, Miscontrol and Shot without the flag; NULL on every other type.
+  aerial_won BOOLEAN NULL
 );
 
 CREATE TABLE shots (

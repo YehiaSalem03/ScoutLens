@@ -21,8 +21,9 @@ export interface RadarAxis {
 
 export function radarAxes(group: PositionGroupId, rows: readonly PlayerMetricRow[]): RadarAxis[] {
   const byId = new Map(rows.map((r) => [r.metric_id, r]));
+  // Panel metrics have their own card and never take a spoke from the core set.
   const eligible = METRICS_CATALOG.filter(
-    (m) => m.polarity !== 'neutral' && m.groups.includes(group),
+    (m) => m.polarity !== 'neutral' && m.panel === null && m.groups.includes(group),
   );
   const ordered = [
     ...eligible.filter((m) => m.keyFor.includes(group)),

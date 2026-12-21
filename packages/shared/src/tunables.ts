@@ -229,6 +229,7 @@ export const TUNABLES = {
         pass_completion_under_pressure_pct: 40,
         dribble_success_pct: 20,
         tackle_win_pct: 20,
+        aerial_win_pct: 20,
       } as Readonly<Record<string, number>>,
       'Design choice (2c): about 10% of a full-time player season of the denominator event; revisit against the pl1516 attempt distribution.',
     ),

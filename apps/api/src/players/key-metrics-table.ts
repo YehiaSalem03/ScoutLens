@@ -35,6 +35,62 @@ export function intervalFields(r: PlayerMetricRow): Record<string, number> {
   };
 }
 
+/**
+ * One metric as a table row: the raw figure beside its percentile, with reliability and the shrinkage
+ * interval. A player under the minutes bar has only the shrunk estimate (`estimated: true`). Undefined
+ * when the metric is not in the catalog or the player has neither row.
+ */
+export function metricTableRow(
+  id: string,
+  r: PlayerMetricRow | undefined,
+  estimate: PlayerMetricRow | undefined,
+  minutes: number,
+): MetricTableRow | undefined {
+  const def = metricById(id);
+  const e = r ? undefined : estimate;
+  if (!def || (!r && !e)) return undefined;
+  const row = r ?? (e as PlayerMetricRow);
+  const common = {
+    metric_id: id,
+    label: def.label,
+    unit: def.unit,
+    kind: def.kind,
+    polarity: def.polarity,
+    pool_size: row.pool_size,
+    minutes_to_reliable: row.minutes_to_reliable ?? null,
+  };
+  if (!r) {
+    // Under the minutes bar: only the shrunk estimate exists. A rate metric keeps its percentage in
+    // `total`, a per-90 metric in `per90`, the same places the published rows use.
+    return {
+      ...common,
+      total: def.kind === 'rate' ? (row.shrunk ?? null) : null,
+      per90: def.kind === 'rate' ? null : (row.shrunk ?? null),
+      percentile: row.pct ?? null,
+      reliable: false,
+      estimated: true,
+      ...intervalFields(row),
+    };
+  }
+  return {
+    ...common,
+    total: r.total,
+    per90: r.per90,
+    percentile: r.percentile,
+    reliable: reliableOf(r, minutes),
+    estimated: false,
+    ...intervalFields(r),
+  };
+}
+
+export type MetricTableRow = Record<string, unknown> & {
+  metric_id: string;
+  total: number | null;
+  per90: number | null;
+  percentile: number | null;
+  estimated: boolean;
+};
+
 export async function buildKeyMetricsTable(ctx: PlayerCtx): Promise<CardBuilder> {
   const base = {
     id: 'key_metrics_table',
@@ -51,46 +107,8 @@ export async function buildKeyMetricsTable(ctx: PlayerCtx): Promise<CardBuilder>
   const byId = new Map((await ctx.metrics()).map((r) => [r.metric_id, r]));
   const estimated = new Map((await ctx.estimates()).map((r) => [r.metric_id, r]));
   const rows = keyMetricIds(ctx.positionGroup).flatMap((id) => {
-    const def = metricById(id);
-    const r = byId.get(id);
-    const e = r ? undefined : estimated.get(id);
-    if (!def || (!r && !e)) return [];
-    const row = r ?? (e as PlayerMetricRow);
-    const common = {
-      metric_id: id,
-      label: def.label,
-      unit: def.unit,
-      kind: def.kind,
-      polarity: def.polarity,
-      pool_size: row.pool_size,
-      minutes_to_reliable: row.minutes_to_reliable ?? null,
-    };
-    if (!r) {
-      // Under the minutes bar: only the shrunk estimate exists. A rate metric keeps its percentage in
-      // `total`, a per-90 metric in `per90`, the same places the published rows use.
-      return [
-        {
-          ...common,
-          total: def.kind === 'rate' ? (row.shrunk ?? null) : null,
-          per90: def.kind === 'rate' ? null : (row.shrunk ?? null),
-          percentile: row.pct ?? null,
-          reliable: false,
-          estimated: true,
-          ...intervalFields(row),
-        },
-      ];
-    }
-    return [
-      {
-        ...common,
-        total: r.total,
-        per90: r.per90,
-        percentile: r.percentile,
-        reliable: reliableOf(r, ctx.minutes),
-        estimated: false,
-        ...intervalFields(r),
-      },
-    ];
+    const row = metricTableRow(id, byId.get(id), estimated.get(id), ctx.minutes);
+    return row ? [row] : [];
   });
   if (rows.length === 0) {
     return new CardBuilder({

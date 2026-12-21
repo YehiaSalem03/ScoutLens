@@ -1,0 +1,90 @@
+/**
+ * Profile panels: one card per group of metrics added after the core set (MetricDef.panel), in the
+ * same row shape as the key-metrics table so the web draws them with the same bars.
+ *
+ * Design position: a panel metric never enters the highlights, the radar or the comparison, so this
+ * card is where it is seen. Rows are only the metrics ranked for the player's position group: a
+ * metric outside the group has no percentile to draw, and showing it bare would read as a gap.
+ */
+import { metricById, panelMetricIds, TUNABLES, type MetricPanel } from '@scoutlens/shared';
+import { CardBuilder } from '../cards/card';
+import type { PlayerCtx, PlayerMetricRow } from './context';
+import { metricTableRow, type MetricTableRow } from './key-metrics-table';
+
+interface PanelCopy {
+  title: string;
+  subtitle: string;
+  /** One sentence from the season totals, or '' when there is nothing to say. */
+  insight(byId: ReadonlyMap<string, PlayerMetricRow>): string;
+}
+
+const count = (byId: ReadonlyMap<string, PlayerMetricRow>, id: string): number =>
+  Math.round(byId.get(id)?.total ?? 0);
+
+const PANELS: Record<MetricPanel, PanelCopy> = {
+  aerials: {
+    title: 'Aerial duels',
+    subtitle:
+      'Headers contested against an opponent, whole competition-season; percentile is within the position group',
+    insight(byId) {
+      const won = count(byId, 'aerials_won');
+      const contested = won + count(byId, 'aerials_lost');
+      if (contested === 0) return 'No aerial duels recorded this season.';
+      const pct = (100 * won) / contested;
+      return `Won ${won} of ${contested} aerial duels (${pct.toFixed(1)}%).`;
+    },
+  },
+};
+
+export function panelTitle(panel: MetricPanel): string {
+  return PANELS[panel].title;
+}
+
+/** The card for one panel. `id` is the panel id, so the web can place it like any other card. */
+export async function buildMetricPanel(panel: MetricPanel, ctx: PlayerCtx): Promise<CardBuilder> {
+  const copy = PANELS[panel];
+  const base = { id: panel, title: copy.title, type: 'table' as const, subtitle: copy.subtitle };
+  if (!ctx.positionGroup) {
+    return new CardBuilder({
+      ...base,
+      emptyReason: 'The player has no position group in this competition-season.',
+    });
+  }
+  const group = ctx.positionGroup;
+  const ids = panelMetricIds(panel).filter((id) => metricById(id)?.groups.includes(group));
+  if (ids.length === 0) {
+    return new CardBuilder({
+      ...base,
+      emptyReason: `${copy.title} are not ranked for the ${group} group.`,
+    });
+  }
+  const byId = new Map((await ctx.metrics()).map((r) => [r.metric_id, r]));
+  const estimated = new Map((await ctx.estimates()).map((r) => [r.metric_id, r]));
+  const rows = ids.flatMap((id): MetricTableRow[] => {
+    const row = metricTableRow(id, byId.get(id), estimated.get(id), ctx.minutes);
+    return row ? [row] : [];
+  });
+  if (rows.length === 0) {
+    return new CardBuilder({
+      ...base,
+      emptyReason: 'No figures were computed for this player in this competition-season.',
+    });
+  }
+  const card = new CardBuilder({
+    ...base,
+    rows,
+    insight: copy.insight(byId),
+    meta: {
+      position_group: group,
+      comp_season: ctx.compSeason,
+      minutes: Math.round(ctx.minutes),
+      panel,
+    },
+  });
+  if (rows.every((r) => r.percentile === null)) {
+    card.note(
+      `Percentiles are not published: the player is under the minutes bar, or the position group has fewer than ${TUNABLES.metrics.minPoolSize.value} qualifying players.`,
+    );
+  }
+  return card;
+}

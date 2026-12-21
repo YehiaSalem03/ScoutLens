@@ -664,6 +664,7 @@ export const strings = {
       radar: 'Season radar',
       form_trend: 'Form trend',
       key_metrics_table: 'Key metrics',
+      aerials: 'Aerial duels',
       game_state: 'Game state',
       vaep: 'Possession value (VAEP)',
       top_actions: 'Biggest actions',
@@ -698,6 +699,10 @@ export const strings = {
         `Match ${match}: ${value === null ? 'n/a' : value.toFixed(2)}${played ? '' : ' (did not play)'}`,
     },
     keyMetrics: { metric: 'Metric', total: 'Total', per90: 'Per 90', percentile: 'Percentile' },
+    panel: {
+      context: 'For context, not ranked',
+      contextHint: 'Volume alone does not say whether this is good or bad.',
+    },
     notAvailable: 'n/a',
     compareLink: 'Compare',
     tabsLabel: 'Player sections',

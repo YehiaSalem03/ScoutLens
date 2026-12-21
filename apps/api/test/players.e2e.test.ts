@@ -13,6 +13,7 @@ interface Card {
   kpis: Record<string, unknown>[];
   series: Record<string, unknown>[];
   meta: Record<string, unknown>;
+  insight: string;
   period_scope: string;
   period: { preset: string } | null;
 }
@@ -26,6 +27,7 @@ interface Dashboard {
 /** Synthetic fixture players (fixture A, comp-season 9001_1): a GK, a CB and a ST with shots. */
 const GK = 90101;
 const CB = 90103;
+const CB_LEFT = 90104;
 const ST = 90110;
 const FIXTURE_PLAYERS = Array.from({ length: 13 }, (_, i) => 90101 + i);
 
@@ -71,13 +73,14 @@ describe('GET /players/:id', () => {
 });
 
 describe('GET /players/:id/dashboard', () => {
-  it('builds all eight cards, none failed, with the scope declared on each', async () => {
+  it('builds all nine cards, none failed, with the scope declared on each', async () => {
     const dash = (await http().get(`/players/${ST}/dashboard`).expect(200)).body as Dashboard;
     expect(dash.charts.map((c) => c.id)).toEqual([
       'highlights',
       'radar',
       'form_trend',
       'key_metrics_table',
+      'aerials',
       'game_state',
       'vaep',
       'top_actions',
@@ -92,6 +95,7 @@ describe('GET /players/:id/dashboard', () => {
       radar: 'snapshot',
       form_trend: 'filtered',
       key_metrics_table: 'snapshot',
+      aerials: 'snapshot',
       game_state: 'snapshot',
       vaep: 'snapshot',
       top_actions: 'snapshot',
@@ -118,6 +122,30 @@ describe('GET /players/:id/dashboard', () => {
     expect(byId['radar']?.has_data).toBe(false);
     expect(byId['similar_preview']?.empty_reason).toBeTruthy();
     expect(byId['key_metrics_table']?.rows.length).toBeGreaterThan(0);
+  });
+
+  it('counts the aerial duels a centre-back won from the flagged headed clearances', async () => {
+    // The left centre-back makes the headed clearance in each half; nobody on the other side lost
+    // those exact duels in the fixture, so the rate is 4 of 4.
+    const dash = (await http().get(`/players/${CB_LEFT}/dashboard`).expect(200)).body as Dashboard;
+    const card = dash.charts.find((c) => c.id === 'aerials')!;
+    expect(card.has_data).toBe(true);
+    expect(card.rows.map((r) => r['metric_id'])).toEqual([
+      'aerials_won',
+      'aerials_lost',
+      'aerial_win_pct',
+    ]);
+    const won = card.rows.find((r) => r['metric_id'] === 'aerials_won')!;
+    // One headed clearance per half in each of the two fixture matches.
+    expect(won['total']).toBe(4);
+    expect(card.insight).toBe('Won 4 of 4 aerial duels (100.0%).');
+  });
+
+  it('says the goalkeeper has no aerial panel instead of drawing an empty one', async () => {
+    const dash = (await http().get(`/players/${GK}/dashboard`).expect(200)).body as Dashboard;
+    const card = dash.charts.find((c) => c.id === 'aerials')!;
+    expect(card.has_data).toBe(false);
+    expect(card.empty_reason).toMatch(/not ranked for the GK group/);
   });
 
   it('draws the form trend over the team matches and says why there is no comparison with 2 matches', async () => {

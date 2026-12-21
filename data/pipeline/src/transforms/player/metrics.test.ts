@@ -22,6 +22,7 @@ const cfg = {
     pass_completion_under_pressure_pct: 1,
     dribble_success_pct: 1,
     tackle_win_pct: 1,
+    aerial_win_pct: 1,
   },
 };
 
@@ -98,7 +99,8 @@ const P1: Ev[] = [
   },
   { id: 9, player: 1, type: 'Carry', x: 30, y: 40, endX: 70, endY: 40, xt: 0.03 },
   { id: 10, player: 1, type: 'Carry', x: 62, y: 40, endX: 70, endY: 40 },
-  { id: 11, player: 1, type: 'Shot', outcome: 'Goal', x: 110, y: 40 },
+  // A headed goal that won an aerial duel.
+  { id: 11, player: 1, type: 'Shot', outcome: 'Goal', x: 110, y: 40, aerialWon: true },
   { id: 12, player: 1, type: 'Shot', outcome: 'Saved', x: 103, y: 20 },
   { id: 13, player: 1, type: 'Shot', outcome: 'Off T', x: 110, y: 70 },
   { id: 14, player: 1, type: 'Ball Receipt*', x: 110, y: 40 },
@@ -123,18 +125,23 @@ const P3: Ev[] = [
   { id: 41, player: 3, type: 'Duel', outcome: 'Won' },
   { id: 42, player: 3, type: 'Duel', outcome: 'Success In Play' },
   { id: 43, player: 3, type: 'Duel', outcome: 'Lost In Play' },
-  { id: 44, player: 3, type: 'Duel', outcome: null },
+  // An aerial lost has no outcome, so it is not a tackle under either rule.
+  { id: 44, player: 3, type: 'Duel', outcome: null, duelType: 'Aerial Lost' },
   { id: 45, player: 3, type: 'Interception', outcome: 'Won' },
   { id: 46, player: 3, type: 'Interception', outcome: 'Lost In Play' },
   ...simple(47, 'Block', 2),
-  { id: 49, player: 3, type: 'Clearance', x: 120, y: 80 },
-  ...simple(50, 'Clearance', 2),
+  // Two headed clearances that won the duel (49, 50) and one on the ground (51).
+  { id: 49, player: 3, type: 'Clearance', x: 120, y: 80, aerialWon: true },
+  { id: 50, player: 3, type: 'Clearance', aerialWon: true },
+  { id: 51, player: 3, type: 'Clearance', aerialWon: false },
   ...simple(52, 'Ball Recovery', 1),
   ...simple(53, 'Pressure', 4),
   ...simple(57, 'Foul Committed', 2),
   ...simple(59, 'Foul Won', 1),
   ...simple(60, 'Dispossessed', 1),
-  ...simple(61, 'Miscontrol', 2),
+  // A won header that went astray still won the duel.
+  { id: 61, player: 3, type: 'Miscontrol', aerialWon: true },
+  { id: 62, player: 3, type: 'Miscontrol', aerialWon: false },
   ...simple(63, 'Dribbled Past', 1),
   { id: 64, player: 3, type: 'Dribble', outcome: 'Complete' },
   { id: 65, player: 3, type: 'Dribble', outcome: 'Incomplete' },
@@ -178,6 +185,10 @@ const EXPECT: Record<string, [number | null, number | null, number | null, numbe
   miscontrols: [0, 0, 2, 0],
   dribbled_past: [0, 0, 1, 0],
   gk_actions: [0, 0, 0, 3],
+  // P1 won one header (the goal). P3 won three (clearances 49, 50, miscontrol 61) and lost one (duel 44).
+  aerials_won: [1, 0, 3, 0],
+  aerials_lost: [0, 0, 1, 0],
+  aerial_win_pct: [100, null, 75, null],
   // P1's shots 21 and 22 are on target with xGOT 0.5 and 0.3 against xG 0.4 and 0.1: (0.1) + (0.2).
   shot_placement: [0.3, 0, 0, 0],
   // GK 4 faced both (the penalty has no xGOT): (0.5 - goal) + (0.3 - no goal) = -0.5 + 0.3.

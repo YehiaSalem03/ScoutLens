@@ -5,6 +5,7 @@ import { buildFormTrend } from './form-trend';
 import { buildGameState } from './game-state-card';
 import { buildHighlights } from './highlights';
 import { buildKeyMetricsTable } from './key-metrics-table';
+import { buildMetricPanel } from './metric-panel';
 import { buildRadar } from './radar';
 import { buildSimilarPreview } from './similar-preview';
 import { buildTopActions, buildVaep } from './vaep-card';
@@ -14,6 +15,7 @@ export const PLAYER_BUILDERS: readonly BuilderDescriptor<PlayerCtx>[] = [
   { id: 'radar', scope: 'snapshot', build: buildRadar },
   { id: 'form_trend', scope: 'window', build: buildFormTrend },
   { id: 'key_metrics_table', scope: 'snapshot', build: buildKeyMetricsTable },
+  { id: 'aerials', scope: 'snapshot', build: (ctx) => buildMetricPanel('aerials', ctx) },
   { id: 'game_state', scope: 'snapshot', build: buildGameState },
   { id: 'vaep', scope: 'snapshot', build: buildVaep },
   { id: 'top_actions', scope: 'snapshot', build: buildTopActions },

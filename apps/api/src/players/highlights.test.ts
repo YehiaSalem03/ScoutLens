@@ -48,6 +48,17 @@ describe('selectHighlights', () => {
     });
   });
 
+  it('leaves panel metrics (aerials) to their own card, so the core highlights do not move', () => {
+    const out = selectHighlights('CB', [
+      row('aerials_won', 99),
+      row('aerial_win_pct', 1),
+      row('tackles_won', 90),
+    ]);
+    expect(out.strengths.map((s) => s.metric_id)).toEqual(['tackles_won']);
+    expect(out.weaknesses).toEqual([]);
+    expect(out.considered).toBe(1);
+  });
+
   it('skips metrics without a percentile (absence is not a weakness) and metrics outside the group', () => {
     const out = selectHighlights('ST', [row('np_goals', null), row('tackles_won', 2)]);
     expect(out.considered).toBe(0);
@@ -64,6 +75,15 @@ describe('radarAxes', () => {
       row('np_shots', 10),
     ]);
     expect(axes.map((a) => a.metric_id)).toEqual(['np_goals', 'np_shots', 'xa']);
+  });
+
+  it('never gives a spoke to a panel metric', () => {
+    const axes = radarAxes('CB', [
+      row('tackles_won', 50),
+      row('aerials_won', 90),
+      row('aerial_win_pct', 90),
+    ]);
+    expect(axes.map((a) => a.metric_id)).toEqual(['tackles_won']);
   });
 
   it('puts key metrics first and caps the axis count', () => {

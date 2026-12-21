@@ -433,7 +433,10 @@
                 "miscontrols",
                 "dribbled_past",
                 "gk_goals_prevented",
-                "gk_actions"
+                "gk_actions",
+                "aerials_won",
+                "aerials_lost",
+                "aerial_win_pct"
               ]
             }
           },

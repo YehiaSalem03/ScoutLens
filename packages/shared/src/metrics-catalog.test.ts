@@ -5,6 +5,7 @@ import {
   SUPPORT_COUNT_IDS,
   keyMetricIds,
   metricById,
+  panelMetricIds,
   vectorMetricIds,
 } from './metrics-catalog';
 import { TUNABLES } from './tunables';
@@ -36,6 +37,25 @@ describe('metrics catalog', () => {
       expect(known.has(m.rate?.denominator ?? '')).toBe(true);
       expect(TUNABLES.metrics.minRateAttempts.value[m.id]).toBeGreaterThan(0);
     }
+  });
+
+  it('keeps panel metrics out of the vector and the key metrics', () => {
+    const panel = METRICS_CATALOG.filter((m) => m.panel !== null);
+    expect(panel.map((m) => m.id)).toEqual(
+      expect.arrayContaining(['aerials_won', 'aerials_lost', 'aerial_win_pct']),
+    );
+    for (const m of panel) {
+      expect(m.inVector, m.id).toBe(false);
+      expect(m.keyFor, m.id).toEqual([]);
+      for (const g of POSITION_GROUPS)
+        expect(vectorMetricIds(g, { xg: true, xt: true })).not.toContain(m.id);
+    }
+    expect(panelMetricIds('aerials')).toEqual(['aerials_won', 'aerials_lost', 'aerial_win_pct']);
+  });
+
+  it('appends panel metrics after the core set, so no core position moves', () => {
+    const firstPanel = METRICS_CATALOG.findIndex((m) => m.panel !== null);
+    expect(METRICS_CATALOG.slice(firstPanel).every((m) => m.panel !== null)).toBe(true);
   });
 
   it('drops model-dependent dimensions from the vector when the model is absent', () => {
