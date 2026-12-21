@@ -81,6 +81,61 @@ describe('MetricPanelVisual', () => {
     expect(screen.getByText('1.34 per 90')).toBeVisible();
   });
 
+  it('draws possession-adjusted counts beside the raw ones and the team share as context', () => {
+    const padj = makeCard({
+      id: 'possession_adjusted',
+      title: 'Defending, adjusted for possession',
+      type: 'table',
+      rows: [
+        {
+          metric_id: 'tackles_won',
+          label: 'Tackles won',
+          unit: 'per 90',
+          kind: 'per90',
+          polarity: 'higher_better',
+          total: 40,
+          per90: 1.2,
+          percentile: 55,
+          estimated: false,
+        },
+        {
+          metric_id: 'tackles_won_padj',
+          label: 'Tackles won, possession-adjusted',
+          unit: 'per 90',
+          kind: 'per90',
+          polarity: 'higher_better',
+          total: 62,
+          per90: 1.86,
+          percentile: 80,
+          estimated: false,
+        },
+        {
+          metric_id: 'possession_share',
+          label: "Team's share of passes while on the pitch",
+          unit: '%',
+          kind: 'rate',
+          polarity: 'neutral',
+          total: 62.5,
+          per90: null,
+          percentile: 70,
+          estimated: false,
+        },
+      ],
+    });
+    render(<>{profileVisual(padj)}</>);
+    const list = screen.getByRole('list', { name: 'Defending, adjusted for possession' });
+    expect(
+      within(list)
+        .getAllByRole('meter')
+        .map((m) => m.getAttribute('aria-label')),
+    ).toEqual(['Tackles won', 'Tackles won, possession-adjusted']);
+    expect(screen.getByText('1.86 per 90')).toBeVisible();
+    expect(screen.getByText('62.5%')).toBeVisible();
+    expect(
+      screen.queryByRole('meter', { name: "Team's share of passes while on the pitch" }),
+    ).not.toBeInTheDocument();
+  });
+
   it('is the visual the profile picks for the aerials card', () => {
     render(<>{profileVisual(card)}</>);
     expect(screen.getByRole('list', { name: 'Aerial duels' })).toBeInTheDocument();

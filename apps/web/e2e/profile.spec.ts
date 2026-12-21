@@ -84,6 +84,22 @@ test.describe('Player profile', () => {
     await expect(card.getByText('Aerial duels lost')).toBeVisible();
   });
 
+  test('possession-adjusted defending sits beside the raw counts, with the team share as context', async ({
+    page,
+  }) => {
+    await page.goto('/players/90103?comp=9001_1');
+    const card = page.getByTestId('card-possession_adjusted');
+    await expect(card).toHaveAttribute('data-state', 'ready');
+    await expect(
+      card.getByRole('heading', { name: 'Defending, adjusted for possession' }),
+    ).toBeVisible();
+    const ranked = card.getByRole('list', { name: 'Defending, adjusted for possession' });
+    await expect(ranked.getByText('Tackles won', { exact: true })).toBeVisible();
+    await expect(ranked.getByText('Tackles won, possession-adjusted')).toBeVisible();
+    await expect(card.getByText("Team's share of passes while on the pitch")).toBeVisible();
+    await expect(card.getByText(/^The team had \d+\.\d% of the passes/)).toBeVisible();
+  });
+
   test('the active tab carries one sliding bar and two top-level panels never show at once', async ({
     page,
   }) => {

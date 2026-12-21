@@ -665,6 +665,7 @@ export const strings = {
       form_trend: 'Form trend',
       key_metrics_table: 'Key metrics',
       aerials: 'Aerial duels',
+      possession_adjusted: 'Defending, adjusted for possession',
       game_state: 'Game state',
       vaep: 'Possession value (VAEP)',
       top_actions: 'Biggest actions',

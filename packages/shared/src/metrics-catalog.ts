@@ -45,7 +45,7 @@ export interface MetricDef {
 }
 
 /** Profile panels for the metrics added after the core set (see MetricDef.panel). */
-export const METRIC_PANELS = ['aerials'] as const;
+export const METRIC_PANELS = ['aerials', 'possession_adjusted'] as const;
 export type MetricPanel = (typeof METRIC_PANELS)[number];
 
 const OUTFIELD = ['CB', 'FB', 'DM_CM', 'AM_W', 'ST'] as const;
@@ -421,6 +421,39 @@ export const METRICS_CATALOG: readonly MetricDef[] = [
     [],
     { panel: 'aerials', rate: { numerator: 'aerials_won', denominator: 'aerial_duels' } },
   ),
+  def(
+    'tackles_won_padj',
+    'Tackles won, possession-adjusted',
+    'per90',
+    'higher_better',
+    "Tackles won scaled by the sigmoid 2 / (1 + e^(-0.1 x (possession - 50))) of the team's share of passes while the player was on the pitch (StatsBomb's possession adjustment): a defender whose team keeps the ball has fewer chances to tackle, so the count is scaled up, and down for a team that rarely has it.",
+    ['CB', 'FB', 'DM_CM', 'AM_W'],
+    [],
+    { panel: 'possession_adjusted' },
+  ),
+  def(
+    'interceptions_padj',
+    'Interceptions, possession-adjusted',
+    'per90',
+    'higher_better',
+    'Interceptions scaled by the same possession sigmoid as possession-adjusted tackles.',
+    ['CB', 'FB', 'DM_CM'],
+    [],
+    { panel: 'possession_adjusted' },
+  ),
+  def(
+    'possession_share',
+    "Team's share of passes while on the pitch",
+    'rate',
+    'neutral',
+    'Context for the adjustment, not a skill: each match is weighted by the minutes the player played in it.',
+    ['CB', 'FB', 'DM_CM', 'AM_W'],
+    [],
+    {
+      panel: 'possession_adjusted',
+      rate: { numerator: 'possession_share_minutes', denominator: 'possession_minutes' },
+    },
+  ),
 ];
 
 /** Count metrics a rate divides but that are not published themselves. */
@@ -432,6 +465,8 @@ export const SUPPORT_COUNT_IDS = [
   'passes_attempted_under_pressure',
   'passes_completed_under_pressure',
   'aerial_duels',
+  'possession_share_minutes',
+  'possession_minutes',
 ] as const;
 
 export function metricById(id: string): MetricDef | undefined {

@@ -39,7 +39,11 @@ const BOX_Y_MAX = 62;
 const AERIAL_LOST = `type = 'Duel' AND duel_type = 'Aerial Lost'`;
 
 /** Tackle outcomes that count as won. Only tackles carry an outcome on a Duel (aerials do not). */
-const WON = `('Won', 'Success In Play', 'Success Out')`;
+const WON_OUTCOMES = `('Won', 'Success In Play', 'Success Out')`;
+
+/** Tackles and interceptions that won the ball: the raw metrics and their possession-adjusted twins. */
+const TACKLE_WON = `type = 'Duel' AND outcome IN ${WON_OUTCOMES}`;
+const INTERCEPTION_WON = `type = 'Interception' AND outcome IN ${WON_OUTCOMES}`;
 
 /**
  * Where a count query reads from and how it groups. The same metric definitions run three
@@ -82,6 +86,12 @@ function countSqlFor(src: CountSource): Readonly<Record<string, string>> {
   /** Sum of the VAEP value of the player's actions, all of them or one profile group; empty without the VAEP models. */
   const vaepSum = (group?: string): string =>
     `SELECT ${cols()}, sum(vaep)::DOUBLE AS total FROM ${src.ev} WHERE vaep IS NOT NULL${group ? ` AND vaep_group = '${group}'` : ''} GROUP BY ${cols()}`;
+  /** A count scaled by the player's possession factor (`_padj`, one per competition-season and player). */
+  const possessionAdjusted = (where: string): string =>
+    `SELECT ${cols('t.')}, (t.total * f.factor)::DOUBLE AS total FROM (${evCount(where)}) t JOIN _padj f ON f.comp_season = t.comp_season AND f.player_id = t.player_id`;
+  /** An aggregate over the matches the player was on the pitch for (`_poss`). */
+  const possessionAgg = (agg: string): string =>
+    `SELECT ${cols()}, ${agg}::DOUBLE AS total FROM _poss GROUP BY ${cols()}`;
   /** Shots a goalkeeper FACED: the same grouping with the keeper (from the freeze frame) as the player. */
   const faced = (agg: string, where: string): string => {
     const asKeeper = (k: string): string => (k === 'player_id' ? 'gk_id' : k);
@@ -127,8 +137,8 @@ function countSqlFor(src: CountSource): Readonly<Record<string, string>> {
     tackles: evCount(
       `type = 'Duel' AND (duel_type = 'Tackle' OR (duel_type IS NULL AND outcome IS NOT NULL))`,
     ),
-    tackles_won: evCount(`type = 'Duel' AND outcome IN ${WON}`),
-    interceptions: evCount(`type = 'Interception' AND outcome IN ${WON}`),
+    tackles_won: evCount(TACKLE_WON),
+    interceptions: evCount(INTERCEPTION_WON),
     blocks: evCount(`type = 'Block'`),
     clearances: evCount(`type = 'Clearance'`),
     ball_recoveries: evCount(`type = 'Ball Recovery'`),
@@ -144,6 +154,13 @@ function countSqlFor(src: CountSource): Readonly<Record<string, string>> {
     aerials_won: evCount('aerial_won'),
     aerials_lost: evCount(AERIAL_LOST),
     aerial_duels: evCount(`aerial_won OR (${AERIAL_LOST})`),
+    // Possession-adjusted: the raw count times the player's factor from `_padj`, so per-match totals
+    // add up to the season total and the split-half reliability reads the same rows.
+    tackles_won_padj: possessionAdjusted(TACKLE_WON),
+    interceptions_padj: possessionAdjusted(INTERCEPTION_WON),
+    // The weighted share is 100 x these two: minutes x share and minutes, per match played.
+    possession_share_minutes: possessionAgg('sum(minutes * share)'),
+    possession_minutes: possessionAgg('sum(minutes)'),
   };
 }
 
@@ -205,6 +222,42 @@ SELECT comp_season, player_id, match_id, event_id, type, outcome, x, y, xt_added
   LEAST(GREATEST(floor(x / ${cfg.binYards})::INTEGER, 0), ${nx - 1}) AS bin_x,
   LEAST(GREATEST(floor(y / ${cfg.binYards})::INTEGER, 0), ${ny - 1}) AS bin_y
 FROM geo`;
+}
+
+/**
+ * The possession context of the possession adjustment, as two temp tables.
+ *
+ * `_poss`: one row per match a player was on the pitch for, with their team's share of the passes in it
+ * (the match screen's possession: passes other than injury clearances, periods 1 to 4). `_padj`: one row
+ * per competition-season and player, with that share weighted by the minutes played in each match (not
+ * the team's season average, so a player who only played the low-possession games is read as such) and
+ * the factor 2 / (1 + e^(-slope x (p - centre))) of it, p in percent.
+ */
+export function createPossessionSql(cfg: PlayerMetricConfig): string[] {
+  const { centre, slope } = cfg.possessionAdjustment;
+  return [
+    `CREATE TEMP TABLE _poss AS
+WITH passes AS (
+  SELECT match_id, team_id,
+    count(*) FILTER (WHERE type = 'Pass' AND COALESCE(outcome, '') <> 'Injury Clearance') AS n
+  FROM events WHERE period <= 4 GROUP BY match_id, team_id
+), share AS (
+  SELECT match_id, team_id, n::DOUBLE / NULLIF(sum(n) OVER (PARTITION BY match_id), 0) AS share
+  FROM passes
+)
+SELECT m.comp_season, pm.match_id, pm.player_id, pm.minutes, s.share
+FROM player_match pm
+JOIN matches m ON m.match_id = pm.match_id
+JOIN share s ON s.match_id = pm.match_id AND s.team_id = pm.team_id
+WHERE COALESCE(pm.minutes, 0) > 0 AND s.share IS NOT NULL`,
+    `CREATE TEMP TABLE _padj AS
+SELECT comp_season, player_id, p,
+  2.0 / (1.0 + exp(-${slope} * (p - ${centre}))) AS factor
+FROM (
+  SELECT comp_season, player_id, 100.0 * sum(minutes * share) / sum(minutes) AS p
+  FROM _poss GROUP BY comp_season, player_id
+)`,
+  ];
 }
 
 export const CREATE_SHOTS_SQL = `CREATE TEMP TABLE _shots AS

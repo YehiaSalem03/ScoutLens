@@ -24,6 +24,8 @@ export interface PlayerMetricConfig {
   reliability: { minHalfMinutes: number; targetR: number; minPlayers: number };
   /** Minutes before a player gets an empirical-Bayes estimate and interval. */
   shrinkageMinMinutes: number;
+  /** Sigmoid of the possession adjustment (tackles and interceptions). */
+  possessionAdjustment: { centre: number; slope: number };
 }
 
 export function defaultPlayerMetricConfig(): PlayerMetricConfig {
@@ -46,5 +48,6 @@ export function defaultPlayerMetricConfig(): PlayerMetricConfig {
       minPlayers: t.reliability.minPlayers.value,
     },
     shrinkageMinMinutes: t.shrinkage.minMinutes.value,
+    possessionAdjustment: { ...t.metrics.possessionAdjustment.value },
   };
 }

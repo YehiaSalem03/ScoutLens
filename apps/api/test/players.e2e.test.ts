@@ -73,7 +73,7 @@ describe('GET /players/:id', () => {
 });
 
 describe('GET /players/:id/dashboard', () => {
-  it('builds all nine cards, none failed, with the scope declared on each', async () => {
+  it('builds all ten cards, none failed, with the scope declared on each', async () => {
     const dash = (await http().get(`/players/${ST}/dashboard`).expect(200)).body as Dashboard;
     expect(dash.charts.map((c) => c.id)).toEqual([
       'highlights',
@@ -81,6 +81,7 @@ describe('GET /players/:id/dashboard', () => {
       'form_trend',
       'key_metrics_table',
       'aerials',
+      'possession_adjusted',
       'game_state',
       'vaep',
       'top_actions',
@@ -96,6 +97,7 @@ describe('GET /players/:id/dashboard', () => {
       form_trend: 'filtered',
       key_metrics_table: 'snapshot',
       aerials: 'snapshot',
+      possession_adjusted: 'snapshot',
       game_state: 'snapshot',
       vaep: 'snapshot',
       top_actions: 'snapshot',
@@ -146,6 +148,30 @@ describe('GET /players/:id/dashboard', () => {
     const card = dash.charts.find((c) => c.id === 'aerials')!;
     expect(card.has_data).toBe(false);
     expect(card.empty_reason).toMatch(/not ranked for the GK group/);
+  });
+
+  it('puts each raw defending count beside its possession-adjusted twin', async () => {
+    const dash = (await http().get(`/players/${CB}/dashboard`).expect(200)).body as Dashboard;
+    const card = dash.charts.find((c) => c.id === 'possession_adjusted')!;
+    expect(card.has_data).toBe(true);
+    expect(card.rows.map((r) => r['metric_id'])).toEqual([
+      'tackles_won',
+      'tackles_won_padj',
+      'interceptions',
+      'interceptions_padj',
+      'possession_share',
+    ]);
+    const total = (id: string) => card.rows.find((r) => r['metric_id'] === id)!['total'] as number;
+    const share = total('possession_share');
+    expect(share).toBeGreaterThan(0);
+    expect(share).toBeLessThan(100);
+    // The adjusted count is the raw one times the factor of the player's minutes-weighted share.
+    const factor = 2 / (1 + Math.exp(-0.1 * (share - 50)));
+    expect(total('tackles_won_padj')).toBeCloseTo(total('tackles_won') * factor, 9);
+    expect(total('interceptions_padj')).toBeCloseTo(total('interceptions') * factor, 9);
+    expect(card.insight).toMatch(
+      /^The team had \d+\.\d% of the passes while the player was on the pitch/,
+    );
   });
 
   it('draws the form trend over the team matches and says why there is no comparison with 2 matches', async () => {

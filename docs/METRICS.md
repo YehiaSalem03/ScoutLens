@@ -135,10 +135,13 @@ metric; a test fails if a catalog metric has no row). Event names are the standa
 | Aerial duels won (`aerials_won`) | higher | events with `aerial_won` (the winner's `Pass`, `Clearance`, `Miscontrol` or `Shot`) | Panel metric, see below. |
 | Aerial duels lost (`aerials_lost`) | neutral | `Duel` with `duel_type = 'Aerial Lost'` | Volume mixes how often a player goes up with how often they lose; the rate is the judgement. Panel metric. |
 | Aerial win rate (`aerial_win_pct`) | higher | 100 x aerials won / (won + lost); the denominator is the support count `aerial_duels` | Needs 20 aerial duels to rank. No duels: NULL. Panel metric. |
+| Tackles won, possession-adjusted (`tackles_won_padj`) | higher | `tackles_won` x the player's possession factor (below) | Panel metric; the raw `tackles_won` is unchanged and shown beside it. |
+| Interceptions, possession-adjusted (`interceptions_padj`) | higher | `interceptions` x the same factor | Panel metric; the raw `interceptions` is unchanged and shown beside it. |
+| Team's share of passes while on the pitch (`possession_share`) | neutral | 100 x sum(minutes x team pass share) / sum(minutes) over the matches the player played; support counts `possession_share_minutes` and `possession_minutes` | Context for the adjustment, not a skill. Panel metric. |
 
 ### Panel metrics
 
-Metrics added after the core set carry a `panel` in the catalog (`aerials` so far). They are
+Metrics added after the core set carry a `panel` in the catalog (`aerials`, `possession_adjusted`). They are
 computed, ranked and given reliability like any other metric, and the profile shows them in their
 own card, but they are kept out of the highlights, the radar, the comparison, the key metrics, the
 similarity vector and the roles, and the agent's `search_players` sort list. Adding one therefore
@@ -151,6 +154,16 @@ no shrinkage prior yet, so they show no 80% interval until the priors are refitt
 16,845 `aerial_won` flags (10,519 passes, 4,847 clearances, 909 shots, 570 miscontrols) against
 16,845 `Aerial Lost` duels. The flag is kept as `events.aerial_won`: TRUE when set, FALSE on those
 four types when absent, NULL on every other type.
+
+**Possession adjustment.** A defender whose team keeps the ball has fewer chances to tackle or
+intercept. Following StatsBomb, tackles won and interceptions are multiplied by
+`2 / (1 + e^(-0.1 x (p - 50)))`, where `p` is the player's OWN team's possession in percent: 1 at
+50%, about 1.64 at 65% (scaled up), about 0.36 at 35% (scaled down). Possession is the match screen's
+definition, the team's share of the passes in the match (injury clearances and the shoot-out left
+out). `p` is not the team's season average: it is each match's share weighted by the minutes the
+player played in that match, so a player who only played the low-possession games is read as such.
+The factor is per player-season, so the per-match adjusted counts add up to the season total. The
+centre and slope are `TUNABLES.metrics.possessionAdjustment`.
 
 Every polarity has a one-line provenance in the catalog (`polarityProvenance`).
 

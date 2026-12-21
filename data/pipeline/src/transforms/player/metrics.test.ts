@@ -23,8 +23,12 @@ const cfg = {
     dribble_success_pct: 1,
     tackle_win_pct: 1,
     aerial_win_pct: 1,
+    possession_share: 1,
   },
 };
+
+/** Every event here is team 10's, so its share of the passes is 100% and the factor is 2 / (1 + e^-5). */
+const F100 = 2 / (1 + Math.exp(-5));
 
 const P1: Ev[] = [
   {
@@ -189,6 +193,10 @@ const EXPECT: Record<string, [number | null, number | null, number | null, numbe
   aerials_won: [1, 0, 3, 0],
   aerials_lost: [0, 0, 1, 0],
   aerial_win_pct: [100, null, 75, null],
+  // possession.test.ts checks the minutes weighting; here the factor is the same for everyone.
+  tackles_won_padj: [0, 0, 2 * F100, 0],
+  interceptions_padj: [0, 0, F100, 0],
+  possession_share: [100, 100, 100, 100],
   // P1's shots 21 and 22 are on target with xGOT 0.5 and 0.3 against xG 0.4 and 0.1: (0.1) + (0.2).
   shot_placement: [0.3, 0, 0, 0],
   // GK 4 faced both (the penalty has no xGOT): (0.5 - goal) + (0.3 - no goal) = -0.5 + 0.3.

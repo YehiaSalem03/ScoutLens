@@ -436,7 +436,10 @@
                 "gk_actions",
                 "aerials_won",
                 "aerials_lost",
-                "aerial_win_pct"
+                "aerial_win_pct",
+                "tackles_won_padj",
+                "interceptions_padj",
+                "possession_share"
               ]
             }
           },

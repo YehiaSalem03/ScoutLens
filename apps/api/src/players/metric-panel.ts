@@ -14,6 +14,11 @@ import { metricTableRow, type MetricTableRow } from './key-metrics-table';
 interface PanelCopy {
   title: string;
   subtitle: string;
+  /**
+   * Rows in display order, when the panel shows core metrics beside its own (raw next to adjusted).
+   * Defaults to the panel's catalog metrics.
+   */
+  metricIds?: readonly string[];
   /** One sentence from the season totals, or '' when there is nothing to say. */
   insight(byId: ReadonlyMap<string, PlayerMetricRow>): string;
 }
@@ -34,6 +39,34 @@ const PANELS: Record<MetricPanel, PanelCopy> = {
       return `Won ${won} of ${contested} aerial duels (${pct.toFixed(1)}%).`;
     },
   },
+  possession_adjusted: {
+    title: 'Defending, adjusted for possession',
+    subtitle:
+      'Raw counts beside the same counts scaled for how much of the ball the team had while the player was on the pitch',
+    metricIds: [
+      'tackles_won',
+      'tackles_won_padj',
+      'interceptions',
+      'interceptions_padj',
+      'possession_share',
+    ],
+    insight(byId) {
+      const share = byId.get('possession_share')?.total;
+      if (share == null) return '';
+      // The adjusted count is the raw count times the player's factor, so their ratio is the factor.
+      const factor = [
+        ['tackles_won', 'tackles_won_padj'],
+        ['interceptions', 'interceptions_padj'],
+      ]
+        .map(([raw, adj]) => ({ raw: byId.get(raw!)?.total, adj: byId.get(adj!)?.total }))
+        .find((r) => r.raw != null && r.raw > 0 && r.adj != null);
+      const lead = `The team had ${share.toFixed(1)}% of the passes while the player was on the pitch`;
+      if (!factor) return `${lead}.`;
+      const f = (factor.adj as number) / (factor.raw as number);
+      const way = f >= 1 ? 'up' : 'down';
+      return `${lead}, so tackles and interceptions are scaled ${way} by ${f.toFixed(2)}x.`;
+    },
+  },
 };
 
 export function panelTitle(panel: MetricPanel): string {
@@ -51,11 +84,13 @@ export async function buildMetricPanel(panel: MetricPanel, ctx: PlayerCtx): Prom
     });
   }
   const group = ctx.positionGroup;
-  const ids = panelMetricIds(panel).filter((id) => metricById(id)?.groups.includes(group));
+  const ids = (copy.metricIds ?? panelMetricIds(panel)).filter((id) =>
+    metricById(id)?.groups.includes(group),
+  );
   if (ids.length === 0) {
     return new CardBuilder({
       ...base,
-      emptyReason: `${copy.title} are not ranked for the ${group} group.`,
+      emptyReason: `These metrics are not ranked for the ${group} group.`,
     });
   }
   const byId = new Map((await ctx.metrics()).map((r) => [r.metric_id, r]));

@@ -230,8 +230,18 @@ export const TUNABLES = {
         dribble_success_pct: 20,
         tackle_win_pct: 20,
         aerial_win_pct: 20,
+        // The denominator is minutes on the pitch; the minutes bar already gates the rank.
+        possession_share: 1,
       } as Readonly<Record<string, number>>,
       'Design choice (2c): about 10% of a full-time player season of the denominator event; revisit against the pl1516 attempt distribution.',
+    ),
+    /**
+     * Possession adjustment of tackles and interceptions: factor = 2 / (1 + e^(-slope x (p - centre))),
+     * p the team's share of passes (0-100) while the player was on the pitch, weighted by minutes per match.
+     */
+    possessionAdjustment: tunable(
+      { centre: 50, slope: 0.1 },
+      "StatsBomb's published possession adjustment (StatsBomb blog archive): factor 1 at 50%, about 1.64 at 65%, about 0.36 at 35%.",
     ),
   },
   /**

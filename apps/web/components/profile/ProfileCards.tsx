@@ -23,6 +23,7 @@ export const PROFILE_CARD_IDS = [
   'form_trend',
   'key_metrics_table',
   'aerials',
+  'possession_adjusted',
   'game_state',
   'vaep',
   'top_actions',
@@ -31,7 +32,7 @@ export const PROFILE_CARD_IDS = [
 
 /**
  * Client part of the profile: four tabs instead of one long scroll. Overview holds the
- * highlights (rendered on the server and passed in), radar, form trend, key metrics, aerial duels and game state; Pitch
+ * highlights (rendered on the server and passed in), radar, form trend, key metrics, aerial duels, possession-adjusted defending and game state; Pitch
  * maps holds the lazily fetched pitch views; Similar the preview with a link to the full page;
  * Report the way to the print view. The server passes the dashboard it already fetched so first
  * paint has the cards; if that fetch failed it passes null and the cards fetch it themselves,
@@ -89,7 +90,10 @@ export function ProfileCards({
             {slot('form_trend')}
           </div>
           {slot('key_metrics_table')}
-          {slot('aerials')}
+          <div className="grid gap-4 lg:grid-cols-2">
+            {slot('aerials')}
+            {slot('possession_adjusted')}
+          </div>
           {slot('game_state')}
           <div className="grid gap-4 lg:grid-cols-2">
             {slot('vaep')}

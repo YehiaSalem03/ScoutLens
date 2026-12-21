@@ -16,6 +16,11 @@ export const PLAYER_BUILDERS: readonly BuilderDescriptor<PlayerCtx>[] = [
   { id: 'form_trend', scope: 'window', build: buildFormTrend },
   { id: 'key_metrics_table', scope: 'snapshot', build: buildKeyMetricsTable },
   { id: 'aerials', scope: 'snapshot', build: (ctx) => buildMetricPanel('aerials', ctx) },
+  {
+    id: 'possession_adjusted',
+    scope: 'snapshot',
+    build: (ctx) => buildMetricPanel('possession_adjusted', ctx),
+  },
   { id: 'game_state', scope: 'snapshot', build: buildGameState },
   { id: 'vaep', scope: 'snapshot', build: buildVaep },
   { id: 'top_actions', scope: 'snapshot', build: buildTopActions },
