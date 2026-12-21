@@ -73,7 +73,7 @@ describe('GET /players/:id', () => {
 });
 
 describe('GET /players/:id/dashboard', () => {
-  it('builds all eleven cards, none failed, with the scope declared on each', async () => {
+  it('builds all twelve cards, none failed, with the scope declared on each', async () => {
     const dash = (await http().get(`/players/${ST}/dashboard`).expect(200)).body as Dashboard;
     expect(dash.charts.map((c) => c.id)).toEqual([
       'highlights',
@@ -83,6 +83,7 @@ describe('GET /players/:id/dashboard', () => {
       'aerials',
       'possession_adjusted',
       'chance_creation',
+      'pressing',
       'game_state',
       'vaep',
       'top_actions',
@@ -100,6 +101,7 @@ describe('GET /players/:id/dashboard', () => {
       aerials: 'snapshot',
       possession_adjusted: 'snapshot',
       chance_creation: 'snapshot',
+      pressing: 'snapshot',
       game_state: 'snapshot',
       vaep: 'snapshot',
       top_actions: 'snapshot',
@@ -194,6 +196,21 @@ describe('GET /players/:id/dashboard', () => {
     expect(total('gca')).toBeLessThanOrEqual(total('sca'));
     expect(total('xg_buildup')).toBeLessThanOrEqual(total('xg_chain') + 1e-9);
     expect(card.insight).toMatch(/^\d+ shot-creating actions?, \d+ of them before a goal/);
+  });
+
+  it('puts counterpresses beside all pressures, with the share as context', async () => {
+    // The fixture makes every fourth pressure a counterpress: this midfielder pressed 8 times, 4 of them straight after a loss.
+    const dash = (await http().get(`/players/90106/dashboard`).expect(200)).body as Dashboard;
+    const card = dash.charts.find((c) => c.id === 'pressing')!;
+    expect(card.has_data).toBe(true);
+    expect(card.rows.map((r) => [r['metric_id'], r['total']])).toEqual([
+      ['pressures', 8],
+      ['counterpressures', 4],
+      ['counterpress_pct', 50],
+    ]);
+    expect(card.insight).toBe(
+      '4 of 8 pressures (50.0%) came within 5 seconds of the team losing the ball.',
+    );
   });
 
   it('draws the form trend over the team matches and says why there is no comparison with 2 matches', async () => {

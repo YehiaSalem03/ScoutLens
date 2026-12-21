@@ -23,6 +23,7 @@ import {
 import {
   CREATE_EV_SQL,
   CREATE_SHOTS_SQL,
+  createHighTurnoverSql,
   INSERT_TEAM_SEASON_SQL,
   SELECT_SHOT_XG_SQL,
   SELECT_TEAM_MATCH_KEYS_SQL,
@@ -41,7 +42,7 @@ export interface TeamMetricCounts {
   positionStrengths: number;
 }
 
-const TEMP_TABLES = ['_t_ev', '_t_shot', '_t_prob', '_t_key'];
+const TEMP_TABLES = ['_t_ev', '_t_shot', '_t_hto', '_t_prob', '_t_key'];
 const INSERT_BATCH = 500;
 
 async function count(conn: DuckDBConnection, table: string): Promise<number> {
@@ -121,6 +122,7 @@ export async function applyTeamMetrics(
   try {
     await conn.run(CREATE_EV_SQL);
     await conn.run(CREATE_SHOTS_SQL);
+    await conn.run(createHighTurnoverSql(config));
     await conn.run(insertTeamMatchSql(config, available));
     if (available.xg) await applyOutcomeProbabilities(conn, config);
     await conn.run(INSERT_TEAM_SEASON_SQL);

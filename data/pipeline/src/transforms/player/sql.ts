@@ -145,6 +145,8 @@ function countSqlFor(src: CountSource): Readonly<Record<string, string>> {
     clearances: evCount(`type = 'Clearance'`),
     ball_recoveries: evCount(`type = 'Ball Recovery'`),
     pressures: evCount(`type = 'Pressure'`),
+    // StatsBomb flags a pressure within 5 seconds of the team losing the ball as a counterpress.
+    counterpressures: evCount(`type = 'Pressure' AND counterpress`),
     fouls_committed: evCount(`type = 'Foul Committed'`),
     fouls_won: evCount(`type = 'Foul Won'`),
     dispossessed: evCount(`type = 'Dispossessed'`),
@@ -205,7 +207,7 @@ export function createEvSql(cfg: PlayerMetricConfig): string {
 WITH base AS (
   SELECT m.comp_season, e.player_id, e.match_id, e.event_id, e.type, e.outcome, e.x, e.y,
          e.end_x, e.end_y, e.xt_added, e.duel_type, COALESCE(e.under_pressure, FALSE) AS under_pressure,
-         COALESCE(e.aerial_won, FALSE) AS aerial_won,
+         COALESCE(e.aerial_won, FALSE) AS aerial_won, COALESCE(e.counterpress, FALSE) AS counterpress,
          av.vaep, av.action_group AS vaep_group,
          COALESCE(e.type = 'Pass' AND e.play_pattern = 'From Throw In'
           AND row_number() OVER (PARTITION BY e.match_id, e.possession, e.type ORDER BY e.idx) = 1, FALSE) AS is_throw_in
@@ -222,7 +224,7 @@ WITH base AS (
   FROM base
 )
 SELECT comp_season, player_id, match_id, event_id, type, outcome, x, y, xt_added, vaep, vaep_group, duel_type, under_pressure,
-  aerial_won,
+  aerial_won, counterpress,
   COALESCE(type = 'Pass' AND outcome = 'Complete' AND NOT is_throw_in AND gain >= need, FALSE) AS is_prog_pass,
   COALESCE(type = 'Carry' AND gain >= need, FALSE) AS is_prog_carry,
   (type IN (${list(TOUCH_TYPES)}) AND x IS NOT NULL) AS is_touch,

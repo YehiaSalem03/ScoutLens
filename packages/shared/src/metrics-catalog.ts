@@ -45,7 +45,12 @@ export interface MetricDef {
 }
 
 /** Profile panels for the metrics added after the core set (see MetricDef.panel). */
-export const METRIC_PANELS = ['aerials', 'possession_adjusted', 'chance_creation'] as const;
+export const METRIC_PANELS = [
+  'aerials',
+  'possession_adjusted',
+  'chance_creation',
+  'pressing',
+] as const;
 export type MetricPanel = (typeof METRIC_PANELS)[number];
 
 const OUTFIELD = ['CB', 'FB', 'DM_CM', 'AM_W', 'ST'] as const;
@@ -489,10 +494,30 @@ export const METRICS_CATALOG: readonly MetricDef[] = [
     'xG buildup',
     'per90',
     'higher_better',
-    'xG chain without the possessions where the player only took the shot or made the key pass: credits the deep players whose passes start moves that xA never sees.',
+    'xG chain without the possessions where the player only carried, took the shot or made the key pass: credits the deep players whose passes start moves that xA never sees.',
     [...OUTFIELD],
     [],
     { needs: 'xg', panel: 'chance_creation' },
+  ),
+  def(
+    'counterpressures',
+    'Counterpressures',
+    'per90',
+    'higher_better',
+    "StatsBomb's counterpress flag: a pressure within 5 seconds of the team losing the ball, the press that tries to win it straight back.",
+    ['FB', 'DM_CM', 'AM_W', 'ST'],
+    [],
+    { panel: 'pressing' },
+  ),
+  def(
+    'counterpress_pct',
+    'Share of pressures that are counterpresses',
+    'rate',
+    'neutral',
+    "Style, not skill: how much of a player's pressing comes straight after the ball is lost.",
+    ['FB', 'DM_CM', 'AM_W', 'ST'],
+    [],
+    { panel: 'pressing', rate: { numerator: 'counterpressures', denominator: 'pressures' } },
   ),
 ];
 

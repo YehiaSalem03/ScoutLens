@@ -257,6 +257,10 @@ export function standardiseStatsBomb(
       card: type === 'Foul Committed' || type === 'Bad Behaviour' ? nameOf(detail?.['card']) : null,
       // Present only when true, so absence is false on the types that can carry it.
       aerial_won: AERIAL_WON_TYPES.has(type) ? flag(detail?.['aerial_won']) : null,
+      // Top-level and present only when true, like under_pressure.
+      counterpress: flag(ev['counterpress']),
+      // The team in possession; a possession also holds the other team's pressures and duels.
+      possession_team_id: idOf(ev['possession_team']),
     });
 
     if (type === 'Starting XI') {

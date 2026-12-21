@@ -48,6 +48,12 @@ const TERMS: Record<string, GlossaryEntry> = {
     short:
       'Passes allowed per defensive action: how many passes the opponent makes before the team wins the ball back. Lower means more pressing.',
   },
+  high_turnover: {
+    term: 'high turnover',
+    aliases: ['high turnovers', 'ball won high'],
+    short:
+      "A possession the team wins in open play 40 m or less from the opponent's goal: the payoff of pressing high. Those that end in a shot are the ones that hurt.",
+  },
   xpts: {
     term: 'xPts',
     aliases: ['expected points'],
@@ -203,6 +209,7 @@ export const CARD_TERMS: Readonly<Record<string, string>> = {
   xpts_by_match: 'xpts',
   points_left: 'xpts',
   team_style: 'ppda',
+  team_pressing: 'high_turnover',
   xg_timeline: 'xg',
   shot_map: 'xg',
 };

@@ -37,6 +37,37 @@ describe('Team style of play', () => {
   });
 });
 
+describe('Team pressing', () => {
+  it('reuses the rank bars, with a one-line note and a glossary hint for high turnovers', () => {
+    render(
+      <StyleRanks
+        card={makeCard({
+          id: 'team_pressing',
+          type: 'percentile_bars',
+          rows: [
+            {
+              metric_id: 'ppda',
+              label: 'Pressing (PPDA)',
+              percentile: 80,
+              of: 20,
+              display: '9.12 (5th of 20)',
+            },
+            {
+              metric_id: 'high_turnovers',
+              label: 'High turnovers',
+              percentile: 100,
+              of: 20,
+              display: '2.79 (1st of 20)',
+            },
+          ],
+        })}
+      />,
+    );
+    expect(screen.getByText(/won the ball in open play within 40 m/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/What is high turnover/)).toBeInTheDocument();
+  });
+});
+
 describe('Position strength', () => {
   it('explains the score and the Typical / Strong / Weak labels', () => {
     render(

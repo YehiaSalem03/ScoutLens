@@ -25,6 +25,10 @@ export interface TeamEv {
   xt?: number | null;
   match?: number;
   period?: number;
+  /** StatsBomb possession number; each event gets its own when absent. */
+  possession?: number;
+  /** The team in possession; the acting team when absent. */
+  possessionTeam?: number;
 }
 
 let nextId = 1000;
@@ -37,10 +41,10 @@ export async function addTeamEvents(duck: Duck, events: TeamEv[]): Promise<strin
     idx += 1;
     const id = uuid(nextId);
     ids.push(id);
-    return `('${id}', ${e.match ?? 1}, ${idx}, ${e.period ?? 1}, 0, 0, ${idx * 1000}, ${e.team}, 1, ${idx},
+    return `('${id}', ${e.match ?? 1}, ${idx}, ${e.period ?? 1}, 0, 0, ${idx * 1000}, ${e.team}, 1, ${e.possession ?? idx},
       ${str(e.pattern ?? 'Regular Play')}, '${e.type}', ${str(e.outcome)}, ${num(e.x)}, ${num(e.y)},
       ${num(e.endX)}, ${num(e.endY)}, NULL, FALSE, NULL, ${num(e.xt)}, NULL,
-      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)`;
+      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, FALSE, ${e.possessionTeam ?? e.team})`;
   });
   if (values.length > 0) await duck.conn.run(`INSERT INTO events VALUES ${values.join(',\n')}`);
   return ids;

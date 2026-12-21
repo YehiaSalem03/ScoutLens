@@ -443,7 +443,9 @@
                 "sca",
                 "gca",
                 "xg_chain",
-                "xg_buildup"
+                "xg_buildup",
+                "counterpressures",
+                "counterpress_pct"
               ]
             }
           },

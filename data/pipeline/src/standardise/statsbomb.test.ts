@@ -269,6 +269,20 @@ describe('kept subtype fields', () => {
     expect(passes.every((p) => p.aerial_won === false)).toBe(true);
   });
 
+  it('keeps counterpress as a flag that is false when absent', () => {
+    const flagged = A1.events.filter((e) => e.counterpress === true);
+    // Every fourth pressure in the generator is a counterpress.
+    expect(flagged).toHaveLength(12);
+    expect(flagged.every((e) => e.type === 'Pressure')).toBe(true);
+    expect(A1.events.filter((e) => e.counterpress === false)).toHaveLength(A1.events.length - 12);
+  });
+
+  it('keeps the possession team on every event', () => {
+    expect(
+      A1.events.every((e) => e.possession_team_id === 901 || e.possession_team_id === 902),
+    ).toBe(true);
+  });
+
   it('keeps the shot end height, NULL for a 2D end location', () => {
     const blocked = A1.shots.filter((s) => s.outcome === 'Blocked');
     expect(blocked.length).toBeGreaterThan(0);

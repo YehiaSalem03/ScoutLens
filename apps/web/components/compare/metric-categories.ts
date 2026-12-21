@@ -58,6 +58,8 @@ const BY_ID: Record<string, MetricCategory> = {
   gca: 'creation',
   xg_chain: 'creation',
   xg_buildup: 'creation',
+  counterpressures: 'defending',
+  counterpress_pct: 'defending',
 };
 
 export function categoryOf(metricId: string): MetricCategory {

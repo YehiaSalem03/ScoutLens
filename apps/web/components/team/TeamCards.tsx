@@ -22,7 +22,7 @@ import { XptsTable } from './XptsTable';
  */
 export const TAB_CARDS: Partial<Record<TeamTab, readonly string[]>> = {
   overview: ['gd_bridge', 'xpts_by_match'],
-  insights: ['weak_positions', 'team_style', 'actions'],
+  insights: ['weak_positions', 'team_style', 'team_pressing', 'actions'],
 };
 
 /**
@@ -90,6 +90,12 @@ export function TeamCards({
     team_style: (card) => (
       <div className="space-y-3">
         {intro('team_style')}
+        <StyleRanks card={card} />
+      </div>
+    ),
+    team_pressing: (card) => (
+      <div className="space-y-3">
+        {intro('team_pressing')}
         <StyleRanks card={card} />
       </div>
     ),

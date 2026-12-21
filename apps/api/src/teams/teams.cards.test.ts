@@ -10,7 +10,7 @@ import {
   type TeamSeasonRow,
 } from './context';
 import { bridgeTotal, gdBridge } from './gd-bridge';
-import { buildHeroKpis, buildPointsLeft, buildTeamStyle } from './season-cards';
+import { buildHeroKpis, buildPointsLeft, buildTeamPressing, buildTeamStyle } from './season-cards';
 import { buildWeakPositions, scorePositions, statusOf } from './weak-positions';
 import { buildXptsByMatch } from './xpts-by-match';
 
@@ -41,6 +41,10 @@ const SEASON: TeamSeasonRow = {
   league_rank_directness: 20,
   league_rank_npxg_per_shot: 6,
   league_rank_xt_for: 5,
+  high_turnovers: 95,
+  high_turnover_shots: 19,
+  league_rank_high_turnovers: 3,
+  league_rank_high_turnover_shots: 7,
 };
 
 function matches(n: number, xpts = 1.5, pts = 1): TeamMatchRow[] {
@@ -173,6 +177,26 @@ describe('team cards', () => {
     });
     expect(card.caveats.join(' ')).toContain('Pressing (PPDA)');
   });
+
+  it('team_pressing: PPDA beside high turnovers per match, with the share that ended in a shot', async () => {
+    const card = (await buildTeamPressing(ctx())).toCard();
+    expect(card.rows.map((r) => [r['metric_id'], r['value'], r['rank']])).toEqual([
+      ['ppda', 9.5, 2],
+      ['high_turnovers', 2.5, 3],
+      ['high_turnover_shots', 0.5, 7],
+    ]);
+    expect(card.kpis[0]).toMatchObject({ id: 'high_turnover_shot_share', value: 0.2 });
+    expect(card.insight).toMatch(
+      /within 40 m of goal 2\.5 times a match \(3rd of 20\), and 20% of those/,
+    );
+  });
+
+  it('team_pressing: says so when the team never won the ball high', async () => {
+    const season = { ...SEASON, high_turnovers: 0, high_turnover_shots: 0 };
+    const card = (await buildTeamPressing(ctx({ season }))).toCard();
+    expect(card.kpis).toEqual([]);
+    expect(card.insight).toMatch(/never won the ball within 40 m of goal/);
+  });
 });
 
 describe('weak positions', () => {
@@ -298,6 +322,7 @@ describe('team dashboard', () => {
       'gd_bridge',
       'weak_positions',
       'team_style',
+      'team_pressing',
       'xpts_by_match',
       'actions',
     ]);

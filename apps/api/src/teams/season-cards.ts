@@ -1,5 +1,6 @@
 /**
- * Season-snapshot team cards read from the team_season row: points_left, hero_kpis, team_style.
+ * Season-snapshot team cards read from the team_season row: points_left, hero_kpis, team_style,
+ * team_pressing.
  *
  * Design position: league ranks are the 2d pipeline's, not recomputed. "Rank 1" is the best end
  * for every metric except directness, which has no better direction (a direct team is not a
@@ -94,6 +95,23 @@ const STAT_DEFS: Record<string, StatDef> = {
     rank: (s) => s.league_rank_xt_for,
     polarity: 'higher',
   },
+  // Per match played, the basis of the league rank.
+  high_turnovers: {
+    id: 'high_turnovers',
+    label: 'High turnovers',
+    unit: 'per match',
+    value: (s) => (s.matches > 0 ? s.high_turnovers / s.matches : null),
+    rank: (s) => s.league_rank_high_turnovers,
+    polarity: 'higher',
+  },
+  high_turnover_shots: {
+    id: 'high_turnover_shots',
+    label: 'High turnovers ending in a shot',
+    unit: 'per match',
+    value: (s) => (s.matches > 0 ? s.high_turnover_shots / s.matches : null),
+    rank: (s) => s.league_rank_high_turnover_shots,
+    polarity: 'higher',
+  },
 };
 
 const HERO_CANDIDATES = [
@@ -107,6 +125,8 @@ const HERO_CANDIDATES = [
   'xt_for',
 ];
 const STYLE_METRICS = ['field_tilt', 'directness', 'ppda', 'npxg_per_shot', 'xt_for'];
+/** PPDA, the existing pressing measure, beside the two that say where and to what end. */
+const PRESSING_METRICS = ['ppda', 'high_turnovers', 'high_turnover_shots'];
 
 /** Rank 1 = best for every non-neutral stat (see the 2d schema note), so the top half is good. */
 function toneOf(def: StatDef, rank: number, n: number): 'positive' | 'negative' | 'neutral' {
@@ -230,24 +250,7 @@ export async function buildTeamStyle(ctx: TeamCtx): Promise<CardBuilder> {
     type: 'percentile_bars' as const,
     subtitle: 'League rank on each style metric (full bar = first of the league)',
   };
-  const rows = STYLE_METRICS.map((id) => {
-    const def = STAT_DEFS[id]!;
-    const rank = def.rank(s);
-    const value = def.value(s);
-    const available = rank !== null && value !== null;
-    return {
-      metric_id: id,
-      label: def.label,
-      value,
-      unit: def.unit,
-      rank,
-      of: n,
-      // Rank 1 fills the bar. Neutral stats are ranked from highest, which is not "better".
-      percentile: available && n > 1 ? (100 * (n - rank)) / (n - 1) : null,
-      neutral: def.polarity === 'neutral',
-      display: available ? `${value.toFixed(2)} (${ordinal(rank)} of ${n})` : 'Not available',
-    };
-  });
+  const rows = rankRows(STYLE_METRICS, s, n);
   if (rows.every((r) => r.percentile === null)) {
     return new CardBuilder({
       ...base,
@@ -281,6 +284,88 @@ export async function buildTeamStyle(ctx: TeamCtx): Promise<CardBuilder> {
     card.note(
       'Directness has no better direction: its bar ranks from highest, it is not a quality score.',
     );
+  const missing = rows.filter((r) => r.percentile === null).map((r) => r.label);
+  if (missing.length) card.note(`No league rank for: ${missing.join(', ')}.`);
+  return card;
+}
+
+/** One bar per metric: its value and league rank, the bar full at first of the league. */
+function rankRows(ids: readonly string[], s: TeamSeasonRow, n: number) {
+  return ids.map((id) => {
+    const def = STAT_DEFS[id]!;
+    const rank = def.rank(s);
+    const value = def.value(s);
+    const available = rank !== null && value !== null;
+    return {
+      metric_id: id,
+      label: def.label,
+      value,
+      unit: def.unit,
+      rank,
+      of: n,
+      // Rank 1 fills the bar. Neutral stats are ranked from highest, which is not "better".
+      percentile: available && n > 1 ? (100 * (n - rank)) / (n - 1) : null,
+      neutral: def.polarity === 'neutral',
+      display: available ? `${value.toFixed(2)} (${ordinal(rank)} of ${n})` : 'Not available',
+    };
+  });
+}
+
+export async function buildTeamPressing(ctx: TeamCtx): Promise<CardBuilder> {
+  const s = await ctx.season();
+  const n = await ctx.leagueSize();
+  const metres = TUNABLES.team.highTurnoverMetres.value;
+  const base = {
+    id: 'team_pressing',
+    title: 'Pressing',
+    type: 'percentile_bars' as const,
+    subtitle: `PPDA beside the ball won within ${metres} m of the opponent's goal (league rank; full bar = first)`,
+  };
+  if (s.matches === 0) {
+    return new CardBuilder({
+      ...base,
+      emptyReason: 'The team has played no matches in this competition-season.',
+    });
+  }
+  const rows = rankRows(PRESSING_METRICS, s, n);
+  if (rows.every((r) => r.percentile === null)) {
+    return new CardBuilder({
+      ...base,
+      emptyReason:
+        n < 2
+          ? 'A pressing rank needs at least two teams in the competition-season.'
+          : 'No pressing metric has a league rank for this team.',
+    });
+  }
+  const perMatch = s.high_turnovers / s.matches;
+  const share = s.high_turnovers > 0 ? s.high_turnover_shots / s.high_turnovers : null;
+  const rank = s.league_rank_high_turnovers;
+  const where = rank === null ? '' : ` (${ordinal(rank)} of ${n})`;
+  const insight =
+    share === null
+      ? `${ctx.name} never won the ball within ${metres} m of goal in open play.`
+      : `${ctx.name} won the ball within ${metres} m of goal ${perMatch.toFixed(1)} times a match${where}, and ${Math.round(100 * share)}% of those possessions ended in a shot.`;
+  const card = new CardBuilder({
+    ...base,
+    rows,
+    kpis:
+      share === null
+        ? []
+        : [
+            {
+              id: 'high_turnover_shot_share',
+              label: 'High turnovers ending in a shot',
+              value: share,
+              high_turnovers: s.high_turnovers,
+              high_turnover_shots: s.high_turnover_shots,
+              unit: 'share',
+            },
+          ],
+    insight,
+    meta: {
+      definition: `A high turnover is an open-play possession (StatsBomb's Regular Play or From Counter) that starts ${metres} m or less from the opponent's goal.`,
+    },
+  });
   const missing = rows.filter((r) => r.percentile === null).map((r) => r.label);
   if (missing.length) card.note(`No league rank for: ${missing.join(', ')}.`);
   return card;

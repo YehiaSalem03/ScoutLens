@@ -13,6 +13,7 @@ interface Card {
   kpis: Record<string, unknown>[];
   meta: Record<string, unknown>;
   period_scope: string;
+  insight: string;
 }
 interface Dashboard {
   view: string;
@@ -95,6 +96,7 @@ describe('GET /teams/:id/dashboard', () => {
       'gd_bridge',
       'weak_positions',
       'team_style',
+      'team_pressing',
       'xpts_by_match',
       'actions',
     ]);
@@ -104,6 +106,25 @@ describe('GET /teams/:id/dashboard', () => {
     }
     expect(dash.period_applied_to).toBe(1);
     expect(dash.charts.find((c) => c.id === 'xpts_by_match')!.period_scope).toBe('filtered');
+  });
+
+  it('ranks high turnovers per match beside PPDA on the pressing card', async () => {
+    const dash = (await http().get(`/teams/${ALPHA}/dashboard?window=season`).expect(200))
+      .body as Dashboard;
+    const card = dash.charts.find((c) => c.id === 'team_pressing')!;
+    expect(card.has_data).toBe(true);
+    expect(card.rows.map((r) => r['metric_id'])).toEqual([
+      'ppda',
+      'high_turnovers',
+      'high_turnover_shots',
+    ]);
+    // Alpha won the ball high 13 times in its 2 matches, once going on to shoot.
+    expect(card.rows.find((r) => r['metric_id'] === 'high_turnovers')).toMatchObject({
+      value: 6.5,
+      rank: 1,
+    });
+    expect(card.kpis[0]).toMatchObject({ high_turnovers: 13, high_turnover_shots: 1 });
+    expect(card.insight).toMatch(/6\.5 times a match \(1st of 2\), and 8% of those possessions/);
   });
 
   it('closes the goal-difference bridge and reports points left', async () => {

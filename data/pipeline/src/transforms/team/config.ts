@@ -6,6 +6,7 @@
  * (the Docker image must copy packages/shared/src/{tunables,metrics-catalog}.ts).
  */
 import { TUNABLES } from '../../../../../packages/shared/src/tunables.ts';
+import { PITCH_LENGTH } from '../../standardise/geometry.ts';
 
 export interface TeamMetricConfig {
   /** Opponent passes count toward PPDA at or below this x in THEIR frame (yards). */
@@ -14,6 +15,10 @@ export interface TeamMetricConfig {
   finalThirdMinX: number;
   /** Play patterns excluded from directness (dead-ball restarts). */
   setPiecePlayPatterns: readonly string[];
+  /** A possession that starts at or beyond this x (acting team's frame, yards) is a high turnover. */
+  highTurnoverMinX: number;
+  /** Play patterns of the possessions that count as high turnovers (open play). */
+  highTurnoverPlayPatterns: readonly string[];
   /** Goals above which the Poisson-total comparison folds its tail into one bucket. */
   poissonMaxGoals: number;
   /** Minutes with a published percentile a position group needs to be scored. */
@@ -26,6 +31,9 @@ export function defaultTeamMetricConfig(): TeamMetricConfig {
     ppdaZoneMaxX: t.ppdaZoneMaxX.value,
     finalThirdMinX: t.finalThirdMinX.value,
     setPiecePlayPatterns: t.setPiecePlayPatterns.value,
+    highTurnoverMinX:
+      PITCH_LENGTH - t.highTurnoverMetres.value * TUNABLES.progressive.yardsPerMetre.value,
+    highTurnoverPlayPatterns: t.highTurnoverPlayPatterns.value,
     poissonMaxGoals: t.poissonMaxGoals.value,
     minGroupMinutes: t.minGroupMinutes.value,
   };

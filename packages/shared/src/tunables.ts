@@ -232,6 +232,8 @@ export const TUNABLES = {
         aerial_win_pct: 20,
         // The denominator is minutes on the pitch; the minutes bar already gates the rank.
         possession_share: 1,
+        // About 10% of a regular presser's season of pressures.
+        counterpress_pct: 50,
       } as Readonly<Record<string, number>>,
       'Design choice (2c): about 10% of a full-time player season of the denominator event; revisit against the pl1516 attempt distribution.',
     ),
@@ -357,6 +359,16 @@ export const TUNABLES = {
         'From Kick Off',
       ] as readonly string[],
       'PLAN §9 directness row (open-play passes and carries); the listed StatsBomb play patterns are the dead-ball restarts.',
+    ),
+    /** A possession won this close to the opponent's goal (metres, along the pitch) is a high turnover. */
+    highTurnoverMetres: tunable(
+      40,
+      "StatsBomb's high-turnover definition: a possession that starts in open play 40 m or less from the opponent's goal.",
+    ),
+    /** Play patterns of a possession that count as open play for high turnovers. */
+    highTurnoverPlayPatterns: tunable(
+      ['Regular Play', 'From Counter'] as readonly string[],
+      'StatsBomb play patterns of possessions won from the opponent in open play; every other pattern starts from a restart or the keeper.',
     ),
     /** Goals above which the Poisson-total comparison folds its tail into one bucket. */
     poissonMaxGoals: tunable(

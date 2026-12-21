@@ -63,7 +63,12 @@ CREATE TABLE events (
   card TEXT NULL,
   -- The winner's side of an aerial duel (the loser's is a Duel with duel_type 'Aerial Lost'). FALSE on
   -- Pass, Clearance, Miscontrol and Shot without the flag; NULL on every other type.
-  aerial_won BOOLEAN NULL
+  aerial_won BOOLEAN NULL,
+  -- A defensive action within 5 seconds of the team losing the ball (StatsBomb's counterpress flag).
+  counterpress BOOLEAN,
+  -- The team in possession (StatsBomb's possession_team); the possession also holds the other
+  -- team's pressures and duels, so team_id alone does not say whose possession it is.
+  possession_team_id INT NULL
 );
 
 CREATE TABLE shots (
@@ -167,6 +172,9 @@ CREATE TABLE team_match (
   ppda DOUBLE NULL, field_tilt DOUBLE NULL, directness DOUBLE NULL, npxg_per_shot DOUBLE NULL, xt_for DOUBLE,
   np_shots INT, npxg DOUBLE, ppda_passes INT, ppda_actions INT,
   final_third_passes INT, opp_final_third_passes INT, fwd_gain DOUBLE, move_distance DOUBLE,
+  -- Open-play possessions the team started within highTurnoverMetres of the opponent's goal, and
+  -- how many of them ended in a shot.
+  high_turnovers INT, high_turnover_shots INT,
   PRIMARY KEY (match_id, team_id)
 );
 
@@ -179,6 +187,9 @@ CREATE TABLE team_season (
   league_rank_pts INT, league_rank_xg_for INT, league_rank_xg_against INT, league_rank_ppda INT,
   league_rank_xpts INT, league_rank_field_tilt INT, league_rank_directness INT,
   league_rank_npxg_per_shot INT, league_rank_xt_for INT,
+  -- Season totals; ranked per match played, 1 = most.
+  high_turnovers INT, high_turnover_shots INT,
+  league_rank_high_turnovers INT, league_rank_high_turnover_shots INT,
   PRIMARY KEY (comp_season, team_id)
 );
 

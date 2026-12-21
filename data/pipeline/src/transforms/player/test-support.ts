@@ -49,6 +49,8 @@ export interface Ev {
   duelType?: string | null;
   /** The won side of an aerial duel; NULL when absent. */
   aerialWon?: boolean | null;
+  /** StatsBomb's counterpress flag; FALSE when absent. */
+  counterpress?: boolean;
   /** Match clock, for the game-state tests. Period 2 starts at 45:00. */
   period?: number;
   minute?: number;
@@ -63,7 +65,8 @@ export async function addEvents(duck: Duck, events: Ev[]): Promise<void> {
     return `('${uuid(e.id)}', ${e.match ?? 1}, ${idx}, ${e.period ?? 1}, ${e.minute ?? 0}, ${e.second ?? 0}, ${e.tMs ?? idx * 1000}, ${e.team ?? 10}, ${e.player},
       ${e.possession ?? idx}, ${str(e.pattern)}, '${e.type}', ${str(e.outcome)}, ${num(e.x)}, ${num(e.y)},
       ${num(e.endX)}, ${num(e.endY)}, NULL, ${e.underPressure ? 'TRUE' : 'FALSE'}, NULL, ${num(e.xt)}, NULL,
-      NULL, NULL, NULL, NULL, NULL, NULL, NULL, ${str(e.duelType)}, NULL, ${bool(e.aerialWon)})`;
+      NULL, NULL, NULL, NULL, NULL, NULL, NULL, ${str(e.duelType)}, NULL, ${bool(e.aerialWon)},
+      ${e.counterpress ? 'TRUE' : 'FALSE'}, ${e.team ?? 10})`;
   });
   if (values.length === 0) return;
   await duck.conn.run(`INSERT INTO events VALUES ${values.join(',\n')}`);

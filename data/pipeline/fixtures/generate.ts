@@ -330,6 +330,8 @@ function buildEvents(spec: MatchSpec): Json[] {
             `pr-${period}-${side}-${k}`,
             base('Pressure', 17, opp, 5 + (k % 3), [round1(120 - x), round1(80 - y)], {
               duration: 1.5,
+              // Every fourth pressure is a counterpress, so the fixture has some (top-level flag).
+              ...(k % 4 === 0 ? { counterpress: true } : {}),
             }),
           );
         }

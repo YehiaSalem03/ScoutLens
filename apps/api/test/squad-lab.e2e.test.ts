@@ -31,7 +31,7 @@ async function seededDb(withFormation = false): Promise<string> {
       }
     }
     await conn.run(
-      `INSERT INTO team_season VALUES ('9001_1', 10, 38, 60, 70, 40, 0, 0, 62.32, 40, 58, 58, NULL, NULL, NULL, NULL, NULL, 1, 1, 1, NULL, 1, NULL, NULL, NULL, NULL)`,
+      `INSERT INTO team_season VALUES ('9001_1', 10, 38, 60, 70, 40, 0, 0, 62.32, 40, 58, 58, NULL, NULL, NULL, NULL, NULL, 1, 1, 1, NULL, 1, NULL, NULL, NULL, NULL, 0, 0, NULL, NULL)`,
     );
     for (let n = 1; n <= 10; n++) {
       const id = 100 + n;

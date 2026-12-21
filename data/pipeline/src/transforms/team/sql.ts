@@ -28,6 +28,30 @@ FROM shots s JOIN events e ON e.event_id = s.event_id
 WHERE e.period <= 4`;
 
 /**
+ * One row per high turnover: an open-play possession whose first located event by the team in
+ * possession is at or beyond `highTurnoverMinX` in that team's frame (close to the opponent's
+ * goal), and whether the team shot in it. The possession's own team comes from
+ * `possession_team_id`, since a possession also holds the other team's pressures and duels.
+ */
+export function createHighTurnoverSql(cfg: TeamMetricConfig): string {
+  return `CREATE TEMP TABLE _t_hto AS
+WITH own AS (
+  SELECT match_id, possession, team_id, idx, type, x, play_pattern
+  FROM events
+  WHERE period <= 4 AND possession IS NOT NULL AND team_id = possession_team_id
+), start AS (
+  SELECT match_id, possession, team_id, arg_min(x, idx) AS x, arg_min(play_pattern, idx) AS play_pattern
+  FROM own WHERE x IS NOT NULL GROUP BY match_id, possession, team_id
+), shot AS (
+  SELECT DISTINCT match_id, possession, team_id FROM own WHERE type = 'Shot'
+)
+SELECT s.match_id, s.team_id, sh.match_id IS NOT NULL AS ended_in_shot
+FROM start s
+LEFT JOIN shot sh ON sh.match_id = s.match_id AND sh.possession = s.possession AND sh.team_id = s.team_id
+WHERE s.x >= ${cfg.highTurnoverMinX} AND s.play_pattern IN (${list(cfg.highTurnoverPlayPatterns)})`;
+}
+
+/**
  * The tackles + interceptions + fouls + challenges of the PPDA denominator. A Duel carries an
  * outcome only when it is a tackle (aerials have none); "challenge" is StatsBomb's Dribbled
  * Past, recorded against the defender who was beaten.
@@ -42,7 +66,8 @@ export function insertTeamMatchSql(
   return `INSERT INTO team_match
   (match_id, team_id, opp_id, gf, ga, own_goals_for, own_goals_against, xg_for, xg_against, pts,
    ppda, field_tilt, directness, npxg_per_shot, xt_for, np_shots, npxg, ppda_passes, ppda_actions,
-   final_third_passes, opp_final_third_passes, fwd_gain, move_distance)
+   final_third_passes, opp_final_third_passes, fwd_gain, move_distance, high_turnovers,
+   high_turnover_shots)
 WITH side AS (
   SELECT match_id, home_team_id AS team_id, away_team_id AS opp_id, home_score AS gf, away_score AS ga
   FROM matches WHERE home_score IS NOT NULL AND away_score IS NOT NULL
@@ -76,6 +101,9 @@ WITH side AS (
   GROUP BY 1, 2
 ), xt AS (
   SELECT match_id, team_id, sum(xt_added) AS xt FROM _t_ev WHERE type IN ('Pass', 'Carry') GROUP BY 1, 2
+), hto AS (
+  SELECT match_id, team_id, count(*)::INTEGER AS n, count(*) FILTER (WHERE ended_in_shot)::INTEGER AS shots
+  FROM _t_hto GROUP BY 1, 2
 )
 SELECT s.match_id, s.team_id, s.opp_id, s.gf, s.ga,
   COALESCE(own_og.n, 0), COALESCE(opp_og.n, 0),
@@ -92,7 +120,8 @@ SELECT s.match_id, s.team_id, s.opp_id, s.gf, s.ga,
   COALESCE(own_shot.np_shots, 0), ${available.xg ? 'COALESCE(own_shot.npxg, 0)' : 'NULL'},
   COALESCE(opp_pass.zone_passes, 0), COALESCE(own_act.zone_actions, 0),
   COALESCE(own_pass.final_third, 0), COALESCE(opp_pass.final_third, 0),
-  COALESCE(own_mv.fwd_gain, 0), COALESCE(own_mv.move_distance, 0)
+  COALESCE(own_mv.fwd_gain, 0), COALESCE(own_mv.move_distance, 0),
+  COALESCE(own_hto.n, 0), COALESCE(own_hto.shots, 0)
 FROM side s
 LEFT JOIN og own_og ON own_og.match_id = s.match_id AND own_og.team_id = s.team_id
 LEFT JOIN og opp_og ON opp_og.match_id = s.match_id AND opp_og.team_id = s.opp_id
@@ -102,7 +131,8 @@ LEFT JOIN passes own_pass ON own_pass.match_id = s.match_id AND own_pass.team_id
 LEFT JOIN passes opp_pass ON opp_pass.match_id = s.match_id AND opp_pass.team_id = s.opp_id
 LEFT JOIN actions own_act ON own_act.match_id = s.match_id AND own_act.team_id = s.team_id
 LEFT JOIN moves own_mv ON own_mv.match_id = s.match_id AND own_mv.team_id = s.team_id
-LEFT JOIN xt own_xt ON own_xt.match_id = s.match_id AND own_xt.team_id = s.team_id`;
+LEFT JOIN xt own_xt ON own_xt.match_id = s.match_id AND own_xt.team_id = s.team_id
+LEFT JOIN hto own_hto ON own_hto.match_id = s.match_id AND own_hto.team_id = s.team_id`;
 }
 
 /** Per-shot xG of every team-match with at least one xG-bearing shot, for the TS probability step. */
@@ -153,7 +183,8 @@ WITH agg AS (
     sum(t.final_third_passes)::DOUBLE / NULLIF(sum(t.final_third_passes) + sum(t.opp_final_third_passes), 0) AS field_tilt,
     sum(t.fwd_gain) / NULLIF(sum(t.move_distance), 0) AS directness,
     sum(t.npxg) / NULLIF(sum(t.np_shots), 0) AS npxg_per_shot,
-    sum(t.xt_for) AS xt_for
+    sum(t.xt_for) AS xt_for,
+    sum(t.high_turnovers)::INTEGER AS high_turnovers, sum(t.high_turnover_shots)::INTEGER AS high_turnover_shots
   FROM team_match t JOIN matches m ON m.match_id = t.match_id
   GROUP BY m.comp_season, t.team_id
 )
@@ -167,7 +198,10 @@ SELECT comp_season, team_id, matches, pts, gf, ga, ogf, oga, xg_for, xg_against,
   CASE WHEN field_tilt IS NULL THEN NULL ELSE rank() OVER (PARTITION BY comp_season ORDER BY field_tilt DESC NULLS LAST) END,
   CASE WHEN directness IS NULL THEN NULL ELSE rank() OVER (PARTITION BY comp_season ORDER BY directness DESC NULLS LAST) END,
   CASE WHEN npxg_per_shot IS NULL THEN NULL ELSE rank() OVER (PARTITION BY comp_season ORDER BY npxg_per_shot DESC NULLS LAST) END,
-  CASE WHEN xt_for IS NULL THEN NULL ELSE rank() OVER (PARTITION BY comp_season ORDER BY xt_for DESC NULLS LAST) END
+  CASE WHEN xt_for IS NULL THEN NULL ELSE rank() OVER (PARTITION BY comp_season ORDER BY xt_for DESC NULLS LAST) END,
+  high_turnovers, high_turnover_shots,
+  rank() OVER (PARTITION BY comp_season ORDER BY high_turnovers / matches DESC),
+  rank() OVER (PARTITION BY comp_season ORDER BY high_turnover_shots / matches DESC)
 FROM agg`;
 
 export function createKeyMetricSql(pairs: readonly (readonly [string, string])[]): string[] {

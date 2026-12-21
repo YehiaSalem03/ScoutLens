@@ -24,6 +24,7 @@ const cfg = {
     tackle_win_pct: 1,
     aerial_win_pct: 1,
     possession_share: 1,
+    counterpress_pct: 1,
   },
 };
 
@@ -139,7 +140,9 @@ const P3: Ev[] = [
   { id: 50, player: 3, type: 'Clearance', aerialWon: true },
   { id: 51, player: 3, type: 'Clearance', aerialWon: false },
   ...simple(52, 'Ball Recovery', 1),
-  ...simple(53, 'Pressure', 4),
+  // One of the four pressures came straight after the ball was lost.
+  ...simple(53, 'Pressure', 1, { counterpress: true }),
+  ...simple(54, 'Pressure', 3),
   ...simple(57, 'Foul Committed', 2),
   ...simple(59, 'Foul Won', 1),
   ...simple(60, 'Dispossessed', 1),
@@ -203,6 +206,8 @@ const EXPECT: Record<string, [number | null, number | null, number | null, numbe
   gca: [0, 0, 0, 0],
   xg_chain: [0, 0, 0, 0],
   xg_buildup: [0, 0, 0, 0],
+  counterpressures: [0, 0, 1, 0],
+  counterpress_pct: [null, null, 25, null],
   // P1's shots 21 and 22 are on target with xGOT 0.5 and 0.3 against xG 0.4 and 0.1: (0.1) + (0.2).
   shot_placement: [0.3, 0, 0, 0],
   // GK 4 faced both (the penalty has no xGOT): (0.5 - goal) + (0.3 - no goal) = -0.5 + 0.3.

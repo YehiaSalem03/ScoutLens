@@ -19,6 +19,7 @@ const JARGON_METRIC_IDS: ReadonlySet<string> = new Set([
   'gca',
   'xg_chain',
   'xg_buildup',
+  'counterpressures',
 ]);
 
 const norm = (t: string): string =>
@@ -69,6 +70,8 @@ export const TEAM_STAT_TERMS: Readonly<Record<string, string>> = {
   xg_for: 'xg',
   xg_against: 'xg',
   ppda: 'ppda',
+  high_turnovers: 'high_turnover',
+  high_turnover_shots: 'high_turnover',
   field_tilt: 'field_tilt',
   directness: 'directness',
   npxg_per_shot: 'npxg',

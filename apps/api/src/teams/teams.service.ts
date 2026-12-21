@@ -32,7 +32,10 @@ const SEASON_COLUMNS = `
   ts.league_rank_xpts::INTEGER AS league_rank_xpts, ts.league_rank_field_tilt::INTEGER AS league_rank_field_tilt,
   ts.league_rank_directness::INTEGER AS league_rank_directness,
   ts.league_rank_npxg_per_shot::INTEGER AS league_rank_npxg_per_shot,
-  ts.league_rank_xt_for::INTEGER AS league_rank_xt_for`;
+  ts.league_rank_xt_for::INTEGER AS league_rank_xt_for,
+  ts.high_turnovers::INTEGER AS high_turnovers, ts.high_turnover_shots::INTEGER AS high_turnover_shots,
+  ts.league_rank_high_turnovers::INTEGER AS league_rank_high_turnovers,
+  ts.league_rank_high_turnover_shots::INTEGER AS league_rank_high_turnover_shots`;
 
 interface GlancePlayer {
   player_id: number;

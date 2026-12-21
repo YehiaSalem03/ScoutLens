@@ -46,6 +46,8 @@ export const PARQUET_TABLES = {
     ['duel_type', 'VARCHAR'],
     ['card', 'VARCHAR'],
     ['aerial_won', 'BOOLEAN'],
+    ['counterpress', 'BOOLEAN'],
+    ['possession_team_id', 'INTEGER'],
   ],
   shots: [
     ['event_id', 'VARCHAR'],

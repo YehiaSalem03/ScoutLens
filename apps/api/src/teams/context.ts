@@ -29,6 +29,11 @@ export interface TeamSeasonRow {
   league_rank_directness: number | null;
   league_rank_npxg_per_shot: number | null;
   league_rank_xt_for: number | null;
+  /** Open-play possessions started within 40 m of the opponent's goal, and those that ended in a shot. */
+  high_turnovers: number;
+  high_turnover_shots: number;
+  league_rank_high_turnovers: number | null;
+  league_rank_high_turnover_shots: number | null;
 }
 
 /** One match of the team, chronological; `number` is the 1-based match number in the season. */

@@ -59,5 +59,6 @@ export const CARD_TAB: Record<string, TeamTab> = {
   xpts_by_match: 'overview',
   weak_positions: 'insights',
   team_style: 'insights',
+  team_pressing: 'insights',
   actions: 'insights',
 };

@@ -667,6 +667,7 @@ export const strings = {
       aerials: 'Aerial duels',
       possession_adjusted: 'Defending, adjusted for possession',
       chance_creation: 'Chance creation',
+      pressing: 'Pressing',
       game_state: 'Game state',
       vaep: 'Possession value (VAEP)',
       top_actions: 'Biggest actions',
@@ -980,6 +981,7 @@ export const strings = {
       xpts_by_match: 'Expected points by match',
       weak_positions: 'Position strength',
       team_style: 'Style of play',
+      team_pressing: 'Pressing',
       actions: 'Recommended actions',
     } as Record<string, string>,
     cardIntro: {
@@ -991,6 +993,8 @@ export const strings = {
         "Each position group scored from its players' key-metric percentiles, weighted by minutes. A low score marks where the squad is thinnest.",
       team_style:
         'How the team plays, ranked against the rest of the league. Read each bar as a position in the table, not as good or bad.',
+      team_pressing:
+        'How hard the team presses (PPDA), and how often that wins the ball close to goal. Ranked per match against the rest of the league.',
       actions:
         'Each action is a rule applied to the figures on this page, written in plain words, with what to check next.',
     } as Record<string, string>,
@@ -1002,6 +1006,9 @@ export const strings = {
       npxg_per_shot:
         "Average quality of the team's shots, from open play. Higher means better chances.",
       xt_for: "How much danger the team's passes and runs create. Higher means more threat.",
+      high_turnovers:
+        "Times a match the team won the ball in open play within 40 m of the opponent's goal.",
+      high_turnover_shots: 'Of those, the ones the team went on to shoot from.',
     } as Record<string, string>,
     cardFailedTitle: 'This card could not be built',
     cardFailedBody: 'The other cards are unaffected.',

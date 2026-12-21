@@ -82,6 +82,19 @@ const PANELS: Record<MetricPanel, PanelCopy> = {
       return `${created}. Part of moves worth ${chain.toFixed(1)} xG, ${buildup.toFixed(1)} of it from possessions where the player did more than carry, shoot or make the key pass.`;
     },
   },
+  pressing: {
+    title: 'Pressing',
+    subtitle:
+      'All pressures beside the counterpresses: pressures within 5 seconds of the team losing the ball',
+    metricIds: ['pressures', 'counterpressures', 'counterpress_pct'],
+    insight(byId) {
+      const pressures = count(byId, 'pressures');
+      if (pressures === 0) return 'No pressures recorded this season.';
+      const counter = count(byId, 'counterpressures');
+      const pct = (100 * counter) / pressures;
+      return `${counter} of ${pressures} pressures (${pct.toFixed(1)}%) came within 5 seconds of the team losing the ball.`;
+    },
+  },
 };
 
 export function panelTitle(panel: MetricPanel): string {

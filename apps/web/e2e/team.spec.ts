@@ -102,6 +102,22 @@ test.describe('Teams', () => {
     );
   });
 
+  test('the insights tab ranks high turnovers beside PPDA', async ({ page }) => {
+    await page.goto('/teams');
+    const teamHref = await page
+      .getByTestId('team-row')
+      .first()
+      .getByRole('link')
+      .getAttribute('href');
+    await page.goto(`${teamHref}${teamHref?.includes('?') ? '&' : '?'}tab=insights`);
+    const card = page.getByTestId('card-team_pressing');
+    await expect(card).toHaveAttribute('data-state', 'ready');
+    await expect(card.getByRole('heading', { name: 'Pressing' })).toBeVisible();
+    // The fixture leader won the ball high 13 times in 2 matches, once going on to shoot.
+    await expect(card.getByText(/6\.5 times a match \(1st of 2\)/)).toBeVisible();
+    await expect(card.getByText(/Times a match the team won the ball in open play/)).toBeVisible();
+  });
+
   test('a weak position leads to the player search pre-filtered to that position', async ({
     page,
   }) => {

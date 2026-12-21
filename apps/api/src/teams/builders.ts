@@ -5,7 +5,7 @@ import type { CardBuilder } from '../cards/card';
 import { buildActions } from './actions-card';
 import type { TeamCtx } from './context';
 import { buildGdBridge } from './gd-bridge';
-import { buildHeroKpis, buildPointsLeft, buildTeamStyle } from './season-cards';
+import { buildHeroKpis, buildPointsLeft, buildTeamPressing, buildTeamStyle } from './season-cards';
 import { buildWeakPositions } from './weak-positions';
 import { buildXptsByMatch } from './xpts-by-match';
 
@@ -20,6 +20,7 @@ export const TEAM_BUILDERS: readonly BuilderDescriptor<TeamCtx>[] = [
   { id: 'gd_bridge', scope: 'snapshot', build: once('gd_bridge', buildGdBridge) },
   { id: 'weak_positions', scope: 'snapshot', build: once('weak_positions', buildWeakPositions) },
   { id: 'team_style', scope: 'snapshot', build: once('team_style', buildTeamStyle) },
+  { id: 'team_pressing', scope: 'snapshot', build: buildTeamPressing },
   {
     id: 'xpts_by_match',
     scope: 'window',

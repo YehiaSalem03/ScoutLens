@@ -100,6 +100,13 @@ test.describe('Player profile', () => {
     await expect(card.getByText(/^The team had \d+\.\d% of the passes/)).toBeVisible();
   });
 
+  test('pressing shows counterpresses beside all pressures', async ({ page }) => {
+    await openFirstProfile(page);
+    const card = page.getByTestId('card-pressing');
+    await expect(card).toHaveAttribute('data-state', 'ready');
+    await expect(card.getByRole('heading', { name: 'Pressing' })).toBeVisible();
+  });
+
   test('chance creation shows the familiar passing figures beside the wider ones', async ({
     page,
   }) => {

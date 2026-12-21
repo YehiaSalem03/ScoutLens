@@ -141,12 +141,14 @@ metric; a test fails if a catalog metric has no row). Event names are the standa
 | Goal-creating actions (`gca`) | higher | the shot-creating actions whose shot `is_goal` | Own goals are not shots, so they create nothing. Panel metric. |
 | xG chain (`xg_chain`) | higher | sum over possessions ending in a non-penalty shot of the possession's summed `shots.xg`, once per player who took part | NULL when no xG applied. Panel metric. |
 | xG buildup (`xg_buildup`) | higher | xG chain over only the possessions where the player did something other than shoot, make a key pass or carry | NULL when no xG applied. Panel metric. |
+| Counterpressures (`counterpressures`) | higher | `Pressure` with `events.counterpress` | StatsBomb's flag: a pressure within 5 seconds of the team losing the ball. Panel metric. |
+| Share of pressures that are counterpresses (`counterpress_pct`) | neutral | 100 x `counterpressures` / `pressures` | Style, not skill. At least 50 pressures (`minRateAttempts`). Panel metric. |
 | Team's share of passes while on the pitch (`possession_share`) | neutral | 100 x sum(minutes x team pass share) / sum(minutes) over the matches the player played; support counts `possession_share_minutes` and `possession_minutes` | Context for the adjustment, not a skill. Panel metric. |
 
 ### Panel metrics
 
 Metrics added after the core set carry a `panel` in the catalog (`aerials`, `possession_adjusted`,
-`chance_creation`). They are
+`chance_creation`, `pressing`). They are
 computed, ranked and given reliability like any other metric, and the profile shows them in their
 own card, but they are kept out of the highlights, the radar, the comparison, the key metrics, the
 similarity vector and the roles, and the agent's `search_players` sort list. Adding one therefore
@@ -264,6 +266,7 @@ columns are NULL (not 0) when the model was not applied.
 | xPts | **Exact Poisson-binomial.** Each shot is an independent Bernoulli(xG), so a team's goals are Poisson-binomial; the two teams are independent given their shots. P(win/draw/loss) from the joint, xPts = 3 P(win) + P(draw). Own goals credited to a team are a certain extra goal for it (they are not chance-driven by its shots). | No shots: all mass on 0 goals. | `probability.test.ts` (1 shot v 1 shot: 1.34 and 1.04; own-goal shift), `team-metrics.test.ts` |
 | xPts (Poisson on total) | Comparison only (`xpts_poisson`): each team's goals ~ Poisson(sum xG + own goals), tail above `poissonMaxGoals` folded into one bucket. The exact value is the headline. | Treats many small chances like few big ones, so it fattens the tails. | `probability.test.ts` |
 | GD bridge | xGD, then + finishing (GF - OGF - xGF), then + goalkeeping and opposition finishing (xGA - (GA - OGA)), then + net own goals (OGF - OGA), equals GD. Computed from the `team_season` row by `gdBridge`; the xG terms cancel in pairs so it closes identically. | Closes up to float noise below 1e-9. | `bridge.test.ts` (hand case and 500-case seeded property test), `team-metrics.test.ts`, `data:check` |
+| High turnovers | Open-play possessions the team started within 40 m of the opponent's goal (`TUNABLES.team.highTurnoverMetres`; x >= 120 - 40 x 1.0936 = 76.26 yards in the team's frame), and how many of them ended in a shot by the team (`high_turnover_shots`). A possession belongs to `events.possession_team_id` (StatsBomb's `possession_team`), and where it starts is its first event by that team with a location. Open play is the `Regular Play` and `From Counter` play patterns (`highTurnoverPlayPatterns`); every other pattern starts from a restart or the keeper. Season totals; the league rank is per match played, 1 = most. | Shoot-out events excluded. A possession that starts on the line but was won further back (a recovery at x 70 carried to x 80) is not one: only the start counts. | `high-turnovers.test.ts` (a hand-counted match with a pressure by the other team inside the possession, the line edge, a throw-in, a missing location and the tunable) |
 | League ranks | `rank()` within the comp_season: 1 = highest value, except xG against and PPDA where 1 = lowest (best defence, most intense press). Ties share a rank. NULL when the value is NULL. | | `team-metrics.test.ts` (ranks) |
 | Position strength | Per team and position group: the minutes-weighted mean of each player's mean key-metric percentile (percentiles are polarity-adjusted, so high = good). Weights are minutes for that team. Players with no percentile (below the minutes or pool bar) carry no weight. | `minutes` counts only weighted players. Under `minGroupMinutes` (450) the score is NULL and the row is kept so a screen can say why. Groups with no key metric get no row. | `team-metrics.test.ts` (weighting, bar at 449 and 450) |
 
@@ -300,8 +303,9 @@ ball-in-play clock). A big chance is a shot with xG at or above `TUNABLES.match.
 
 ## Source fields kept for later metrics
 
-No published metric reads these yet except the duel fields (above). They are nullable, and NULL means
-"not recorded or not applicable", never a default.
+Most of these are not read by a published metric yet; the ones that are say which. They are
+nullable, and NULL means "not recorded or not applicable", never a default, except the two flags
+that StatsBomb sends only when true (`counterpress`, and the pass flags on a pass).
 
 - `events.pass_type`, `pass_height`, `pass_technique`, `pass_cross`, `pass_cut_back`,
   `pass_switch`: the pass subtype. The three flags are StatsBomb's present-only-when-true
@@ -309,6 +313,10 @@ No published metric reads these yet except the duel fields (above). They are nul
 - `events.gk_type`: the `Goal Keeper` event subtype (collected, shot saved, goal conceded...).
 - `events.duel_type`: `Tackle` or `Aerial Lost` (read by `tackles` and `aerials_lost`).
 - `events.aerial_won`: the winner's side of an aerial duel (read by `aerials_won`).
+- `events.counterpress`: StatsBomb's present-only-when-true counterpress flag, `false` when
+  absent (read by `counterpressures`). In 2015/16 it sits on 42,324 events: 24,224 pressures,
+  the rest duels, interceptions, fouls, blocks, passes and 50/50s.
+- `events.possession_team_id`: the team in possession (read by high turnovers).
 - `shots.end_z`: the height at which the shot crossed the goal line. NULL when the end
   location is 2D (a blocked shot, for example).
 - `players.height_cm`, `preferred_foot` (`left`, `right`, `both`) and `nationality`: from

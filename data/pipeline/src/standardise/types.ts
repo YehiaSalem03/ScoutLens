@@ -69,6 +69,13 @@ export interface StdEvent {
    * absent, NULL on every other type.
    */
   aerial_won?: boolean | null;
+  /**
+   * StatsBomb's `counterpress`: a pressure or other defensive action within 5 seconds of the team
+   * losing the ball. Present only when true, so FALSE when absent.
+   */
+  counterpress?: boolean;
+  /** StatsBomb's `possession_team`: the team in possession during this event's possession. */
+  possession_team_id?: number | null;
 }
 
 export interface StdShot {

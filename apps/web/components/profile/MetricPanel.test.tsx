@@ -176,6 +176,57 @@ describe('MetricPanelVisual', () => {
     expect(screen.getByText('3.10 per 90')).toBeVisible();
   });
 
+  it('draws counterpresses as a bar and their share of pressures as context', () => {
+    const pressing = makeCard({
+      id: 'pressing',
+      title: 'Pressing',
+      type: 'table',
+      rows: [
+        {
+          metric_id: 'pressures',
+          label: 'Pressures',
+          unit: 'per 90',
+          kind: 'per90',
+          polarity: 'higher_better',
+          total: 600,
+          per90: 20.1,
+          percentile: 70,
+          estimated: false,
+        },
+        {
+          metric_id: 'counterpressures',
+          label: 'Counterpressures',
+          unit: 'per 90',
+          kind: 'per90',
+          polarity: 'higher_better',
+          total: 150,
+          per90: 5.02,
+          percentile: 90,
+          estimated: false,
+        },
+        {
+          metric_id: 'counterpress_pct',
+          label: 'Share of pressures that are counterpresses',
+          unit: '%',
+          kind: 'rate',
+          polarity: 'neutral',
+          total: 25,
+          per90: null,
+          percentile: 60,
+          estimated: false,
+        },
+      ],
+    });
+    render(<>{profileVisual(pressing)}</>);
+    const list = screen.getByRole('list', { name: 'Pressing' });
+    expect(
+      within(list)
+        .getAllByRole('meter')
+        .map((m) => m.getAttribute('aria-label')),
+    ).toEqual(['Pressures', 'Counterpressures']);
+    expect(screen.getByText('Share of pressures that are counterpresses')).toBeVisible();
+  });
+
   it('is the visual the profile picks for the aerials card', () => {
     render(<>{profileVisual(card)}</>);
     expect(screen.getByRole('list', { name: 'Aerial duels' })).toBeInTheDocument();
