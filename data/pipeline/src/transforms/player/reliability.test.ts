@@ -119,6 +119,7 @@ describe('metric_reliability', () => {
     expect(await row('fouls_committed')).toMatchObject({ n_players: 0, r_half: null });
   });
 
+  // Runs the full player transform twice; about 1.3 s alone, but it passed 5 s when every package's tests ran at once.
   it('reports no correlation when fewer than minPlayers qualify', async () => {
     await applyPlayerMetrics(duck.conn, {
       ...cfg,
@@ -126,7 +127,7 @@ describe('metric_reliability', () => {
     });
     expect((await row('np_shots'))?.r_half).toBeNull();
     await applyPlayerMetrics(duck.conn, cfg);
-  });
+  }, 20_000);
 
   it('drops players below minHalfMinutes from the pool', async () => {
     await applyPlayerMetrics(duck.conn, {

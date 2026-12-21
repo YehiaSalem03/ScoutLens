@@ -666,6 +666,7 @@ export const strings = {
       key_metrics_table: 'Key metrics',
       aerials: 'Aerial duels',
       possession_adjusted: 'Defending, adjusted for possession',
+      chance_creation: 'Chance creation',
       game_state: 'Game state',
       vaep: 'Possession value (VAEP)',
       top_actions: 'Biggest actions',

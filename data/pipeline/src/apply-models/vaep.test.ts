@@ -120,6 +120,7 @@ describe('VAEP rules', () => {
 });
 
 describe('applyVaep writes one value per action', () => {
+  // Values a whole fixture match; about 1.3 s alone, but it passed 5 s when every package's tests ran at once.
   it('matches the mapped actions and the Python values', async () => {
     const duck = await openDuck();
     try {
@@ -152,5 +153,5 @@ describe('applyVaep writes one value per action', () => {
     } finally {
       duck.close();
     }
-  });
+  }, 20_000);
 });

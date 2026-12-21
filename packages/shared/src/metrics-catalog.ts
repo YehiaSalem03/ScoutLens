@@ -45,7 +45,7 @@ export interface MetricDef {
 }
 
 /** Profile panels for the metrics added after the core set (see MetricDef.panel). */
-export const METRIC_PANELS = ['aerials', 'possession_adjusted'] as const;
+export const METRIC_PANELS = ['aerials', 'possession_adjusted', 'chance_creation'] as const;
 export type MetricPanel = (typeof METRIC_PANELS)[number];
 
 const OUTFIELD = ['CB', 'FB', 'DM_CM', 'AM_W', 'ST'] as const;
@@ -453,6 +453,46 @@ export const METRICS_CATALOG: readonly MetricDef[] = [
       panel: 'possession_adjusted',
       rate: { numerator: 'possession_share_minutes', denominator: 'possession_minutes' },
     },
+  ),
+  def(
+    'sca',
+    'Shot-creating actions',
+    'per90',
+    'higher_better',
+    "FBref's definition: the two attacking actions directly before a shot in the same possession (completed passes, completed take-ons, fouls won, an earlier shot, tackles or interceptions won). Credits the moves behind a chance, not only the last pass.",
+    [...OUTFIELD],
+    [],
+    { panel: 'chance_creation' },
+  ),
+  def(
+    'gca',
+    'Goal-creating actions',
+    'per90',
+    'higher_better',
+    'Shot-creating actions whose shot was a goal.',
+    [...OUTFIELD],
+    [],
+    { panel: 'chance_creation' },
+  ),
+  def(
+    'xg_chain',
+    'xG chain',
+    'per90',
+    'higher_better',
+    'The non-penalty xG of every possession ending in a shot that the player took part in, credited in full to each player in it: rewards being part of dangerous moves wherever they start.',
+    [...OUTFIELD],
+    [],
+    { needs: 'xg', panel: 'chance_creation' },
+  ),
+  def(
+    'xg_buildup',
+    'xG buildup',
+    'per90',
+    'higher_better',
+    'xG chain without the possessions where the player only took the shot or made the key pass: credits the deep players whose passes start moves that xA never sees.',
+    [...OUTFIELD],
+    [],
+    { needs: 'xg', panel: 'chance_creation' },
   ),
 ];
 

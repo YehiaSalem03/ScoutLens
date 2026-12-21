@@ -67,6 +67,21 @@ const PANELS: Record<MetricPanel, PanelCopy> = {
       return `${lead}, so tackles and interceptions are scaled ${way} by ${f.toFixed(2)}x.`;
     },
   },
+  chance_creation: {
+    title: 'Chance creation',
+    subtitle:
+      'The last pass and assist figures beside the wider ones: the two actions before each shot, and every move the player was part of',
+    metricIds: ['key_passes', 'sca', 'assists', 'gca', 'xa', 'xg_chain', 'xg_buildup'],
+    insight(byId) {
+      const sca = count(byId, 'sca');
+      const gca = count(byId, 'gca');
+      const created = `${sca} shot-creating action${sca === 1 ? '' : 's'}, ${gca} of them before a goal`;
+      const chain = byId.get('xg_chain')?.total;
+      const buildup = byId.get('xg_buildup')?.total;
+      if (chain == null || buildup == null) return `${created}.`;
+      return `${created}. Part of moves worth ${chain.toFixed(1)} xG, ${buildup.toFixed(1)} of it from possessions where the player did more than carry, shoot or make the key pass.`;
+    },
+  },
 };
 
 export function panelTitle(panel: MetricPanel): string {

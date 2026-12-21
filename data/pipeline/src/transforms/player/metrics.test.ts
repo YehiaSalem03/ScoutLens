@@ -197,6 +197,12 @@ const EXPECT: Record<string, [number | null, number | null, number | null, numbe
   tackles_won_padj: [0, 0, 2 * F100, 0],
   interceptions_padj: [0, 0, F100, 0],
   possession_share: [100, 100, 100, 100],
+  // Every event here is its own possession, so no shot has an action before it: creation.test.ts
+  // places the possessions by hand.
+  sca: [0, 0, 0, 0],
+  gca: [0, 0, 0, 0],
+  xg_chain: [0, 0, 0, 0],
+  xg_buildup: [0, 0, 0, 0],
   // P1's shots 21 and 22 are on target with xGOT 0.5 and 0.3 against xG 0.4 and 0.1: (0.1) + (0.2).
   shot_placement: [0.3, 0, 0, 0],
   // GK 4 faced both (the penalty has no xGOT): (0.5 - goal) + (0.3 - no goal) = -0.5 + 0.3.

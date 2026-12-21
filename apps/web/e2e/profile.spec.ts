@@ -100,6 +100,18 @@ test.describe('Player profile', () => {
     await expect(card.getByText(/^The team had \d+\.\d% of the passes/)).toBeVisible();
   });
 
+  test('chance creation shows the familiar passing figures beside the wider ones', async ({
+    page,
+  }) => {
+    await openFirstProfile(page);
+    const card = page.getByTestId('card-chance_creation');
+    await expect(card).toHaveAttribute('data-state', 'ready');
+    await expect(card.getByRole('heading', { name: 'Chance creation' })).toBeVisible();
+    await expect(
+      card.getByText(/^\d+ shot-creating actions?, \d+ of them before a goal/),
+    ).toBeVisible();
+  });
+
   test('the active tab carries one sliding bar and two top-level panels never show at once', async ({
     page,
   }) => {

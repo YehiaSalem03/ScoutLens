@@ -7,10 +7,23 @@ import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { REPO_ROOT, FIXTURE_DB } from './paths';
 
+/**
+ * The files a build depends on beyond the fixture itself. A build older than any of them is stale:
+ * the schema, the pipeline version (bumped on every data change) and the metric catalog, which
+ * decides which metrics the build computes.
+ */
+const BUILD_INPUTS = [
+  'data/pipeline/sql/schema.sql',
+  'data/pipeline/src/version.ts',
+  'packages/shared/src/metrics-catalog.ts',
+];
+
 export default function setup(): void {
-  // A build older than the schema is stale: rebuild it so a schema change never needs a manual step.
-  const schema = resolve(REPO_ROOT, 'data/pipeline/sql/schema.sql');
-  if (existsSync(FIXTURE_DB) && statSync(FIXTURE_DB).mtimeMs > statSync(schema).mtimeMs) return;
+  if (existsSync(FIXTURE_DB)) {
+    const built = statSync(FIXTURE_DB).mtimeMs;
+    const stale = BUILD_INPUTS.some((f) => statSync(resolve(REPO_ROOT, f)).mtimeMs > built);
+    if (!stale) return;
+  }
   const result = spawnSync(
     process.execPath,
     ['data/pipeline/src/cli.ts', 'build', '--scope=fixture'],

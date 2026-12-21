@@ -137,11 +137,16 @@ metric; a test fails if a catalog metric has no row). Event names are the standa
 | Aerial win rate (`aerial_win_pct`) | higher | 100 x aerials won / (won + lost); the denominator is the support count `aerial_duels` | Needs 20 aerial duels to rank. No duels: NULL. Panel metric. |
 | Tackles won, possession-adjusted (`tackles_won_padj`) | higher | `tackles_won` x the player's possession factor (below) | Panel metric; the raw `tackles_won` is unchanged and shown beside it. |
 | Interceptions, possession-adjusted (`interceptions_padj`) | higher | `interceptions` x the same factor | Panel metric; the raw `interceptions` is unchanged and shown beside it. |
+| Shot-creating actions (`sca`) | higher | per shot, the shooting team's last two shot-creating actions before it in the same possession, each credited to its player | See "Chance creation". Penalties count; the shoot-out does not. Panel metric. |
+| Goal-creating actions (`gca`) | higher | the shot-creating actions whose shot `is_goal` | Own goals are not shots, so they create nothing. Panel metric. |
+| xG chain (`xg_chain`) | higher | sum over possessions ending in a non-penalty shot of the possession's summed `shots.xg`, once per player who took part | NULL when no xG applied. Panel metric. |
+| xG buildup (`xg_buildup`) | higher | xG chain over only the possessions where the player did something other than shoot, make a key pass or carry | NULL when no xG applied. Panel metric. |
 | Team's share of passes while on the pitch (`possession_share`) | neutral | 100 x sum(minutes x team pass share) / sum(minutes) over the matches the player played; support counts `possession_share_minutes` and `possession_minutes` | Context for the adjustment, not a skill. Panel metric. |
 
 ### Panel metrics
 
-Metrics added after the core set carry a `panel` in the catalog (`aerials`, `possession_adjusted`). They are
+Metrics added after the core set carry a `panel` in the catalog (`aerials`, `possession_adjusted`,
+`chance_creation`). They are
 computed, ranked and given reliability like any other metric, and the profile shows them in their
 own card, but they are kept out of the highlights, the radar, the comparison, the key metrics, the
 similarity vector and the roles, and the agent's `search_players` sort list. Adding one therefore
@@ -164,6 +169,30 @@ out). `p` is not the team's season average: it is each match's share weighted by
 player played in that match, so a player who only played the low-possession games is read as such.
 The factor is per player-season, so the per-match adjusted counts add up to the season total. The
 centre and slope are `TUNABLES.metrics.possessionAdjustment`.
+
+**Chance creation.** Built from StatsBomb's `possession` number, which groups a match's events into
+spells on the ball. A shot-creating action (FBref's definition) is one of the two shooting-team
+actions directly before a shot in the same possession, of these kinds: a completed pass (live or
+dead ball), a completed take-on, a foul won, an earlier shot (the shot before a rebound), or a
+tackle or interception that won the ball. Carries and ball receipts are not actions here. One
+action can create more than one shot (a pass before a shot and its rebound), and a player can be
+credited twice for one shot. A goal-creating action is a shot-creating action whose shot scored.
+
+xG chain gives every player who took part in a possession ending in a shot the possession's whole
+non-penalty xG (all its shots, rebounds included), once per possession. Taking part means an
+on-ball action: a pass, carry, take-on, shot, foul won, interception, recovery, duel, miscontrol,
+clearance, block, goalkeeper action or being dispossessed. A ball receipt alone does not count, so
+a player whose only event in the possession was receiving the ball is not in the chain.
+xG buildup is the same sum over only the possessions where the player did something other than
+take a shot, make the key pass of a shot or carry the ball, which is what credits the deep passers
+xA cannot see. Key passes, assists and xA are shown beside these, unchanged.
+
+Carries are left out of buildup on purpose. The original definition removes only shots and key
+passes, but it was written before event data recorded carries. In StatsBomb data nearly every
+shooter carries the ball between receiving it and shooting, and the key passer often does the same
+before passing, so with carries counted those players would almost always earn buildup for their own
+shot or key pass. Counting carries made 87% of all 2015/16 chain xG "buildup"; without them it is
+79%. Carries still count as taking part for xG chain.
 
 Every polarity has a one-line provenance in the catalog (`polarityProvenance`).
 

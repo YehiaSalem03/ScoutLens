@@ -21,6 +21,7 @@ import { applyShrinkage } from './shrinkage.ts';
 import { INSERT_MATCH_METRIC_SQL, RELIABILITY_TEMP_TABLES, reliabilitySql } from './reliability.ts';
 import {
   CREATE_SHOTS_SQL,
+  CREATE_CREATION_SQL,
   COUNT_SQL,
   createPossessionSql,
   MATCH_COUNT_SQL,
@@ -53,6 +54,8 @@ const TEMP_TABLES = [
   '_shots',
   '_poss',
   '_padj',
+  '_sca',
+  '_chain',
   '_season',
   '_catalog',
   '_totals',
@@ -132,6 +135,7 @@ export async function applyPlayerMetrics(
     );
     await conn.run(CREATE_SHOTS_SQL);
     for (const stmt of createPossessionSql(config)) await conn.run(stmt);
+    for (const stmt of CREATE_CREATION_SQL) await conn.run(stmt);
     await conn.run(INSERT_PLAYER_SEASON_SQL);
     await conn.run(createSeasonSql(config));
     for (const stmt of createCatalogSql(catalogRows)) await conn.run(stmt);

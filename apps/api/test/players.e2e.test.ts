@@ -73,7 +73,7 @@ describe('GET /players/:id', () => {
 });
 
 describe('GET /players/:id/dashboard', () => {
-  it('builds all ten cards, none failed, with the scope declared on each', async () => {
+  it('builds all eleven cards, none failed, with the scope declared on each', async () => {
     const dash = (await http().get(`/players/${ST}/dashboard`).expect(200)).body as Dashboard;
     expect(dash.charts.map((c) => c.id)).toEqual([
       'highlights',
@@ -82,6 +82,7 @@ describe('GET /players/:id/dashboard', () => {
       'key_metrics_table',
       'aerials',
       'possession_adjusted',
+      'chance_creation',
       'game_state',
       'vaep',
       'top_actions',
@@ -98,6 +99,7 @@ describe('GET /players/:id/dashboard', () => {
       key_metrics_table: 'snapshot',
       aerials: 'snapshot',
       possession_adjusted: 'snapshot',
+      chance_creation: 'snapshot',
       game_state: 'snapshot',
       vaep: 'snapshot',
       top_actions: 'snapshot',
@@ -172,6 +174,26 @@ describe('GET /players/:id/dashboard', () => {
     expect(card.insight).toMatch(
       /^The team had \d+\.\d% of the passes while the player was on the pitch/,
     );
+  });
+
+  it('puts key passes, assists and xA beside the shot-creating and xG chain figures', async () => {
+    const dash = (await http().get(`/players/${ST}/dashboard`).expect(200)).body as Dashboard;
+    const card = dash.charts.find((c) => c.id === 'chance_creation')!;
+    expect(card.has_data).toBe(true);
+    expect(card.rows.map((r) => r['metric_id'])).toEqual([
+      'key_passes',
+      'sca',
+      'assists',
+      'gca',
+      'xa',
+      'xg_chain',
+      'xg_buildup',
+    ]);
+    const total = (id: string) => card.rows.find((r) => r['metric_id'] === id)!['total'] as number;
+    // Each shot credits at most two actions, and a goal-creating action is a shot-creating one.
+    expect(total('gca')).toBeLessThanOrEqual(total('sca'));
+    expect(total('xg_buildup')).toBeLessThanOrEqual(total('xg_chain') + 1e-9);
+    expect(card.insight).toMatch(/^\d+ shot-creating actions?, \d+ of them before a goal/);
   });
 
   it('draws the form trend over the team matches and says why there is no comparison with 2 matches', async () => {

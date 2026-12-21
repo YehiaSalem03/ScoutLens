@@ -439,7 +439,11 @@
                 "aerial_win_pct",
                 "tackles_won_padj",
                 "interceptions_padj",
-                "possession_share"
+                "possession_share",
+                "sca",
+                "gca",
+                "xg_chain",
+                "xg_buildup"
               ]
             }
           },

@@ -136,6 +136,46 @@ describe('MetricPanelVisual', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('draws the chance creation card with each familiar figure above its wider one', () => {
+    const row = (metric_id: string, label: string, per90: number, percentile: number) => ({
+      metric_id,
+      label,
+      unit: 'per 90',
+      kind: 'per90',
+      polarity: 'higher_better',
+      total: per90 * 30,
+      per90,
+      percentile,
+      estimated: false,
+    });
+    const creation = makeCard({
+      id: 'chance_creation',
+      title: 'Chance creation',
+      type: 'table',
+      rows: [
+        row('key_passes', 'Key passes', 1.4, 60),
+        row('sca', 'Shot-creating actions', 3.1, 72),
+        row('xa', 'Expected assists (xA)', 0.12, 55),
+        row('xg_chain', 'xG chain', 0.45, 81),
+        row('xg_buildup', 'xG buildup', 0.21, 77),
+      ],
+    });
+    render(<>{profileVisual(creation)}</>);
+    const list = screen.getByRole('list', { name: 'Chance creation' });
+    expect(
+      within(list)
+        .getAllByRole('meter')
+        .map((m) => m.getAttribute('aria-label')),
+    ).toEqual([
+      'Key passes',
+      'Shot-creating actions',
+      'Expected assists (xA)',
+      'xG chain',
+      'xG buildup',
+    ]);
+    expect(screen.getByText('3.10 per 90')).toBeVisible();
+  });
+
   it('is the visual the profile picks for the aerials card', () => {
     render(<>{profileVisual(card)}</>);
     expect(screen.getByRole('list', { name: 'Aerial duels' })).toBeInTheDocument();

@@ -54,6 +54,10 @@ const BY_ID: Record<string, MetricCategory> = {
   tackles_won_padj: 'defending',
   interceptions_padj: 'defending',
   possession_share: 'defending',
+  sca: 'creation',
+  gca: 'creation',
+  xg_chain: 'creation',
+  xg_buildup: 'creation',
 };
 
 export function categoryOf(metricId: string): MetricCategory {

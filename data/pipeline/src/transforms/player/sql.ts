@@ -89,9 +89,11 @@ function countSqlFor(src: CountSource): Readonly<Record<string, string>> {
   /** A count scaled by the player's possession factor (`_padj`, one per competition-season and player). */
   const possessionAdjusted = (where: string): string =>
     `SELECT ${cols('t.')}, (t.total * f.factor)::DOUBLE AS total FROM (${evCount(where)}) t JOIN _padj f ON f.comp_season = t.comp_season AND f.player_id = t.player_id`;
+  /** An aggregate over one of the prepared per-match temp tables (`_poss`, `_sca`, `_chain`). */
+  const tableAgg = (table: string, agg: string, where = 'TRUE'): string =>
+    `SELECT ${cols()}, ${agg}::DOUBLE AS total FROM ${table} WHERE ${where} GROUP BY ${cols()}`;
   /** An aggregate over the matches the player was on the pitch for (`_poss`). */
-  const possessionAgg = (agg: string): string =>
-    `SELECT ${cols()}, ${agg}::DOUBLE AS total FROM _poss GROUP BY ${cols()}`;
+  const possessionAgg = (agg: string): string => tableAgg('_poss', agg);
   /** Shots a goalkeeper FACED: the same grouping with the keeper (from the freeze frame) as the player. */
   const faced = (agg: string, where: string): string => {
     const asKeeper = (k: string): string => (k === 'player_id' ? 'gk_id' : k);
@@ -161,6 +163,11 @@ function countSqlFor(src: CountSource): Readonly<Record<string, string>> {
     // The weighted share is 100 x these two: minutes x share and minutes, per match played.
     possession_share_minutes: possessionAgg('sum(minutes * share)'),
     possession_minutes: possessionAgg('sum(minutes)'),
+    // Chance creation, from the credited rows in `_sca` and `_chain` (CREATE_CREATION_SQL).
+    sca: tableAgg('_sca', 'count(*)'),
+    gca: tableAgg('_sca', 'count(*)', 'is_goal'),
+    xg_chain: tableAgg('_chain', 'sum(xg)'),
+    xg_buildup: tableAgg('_chain', 'sum(xg)', 'buildup'),
   };
 }
 
@@ -259,6 +266,93 @@ FROM (
 )`,
   ];
 }
+
+/**
+ * The two actions FBref counts as shot-creating: completed passes (live or dead ball), completed
+ * take-ons, fouls won, an earlier shot, and tackles or interceptions that won the ball.
+ */
+const SCA_ACTION = `(type = 'Pass' AND outcome = 'Complete') OR (type = 'Dribble' AND outcome = 'Complete')
+    OR type IN ('Foul Won', 'Shot') OR (type IN ('Duel', 'Interception') AND outcome IN ${WON_OUTCOMES})`;
+
+/**
+ * On-ball actions that count as taking part in a possession for xG chain. A ball receipt alone does
+ * not: every pass has one, and counting it would put a shooter who only received the ball in the
+ * build-up of a move they did nothing else in.
+ */
+const CHAIN_ACTION_TYPES = [
+  'Pass',
+  'Carry',
+  'Dribble',
+  'Shot',
+  'Foul Won',
+  'Interception',
+  'Ball Recovery',
+  'Duel',
+  'Miscontrol',
+  'Clearance',
+  'Block',
+  'Goal Keeper',
+  'Dispossessed',
+] as const;
+
+/**
+ * Chance creation as two temp tables of credited rows, one row per credit.
+ *
+ * `_sca`: for every shot (penalties included, as FBref counts them; the shoot-out is not in `shots`),
+ * the shooting team's last two shot-creating actions before it in the same possession, each credited
+ * to whoever made it; `is_goal` marks the goal-creating ones. One action can create several shots
+ * (a pass before a shot and its rebound).
+ *
+ * `_chain`: for every possession that ended in at least one non-penalty shot with an xG, one row per
+ * player of the shooting team who made an on-ball action in it, carrying the possession's summed xG
+ * (xG chain). `buildup` is true when the player did something other than take a shot, make a key
+ * pass or carry the ball in that possession (xG buildup). Carries are left out because nearly every
+ * shooter carries before shooting, which would make most shots count as their own buildup.
+ */
+export const CREATE_CREATION_SQL: readonly string[] = [
+  `CREATE TEMP TABLE _sca AS
+WITH shot_ev AS (
+  SELECT e.match_id, e.possession, e.team_id, e.idx, s.event_id AS shot_id, s.is_goal
+  FROM shots s JOIN events e ON e.event_id = s.event_id
+  WHERE e.possession IS NOT NULL
+), actions AS (
+  SELECT match_id, possession, team_id, idx, player_id
+  FROM events WHERE player_id IS NOT NULL AND (${SCA_ACTION})
+), ranked AS (
+  SELECT a.match_id, a.player_id, s.is_goal,
+    row_number() OVER (PARTITION BY s.shot_id ORDER BY a.idx DESC) AS k
+  FROM shot_ev s
+  JOIN actions a ON a.match_id = s.match_id AND a.possession = s.possession
+    AND a.team_id = s.team_id AND a.idx < s.idx
+)
+SELECT m.comp_season, r.match_id, r.player_id, r.is_goal
+FROM ranked r JOIN matches m ON m.match_id = r.match_id
+WHERE r.k <= 2`,
+  `CREATE TEMP TABLE _chain AS
+WITH shot_ev AS (
+  SELECT e.match_id, e.possession, e.team_id, s.event_id, s.key_pass_id, s.xg, s.is_penalty
+  FROM shots s JOIN events e ON e.event_id = s.event_id
+  WHERE e.possession IS NOT NULL
+), poss AS (
+  SELECT match_id, possession, team_id, sum(xg) AS xg
+  FROM shot_ev WHERE NOT is_penalty AND xg IS NOT NULL
+  GROUP BY match_id, possession, team_id
+), not_buildup AS (
+  SELECT event_id FROM shot_ev
+  UNION SELECT key_pass_id FROM shot_ev WHERE key_pass_id IS NOT NULL
+), took_part AS (
+  SELECT e.match_id, e.possession, e.team_id, e.player_id, bool_or(nb.event_id IS NULL AND e.type <> 'Carry') AS buildup
+  FROM events e
+  JOIN poss p ON p.match_id = e.match_id AND p.possession = e.possession AND p.team_id = e.team_id
+  LEFT JOIN not_buildup nb ON nb.event_id = e.event_id
+  WHERE e.player_id IS NOT NULL AND e.type IN (${list(CHAIN_ACTION_TYPES)})
+  GROUP BY e.match_id, e.possession, e.team_id, e.player_id
+)
+SELECT m.comp_season, t.match_id, t.player_id, p.xg, t.buildup
+FROM took_part t
+JOIN poss p ON p.match_id = t.match_id AND p.possession = t.possession AND p.team_id = t.team_id
+JOIN matches m ON m.match_id = t.match_id`,
+];
 
 export const CREATE_SHOTS_SQL = `CREATE TEMP TABLE _shots AS
 SELECT m.comp_season, s.match_id, s.player_id, s.event_id, s.key_pass_id, s.is_goal, s.is_penalty, s.xg,
