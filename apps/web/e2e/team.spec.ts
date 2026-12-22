@@ -1,4 +1,12 @@
-import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { hydrated } from './hydration';
+
+/**
+ * A card in the page's main content. While a page streams in, React holds a second, hidden copy of
+ * it outside `#content`, and a lookup by test id alone fails if it lands in that moment.
+ */
+const cardSlot = (page: Page, id: string) => page.locator('#content').getByTestId(`card-${id}`);
 
 /** A dashboard with a weak centre-back group: the fixture DB has no position strength (pools too small). */
 const card = (over: Record<string, unknown>) => ({
@@ -97,9 +105,7 @@ test.describe('Teams', () => {
 
     await page.getByRole('link', { name: 'Insights' }).click();
     // Fixture pools are too small for position strength: the card says why rather than staying blank.
-    await expect(page.getByTestId('card-weak_positions')).toContainText(
-      'No position group is scored',
-    );
+    await expect(cardSlot(page, 'weak_positions')).toContainText('No position group is scored');
   });
 
   test('the insights tab ranks high turnovers beside PPDA', async ({ page }) => {
@@ -110,7 +116,7 @@ test.describe('Teams', () => {
       .getByRole('link')
       .getAttribute('href');
     await page.goto(`${teamHref}${teamHref?.includes('?') ? '&' : '?'}tab=insights`);
-    const card = page.getByTestId('card-team_pressing');
+    const card = cardSlot(page, 'team_pressing');
     await expect(card).toHaveAttribute('data-state', 'ready');
     await expect(card.getByRole('heading', { name: 'Pressing' })).toBeVisible();
     // The fixture leader won the ball high 13 times in 2 matches, once going on to shoot.
@@ -175,4 +181,229 @@ test.describe('Teams', () => {
     const response = await page.goto('/teams/999999');
     expect(response?.status()).toBe(404);
   });
+});
+
+/** A set-pieces card and its shots, hand made so that every figure below can be counted. */
+const setPieceRow = (side: string, origin: string, over: Record<string, unknown>) => ({
+  side,
+  origin,
+  restarts: null,
+  shots: 0,
+  goals: 0,
+  xg: 0,
+  ...over,
+});
+const setPieceRows = (side: string) => [
+  setPieceRow(side, 'corner', { restarts: 75, shots: 3, goals: 1, xg: 0.9 }),
+  setPieceRow(side, 'free_kick', { restarts: 53, shots: 1, xg: 0.1 }),
+  setPieceRow(side, 'direct_free_kick', { restarts: 12, shots: 1, xg: 0.1 }),
+  setPieceRow(side, 'long_throw', { restarts: 62 }),
+  setPieceRow(side, 'penalty', { shots: 5, goals: 4, xg: 3.9 }),
+  setPieceRow(side, 'open_play', { shots: 400, goals: 50, xg: 45 }),
+];
+const setPieceKpi = (side: string, rank: number) => ({
+  ...setPieceRow(side, 'set_pieces', { restarts: 202, shots: 5, goals: 1, xg: 1.1 }),
+  id: `set_pieces_${side}`,
+  goals_lo: 0,
+  goals_hi: 3,
+  matches: 38,
+  of: 20,
+  rank_xg: rank,
+  rank_xg_lo: 2,
+  rank_xg_hi: 11,
+  rank_shots: rank,
+  rank_shots_lo: 1,
+  rank_shots_hi: 9,
+});
+const SET_PIECE_DASHBOARD = {
+  ...SYNTHETIC_DASHBOARD,
+  charts: [
+    card({
+      id: 'set_pieces',
+      title: 'Set pieces',
+      type: 'table',
+      rows: [...setPieceRows('for'), ...setPieceRows('against')],
+      kpis: [setPieceKpi('for', 2), setPieceKpi('against', 7)],
+      meta: { own_goals: { for: 2, against: 1 } },
+    }),
+  ],
+};
+const setPieceShot = (id: string, origin: string, over: Record<string, unknown> = {}) => ({
+  event_id: id,
+  minute: 10,
+  x: 108,
+  y: 36,
+  xg: 0.3,
+  outcome: 'Off T',
+  is_goal: false,
+  body_part: 'Head',
+  player_id: 1,
+  player: 'Synthetic Header With A Rather Long Name',
+  origin,
+  ...over,
+});
+const SET_PIECE_SHOTS = {
+  team_id: 1,
+  comp_season: '2_27',
+  shots: {
+    for: [
+      setPieceShot('a', 'corner', { outcome: 'Goal', is_goal: true }),
+      setPieceShot('b', 'corner', { x: 112, y: 44 }),
+      setPieceShot('c', 'corner', { x: 102, y: 30 }),
+      setPieceShot('d', 'free_kick', { x: 100, y: 50, xg: 0.1 }),
+      setPieceShot('e', 'direct_free_kick', { x: 96, y: 40, xg: 0.1, minute: 55 }),
+    ],
+    against: [setPieceShot('f', 'corner', { x: 110, y: 41 })],
+  },
+  targets: [
+    {
+      player_id: 1,
+      name: 'Synthetic Header With A Rather Long Name',
+      shots: 4,
+      goals: 1,
+      xg: 1,
+    },
+  ],
+  takers: [
+    {
+      player_id: 2,
+      name: 'Synthetic Taker With A Rather Long Name',
+      corners: 75,
+      free_kicks: 53,
+      long_throws: 62,
+      direct_free_kicks: 12,
+      direct_goals: 1,
+      shots: 40,
+      goals: 5,
+      xg: 6.1,
+    },
+  ],
+};
+
+async function insightsUrl(page: Page): Promise<string> {
+  await page.goto('/teams');
+  const teamHref = await page
+    .getByTestId('team-row')
+    .first()
+    .getByRole('link')
+    .getAttribute('href');
+  return `${teamHref}${teamHref?.includes('?') ? '&' : '?'}tab=insights`;
+}
+
+test.describe('Set pieces card', () => {
+  /** Opens the Insights tab with the hand-made card and, unless it is to fail, its shots. */
+  async function open(page: Page, shots: 'ok' | 'fail' = 'ok') {
+    await page.route('**/api/teams/*/dashboard*', (route) =>
+      route.fulfill({ json: SET_PIECE_DASHBOARD }),
+    );
+    await page.route('**/api/teams/*/set-pieces*', (route) =>
+      shots === 'ok'
+        ? route.fulfill({ json: SET_PIECE_SHOTS })
+        : route.fulfill({ status: 500, json: { message: 'down' } }),
+    );
+    await page.goto(await insightsUrl(page));
+    const slot = cardSlot(page, 'set_pieces');
+    await expect(slot).toHaveAttribute('data-state', 'ready');
+    return slot;
+  }
+
+  test('the fixture team has a card with both maps from the real API', async ({ page }) => {
+    await page.goto(await insightsUrl(page));
+    const slot = cardSlot(page, 'set_pieces');
+    await expect(slot).toHaveAttribute('data-state', 'ready');
+    await expect(slot.getByRole('heading', { name: 'How dangerous are they?' })).toBeVisible();
+    await expect(slot.getByTestId('set-piece-map-for')).toBeVisible();
+    await expect(slot.getByTestId('set-piece-map-against')).toBeVisible();
+  });
+
+  test('answers the four questions, and one filter drives both pitches by keyboard', async ({
+    page,
+  }) => {
+    const slot = await open(page);
+    for (const name of [
+      'How dangerous are they?',
+      'How do they defend them?',
+      'Who are the main targets?',
+      'Who takes them?',
+    ])
+      await expect(slot.getByRole('heading', { name })).toBeVisible();
+    await expect(slot.getByTestId('rank-for-xg')).toContainText('2nd most (likely 2nd to 11th)');
+    await expect(slot.getByTestId('rank-against-xg')).toContainText('7th fewest');
+    const taken = slot.getByTestId('set-piece-map-for');
+    const faced = slot.getByTestId('set-piece-map-against');
+    await expect(taken).toContainText('5 shots, 1 goal, 1.1 xG');
+
+    const all = await hydrated(slot.getByRole('button', { name: 'All', exact: true }));
+    await all.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    const corners = slot.getByRole('button', { name: 'Corners' });
+    await expect(corners).toBeFocused();
+    await expect(corners).toHaveAttribute('aria-pressed', 'true');
+    await expect(taken).toContainText('3 shots, 1 goal, 0.9 xG');
+    await expect(faced).toContainText('1 shot, 0 goals, 0.3 xG');
+
+    await slot.getByRole('button', { name: 'Long throws' }).press('Space');
+    await expect(taken.getByText('No shots from long throws').first()).toBeVisible();
+    await expect(taken.getByRole('img')).toBeVisible();
+  });
+
+  test('keeps the summary when the shots fail, with a retry', async ({ page }) => {
+    const slot = await open(page, 'fail');
+    const alert = slot.getByRole('alert');
+    await expect(alert).toContainText('did not load', { timeout: 20_000 });
+    await expect(alert.getByRole('button', { name: 'Retry' })).toBeVisible();
+    await expect(slot.getByTestId('set-piece-summary-for')).toContainText('1 goal from 1.1 xG');
+    await expect(slot.getByTestId('set-piece-types-for')).toContainText('All set pieces');
+  });
+
+  test('fits a phone without sideways scroll, with touch-sized filter buttons', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 375, height: 812 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const page = await context.newPage();
+    const slot = await open(page);
+    await expect(slot.getByTestId('set-piece-takers')).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    for (const button of await slot.getByRole('group').getByRole('button').all()) {
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await context.close();
+  });
+
+  test('shows the final state at once with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const slot = await open(page);
+    const taken = slot.getByTestId('set-piece-map-for');
+    await expect(taken.locator('[role="graphics-symbol"]')).toHaveCount(5);
+    for (const mark of await taken.locator('[role="graphics-symbol"]').all())
+      await expect(mark).toHaveAttribute('opacity', '1');
+    await expect(slot.getByTestId('rank-ruler').first()).toBeVisible();
+    await expect(slot.getByTestId('rank-ruler').locator('[data-reveal]')).toHaveCount(0);
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`has no axe violations in the ${scheme} theme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+      await page.addInitScript((s) => localStorage.setItem('scoutlens-theme', s), scheme);
+      const slot = await open(page);
+      await expect(slot.getByTestId('set-piece-takers')).toBeVisible();
+      const results = await new AxeBuilder({ page })
+        .include('[data-testid="card-set_pieces"]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      expect(
+        results.violations.map(
+          (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`,
+        ),
+      ).toEqual([]);
+    });
+  }
 });

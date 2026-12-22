@@ -109,6 +109,29 @@ describe('GET /teams/:id', () => {
   });
 });
 
+describe('GET /teams/:id/set-pieces', () => {
+  it('returns the takers, and no shots when none followed a set piece', async () => {
+    const res = await http().get(`/teams/${ALPHA}/set-pieces`).expect(200);
+    expect(res.body).toMatchObject({
+      team_id: ALPHA,
+      comp_season: '9001_1',
+      shots: { for: [], against: [] },
+      targets: [],
+    });
+    // Player 90104 took all 4 of Alpha's corners.
+    expect(res.body.takers).toHaveLength(1);
+    expect(res.body.takers[0]).toMatchObject({ player_id: 90104, corners: 4, shots: 0, goals: 0 });
+    expect(res.body.takers[0].name).toBeTruthy();
+    expect(res.headers['etag']).toBeDefined();
+  });
+
+  it('404s for an unknown team or season and 400s for a bad id', async () => {
+    await http().get('/teams/999999/set-pieces').expect(404);
+    await http().get(`/teams/${ALPHA}/set-pieces?comp=nope`).expect(404);
+    await http().get('/teams/abc/set-pieces').expect(400);
+  });
+});
+
 describe('GET /teams/:id/dashboard', () => {
   it('builds every card with none failed, scope declared, and a reason on every empty card', async () => {
     const res = await http().get(`/teams/${ALPHA}/dashboard`).expect(200);
@@ -122,6 +145,7 @@ describe('GET /teams/:id/dashboard', () => {
       'weak_positions',
       'team_style',
       'team_pressing',
+      'set_pieces',
       'xpts_by_match',
       'actions',
     ]);
@@ -150,6 +174,39 @@ describe('GET /teams/:id/dashboard', () => {
     });
     expect(card.kpis[0]).toMatchObject({ high_turnovers: 13, high_turnover_shots: 1 });
     expect(card.insight).toMatch(/6\.5 times a match \(1st of 2\), and 8% of those possessions/);
+  });
+
+  it('totals set pieces so that every type and the own goals add up to the season', async () => {
+    const dash = (await http().get(`/teams/${ALPHA}/dashboard?window=season`).expect(200))
+      .body as Dashboard;
+    const card = dash.charts.find((c) => c.id === 'set_pieces')!;
+    const row = (side: string, origin: string) =>
+      card.rows.find((r) => r['side'] === side && r['origin'] === origin)!;
+    // Alpha took 4 corners in its 2 matches and no shot followed any of them.
+    expect(row('for', 'corner')).toMatchObject({ restarts: 4, shots: 0, goals: 0, rank_shots: 1 });
+    expect(row('for', 'penalty')).toMatchObject({ shots: 1, goals: 1, restarts: null });
+    expect(row('for', 'open_play')).toMatchObject({ shots: 5, goals: 2, rank_shots: null });
+    expect(card.insight).toBe('Synthetic FC Alpha had no set-piece shots.');
+    // Alpha's 4 goals are 2 from open play, 1 penalty and 1 own goal; it conceded 1, from open play.
+    expect(card.meta['own_goals']).toEqual({ for: 1, against: 0 });
+    const sum = (side: string, key: string) =>
+      card.rows.filter((r) => r['side'] === side).reduce((a, r) => a + (r[key] as number), 0);
+    expect(sum('for', 'goals') + 1).toBe(4);
+    expect(sum('against', 'goals')).toBe(1);
+
+    const league = (await http().get('/teams').expect(200)).body as {
+      rows: { team_id: number; xg_for: number; xg_against: number }[];
+    };
+    const alpha = league.rows.find((r) => r.team_id === ALPHA)!;
+    expect(sum('for', 'xg')).toBeCloseTo(alpha.xg_for, 9);
+    expect(sum('against', 'xg')).toBeCloseTo(alpha.xg_against, 9);
+
+    // The older share still follows the whole possession: every fixture shot is from Regular Play.
+    const share = dash.charts
+      .find((c) => c.id === 'team_style')!
+      .kpis.find((k) => k['id'] === 'set_piece_xg_share')!;
+    expect(share['value']).toBe(0);
+    expect(share['total_xg']).toBeCloseTo(row('for', 'open_play')['xg'] as number, 9);
   });
 
   it('closes the goal-difference bridge and reports points left', async () => {

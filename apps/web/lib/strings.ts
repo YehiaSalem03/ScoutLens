@@ -959,6 +959,120 @@ export const strings = {
       highTurnovers: 'High turnovers',
     },
     highTurnoversHint: 'Balls won within 40 m of the opponent goal, per match',
+    setPieces: {
+      dangerTitle: 'How dangerous are they?',
+      defendTitle: 'How do they defend them?',
+      targetsTitle: 'Who are the main targets?',
+      takersTitle: 'Who takes them?',
+      headline: (goals: number, xg: number | null, shots: number) =>
+        `${goals} ${goals === 1 ? 'goal' : 'goals'} from ${
+          xg === null ? `${shots} ${shots === 1 ? 'shot' : 'shots'}` : `${xg.toFixed(1)} xG`
+        }`,
+      concededHeadline: (goals: number, xg: number | null, shots: number) =>
+        `${goals} ${goals === 1 ? 'goal' : 'goals'} conceded from ${
+          xg === null ? `${shots} ${shots === 1 ? 'shot' : 'shots'}` : `${xg.toFixed(1)} xG`
+        }`,
+      usualRange: (lo: number, hi: number) =>
+        lo === hi
+          ? `Usual range for these chances: ${lo} ${lo === 1 ? 'goal' : 'goals'}`
+          : `Usual range for these chances: ${lo} to ${hi} goals`,
+      xgLabel: 'xG',
+      shotsLabel: 'Shots',
+      rankText: (rank: number, lo: number, hi: number, side: 'for' | 'against') => {
+        const word = side === 'for' ? 'most' : 'fewest';
+        const place = rank === 1 ? `the ${word}` : `${ordinal(rank)} ${word}`;
+        const range = lo === hi ? ordinal(lo) : `${ordinal(lo)} to ${ordinal(hi)}`;
+        return `${place} (likely ${range})`;
+      },
+      noRankOneTeam: 'No league rank: it needs at least two teams.',
+      noRankNoXg: 'No xG rank: the xG model was not applied to these matches.',
+      noRank: 'No league rank is available.',
+      cornerRanks: (parts: string[]) => `Corners alone: ${parts.join('; ')}.`,
+      cornerXg: (text: string) => `xG ${text}`,
+      cornerShots: (text: string) => `shots ${text}`,
+      filterLabel: 'Which set pieces the pitches show',
+      filters: {
+        all: 'All',
+        corner: 'Corners',
+        free_kick: 'Free kicks',
+        direct_free_kick: 'Direct free kicks',
+        long_throw: 'Long throws',
+      },
+      mapTitle: { for: 'Shots taken', against: 'Shots faced' },
+      mapSummary: (shots: number, goals: number, xg: number | null) =>
+        `${shots} ${shots === 1 ? 'shot' : 'shots'}, ${goals} ${goals === 1 ? 'goal' : 'goals'}${
+          xg === null ? '' : `, ${xg.toFixed(1)} xG`
+        }`,
+      noShots: {
+        all: 'No set-piece shots',
+        corner: 'No shots from corners',
+        free_kick: 'No shots from free kicks',
+        direct_free_kick: 'No direct free-kick shots',
+        long_throw: 'No shots from long throws',
+      },
+      mapLabel: (side: 'for' | 'against', filter: string, summary: string) =>
+        `${side === 'for' ? 'Shots taken' : 'Shots faced'}, ${filter.toLowerCase()}: ${summary}`,
+      mapCaption: 'Circle size is xG. The goal is at the top.',
+      player: 'Player',
+      tableCaption: { for: 'Set pieces taken, by type', against: 'Set pieces faced, by type' },
+      columns: {
+        type: 'Type',
+        taken: 'Taken',
+        faced: 'Faced',
+        shots: 'Shots',
+        goals: 'Goals',
+        xg: 'xG',
+      },
+      total: 'All set pieces',
+      rest: (p: {
+        penaltyShots: number;
+        penaltyGoals: number;
+        openGoals: number;
+        ownGoals: number;
+        totalGoals: number;
+        totalXg: number | null;
+        side: 'for' | 'against';
+      }) => {
+        const goals = (n: number) => `${n} ${n === 1 ? 'goal' : 'goals'}`;
+        const verb = p.side === 'for' ? 'scored' : 'conceded';
+        const penalties = `${goals(p.penaltyGoals)} from ${p.penaltyShots} ${p.penaltyShots === 1 ? 'penalty' : 'penalties'}`;
+        const xg = p.totalXg === null ? '' : ` from ${p.totalXg.toFixed(1)} xG`;
+        return `The rest: ${penalties}, ${goals(p.openGoals)} from open play and ${p.ownGoals} own ${p.ownGoals === 1 ? 'goal' : 'goals'}. In all, ${goals(p.totalGoals)} ${verb}${xg}.`;
+      },
+      targetsNote: 'Who shot, most xG first. Direct free kicks belong to the taker.',
+      takersNote: 'Most restarts first, with what followed their deliveries.',
+      coversAll: 'These lists cover all set pieces, whatever the pitches show.',
+      targetLine: (shots: number, goals: number, xg: number | null) =>
+        `${shots} ${shots === 1 ? 'shot' : 'shots'}, ${goals} ${goals === 1 ? 'goal' : 'goals'}${
+          xg === null ? '' : `, ${xg.toFixed(1)} xG`
+        }`,
+      takerCounts: (t: {
+        corners: number;
+        free_kicks: number;
+        long_throws: number;
+        direct_free_kicks: number;
+        direct_goals: number;
+      }) =>
+        [
+          t.corners && `${t.corners} ${t.corners === 1 ? 'corner' : 'corners'}`,
+          t.free_kicks && `${t.free_kicks} ${t.free_kicks === 1 ? 'free kick' : 'free kicks'}`,
+          t.long_throws && `${t.long_throws} long ${t.long_throws === 1 ? 'throw' : 'throws'}`,
+          t.direct_free_kicks &&
+            `${t.direct_free_kicks} direct (${t.direct_goals} ${t.direct_goals === 1 ? 'goal' : 'goals'})`,
+        ]
+          .filter(Boolean)
+          .join(', '),
+      takerResult: (shots: number, goals: number, xg: number | null) =>
+        `Deliveries led to ${shots} ${shots === 1 ? 'shot' : 'shots'}, ${goals} ${goals === 1 ? 'goal' : 'goals'}${
+          xg === null ? '' : `, ${xg.toFixed(1)} xG`
+        }`,
+      noTargets: 'No one has shot from a delivered set piece.',
+      noTakers: 'No set piece has a recorded taker.',
+      loading: 'Loading set-piece shots and players',
+      errorTitle: 'The set-piece shots and players did not load',
+      errorBody: 'The totals above are unaffected. Try again.',
+      retry: 'Retry',
+    },
     pressing: {
       zoneTitle: 'Where a high turnover is won',
       zoneDiagram: (metres: number) =>
@@ -1001,6 +1115,7 @@ export const strings = {
       weak_positions: 'Position strength',
       team_style: 'Style of play',
       team_pressing: 'Pressing',
+      set_pieces: 'Set pieces',
       actions: 'Recommended actions',
     } as Record<string, string>,
     cardIntro: {
@@ -1016,6 +1131,8 @@ export const strings = {
         'How hard the team presses (PPDA), and how often that wins the ball close to goal. Ranked per match against the rest of the league.',
       actions:
         'Each action is a rule applied to the figures on this page, written in plain words, with what to check next.',
+      set_pieces:
+        'Free kicks count from the attacking half, throw-ins only when thrown into the box, and penalties are separate. Goals swing too much to rank, so only shots and xG are ranked.',
     } as Record<string, string>,
     style: {
       field_tilt:

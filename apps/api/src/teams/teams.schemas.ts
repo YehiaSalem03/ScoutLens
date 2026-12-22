@@ -136,3 +136,61 @@ export type TeamHeader = z.infer<typeof teamHeaderSchema>;
 export class TeamHeaderDto extends createZodDto(teamHeaderSchema) {}
 
 export class TeamDashboardDto extends createZodDto(DashboardSchema) {}
+
+/** The set-piece types, in reading order; open play and penalties are not set pieces. */
+export const SET_PIECE_ORIGINS = ['corner', 'free_kick', 'direct_free_kick', 'long_throw'] as const;
+
+const setPieceShotSchema = z.object({
+  event_id: z.string(),
+  minute: z.number().int(),
+  x: z.number().describe('StatsBomb yards, the shooting team attacking toward x = 120.'),
+  y: z.number(),
+  xg: z.number().nullable(),
+  outcome: z.string().nullable(),
+  is_goal: z.boolean(),
+  body_part: z.string().nullable(),
+  player_id: z.number().int().nullable(),
+  player: z.string().nullable(),
+  origin: z.enum(SET_PIECE_ORIGINS),
+});
+
+const setPieceTargetSchema = z.object({
+  player_id: z.number().int(),
+  name: z.string(),
+  shots: z.number().int(),
+  goals: z.number().int(),
+  xg: z.number().nullable(),
+});
+
+const setPieceTakerSchema = z.object({
+  player_id: z.number().int(),
+  name: z.string(),
+  corners: z.number().int(),
+  free_kicks: z.number().int(),
+  long_throws: z.number().int(),
+  direct_free_kicks: z.number().int(),
+  direct_goals: z.number().int(),
+  shots: z
+    .number()
+    .int()
+    .describe('Shots that followed the corners, free kicks and long throws taken.'),
+  goals: z.number().int(),
+  xg: z.number().nullable(),
+});
+
+export const teamSetPiecesSchema = z.object({
+  team_id: z.number().int(),
+  comp_season: z.string(),
+  shots: z.object({
+    for: z.array(setPieceShotSchema),
+    against: z.array(setPieceShotSchema),
+  }),
+  targets: z
+    .array(setPieceTargetSchema)
+    .describe('Who shot most dangerously from delivered set pieces, at most 5, most xG first.'),
+  takers: z
+    .array(setPieceTakerSchema)
+    .describe('Who took the restarts, at most 5, most restarts first.'),
+});
+export type TeamSetPieces = z.infer<typeof teamSetPiecesSchema>;
+export class TeamSetPiecesDto extends createZodDto(teamSetPiecesSchema) {}

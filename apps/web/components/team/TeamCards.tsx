@@ -9,6 +9,7 @@ import { fetchTeamDashboard, type TeamWindow } from '@/lib/api';
 import { CARD_TAB, teamHref, type TeamTab } from '@/lib/team-params';
 import { ActionsPanel } from './ActionsPanel';
 import { PressingCard } from './PressingCard';
+import { SetPiecesCard } from './SetPiecesCard';
 import { StyleRanks } from './StyleRanks';
 import { CardSlot } from '@/components/cards/CardSlot';
 import { CardVisual } from '@/components/cards/CardVisual';
@@ -23,8 +24,11 @@ import { XptsTable } from './XptsTable';
  */
 export const TAB_CARDS: Partial<Record<TeamTab, readonly string[]>> = {
   overview: ['gd_bridge', 'xpts_by_match'],
-  insights: ['weak_positions', 'team_style', 'team_pressing', 'actions'],
+  insights: ['weak_positions', 'team_style', 'team_pressing', 'set_pieces', 'actions'],
 };
+
+/** Cards that take the full width of the two-column grid. */
+const WIDE_CARDS: ReadonlySet<string> = new Set(['set_pieces', 'actions']);
 
 /**
  * The cards of one team tab. The dashboard is fetched in the browser (one request shared by every
@@ -100,6 +104,12 @@ export function TeamCards({
         <PressingCard card={card} />
       </div>
     ),
+    set_pieces: (card) => (
+      <div className="space-y-3">
+        {intro('set_pieces')}
+        <SetPiecesCard card={card} teamId={teamId} comp={comp} dataVersion={dataVersion} />
+      </div>
+    ),
     actions: (card) => (
       <div className="space-y-3">
         {intro('actions')}
@@ -119,7 +129,7 @@ export function TeamCards({
     <NarrationScopeProvider scope={{ view: 'team', id: teamId, comp, window, dataVersion }}>
       <div className="grid gap-4 lg:grid-cols-2">
         {ids.map((id) => (
-          <div key={id} className={id === 'actions' ? 'min-w-0 lg:col-span-2' : 'min-w-0'}>
+          <div key={id} className={WIDE_CARDS.has(id) ? 'min-w-0 lg:col-span-2' : 'min-w-0'}>
             <CardSlot
               id={id}
               title={strings.teams.cardTitles[id] ?? id}

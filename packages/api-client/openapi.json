@@ -1038,6 +1038,50 @@
         ]
       }
     },
+    "/teams/{id}/set-pieces": {
+      "get": {
+        "operationId": "TeamsController_setPieces",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "maximum": 9007199254740991,
+              "exclusiveMinimum": true,
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "comp",
+            "required": false,
+            "in": "query",
+            "description": "Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season.",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 40,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamSetPiecesDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "teams"
+        ]
+      }
+    },
     "/teams/{id}/lineup": {
       "get": {
         "operationId": "SquadLabController_lineup",
@@ -5376,6 +5420,288 @@
           "period",
           "period_applied_to",
           "period_scopes"
+        ],
+        "additionalProperties": false
+      },
+      "TeamSetPiecesDto_Output": {
+        "type": "object",
+        "properties": {
+          "team_id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "comp_season": {
+            "type": "string"
+          },
+          "shots": {
+            "type": "object",
+            "properties": {
+              "for": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "event_id": {
+                      "type": "string"
+                    },
+                    "minute": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "x": {
+                      "type": "number",
+                      "description": "StatsBomb yards, the shooting team attacking toward x = 120."
+                    },
+                    "y": {
+                      "type": "number"
+                    },
+                    "xg": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "is_goal": {
+                      "type": "boolean"
+                    },
+                    "body_part": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "player_id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "nullable": true
+                    },
+                    "player": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "origin": {
+                      "type": "string",
+                      "enum": [
+                        "corner",
+                        "free_kick",
+                        "direct_free_kick",
+                        "long_throw"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "event_id",
+                    "minute",
+                    "x",
+                    "y",
+                    "xg",
+                    "outcome",
+                    "is_goal",
+                    "body_part",
+                    "player_id",
+                    "player",
+                    "origin"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "against": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "event_id": {
+                      "type": "string"
+                    },
+                    "minute": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "x": {
+                      "type": "number",
+                      "description": "StatsBomb yards, the shooting team attacking toward x = 120."
+                    },
+                    "y": {
+                      "type": "number"
+                    },
+                    "xg": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "is_goal": {
+                      "type": "boolean"
+                    },
+                    "body_part": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "player_id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "nullable": true
+                    },
+                    "player": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "origin": {
+                      "type": "string",
+                      "enum": [
+                        "corner",
+                        "free_kick",
+                        "direct_free_kick",
+                        "long_throw"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "event_id",
+                    "minute",
+                    "x",
+                    "y",
+                    "xg",
+                    "outcome",
+                    "is_goal",
+                    "body_part",
+                    "player_id",
+                    "player",
+                    "origin"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "for",
+              "against"
+            ],
+            "additionalProperties": false
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "player_id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "shots": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "goals": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "xg": {
+                  "type": "number",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "player_id",
+                "name",
+                "shots",
+                "goals",
+                "xg"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Who shot most dangerously from delivered set pieces, at most 5, most xG first."
+          },
+          "takers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "player_id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "name": {
+                  "type": "string"
+                },
+                "corners": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "free_kicks": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "long_throws": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "direct_free_kicks": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "direct_goals": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "shots": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Shots that followed the corners, free kicks and long throws taken."
+                },
+                "goals": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "xg": {
+                  "type": "number",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "player_id",
+                "name",
+                "corners",
+                "free_kicks",
+                "long_throws",
+                "direct_free_kicks",
+                "direct_goals",
+                "shots",
+                "goals",
+                "xg"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Who took the restarts, at most 5, most restarts first."
+          }
+        },
+        "required": [
+          "team_id",
+          "comp_season",
+          "shots",
+          "targets",
+          "takers"
         ],
         "additionalProperties": false
       },

@@ -60,5 +60,6 @@ export const CARD_TAB: Record<string, TeamTab> = {
   weak_positions: 'insights',
   team_style: 'insights',
   team_pressing: 'insights',
+  set_pieces: 'insights',
   actions: 'insights',
 };

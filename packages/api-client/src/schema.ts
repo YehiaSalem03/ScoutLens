@@ -340,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/teams/{id}/set-pieces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TeamsController_setPieces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/teams/{id}/lineup": {
         parameters: {
             query?: never;
@@ -1397,6 +1413,64 @@ export interface components {
             period_applied_to: number;
             period_scopes: ("filtered" | "snapshot" | "unfiltered")[];
         };
+        TeamSetPiecesDto_Output: {
+            team_id: number;
+            comp_season: string;
+            shots: {
+                for: {
+                    event_id: string;
+                    minute: number;
+                    /** @description StatsBomb yards, the shooting team attacking toward x = 120. */
+                    x: number;
+                    y: number;
+                    xg: number | null;
+                    outcome: string | null;
+                    is_goal: boolean;
+                    body_part: string | null;
+                    player_id: number | null;
+                    player: string | null;
+                    /** @enum {string} */
+                    origin: "corner" | "free_kick" | "direct_free_kick" | "long_throw";
+                }[];
+                against: {
+                    event_id: string;
+                    minute: number;
+                    /** @description StatsBomb yards, the shooting team attacking toward x = 120. */
+                    x: number;
+                    y: number;
+                    xg: number | null;
+                    outcome: string | null;
+                    is_goal: boolean;
+                    body_part: string | null;
+                    player_id: number | null;
+                    player: string | null;
+                    /** @enum {string} */
+                    origin: "corner" | "free_kick" | "direct_free_kick" | "long_throw";
+                }[];
+            };
+            /** @description Who shot most dangerously from delivered set pieces, at most 5, most xG first. */
+            targets: {
+                player_id: number;
+                name: string;
+                shots: number;
+                goals: number;
+                xg: number | null;
+            }[];
+            /** @description Who took the restarts, at most 5, most restarts first. */
+            takers: {
+                player_id: number;
+                name: string;
+                corners: number;
+                free_kicks: number;
+                long_throws: number;
+                direct_free_kicks: number;
+                direct_goals: number;
+                /** @description Shots that followed the corners, free kicks and long throws taken. */
+                shots: number;
+                goals: number;
+                xg: number | null;
+            }[];
+        };
         SquadLineupDto_Output: {
             team_id: number;
             name: string;
@@ -2280,6 +2354,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamDashboardDto_Output"];
+                };
+            };
+        };
+    };
+    TeamsController_setPieces: {
+        parameters: {
+            query?: {
+                /** @description Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season. */
+                comp?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamSetPiecesDto_Output"];
                 };
             };
         };

@@ -15,12 +15,14 @@ import { TEAM_BUILDERS } from './builders';
 import type {
   PositionRow,
   SetPieceRow,
+  SetPieceTotalRow,
   TargetRow,
   TeamCtx,
   TeamMatchRow,
   TeamSeasonRow,
 } from './context';
-import type { LeagueTable, TeamHeader } from './teams.schemas';
+import { readSetPieces } from './set-pieces';
+import type { LeagueTable, TeamHeader, TeamSetPieces } from './teams.schemas';
 
 const SEASON_COLUMNS = `
   ts.team_id::INTEGER AS team_id, ts.comp_season, ts.matches::INTEGER AS matches, ts.pts::INTEGER AS pts,
@@ -208,6 +210,13 @@ export class TeamsService {
     });
   }
 
+  setPieces(teamId: number, comp?: string): Promise<TeamSetPieces> {
+    return this.duck.withConnection(async (db) => {
+      const { season } = await this.resolveTeam(db, teamId, comp);
+      return readSetPieces(db, teamId, season.comp_season);
+    });
+  }
+
   private async compInfo(db: Db, compSeason: string): Promise<CompInfo> {
     const [info] = await db.all<CompInfo>(
       `SELECT name AS competition_name, season_name, matches_claimed::INTEGER AS matches_claimed,
@@ -326,6 +335,14 @@ export class TeamsService {
         );
         return row ?? { set_piece_xg: 0, total_xg: 0 };
       }),
+      setPieceTotals: lazy(() =>
+        db.all<SetPieceTotalRow>(
+          `SELECT side, origin, restarts, shots, goals, xg, goals_lo, goals_hi,
+                  rank_shots, rank_shots_lo, rank_shots_hi, rank_xg, rank_xg_lo, rank_xg_hi
+           FROM team_set_piece WHERE team_id = ? AND comp_season = ?`,
+          [teamId, compSeason],
+        ),
+      ),
       targets: async (group, limit) => {
         const metricIds = keyMetricIds(group);
         if (metricIds.length === 0 || limit <= 0) return [];

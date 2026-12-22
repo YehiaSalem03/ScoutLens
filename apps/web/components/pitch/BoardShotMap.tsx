@@ -8,7 +8,7 @@ import { MagnetToken } from '@/components/ui/MagnetToken';
 import { CHART_NEUTRAL, seriesColor } from '@/lib/chart-theme';
 import { ease } from '@/lib/motion';
 import { strings } from '@/lib/strings';
-import { toSvg, viewBoxFor } from './coords';
+import { toSvg, viewBoxFor, type Crop } from './coords';
 import { useMarks } from './marks';
 import { Pitch, usePitch } from './Pitch';
 import type { ShotPoint } from './parse';
@@ -43,9 +43,13 @@ function Marks({
   shots,
   markProps,
   progress,
+  playerNames,
+  goalsOnTop,
 }: {
   shots: readonly ShotPoint[];
   markProps: ReturnType<typeof useMarks>['markProps'];
+  playerNames?: ReadonlyMap<string, string> | undefined;
+  goalsOnTop: boolean;
   /** The rain, 0 (nothing landed) to 1 (all landed, the resting state). */
   progress: number;
 }) {
@@ -62,13 +66,16 @@ function Marks({
     return out;
   }, [shots]);
   // Big chances first, so a small mark is never buried under a bigger one.
-  const ordered = shots.map((s, i) => ({ s, i })).sort((a, b) => (b.s.xg ?? 0) - (a.s.xg ?? 0));
+  const layer = (s: ShotPoint) => (goalsOnTop && s.cls === 'goal' ? 1 : 0);
+  const ordered = shots
+    .map((s, i) => ({ s, i }))
+    .sort((a, b) => layer(a.s) - layer(b.s) || (b.s.xg ?? 0) - (a.s.xg ?? 0));
   return (
     <g>
       {ordered.map(({ s, i }) => {
         const p = project(s.x, s.y);
         const goal = s.cls === 'goal';
-        const text = strings.pitch.shotTooltip({
+        const detail = strings.pitch.shotTooltip({
           minute: s.minute,
           xg: s.xg,
           outcome: s.outcome,
@@ -76,6 +83,8 @@ function Marks({
           reasons: s.reasons,
           extra: s.bodyPart ? `, ${s.bodyPart.toLowerCase()}` : '',
         });
+        const who = playerNames?.get(s.id);
+        const text = who ? `${who}: ${detail}` : detail;
         const from = start.get(i) ?? 0;
         const landed = within(progress, from, from + LAND);
         const ring = within(progress, from + RING_AFTER, from + RING_AFTER + RING_SPAN);
@@ -119,23 +128,40 @@ function Marks({
  * The hero chart of a profile: the player's non-penalty shots on the attacking third of a chalk
  * pitch, goals filled and misses outlined, with his magnet at the average shot position. Pass
  * only non-penalty shots. The hidden table carries every shot for screen readers.
+ *
+ * A map of many players' shots passes its own `label`, `caption` and `playerNames`, and a `crop`
+ * deep enough for every shot; left out, each keeps the profile's wording and view.
  */
 export function BoardShotMap({
   shots,
   playerName,
+  label: ownLabel,
+  caption,
+  crop = 'third',
+  playerNames,
+  goalsOnTop = false,
 }: {
   shots: readonly ShotPoint[];
   /** Names the magnet; without it no magnet is drawn (a map with no one to stand for). */
   playerName?: string | undefined;
+  /** What a screen reader hears for the map and its table. */
+  label?: string | undefined;
+  /** The note under the legend. */
+  caption?: string | undefined;
+  crop?: Crop | undefined;
+  /** Who took each shot, by shot id: named in the mark's tooltip and the hidden table. */
+  playerNames?: ReadonlyMap<string, string> | undefined;
+  /** Draws every goal over the misses: on a crowded map the goals would be buried. */
+  goalsOnTop?: boolean | undefined;
 }) {
   const { tip, markProps, svgProps } = useMarks();
   // Shots rain in by minute once the map is on screen; the final value is the resting state.
   const { ref: rainRef, values } = useAnimatedValues([1], { duration: RAIN_SECONDS });
   const progress = values[0] ?? 1;
-  const box = viewBoxFor('vertical', 'third');
+  const box = viewBoxFor('vertical', crop);
   const avg = averageShotPosition(shots);
   const at = avg && playerName ? toSvg(avg.x, avg.y, 'vertical') : null;
-  const label = strings.profile.board.shotMapLabel(shots.length);
+  const label = ownLabel ?? strings.profile.board.shotMapLabel(shots.length);
   const d = strings.pitch.dataTable;
   return (
     <figure className="space-y-3">
@@ -143,13 +169,19 @@ export function BoardShotMap({
         <Pitch
           label={label}
           orientation="vertical"
-          crop="third"
+          crop={crop}
           tip={tip}
           svgProps={svgProps}
           className="max-w-none"
           svgClassName="rounded-ctl"
         >
-          <Marks shots={shots} markProps={markProps} progress={progress} />
+          <Marks
+            shots={shots}
+            markProps={markProps}
+            progress={progress}
+            playerNames={playerNames}
+            goalsOnTop={goalsOnTop}
+          />
         </Pitch>
         {at && playerName && (
           <span
@@ -182,7 +214,8 @@ export function BoardShotMap({
           <span aria-hidden="true">○</span> {strings.profile.board.legendMiss}
         </span>
         <span>
-          {playerName ? strings.profile.board.caption : strings.profile.board.captionPlain}
+          {caption ??
+            (playerName ? strings.profile.board.caption : strings.profile.board.captionPlain)}
         </span>
       </figcaption>
       <div className="sr-only">
@@ -190,6 +223,7 @@ export function BoardShotMap({
           <caption>{label}</caption>
           <thead>
             <tr>
+              {playerNames && <th scope="col">{strings.teams.setPieces.player}</th>}
               <th scope="col">{d.minute}</th>
               <th scope="col">{d.outcome}</th>
               <th scope="col">{d.xg}</th>
@@ -198,6 +232,7 @@ export function BoardShotMap({
           <tbody>
             {shots.map((s) => (
               <tr key={s.id}>
+                {playerNames && <td>{playerNames.get(s.id)}</td>}
                 <td>{s.minute}</td>
                 <td>{s.outcome}</td>
                 <td>{s.xg === null ? strings.profile.notAvailable : s.xg.toFixed(2)}</td>

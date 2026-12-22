@@ -10,6 +10,7 @@ import {
   TeamDashboardQueryDto,
   TeamHeaderDto,
   TeamParamsDto,
+  TeamSetPiecesDto,
 } from './teams.schemas';
 import { TeamsService } from './teams.service';
 
@@ -37,5 +38,12 @@ export class TeamsController {
   @ZodResponse({ status: 200, type: TeamDashboardDto })
   dashboard(@Param() params: TeamParamsDto, @Query() query: TeamDashboardQueryDto) {
     return this.teams.dashboard(params.id, query.comp, query.window);
+  }
+
+  @Get(':id/set-pieces')
+  @CachePerDataVersion(300)
+  @ZodResponse({ status: 200, type: TeamSetPiecesDto })
+  setPieces(@Param() params: TeamParamsDto, @Query() query: TeamCompQueryDto) {
+    return this.teams.setPieces(params.id, query.comp);
   }
 }

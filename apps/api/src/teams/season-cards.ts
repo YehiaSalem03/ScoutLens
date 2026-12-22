@@ -274,7 +274,7 @@ export async function buildTeamStyle(ctx: TeamCtx): Promise<CardBuilder> {
               set_piece_xg: sp.set_piece_xg,
               total_xg: sp.total_xg,
               unit: 'share',
-              hint: `Shots from sequences that start at a ${TUNABLES.teamView.setPiecePlayPatterns.value.join(' or ')}.`,
+              hint: `Counts the whole possession, from anywhere on the pitch, when it is labelled ${TUNABLES.teamView.setPiecePlayPatterns.value.join(' or ')}. The Set pieces card counts only shots soon after the restart.`,
             },
           ]
         : [],

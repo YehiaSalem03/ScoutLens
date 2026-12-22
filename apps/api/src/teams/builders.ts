@@ -6,6 +6,7 @@ import { buildActions } from './actions-card';
 import type { TeamCtx } from './context';
 import { buildGdBridge } from './gd-bridge';
 import { buildHeroKpis, buildPointsLeft, buildTeamPressing, buildTeamStyle } from './season-cards';
+import { buildSetPieces } from './set-pieces';
 import { buildWeakPositions } from './weak-positions';
 import { buildXptsByMatch } from './xpts-by-match';
 
@@ -21,6 +22,7 @@ export const TEAM_BUILDERS: readonly BuilderDescriptor<TeamCtx>[] = [
   { id: 'weak_positions', scope: 'snapshot', build: once('weak_positions', buildWeakPositions) },
   { id: 'team_style', scope: 'snapshot', build: once('team_style', buildTeamStyle) },
   { id: 'team_pressing', scope: 'snapshot', build: buildTeamPressing },
+  { id: 'set_pieces', scope: 'snapshot', build: buildSetPieces },
   {
     id: 'xpts_by_match',
     scope: 'window',

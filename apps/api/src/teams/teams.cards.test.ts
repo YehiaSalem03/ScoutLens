@@ -4,6 +4,7 @@ import { buildDashboard } from '../cards/build-dashboard';
 import { TEAM_BUILDERS } from './builders';
 import {
   type PositionRow,
+  type SetPieceTotalRow,
   type TargetRow,
   type TeamCtx,
   type TeamMatchRow,
@@ -11,6 +12,7 @@ import {
 } from './context';
 import { bridgeTotal, gdBridge } from './gd-bridge';
 import { buildHeroKpis, buildPointsLeft, buildTeamPressing, buildTeamStyle } from './season-cards';
+import { buildSetPieces } from './set-pieces';
 import { buildWeakPositions, scorePositions, statusOf } from './weak-positions';
 import { buildXptsByMatch } from './xpts-by-match';
 
@@ -64,6 +66,41 @@ function matches(n: number, xpts = 1.5, pts = 1): TeamMatchRow[] {
   }));
 }
 
+/** Every side and type of a team, ranked for corners and the subtotal only, as the pipeline writes them. */
+function setPieceRows(over: Partial<SetPieceTotalRow> = {}): SetPieceTotalRow[] {
+  const origins = [
+    'open_play',
+    'corner',
+    'free_kick',
+    'direct_free_kick',
+    'long_throw',
+    'penalty',
+    'set_pieces',
+  ];
+  return (['against', 'for'] as const).flatMap((side) =>
+    origins.map((origin) => {
+      const ranked = origin === 'corner' || origin === 'set_pieces';
+      return {
+        side,
+        origin,
+        restarts: origin === 'open_play' || origin === 'penalty' ? null : 100,
+        shots: 40,
+        goals: 6,
+        xg: 4.5,
+        goals_lo: 2,
+        goals_hi: 8,
+        rank_shots: ranked ? 4 : null,
+        rank_shots_lo: ranked ? 1 : null,
+        rank_shots_hi: ranked ? 9 : null,
+        rank_xg: ranked ? 2 : null,
+        rank_xg_lo: ranked ? 2 : null,
+        rank_xg_hi: ranked ? 8 : null,
+        ...over,
+      };
+    }),
+  );
+}
+
 function ctx(
   over: Partial<{
     season: TeamSeasonRow;
@@ -71,6 +108,7 @@ function ctx(
     matches: TeamMatchRow[];
     positions: PositionRow[];
     sp: [number, number];
+    totals: SetPieceTotalRow[];
     targets: Partial<Record<PositionGroupId, TargetRow[]>>;
   }> = {},
 ): TeamCtx {
@@ -84,6 +122,7 @@ function ctx(
     matches: async () => over.matches ?? matches(38),
     positions: async () => over.positions ?? [],
     setPiece: async () => ({ set_piece_xg: over.sp?.[0] ?? 0, total_xg: over.sp?.[1] ?? 0 }),
+    setPieceTotals: async () => over.totals ?? setPieceRows(),
     targets: async (group, limit) => (over.targets?.[group] ?? []).slice(0, limit),
     memo: (k, make) => {
       if (!memo.has(k)) memo.set(k, make());
@@ -164,6 +203,9 @@ describe('team cards', () => {
     expect(byId['ppda']!['percentile']).toBeCloseTo((100 * 18) / 19, 9);
     expect(byId['directness']!['neutral']).toBe(true);
     expect(card.kpis[0]).toMatchObject({ id: 'set_piece_xg_share', value: 0.375 });
+    expect(card.kpis[0]!['hint']).toBe(
+      'Counts the whole possession, from anywhere on the pitch, when it is labelled From Corner or From Free Kick. The Set pieces card counts only shots soon after the restart.',
+    );
     expect(card.caveats.join(' ')).toMatch(/Directness has no better direction/);
   });
 
@@ -196,6 +238,94 @@ describe('team cards', () => {
     const card = (await buildTeamPressing(ctx({ season }))).toCard();
     expect(card.kpis).toEqual([]);
     expect(card.insight).toMatch(/never won the ball within 40 m of goal/);
+  });
+});
+
+describe('set_pieces card', () => {
+  it('has a row per side and type in reading order, and the subtotals apart as kpis', async () => {
+    const card = (await buildSetPieces(ctx())).toCard();
+    const types = [
+      'Corners',
+      'Free kicks',
+      'Direct free kicks',
+      'Long throws',
+      'Penalties',
+      'Open play',
+    ];
+    expect(card.rows.map((r) => [r['side'], r['label']])).toEqual([
+      ...types.map((t) => ['for', t]),
+      ...types.map((t) => ['against', t]),
+    ]);
+    expect(card.kpis.map((k) => [k['id'], k['origin']])).toEqual([
+      ['set_pieces_for', 'set_pieces'],
+      ['set_pieces_against', 'set_pieces'],
+    ]);
+    expect(card.kpis[0]).toMatchObject({
+      shots: 40,
+      goals: 6,
+      xg: 4.5,
+      goals_lo: 2,
+      goals_hi: 8,
+      rank_xg: 2,
+      rank_xg_lo: 2,
+      rank_xg_hi: 8,
+      of: 20,
+      matches: 38,
+    });
+    expect(card.meta['own_goals']).toEqual({ for: 2, against: 1 });
+    expect(card.insight).toBe(
+      'Team Seven made the 2nd most set-piece xG in the league (likely 2nd to 8th).',
+    );
+    expect(card.caveats).toEqual([]);
+  });
+
+  it('writes one rank for a range of one, and "the most" for first', async () => {
+    const totals = setPieceRows({ rank_xg: 1, rank_xg_lo: 1, rank_xg_hi: 1 });
+    const card = (await buildSetPieces(ctx({ totals }))).toCard();
+    expect(card.insight).toBe('Team Seven made the most set-piece xG in the league (likely 1st).');
+  });
+
+  it('shows no rank with fewer than two teams', async () => {
+    const card = (await buildSetPieces(ctx({ n: 1 }))).toCard();
+    for (const item of [...card.rows, ...card.kpis]) {
+      expect(item).toMatchObject({ rank_xg: null, rank_shots: null, rank_xg_lo: null });
+    }
+    expect(card.insight).toBe('Team Seven scored 6 goals from 40 set-piece shots.');
+    expect(card.caveats.join(' ')).toMatch(/at least two teams/);
+  });
+
+  it('ranks shots when there is no xG, and says why there is none', async () => {
+    const totals = setPieceRows({
+      xg: null,
+      goals_lo: null,
+      goals_hi: null,
+      rank_xg: null,
+      rank_xg_lo: null,
+      rank_xg_hi: null,
+    });
+    const card = (await buildSetPieces(ctx({ totals }))).toCard();
+    expect(card.insight).toBe(
+      'Team Seven took the 4th most set-piece shots in the league (likely 1st to 9th).',
+    );
+    expect(card.caveats.join(' ')).toMatch(/xG model was not applied/);
+  });
+
+  it('gives no rank to a team without a set-piece shot', async () => {
+    const totals = setPieceRows({ shots: 0, goals: 0, xg: 0 });
+    const card = (await buildSetPieces(ctx({ totals }))).toCard();
+    expect(card.insight).toBe('Team Seven had no set-piece shots.');
+  });
+
+  it('is empty with a reason when the source records no restart types', async () => {
+    const totals = setPieceRows({ restarts: 0, shots: 0, goals: 0, xg: 0 });
+    const card = (await buildSetPieces(ctx({ totals }))).toCard();
+    expect(card.has_data).toBe(false);
+    expect(card.empty_reason).toMatch(/records no corners, free kicks or long throws/);
+  });
+
+  it('is empty with a reason when the team has no matches', async () => {
+    const card = (await buildSetPieces(ctx({ season: { ...SEASON, matches: 0 } }))).toCard();
+    expect(card.empty_reason).toMatch(/no matches/);
   });
 });
 
@@ -323,6 +453,7 @@ describe('team dashboard', () => {
       'weak_positions',
       'team_style',
       'team_pressing',
+      'set_pieces',
       'xpts_by_match',
       'actions',
     ]);

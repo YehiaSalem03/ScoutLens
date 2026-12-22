@@ -74,6 +74,25 @@ export interface SetPieceRow {
   total_xg: number;
 }
 
+/** One `team_set_piece` row: a side's totals for one type, or the `set_pieces` subtotal. */
+export interface SetPieceTotalRow {
+  side: 'for' | 'against';
+  origin: string;
+  /** NULL for penalties and open play. */
+  restarts: number | null;
+  shots: number;
+  goals: number;
+  xg: number | null;
+  goals_lo: number | null;
+  goals_hi: number | null;
+  rank_shots: number | null;
+  rank_shots_lo: number | null;
+  rank_shots_hi: number | null;
+  rank_xg: number | null;
+  rank_xg_lo: number | null;
+  rank_xg_hi: number | null;
+}
+
 export interface TeamCtx {
   teamId: number;
   name: string;
@@ -84,6 +103,7 @@ export interface TeamCtx {
   matches(): Promise<TeamMatchRow[]>;
   positions(): Promise<PositionRow[]>;
   setPiece(): Promise<SetPieceRow>;
+  setPieceTotals(): Promise<SetPieceTotalRow[]>;
   /** Up to `limit` players of other teams in the group, best key-metric percentile first. */
   targets(group: PositionGroupId, limit: number): Promise<TargetRow[]>;
   /** Runs `make` once per request per key, so the actions card reuses the cards it reads. */

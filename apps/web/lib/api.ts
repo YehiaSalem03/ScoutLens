@@ -25,6 +25,8 @@ export type RoleSummary = RolesResult['roles'][number];
 export type AiStatus = components['schemas']['AiStatusDto_Output'];
 export type LeagueTable = components['schemas']['LeagueTableDto_Output'];
 export type LeagueRow = LeagueTable['rows'][number];
+export type TeamSetPieces = components['schemas']['TeamSetPiecesDto_Output'];
+export type SetPieceShot = TeamSetPieces['shots']['for'][number];
 export type ReportPayload = Omit<components['schemas']['ReportPayloadDto_Output'], 'cards'> & {
   cards: Card[];
 };
@@ -261,6 +263,16 @@ export async function fetchTeamDashboard(
   });
   if (!data) throw new ApiError(JSON.stringify(error), response.status);
   return data as unknown as Dashboard;
+}
+
+/** The set-piece shots, targets and takers of one team. */
+export async function fetchTeamSetPieces(id: number, comp: string): Promise<TeamSetPieces> {
+  const { data, error, response } = await client().GET('/teams/{id}/set-pieces', {
+    params: { path: { id }, query: { comp } },
+    cache: 'no-store',
+  });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data;
 }
 
 /** Lineup of a team for the squad lab; null when the team or competition-season is unknown (404). */
