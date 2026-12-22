@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ml.common.config import ML_ROOT, load_config
+from ml.common.config import ML_ROOT, add_data_arguments, config_from_args
 
 from . import data as sdata
 from . import export, pipeline
@@ -21,10 +21,12 @@ def add_arguments(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--duckdb", default=None)
     ap.add_argument("--reports", default=str(ML_ROOT / "reports" / "shrinkage"))
     ap.add_argument("--exports", default=str(ML_ROOT / "exports" / "shrinkage"))
+    add_data_arguments(ap)
+    ap.add_argument("--metrics", default=None, help="comma-separated metric ids to fit and evaluate (default: all)")
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
-    cfg = load_config("shrinkage", args.config)
+    cfg = config_from_args("shrinkage", args)
     reports, exports = Path(args.reports), Path(args.exports)
     if args.command == "card":
         summary = json.loads((reports / "metrics.json").read_text(encoding="utf-8"))
@@ -33,6 +35,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     db = Path(args.duckdb) if args.duckdb else (ML_ROOT / cfg["data"]["duckdb"]).resolve()
     matches, counts = sdata.load_duckdb(db, cfg["data"]["comp_season"])
     specs = pipeline.build_specs(counts, cfg)
+    if getattr(args, "metrics", None) is not None:
+        specs = pipeline.select_specs(specs, args.metrics.split(","))
     out: dict[str, Any] = {}
     fitted = pipeline.fit_priors(matches, counts, specs, cfg)
     priors = export.build_priors(fitted, cfg)

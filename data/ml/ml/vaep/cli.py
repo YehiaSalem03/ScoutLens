@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ml.common.config import ML_ROOT, load_config
+from ml.common.config import ML_ROOT, add_data_arguments, config_from_args
 from ml.common.plots import plot_learning_curve, plot_reliability
 from ml.common.tracking import track_run
 
@@ -27,6 +27,7 @@ def add_arguments(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--scope", default=None)
     ap.add_argument("--reports", default=str(ML_ROOT / "reports" / "vaep"))
     ap.add_argument("--exports", default=str(ML_ROOT / "exports" / "vaep"))
+    add_data_arguments(ap)
 
 
 def summarise(data: pipeline.VaepData, fit: pipeline.CrossFit, cfg: dict[str, Any], reports: Path) -> dict[str, Any]:
@@ -60,7 +61,7 @@ def summarise(data: pipeline.VaepData, fit: pipeline.CrossFit, cfg: dict[str, An
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
-    cfg = load_config("vaep", args.config)
+    cfg = config_from_args("vaep", args)
     if args.scope:
         cfg["data"]["scope"] = args.scope
     reports, exports = Path(args.reports), Path(args.exports)

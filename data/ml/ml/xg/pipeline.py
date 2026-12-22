@@ -273,8 +273,12 @@ def _log(cfg: dict[str, Any], summary: dict[str, Any]) -> None:
         log({"tuning.best_cv_log_loss": summary["harness"]["tuning"]["best_cv_log_loss"]})
 
 
-def export(data: XgData, trained: TrainedXg, cfg: dict[str, Any], exports_dir: Path, held_out: dict[str, Any]) -> dict[str, Any]:
-    winner = "xgb" if held_out["xgboost"]["log_loss"] < held_out[BASELINE]["log_loss"] else "lr"
+def export(
+    data: XgData, trained: TrainedXg, cfg: dict[str, Any], exports_dir: Path, held_out: dict[str, Any], winner: str | None = None
+) -> dict[str, Any]:
+    """`winner` fixes the shipped family; by default the held-out log loss picks it."""
+    if winner is None:
+        winner = "xgb" if held_out["xgboost"]["log_loss"] < held_out[BASELINE]["log_loss"] else "lr"
     return write_exports(exports_dir, trained, winner, data.pen_rate, data.n_pens, cfg["data"]["scope"], held_out)
 
 

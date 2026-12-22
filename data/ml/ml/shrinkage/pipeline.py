@@ -39,6 +39,14 @@ def build_specs(counts: pd.DataFrame, cfg: dict[str, Any]) -> list[Spec]:
     return specs
 
 
+def select_specs(specs: list[Spec], metric_ids: list[str]) -> list[Spec]:
+    """The specs of the named metrics only; an id with no spec is a typo or a metric that is not shrunk."""
+    unknown = sorted(set(metric_ids) - {s.metric_id for s in specs})
+    if unknown:
+        raise ValueError(f"no shrinkage spec for {', '.join(map(repr, unknown))}. Check the ids passed to --metrics.")
+    return [s for s in specs if s.metric_id in metric_ids]
+
+
 def aggregate(matches: pd.DataFrame, counts: pd.DataFrame, spec: Spec) -> pd.DataFrame:
     if spec.family == "beta":
         assert spec.num and spec.den

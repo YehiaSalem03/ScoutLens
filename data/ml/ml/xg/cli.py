@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ml.common.config import ML_ROOT, load_config
+from ml.common.config import ML_ROOT, add_data_arguments, config_from_args
 
 from . import pipeline
 from .card import build_card
@@ -21,11 +21,13 @@ def add_arguments(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--scope", default=None)
     ap.add_argument("--reports", default=str(ML_ROOT / "reports" / "xg"))
     ap.add_argument("--exports", default=str(ML_ROOT / "exports" / "xg"))
+    add_data_arguments(ap)
     ap.add_argument("--no-cache", action="store_true", help="refit the shipped models instead of reusing the cache")
+    ap.add_argument("--winner", choices=("lr", "xgb"), default=None, help="export this family whatever the held-out scores say")
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
-    cfg = load_config("xg", args.config)
+    cfg = config_from_args("xg", args)
     if args.scope:
         cfg["data"]["scope"] = args.scope
     shots = Path(args.shots) if args.shots else (ML_ROOT / cfg["data"]["shots"]).resolve()
@@ -47,7 +49,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         out["held_out"] = summary["harness"]["held_out"]["point"]
     if cmd in ("export", "all"):
         held = pipeline.held_out_from_report(reports)
-        manifest = pipeline.export(data, trained, cfg, exports, held)
+        manifest = pipeline.export(data, trained, cfg, exports, held, getattr(args, "winner", None))
         out["shipped"] = manifest["shipped_model_id"]
     if cmd == "all":
         manifest = json.loads((exports / "manifest.json").read_text(encoding="utf-8"))

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ml.common.config import ML_ROOT, load_config
+from ml.common.config import ML_ROOT, add_data_arguments, config_from_args
 
 from . import pipeline
 from .card import build_card
@@ -21,10 +21,11 @@ def add_arguments(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--scope", default=None)
     ap.add_argument("--reports", default=str(ML_ROOT / "reports" / "xgot"))
     ap.add_argument("--exports", default=str(ML_ROOT / "exports" / "xgot"))
+    add_data_arguments(ap)
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
-    cfg = load_config("xgot", args.config)
+    cfg = config_from_args("xgot", args)
     if args.scope:
         cfg["data"]["scope"] = args.scope
     shots = Path(args.shots) if args.shots else (ML_ROOT / cfg["data"]["shots"]).resolve()

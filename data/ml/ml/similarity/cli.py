@@ -9,7 +9,7 @@ from typing import Any
 import pandas as pd
 
 from ml.common.bootstrap import paired_difference
-from ml.common.config import ML_ROOT, load_config
+from ml.common.config import ML_ROOT, add_data_arguments, config_from_args
 from ml.common.tracking import track_run
 from ml.shrinkage import data as sdata
 
@@ -30,6 +30,11 @@ def add_arguments(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--config", default=None)
     ap.add_argument("--reports", default=str(ML_ROOT / "reports" / "similarity"))
     ap.add_argument("--exports", default=str(ML_ROOT / "exports" / "similarity"))
+    add_data_arguments(ap)
+    ap.add_argument(
+        "--ship", choices=export.SERVABLE, default=None,
+        help="ship this method whatever the decision rule picks",
+    )
 
 
 def load_groups(cfg: dict[str, Any], min_half_minutes: float) -> list[data.GroupHalves]:
@@ -45,11 +50,14 @@ def load_groups(cfg: dict[str, Any], min_half_minutes: float) -> list[data.Group
     return out
 
 
-def summarise(cfg: dict[str, Any]) -> tuple[dict[str, Any], list[data.GroupHalves]]:
+def summarise(cfg: dict[str, Any], ship: str | None = None) -> tuple[dict[str, Any], list[data.GroupHalves]]:
     ev, dec = cfg["evaluate"], cfg["decision"]
     names = list(CANDIDATES)
     groups = load_groups(cfg, ev["min_half_minutes"])
     result = benchmark.evaluate(groups, names, ev["seed"], ev["n_boot"], ev["folds"], dec["baseline"], dec["cosine_scored"])
+    if ship:
+        picked = result["decision"]["shipped"]
+        result["decision"] = {**result["decision"], "shipped": ship, "reason": "fixed with --ship, not chosen by this run's decision rule", "fresh_choice": picked}
     shipped = result["decision"]["shipped"]
     curve_names = [dec["baseline"]] + ([shipped] if shipped != dec["baseline"] else [])
     curve = benchmark.learning_curve(groups, curve_names, ev["seed"], ev["folds"], ev["curve_fractions"], ev["curve_repeats"])
@@ -86,13 +94,13 @@ def summarise(cfg: dict[str, Any]) -> tuple[dict[str, Any], list[data.GroupHalve
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
-    cfg = load_config("similarity", args.config)
+    cfg = config_from_args("similarity", args)
     reports, exports = Path(args.reports), Path(args.exports)
     if args.command == "card":
         summary = json.loads((reports / "metrics.json").read_text(encoding="utf-8"))
         (reports / "model_card.md").write_text(build_card(summary), encoding="utf-8")
         return {"card": str(reports / "model_card.md")}
-    summary, groups = summarise(cfg)
+    summary, groups = summarise(cfg, getattr(args, "ship", None))
     out: dict[str, Any] = {"decision": summary["evaluation"]["decision"]}
     if args.command in ("evaluate", "all"):
         reports.mkdir(parents=True, exist_ok=True)

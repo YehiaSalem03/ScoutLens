@@ -18,6 +18,7 @@ from .data import GroupHalves
 from .scorers import Training, noise_root
 
 DECIMALS = 9
+SERVABLE = ("weighted_cosine", "noise_whitened_cosine")
 
 
 def similarity_id(groups: dict[str, Any]) -> str:
@@ -41,7 +42,7 @@ def build_whitening(groups: list[GroupHalves], parity_rows: int, seed: int) -> t
 def write_exports(groups: list[GroupHalves], cfg: dict[str, Any], decision: dict[str, Any], exports: Path) -> dict[str, Any]:
     exports.mkdir(parents=True, exist_ok=True)
     shipped = decision["shipped"]
-    if shipped not in ("weighted_cosine", "noise_whitened_cosine"):
+    if shipped not in SERVABLE:
         raise ValueError(f"{shipped} has no serving path; add one before shipping it")
     manifest: dict[str, Any] = {"shipped": shipped, "scope": cfg["data"]["scope"], "reason": decision["reason"]}
     for stale in ("whitening.json", "parity.json"):
