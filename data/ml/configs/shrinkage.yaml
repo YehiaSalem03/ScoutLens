@@ -12,7 +12,8 @@ fit:
   min_players: 20               # smallest position-group pool a prior is fitted on
 
 # Support counts the pipeline keeps only to build rates; they are not published metrics.
-support: [tackles, dribbles_attempted, passes_attempted, passes_completed, passes_attempted_under_pressure, passes_completed_under_pressure]
+support: [tackles, dribbles_attempted, passes_attempted, passes_completed, passes_attempted_under_pressure, passes_completed_under_pressure,
+          aerial_duels, possession_minutes, possession_share_minutes, crosses_completed]
 
 # Rate metric -> [numerator count, denominator count]; the catalog's `rate` definitions.
 rates:
@@ -20,6 +21,9 @@ rates:
   pass_completion_pct: [passes_completed, passes_attempted]
   pass_completion_under_pressure_pct: [passes_completed_under_pressure, passes_attempted_under_pressure]
   tackle_win_pct: [tackles_won, tackles]
+  aerial_win_pct: [aerials_won, aerial_duels]
+  counterpress_pct: [counterpressures, pressures]
+  cross_accuracy_pct: [crosses_completed, crosses]
 
 evaluate:
   min_half_minutes: 150         # each half needs this much play for a player to count (300 minutes in all)
@@ -36,4 +40,22 @@ finishing:
 
 # Published metrics that are not shrunk (yet): VAEP per 90 has a different noise structure (a sum of signed values, not a
 # count), so it needs its own family and check before it gets intervals.
-unshrunk: [vaep, vaep_pass, vaep_carry, vaep_dribble, vaep_shot, vaep_defend]
+# possession_share has no interval either: it describes the matches the player was in, not a skill, and its attempts are
+# minutes rather than separate tries.
+# These failed the odd/even check on the positions they are ranked for (error removed by shrinking, 95% interval):
+# aerials_lost: +5.6% (-5.7 to +17.8) over 379 players, so shrinking is not shown to beat the raw rate.
+# interceptions_padj: +13.5% (-2.0 to +26.6) over 227 players, so shrinking is not shown to beat the raw rate.
+# crosses: +12.8% (-1.4 to +26.1) over 171 players, so shrinking is not shown to beat the raw rate.
+unshrunk: [vaep, vaep_pass, vaep_carry, vaep_dribble, vaep_shot, vaep_defend, possession_share,
+           aerials_lost, interceptions_padj, crosses]
+
+# Metric -> position groups that get no prior for it; its other positions keep theirs. All three metrics passed the odd/even
+# check. These positions were left out after seeing the results, because the fit found little spread between players there:
+# everyone got a similar narrow range, and most players' own published figure fell outside it.
+# cross_accuracy_pct FB: spread 0.5 points around a mean of 27.3%; 37 of 41 published percentiles outside their range.
+# gca ST: spread 12% of the mean; 33 of 37 outside.
+# assists FB: spread 5% of the mean; 56 of 59 outside. assists ST: 29%, the mildest case; 28 of 37 outside.
+unshrunk_groups:
+  cross_accuracy_pct: [FB]
+  gca: [ST]
+  assists: [FB, ST]

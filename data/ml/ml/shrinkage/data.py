@@ -38,6 +38,32 @@ def load_duckdb(path: str | Path, comp_season: str) -> tuple[pd.DataFrame, pd.Da
     return matches, counts
 
 
+def load_ranked_groups(path: str | Path, comp_season: str) -> dict[str, set[str]]:
+    """The position groups each metric is ranked for: those where the build gave at least one player a percentile.
+
+    Empty when the database has no season tables to say so.
+    """
+    import duckdb
+
+    con = duckdb.connect(str(path), read_only=True)
+    try:
+        if not con.execute("SELECT 1 FROM information_schema.tables WHERE table_name = 'player_season_metric'").fetchone():
+            return {}
+        rows = con.execute(
+            """SELECT DISTINCT psm.metric_id, ps.position_group
+               FROM player_season_metric psm
+               JOIN player_season ps ON ps.comp_season = psm.comp_season AND ps.player_id = psm.player_id
+               WHERE psm.comp_season = ? AND psm.percentile IS NOT NULL AND ps.position_group IS NOT NULL""",
+            [comp_season],
+        ).fetchall()
+    finally:
+        con.close()
+    out: dict[str, set[str]] = {}
+    for metric_id, group in rows:
+        out.setdefault(str(metric_id), set()).add(str(group))
+    return out
+
+
 def add_halves(matches: pd.DataFrame) -> pd.DataFrame:
     """`half` is the parity of the player's own match number, by date: the split the pipeline's reliability uses."""
     m = matches.sort_values(["player_id", "match_date", "match_id"]).copy()

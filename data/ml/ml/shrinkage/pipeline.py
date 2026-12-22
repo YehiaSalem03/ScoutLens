@@ -28,14 +28,15 @@ class Spec:
 def build_specs(counts: pd.DataFrame, cfg: dict[str, Any]) -> list[Spec]:
     """Every per-90 metric in the counts (gamma, or normal when it can go negative), plus the rate metrics."""
     rates = cfg["rates"]
-    skip = set(cfg["support"]) | set(rates) | set(cfg.get("unshrunk", []))
+    unshrunk = set(cfg.get("unshrunk", []))
+    skip = set(cfg["support"]) | set(rates) | unshrunk
     low = counts.groupby("metric_id")["total"].min()
     specs = [
         Spec(m, "normal" if low[m] < 0 else "gamma")
         for m in sorted(low.index)
         if m not in skip
     ]
-    specs += [Spec(r, "beta", num, den) for r, (num, den) in sorted(rates.items())]
+    specs += [Spec(r, "beta", num, den) for r, (num, den) in sorted(rates.items()) if r not in unshrunk]
     return specs
 
 
@@ -76,14 +77,19 @@ def fit_group(frame: pd.DataFrame, spec: Spec) -> dict[str, float] | None:
 def fit_priors(
     matches: pd.DataFrame, counts: pd.DataFrame, specs: list[Spec], cfg: dict[str, Any], min_minutes: float | None = None
 ) -> dict[str, dict[str, Any]]:
-    """{metric_id: {family, groups: {group: params + n}}} fitted on players with enough minutes."""
+    """{metric_id: {family, groups: {group: params + n}}} fitted on players with enough minutes.
+
+    The position groups under `unshrunk_groups` in the config get no prior for that metric.
+    """
     need = float(cfg["fit"]["min_minutes"] if min_minutes is None else min_minutes)
+    unshrunk_groups = cfg.get("unshrunk_groups", {})
     out: dict[str, dict[str, Any]] = {}
     for spec in specs:
+        left_out = unshrunk_groups.get(spec.metric_id, ())
         frame = aggregate(matches, counts, spec)
         groups: dict[str, dict[str, float]] = {}
         for group, sub in frame[frame["minutes"] >= need].groupby("group"):
-            if len(sub) < cfg["fit"]["min_players"]:
+            if group in left_out or len(sub) < cfg["fit"]["min_players"]:
                 continue
             params = fit_group(sub, spec)
             if params is not None:
@@ -151,10 +157,33 @@ def _bootstrap_gain(raw_err: np.ndarray, shr_err: np.ndarray, n_boot: int, seed:
     return float(lo), float(hi), draws
 
 
-def evaluate_halves(
-    matches: pd.DataFrame, counts: pd.DataFrame, specs: list[Spec], cfg: dict[str, Any]
+RANKED_FIELDS = ("ranked_n_players", "ranked_gain", "ranked_gain_lo", "ranked_gain_hi", "ranked_coverage")
+
+
+def _ranked_score(
+    raw_err: np.ndarray, shr_err: np.ndarray, covered: np.ndarray, keep: np.ndarray, ev: dict[str, Any]
 ) -> dict[str, Any]:
-    """Fit on odd matches, predict even ones. Returns aggregate numbers only (never a player row)."""
+    """The same score on the position groups the metric is ranked for only. The other groups are never shown it (centre-
+    backs and cut-backs) and mostly sit near zero, which flatters the interval."""
+    if not keep.any():
+        return dict.fromkeys(RANKED_FIELDS)
+    raw_err, shr_err = raw_err[keep], shr_err[keep]
+    lo, hi, _ = _bootstrap_gain(raw_err, shr_err, ev["n_boot"], ev["seed"])
+    gain = _weighted_gain(raw_err, shr_err, np.arange(len(raw_err)))
+    return dict(zip(RANKED_FIELDS, (int(keep.sum()), gain, lo, hi, float(covered[keep].mean()))))
+
+
+def evaluate_halves(
+    matches: pd.DataFrame,
+    counts: pd.DataFrame,
+    specs: list[Spec],
+    cfg: dict[str, Any],
+    ranked: dict[str, set[str]] | None = None,
+) -> dict[str, Any]:
+    """Fit on odd matches, predict even ones. Returns aggregate numbers only (never a player row).
+
+    `ranked` maps a metric to the position groups it is ranked for; without it the ranked_ fields are null.
+    """
     ev, level = cfg["evaluate"], cfg["level"]
     mh = add_halves(matches)
     odd, even = mh[mh["half"] == 1], mh[mh["half"] == 0]
@@ -184,9 +213,11 @@ def evaluate_halves(
         minutes_total: list[np.ndarray] = []
         covered: list[np.ndarray] = []
         widths: list[np.ndarray] = []
+        scored_groups: list[np.ndarray] = []
         used_tr: list[pd.DataFrame] = []
         used_te: list[pd.DataFrame] = []
-        for _group, params, sel in parts_tr:
+        for group, params, sel in parts_tr:
+            scored_groups.append(np.full(len(sel), group))
             tr_cols = [c for c in sel.columns if not c.endswith("_te") and c != "player_id"]
             te_cols = [c for c in sel.columns if c.endswith("_te")]
             tr_part = sel[["player_id", *tr_cols]].reset_index(drop=True)
@@ -221,6 +252,9 @@ def evaluate_halves(
                 "gain_short": _weighted_gain(re_, se_, np.flatnonzero(short)) if short.sum() >= 10 else None,
                 "coverage": float(cov.mean()),
                 "median_width": float(np.median(np.concatenate(widths))),
+                **_ranked_score(
+                    re_, se_, cov, np.isin(np.concatenate(scored_groups), sorted((ranked or {}).get(spec.metric_id, ()))), ev
+                ),
             }
         )
         fits[spec.metric_id] = (spec, groups, pd.concat(used_tr, ignore_index=True), pd.concat(used_te, ignore_index=True))

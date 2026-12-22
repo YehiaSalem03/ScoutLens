@@ -7,9 +7,10 @@ import { createSeededDb } from './seed-db';
 import { createTestApp } from './test-app';
 
 /**
- * The profile's key-metrics card with shrinkage rows. Player 1 (Target) has published per-90 rows
- * and an interval on np_goals; player 7 (Fringe, 90 minutes) has no published row at all, only an
- * estimate, which the card must show flagged as one.
+ * The profile's metric cards with shrinkage rows. Player 1 (Target) has published per-90 rows
+ * and an interval on np_goals. Player 7 (Fringe, 90 minutes) is under the minutes bar: as in a real
+ * build he still has season rows, holding only totals, and the cards must show his estimates
+ * (flagged as such) over them.
  */
 async function seeded(): Promise<string> {
   const path = await createSeededDb(1);
@@ -19,7 +20,15 @@ async function seeded(): Promise<string> {
     await conn.run(
       `INSERT INTO player_season_shrunk VALUES
        ('9001_1', 1, 'np_goals', 1200, 0.38, 0.3, 0.47, 0.07, 0.38, 60, 45, 74),
-       ('9001_1', 7, 'np_goals', 320, 0.31, 0.15, 0.55, 0.15, 0.31, 48, 20, 80)`,
+       ('9001_1', 7, 'np_goals', 320, 0.31, 0.15, 0.55, 0.15, 0.31, 48, 20, 80),
+       ('9001_1', 7, 'aerials_won', 320, 1.4, 0.9, 2.1, 0.4, 1.4, 55, 30, 77)`,
+    );
+    // aerials_lost has no estimate, so its total is all there is to show.
+    await conn.run(
+      `INSERT INTO player_season_metric VALUES
+       ('9001_1', 7, 'np_goals', 1, NULL, NULL, 40),
+       ('9001_1', 7, 'aerials_won', 6, NULL, NULL, 40),
+       ('9001_1', 7, 'aerials_lost', 4, NULL, NULL, 40)`,
     );
     await conn.run('CHECKPOINT');
   } finally {
@@ -37,10 +46,10 @@ afterAll(async () => {
   await app.close();
 });
 
-const rowsOf = async (id: number) => {
+const rowsOf = async (id: number, cardId = 'key_metrics_table') => {
   const dash = (await request(app.getHttpServer()).get(`/players/${id}/dashboard`).expect(200))
     .body as Dashboard;
-  const card = dash.charts.find((c) => c.id === 'key_metrics_table');
+  const card = dash.charts.find((c) => c.id === cardId);
   return { card, rows: card?.rows ?? [] };
 };
 
@@ -78,5 +87,22 @@ describe('key metrics with shrinkage intervals', () => {
       percentile_hi: 80,
     });
     expect(card?.caveats.join(' ')).toContain('Estimates, not published figures');
+  });
+
+  it('keeps the season total in a panel where the player has no estimate', async () => {
+    const { card, rows } = await rowsOf(7, 'aerials');
+    expect(rows.find((r) => r.metric_id === 'aerials_won')).toMatchObject({
+      estimated: true,
+      per90: 1.4,
+      percentile: 55,
+      interval_lo: 0.9,
+      interval_hi: 2.1,
+    });
+    const lost = rows.find((r) => r.metric_id === 'aerials_lost');
+    expect(lost).toMatchObject({ estimated: false, total: 4, per90: null, percentile: null });
+    expect(lost).not.toHaveProperty('interval_lo');
+    // The sentence counts what happened, not what is estimated.
+    expect(card?.insight).toBe('Won 6 of 10 aerial duels (60.0%).');
+    expect(card?.caveats.join(' ')).toContain("the other rows are the season's own figures");
   });
 });

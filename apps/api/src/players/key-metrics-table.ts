@@ -37,8 +37,9 @@ export function intervalFields(r: PlayerMetricRow): Record<string, number> {
 
 /**
  * One metric as a table row: the raw figure beside its percentile, with reliability and the shrinkage
- * interval. A player under the minutes bar has only the shrunk estimate (`estimated: true`). Undefined
- * when the metric is not in the catalog or the player has neither row.
+ * interval. `estimate` is passed only where the season row is not a published figure, so it wins and
+ * the row is flagged `estimated: true`. Undefined when the metric is not in the catalog or the player
+ * has neither row.
  */
 export function metricTableRow(
   id: string,
@@ -47,9 +48,8 @@ export function metricTableRow(
   minutes: number,
 ): MetricTableRow | undefined {
   const def = metricById(id);
-  const e = r ? undefined : estimate;
-  if (!def || (!r && !e)) return undefined;
-  const row = r ?? (e as PlayerMetricRow);
+  const row = estimate ?? r;
+  if (!def || !row) return undefined;
   const common = {
     metric_id: id,
     label: def.label,
@@ -59,7 +59,7 @@ export function metricTableRow(
     pool_size: row.pool_size,
     minutes_to_reliable: row.minutes_to_reliable ?? null,
   };
-  if (!r) {
+  if (estimate || !r) {
     // Under the minutes bar: only the shrunk estimate exists. A rate metric keeps its percentage in
     // `total`, a per-90 metric in `per90`, the same places the published rows use.
     return {
@@ -90,6 +90,20 @@ export type MetricTableRow = Record<string, unknown> & {
   percentile: number | null;
   estimated: boolean;
 };
+
+/**
+ * The caveat a card carries when some or all of its rows are estimates; undefined when none is.
+ * A metric without a shrinkage model keeps its season total, so a card can hold both.
+ */
+export function estimateNote(rows: MetricTableRow[], ctx: PlayerCtx): string | undefined {
+  const estimates = rows.filter((r) => r.estimated).length;
+  if (estimates === 0) return undefined;
+  const under = `the player has ${Math.round(ctx.minutes)} minutes, under the ${TUNABLES.metrics.minMinutesLeague.value}-minute bar for a per-90`;
+  const pulled = `pulled towards the ${ctx.positionGroup} group in proportion to how little the player has played, and carries an 80% interval`;
+  return estimates === rows.length
+    ? `Estimates, not published figures: ${under}. Each figure is ${pulled}.`
+    : `Rows marked ~ are estimates, not published figures: ${under}. Each estimate is ${pulled}; the other rows are the season's own figures.`;
+}
 
 export async function buildKeyMetricsTable(ctx: PlayerCtx): Promise<CardBuilder> {
   const base = {
@@ -126,10 +140,9 @@ export async function buildKeyMetricsTable(ctx: PlayerCtx): Promise<CardBuilder>
       minutes: Math.round(ctx.minutes),
     },
   });
-  if (rows.every((r) => r.estimated)) {
-    card.note(
-      `Estimates, not published figures: the player has ${Math.round(ctx.minutes)} minutes, under the ${TUNABLES.metrics.minMinutesLeague.value}-minute bar for a per-90. Each figure is pulled towards the ${ctx.positionGroup} group in proportion to how little the player has played, and carries an 80% interval.`,
-    );
+  const note = estimateNote(rows, ctx);
+  if (note) {
+    card.note(note);
   } else if (rows.every((r) => r.percentile === null)) {
     card.note(
       `Percentiles are not published: the pool needs at least ${TUNABLES.metrics.minPoolSize.value} qualifying players in the position group.`,

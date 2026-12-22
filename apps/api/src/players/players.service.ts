@@ -11,6 +11,7 @@ import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   displayName,
   MatchWindow,
+  TUNABLES,
   type Card,
   type Dashboard,
   type PositionGroupId,
@@ -28,6 +29,7 @@ import type { PitchKind, PlayerHeader } from './players.schemas';
 interface SeasonRow {
   comp_season: string;
   competition_name: string | null;
+  competition_kind: 'league' | 'tournament' | null;
   season_name: string | null;
   team_id: number | null;
   team_name: string | null;
@@ -39,7 +41,7 @@ interface SeasonRow {
 }
 
 const SEASONS_SQL = `
-  SELECT ps.comp_season, c.name AS competition_name, c.season_name,
+  SELECT ps.comp_season, c.name AS competition_name, c.kind AS competition_kind, c.season_name,
          arg_max(ps.team_id, ps.minutes) AS team_id, arg_max(t.name, ps.minutes) AS team_name,
          arg_max(ps.position_group, ps.minutes) AS position_group,
          arg_max(ps.role_label, ps.minutes) AS role_label,
@@ -48,8 +50,18 @@ const SEASONS_SQL = `
   LEFT JOIN competitions c ON c.comp_season = ps.comp_season
   LEFT JOIN teams t ON t.team_id = ps.team_id AND t.comp_season = ps.comp_season
   WHERE ps.player_id = ?
-  GROUP BY ps.comp_season, c.name, c.season_name
+  GROUP BY ps.comp_season, c.name, c.kind, c.season_name
   ORDER BY sum(ps.minutes) DESC, ps.comp_season`;
+
+/**
+ * Whether the season has published figures: the build's per-90 bar. Below it the build still writes a
+ * row for every metric, holding only the total, so the row's presence says nothing.
+ */
+function reachedMinutesBar(season: SeasonRow): boolean {
+  const { minMinutesTournament, minMinutesLeague } = TUNABLES.metrics;
+  const bar = season.competition_kind === 'tournament' ? minMinutesTournament : minMinutesLeague;
+  return season.minutes >= bar.value;
+}
 
 /** Hard cap on the shots one explain_shot call can return. */
 export const SHOT_EXPLANATION_LIMIT = 3;
@@ -123,7 +135,9 @@ export class PlayersService {
         matches: season.matches,
         age_at_start: season.age_at_start,
         age_source: season.age_at_start === null ? null : player.birth_date_source,
-        seasons: seasons.map(({ role_label: _r, age_at_start: _a, ...s }) => s),
+        seasons: seasons.map(
+          ({ role_label: _r, age_at_start: _a, competition_kind: _k, ...s }) => s,
+        ),
       };
     });
   }
@@ -211,6 +225,11 @@ export class PlayersService {
     let metrics: Promise<PlayerMetricRow[]> | undefined;
     let estimates: Promise<PlayerMetricRow[]> | undefined;
     let teamMatches: Promise<TeamMatch[]> | undefined;
+    // At the bar, a season row is the published figure and wins over its estimate.
+    const unpublishedOnly = reachedMinutesBar(season)
+      ? `AND NOT EXISTS (SELECT 1 FROM player_season_metric m WHERE m.comp_season = s.comp_season
+                             AND m.player_id = s.player_id AND m.metric_id = s.metric_id)`
+      : '';
     return {
       db,
       playerId,
@@ -237,9 +256,7 @@ export class PlayersService {
                   s.shrunk, s.lo, s.hi, s.pct, s.pct_lo, s.pct_hi
            FROM player_season_shrunk s
            LEFT JOIN metric_reliability r ON r.comp_season = s.comp_season AND r.metric_id = s.metric_id
-           WHERE s.player_id = ? AND s.comp_season = ?
-             AND NOT EXISTS (SELECT 1 FROM player_season_metric m WHERE m.comp_season = s.comp_season
-                             AND m.player_id = s.player_id AND m.metric_id = s.metric_id)`,
+           WHERE s.player_id = ? AND s.comp_season = ? ${unpublishedOnly}`,
           [playerId, season.comp_season],
         )),
       similar: (limit) => this.similarity.similar(playerId, { comp: season.comp_season, limit }),

@@ -158,8 +158,9 @@ Metrics added after the core set carry a `panel` in the catalog (`aerials`, `pos
 computed, ranked and given reliability like any other metric, and the profile shows them in their
 own card, but they are kept out of the highlights, the radar, the comparison, the key metrics, the
 similarity vector and the roles, and the agent's `search_players` sort list. Adding one therefore
-moves no figure, highlight, radar spoke, similarity score or role that was there before. They have
-no shrinkage prior yet, so they show no 80% interval until the priors are refitted.
+moves no figure, highlight, radar spoke, similarity score or role that was there before. Fourteen of
+them have a shrinkage prior and an 80% interval. Aerials lost, possession-adjusted interceptions,
+crosses and possession share have none (see "Shrinkage and intervals").
 
 **Aerial duels.** An aerial duel has two sides in StatsBomb data. The loser's is a `Duel` of type
 `Aerial Lost`; the winner's action carries `aerial_won: true` on its `Pass`, `Clearance`,
@@ -259,14 +260,17 @@ Test: `metrics.test.ts` (player_season and heatmap_bins).
 
 ## Shrinkage and intervals
 
-A raw per-90 over few minutes is mostly noise. `player_season_shrunk` holds, for every player with at least 300 minutes (the per-90 bar is 900), an empirical-Bayes estimate and an 80% interval for every per-90 and rate metric:
+A raw per-90 over few minutes is mostly noise. `player_season_shrunk` holds, for every player with at least 300 minutes (the per-90 bar is 900), an empirical-Bayes estimate and an 80% interval for the per-90 and rate metrics that have a prior:
 
-- Counts and sums (goals, xG, xT totals, tackles) are Gamma-Poisson, rates (pass completion, tackle and dribble success) are beta-binomial, and the signed metrics (xT added, goals prevented, shot placement) are Normal-Normal.
+- Counts and sums (goals, xG, xT totals, tackles) are Gamma-Poisson, rates (pass completion, tackle, dribble, aerial and cross success, and the share of pressures that are counterpresses) are beta-binomial, and the signed metrics (xT added, goals prevented, shot placement) are Normal-Normal.
 - The prior is fitted per metric and position group by marginal likelihood (`data/ml/ml/shrinkage`) and committed as `data/ml/exports/shrinkage/priors.json`; `data:build` only applies it, so it needs no Python.
 - A Pearson dispersion per metric and group widens the interval for match-to-match clustering.
 - `pct`, `pct_lo` and `pct_hi` read the shrunk value and the interval ends against the same raw percentile pool, so the interval can be drawn on a percentile bar.
 - The raw per-90 and percentile columns are unchanged. A shrunk value is a second, labelled estimate.
-- Out of sample (fit on odd matches, test on even) it removes 26.5% of squared error on average, and helps 29 of 29 metrics. The model card is `data/ml/reports/shrinkage/model_card.md`.
+- Out of sample (fit on odd matches, test on even) it removes 26.2% of squared error on average (95% CI 23.9% to 28.1%), and helps all 43 metrics that have a prior. New metrics that failed the check below are not in that average. The model card is `data/ml/reports/shrinkage/model_card.md`.
+- A panel metric got a prior only if it passed a check fixed before any result, scored on the position groups it is ranked for: the 95% interval of the error removed had to be above 0, and 80% coverage between 75% and 90%. The older metrics were not re-judged; goalkeeper actions, shot placement and xT added would miss that bar and keep their intervals.
+- No interval: aerials lost, possession-adjusted interceptions and crosses (the check did not show that shrinking beats the raw rate), possession share (it describes the matches played, not a skill, and its attempts are minutes), and VAEP per 90 and its parts (a sum of signed values, which needs its own family and check).
+- No interval in some positions: cross accuracy for full-backs, goal-creating actions for strikers, and assists for both. This was decided after seeing the results. All three metrics passed the check, but the fit found little spread between players in those positions, so everyone got a similar narrow range and most players' own published figure fell outside it. Assists for strikers is the mildest case. The check cannot see this, because the held-out matches are far noisier than the range.
 - Players under 900 minutes show only these estimates, flagged as estimates. The Squad lab range is the 80% posterior predictive interval built from the same rows.
 
 ## Team metrics

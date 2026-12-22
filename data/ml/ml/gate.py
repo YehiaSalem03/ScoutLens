@@ -102,6 +102,16 @@ def _close(a: Any, b: Any, tol: float = 1e-4) -> bool:
     return abs(a - b) <= tol * max(1.0, abs(b))
 
 
+def report_id_problems(report: dict[str, Any], priors: dict[str, Any]) -> list[str]:
+    """The model card is built from the report, so a report from another fit names a model that was never shipped."""
+    if report.get("model_id") == priors.get("model_id"):
+        return []
+    return [
+        f"reports/shrinkage/metrics.json is for {report.get('model_id')}, exports/shrinkage/priors.json is "
+        f"{priors.get('model_id')}; regenerate both with `ml shrinkage all`"
+    ]
+
+
 def check_shrinkage() -> tuple[list[str], str]:
     """Refit the shrinkage priors from the built DuckDB and compare them with the committed priors.json."""
     from ml.shrinkage import data as sdata
@@ -125,7 +135,13 @@ def check_shrinkage() -> tuple[list[str], str]:
                 json.loads((ML_ROOT / "exports" / "shrinkage" / name).read_text(encoding="utf-8")),
             )
         ]
-    return problems, str(priors["model_id"])
+    committed = {
+        name: json.loads((ML_ROOT / folder / "shrinkage" / name).read_text(encoding="utf-8"))
+        for folder, name in (("reports", "metrics.json"), ("exports", "priors.json"))
+    }
+    problems += report_id_problems(committed["metrics.json"], committed["priors.json"])
+    # The shipped id, not the fresh fit's: the hash covers the last digits, which differ between two builds.
+    return problems, str(committed["priors.json"]["model_id"])
 
 
 def check_vaep() -> tuple[list[str], str]:

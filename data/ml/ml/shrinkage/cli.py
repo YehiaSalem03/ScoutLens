@@ -42,7 +42,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     priors = export.build_priors(fitted, cfg)
     out["model_id"] = priors["model_id"]
     if args.command in ("evaluate", "all"):
-        result = pipeline.evaluate_halves(matches, counts, specs, cfg)
+        ranked = sdata.load_ranked_groups(db, cfg["data"]["comp_season"])
+        result = pipeline.evaluate_halves(matches, counts, specs, cfg, ranked)
         n_players = int(matches["player_id"].nunique())
         summary = {
             "scope": cfg["data"]["scope"],

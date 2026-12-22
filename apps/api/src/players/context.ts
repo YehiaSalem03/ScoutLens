@@ -42,8 +42,9 @@ export interface PlayerCtx {
   /** Metric rows of the player in `compSeason`, loaded once and shared by the cards that need them. */
   metrics(): Promise<PlayerMetricRow[]>;
   /**
-   * Shrinkage-only rows: metrics the player has an estimate for but no published per-90 (under the
-   * minutes bar). Empty for a player with a full set of rows. Loaded once.
+   * Rows to show as estimates: every metric with a shrinkage estimate when the player is under the
+   * minutes bar, even where a season row holds the total. At the bar, only metrics with no season row
+   * (normally none). Loaded once.
    */
   estimates(): Promise<PlayerMetricRow[]>;
   /** The player's team(s)' matches in `compSeason`, chronological. */

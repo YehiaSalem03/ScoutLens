@@ -9,7 +9,7 @@
 import { metricById, panelMetricIds, TUNABLES, type MetricPanel } from '@scoutlens/shared';
 import { CardBuilder } from '../cards/card';
 import type { PlayerCtx, PlayerMetricRow } from './context';
-import { metricTableRow, type MetricTableRow } from './key-metrics-table';
+import { estimateNote, metricTableRow, type MetricTableRow } from './key-metrics-table';
 
 interface PanelCopy {
   title: string;
@@ -159,7 +159,10 @@ export async function buildMetricPanel(panel: MetricPanel, ctx: PlayerCtx): Prom
       panel,
     },
   });
-  if (rows.every((r) => r.percentile === null)) {
+  const note = estimateNote(rows, ctx);
+  if (note) {
+    card.note(note);
+  } else if (rows.every((r) => r.percentile === null)) {
     card.note(
       `Percentiles are not published: the player is under the minutes bar, or the position group has fewer than ${TUNABLES.metrics.minPoolSize.value} qualifying players.`,
     );

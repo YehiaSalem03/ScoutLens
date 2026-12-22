@@ -892,9 +892,9 @@
       "rows": [
         {
           "name": "Average over all metrics",
-          "estimate": 0.2648970162500206,
-          "lo": 0.2386805888993978,
-          "hi": 0.2864180118718611
+          "estimate": 0.2622670894873268,
+          "lo": 0.23895412865578636,
+          "hi": 0.2810432185701029
         }
       ],
       "paired": [],
@@ -902,7 +902,7 @@
       "facts": [
         {
           "label": "Metrics improved",
-          "value": "29 of 29"
+          "value": "43 of 43"
         },
         {
           "label": "Squad lab 80% range covers",

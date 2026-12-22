@@ -1,13 +1,17 @@
 {
  "scope": "pl1516",
- "model_id": "shrink-eb-8b3bae65",
+ "model_id": "shrink-eb-4c31afaa",
  "n_players": 550,
  "n_player_matches": 10469,
  "fit_min_minutes": 300,
  "priors": {
-  "assists": {
+  "aerials_won": {
    "family": "gamma",
    "groups": 6
+  },
+  "assists": {
+   "family": "gamma",
+   "groups": 4
   },
   "ball_recoveries": {
    "family": "gamma",
@@ -24,6 +28,14 @@
   "clearances": {
    "family": "gamma",
    "groups": 6
+  },
+  "counterpressures": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "cut_backs": {
+   "family": "gamma",
+   "groups": 5
   },
   "dispossessed": {
    "family": "gamma",
@@ -44,6 +56,10 @@
   "fouls_won": {
    "family": "gamma",
    "groups": 6
+  },
+  "gca": {
+   "family": "gamma",
+   "groups": 5
   },
   "gk_actions": {
    "family": "gamma",
@@ -77,6 +93,14 @@
    "family": "gamma",
    "groups": 6
   },
+  "passes_into_box": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "passes_into_final_third": {
+   "family": "gamma",
+   "groups": 6
+  },
   "pressures": {
    "family": "gamma",
    "groups": 6
@@ -89,11 +113,23 @@
    "family": "gamma",
    "groups": 6
   },
+  "sca": {
+   "family": "gamma",
+   "groups": 6
+  },
   "shot_placement": {
    "family": "normal",
    "groups": 6
   },
+  "switches": {
+   "family": "gamma",
+   "groups": 6
+  },
   "tackles_won": {
+   "family": "gamma",
+   "groups": 5
+  },
+  "tackles_won_padj": {
    "family": "gamma",
    "groups": 5
   },
@@ -101,9 +137,29 @@
    "family": "gamma",
    "groups": 6
   },
+  "xg_buildup": {
+   "family": "gamma",
+   "groups": 6
+  },
+  "xg_chain": {
+   "family": "gamma",
+   "groups": 6
+  },
   "xt_added": {
    "family": "normal",
    "groups": 6
+  },
+  "aerial_win_pct": {
+   "family": "beta",
+   "groups": 5
+  },
+  "counterpress_pct": {
+   "family": "beta",
+   "groups": 6
+  },
+  "cross_accuracy_pct": {
+   "family": "beta",
+   "groups": 4
   },
   "dribble_success_pct": {
    "family": "beta",
@@ -127,16 +183,38 @@
   "min_half_minutes": 150.0,
   "rows": [
    {
+    "metric_id": "aerials_won",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.1428388254807006,
+    "gain_lo": 0.05191683043853974,
+    "gain_hi": 0.2330593909243036,
+    "gain_short": 0.21018001593348423,
+    "coverage": 0.8115942028985508,
+    "median_width": 1.4440073019695818,
+    "ranked_n_players": 379,
+    "ranked_gain": 0.14284571164977278,
+    "ranked_gain_lo": 0.054925384769197415,
+    "ranked_gain_hi": 0.22912845920119856,
+    "ranked_coverage": 0.7968337730870713
+   },
+   {
     "metric_id": "assists",
     "family": "gamma",
-    "n_players": 379,
-    "n_short": 74,
-    "gain": 0.4577931950162337,
-    "gain_lo": 0.37494338752428447,
-    "gain_hi": 0.531103476362233,
-    "gain_short": 0.5701159023702452,
-    "coverage": 0.862796833773087,
-    "median_width": 0.1912246592897817
+    "n_players": 248,
+    "n_short": 39,
+    "gain": 0.4573715658834454,
+    "gain_lo": 0.3526502380224838,
+    "gain_hi": 0.5463238201595274,
+    "gain_short": 0.5976016678048107,
+    "coverage": 0.875,
+    "median_width": 0.1851097718129039,
+    "ranked_n_players": 179,
+    "ranked_gain": 0.4678016991764772,
+    "ranked_gain_lo": 0.3530887091761243,
+    "ranked_gain_hi": 0.5581684418442433,
+    "ranked_coverage": 0.8770949720670391
    },
    {
     "metric_id": "ball_recoveries",
@@ -148,7 +226,12 @@
     "gain_hi": 0.30971717715638664,
     "gain_short": 0.37345517505491155,
     "coverage": 0.7632850241545893,
-    "median_width": 2.3124141572428822
+    "median_width": 2.3124141572428822,
+    "ranked_n_players": 323,
+    "ranked_gain": 0.2356729119423756,
+    "ranked_gain_lo": 0.16771129843210614,
+    "ranked_gain_hi": 0.2995458088728266,
+    "ranked_coverage": 0.7523219814241486
    },
    {
     "metric_id": "blocks",
@@ -160,7 +243,12 @@
     "gain_hi": 0.37477949582194925,
     "gain_short": 0.48190397116274497,
     "coverage": 0.8115942028985508,
-    "median_width": 1.2526163520250262
+    "median_width": 1.2526163520250262,
+    "ranked_n_players": 227,
+    "ranked_gain": 0.3441638714033526,
+    "ranked_gain_lo": 0.21133329161736913,
+    "ranked_gain_hi": 0.4583886245215401,
+    "ranked_coverage": 0.8149779735682819
    },
    {
     "metric_id": "box_touches",
@@ -172,7 +260,12 @@
     "gain_hi": 0.28430086811253535,
     "gain_short": 0.24136533932912574,
     "coverage": 0.8357487922705314,
-    "median_width": 1.590865292010259
+    "median_width": 1.590865292010259,
+    "ranked_n_players": 152,
+    "ranked_gain": 0.1926645105776591,
+    "ranked_gain_lo": 0.07770430932307877,
+    "ranked_gain_hi": 0.29509557101826445,
+    "ranked_coverage": 0.7697368421052632
    },
    {
     "metric_id": "clearances",
@@ -184,7 +277,46 @@
     "gain_hi": 0.35167857583979073,
     "gain_short": 0.5255409230979693,
     "coverage": 0.8260869565217391,
-    "median_width": 1.510296778589297
+    "median_width": 1.510296778589297,
+    "ranked_n_players": 144,
+    "ranked_gain": 0.27046646313976686,
+    "ranked_gain_lo": 0.1322868666759144,
+    "ranked_gain_hi": 0.39622637858267884,
+    "ranked_coverage": 0.8402777777777778
+   },
+   {
+    "metric_id": "counterpressures",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.24879203039008313,
+    "gain_lo": 0.15463575794804402,
+    "gain_hi": 0.33054398642025923,
+    "gain_short": 0.46845944179536114,
+    "coverage": 0.7995169082125604,
+    "median_width": 1.9193527711938296,
+    "ranked_n_players": 310,
+    "ranked_gain": 0.23507521161317713,
+    "ranked_gain_lo": 0.13853278998633511,
+    "ranked_gain_hi": 0.3204582395072041,
+    "ranked_coverage": 0.7838709677419354
+   },
+   {
+    "metric_id": "cut_backs",
+    "family": "gamma",
+    "n_players": 379,
+    "n_short": 74,
+    "gain": 0.3148190830650568,
+    "gain_lo": 0.15434666454731086,
+    "gain_hi": 0.44470489944669434,
+    "gain_short": 0.14902706082132433,
+    "coverage": 0.8786279683377308,
+    "median_width": 0.2541301387277996,
+    "ranked_n_players": 227,
+    "ranked_gain": 0.3263995297420492,
+    "ranked_gain_lo": 0.15141461644231657,
+    "ranked_gain_hi": 0.46372290022989704,
+    "ranked_coverage": 0.8370044052863436
    },
    {
     "metric_id": "dispossessed",
@@ -196,7 +328,12 @@
     "gain_hi": 0.3849185578325992,
     "gain_short": 0.5266505438548779,
     "coverage": 0.821256038647343,
-    "median_width": 1.1044916006442778
+    "median_width": 1.1044916006442778,
+    "ranked_n_players": 310,
+    "ranked_gain": 0.2938636850270884,
+    "ranked_gain_lo": 0.20834692711120145,
+    "ranked_gain_hi": 0.37899119431349904,
+    "ranked_coverage": 0.8
    },
    {
     "metric_id": "dribbled_past",
@@ -208,7 +345,12 @@
     "gain_hi": 0.38195463558763815,
     "gain_short": 0.39274390823358774,
     "coverage": 0.782608695652174,
-    "median_width": 1.026213037256979
+    "median_width": 1.026213037256979,
+    "ranked_n_players": 323,
+    "ranked_gain": 0.3109253399839069,
+    "ranked_gain_lo": 0.23133506798001013,
+    "ranked_gain_hi": 0.3865486060310498,
+    "ranked_coverage": 0.7925696594427245
    },
    {
     "metric_id": "dribbles_completed",
@@ -220,7 +362,12 @@
     "gain_hi": 0.33311237630516627,
     "gain_short": 0.4166492821423924,
     "coverage": 0.8164251207729468,
-    "median_width": 0.9875521350561824
+    "median_width": 0.9875521350561824,
+    "ranked_n_players": 310,
+    "ranked_gain": 0.2751677012217326,
+    "ranked_gain_lo": 0.20992128942415944,
+    "ranked_gain_hi": 0.3409087363841631,
+    "ranked_coverage": 0.8161290322580645
    },
    {
     "metric_id": "fouls_committed",
@@ -232,7 +379,12 @@
     "gain_hi": 0.2507418474309741,
     "gain_short": 0.18374398785873558,
     "coverage": 0.7729468599033816,
-    "median_width": 1.0470279967497391
+    "median_width": 1.0470279967497391,
+    "ranked_n_players": 227,
+    "ranked_gain": 0.17867080514768408,
+    "ranked_gain_lo": 0.05940343389717188,
+    "ranked_gain_hi": 0.2774190000844447,
+    "ranked_coverage": 0.762114537444934
    },
    {
     "metric_id": "fouls_won",
@@ -244,7 +396,29 @@
     "gain_hi": 0.30764588704547385,
     "gain_short": 0.20489036771817093,
     "coverage": 0.8188405797101449,
-    "median_width": 1.0121934708242484
+    "median_width": 1.0121934708242484,
+    "ranked_n_players": 310,
+    "ranked_gain": 0.2119127651183682,
+    "ranked_gain_lo": 0.10947835580127935,
+    "ranked_gain_hi": 0.30250768345409623,
+    "ranked_coverage": 0.8032258064516129
+   },
+   {
+    "metric_id": "gca",
+    "family": "gamma",
+    "n_players": 358,
+    "n_short": 63,
+    "gain": 0.38322468370252716,
+    "gain_lo": 0.27512085660346886,
+    "gain_hi": 0.47049332546826694,
+    "gain_short": 0.4819292442301666,
+    "coverage": 0.8687150837988827,
+    "median_width": 0.3113275410972661,
+    "ranked_n_players": 323,
+    "ranked_gain": 0.38235411277565057,
+    "ranked_gain_lo": 0.27399938605246044,
+    "ranked_gain_hi": 0.47936727109044386,
+    "ranked_coverage": 0.8637770897832817
    },
    {
     "metric_id": "gk_actions",
@@ -256,7 +430,12 @@
     "gain_hi": 0.5358749530271768,
     "gain_short": null,
     "coverage": 0.8571428571428571,
-    "median_width": 5.02023527840915
+    "median_width": 5.02023527840915,
+    "ranked_n_players": 35,
+    "ranked_gain": 0.3238030024060925,
+    "ranked_gain_lo": -0.04304352397849336,
+    "ranked_gain_hi": 0.5358749530271768,
+    "ranked_coverage": 0.8571428571428571
    },
    {
     "metric_id": "gk_goals_prevented",
@@ -268,7 +447,12 @@
     "gain_hi": 0.6130432106181926,
     "gain_short": 0.2054324305343247,
     "coverage": 0.9879227053140096,
-    "median_width": 0.0001145910306478524
+    "median_width": 0.0001145910306478524,
+    "ranked_n_players": 35,
+    "ranked_gain": 0.4490072249545265,
+    "ranked_gain_lo": 0.20691038435616443,
+    "ranked_gain_hi": 0.6203278558635104,
+    "ranked_coverage": 0.8571428571428571
    },
    {
     "metric_id": "interceptions",
@@ -280,7 +464,12 @@
     "gain_hi": 0.43002136378247535,
     "gain_short": 0.3438792931296164,
     "coverage": 0.8454106280193237,
-    "median_width": 0.777010030266116
+    "median_width": 0.777010030266116,
+    "ranked_n_players": 227,
+    "ranked_gain": 0.3020287263111322,
+    "ranked_gain_lo": 0.19438295967956978,
+    "ranked_gain_hi": 0.40242016851545104,
+    "ranked_coverage": 0.8149779735682819
    },
    {
     "metric_id": "key_passes",
@@ -292,7 +481,12 @@
     "gain_hi": 0.29585614715866015,
     "gain_short": 0.41104367654978713,
     "coverage": 0.8309178743961353,
-    "median_width": 0.8933859165073323
+    "median_width": 0.8933859165073323,
+    "ranked_n_players": 310,
+    "ranked_gain": 0.21895756645518039,
+    "ranked_gain_lo": 0.09813214519286882,
+    "ranked_gain_hi": 0.3173566006582363,
+    "ranked_coverage": 0.8258064516129032
    },
    {
     "metric_id": "miscontrols",
@@ -304,7 +498,12 @@
     "gain_hi": 0.31304843415489525,
     "gain_short": 0.3288286393729716,
     "coverage": 0.7995169082125604,
-    "median_width": 1.0271922650597567
+    "median_width": 1.0271922650597567,
+    "ranked_n_players": 310,
+    "ranked_gain": 0.2047469174718266,
+    "ranked_gain_lo": 0.10042114198381458,
+    "ranked_gain_hi": 0.3087843103994098,
+    "ranked_coverage": 0.7677419354838709
    },
    {
     "metric_id": "np_goals",
@@ -316,7 +515,12 @@
     "gain_hi": 0.5180837973148981,
     "gain_short": 0.3723353781543224,
     "coverage": 0.8364116094986808,
-    "median_width": 0.19096176207495716
+    "median_width": 0.19096176207495716,
+    "ranked_n_players": 152,
+    "ranked_gain": 0.43521308705507955,
+    "ranked_gain_lo": 0.3224106243002086,
+    "ranked_gain_hi": 0.5286714298297056,
+    "ranked_coverage": 0.7894736842105263
    },
    {
     "metric_id": "np_shots",
@@ -328,7 +532,12 @@
     "gain_hi": 0.2686579214333548,
     "gain_short": 0.3787218259037306,
     "coverage": 0.8115942028985508,
-    "median_width": 1.0227860731938543
+    "median_width": 1.0227860731938543,
+    "ranked_n_players": 235,
+    "ranked_gain": 0.18054500037088894,
+    "ranked_gain_lo": 0.06548944741562204,
+    "ranked_gain_hi": 0.28641027697775023,
+    "ranked_coverage": 0.8
    },
    {
     "metric_id": "npxg",
@@ -340,7 +549,46 @@
     "gain_hi": 0.3855387860462424,
     "gain_short": 0.39911004813913165,
     "coverage": 0.857487922705314,
-    "median_width": 0.10596298346375863
+    "median_width": 0.10596298346375863,
+    "ranked_n_players": 235,
+    "ranked_gain": 0.2886875139666145,
+    "ranked_gain_lo": 0.18332957371248945,
+    "ranked_gain_hi": 0.3936039612795458,
+    "ranked_coverage": 0.8297872340425532
+   },
+   {
+    "metric_id": "passes_into_box",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.25317952541642863,
+    "gain_lo": 0.16502870113633122,
+    "gain_hi": 0.33928851935904814,
+    "gain_short": 0.5323978003879741,
+    "coverage": 0.8333333333333334,
+    "median_width": 0.8361822662601917,
+    "ranked_n_players": 310,
+    "ranked_gain": 0.25558867935584584,
+    "ranked_gain_lo": 0.16338989492243966,
+    "ranked_gain_hi": 0.3458677054970215,
+    "ranked_coverage": 0.8161290322580645
+   },
+   {
+    "metric_id": "passes_into_final_third",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.13921232049790588,
+    "gain_lo": 0.05894601905645704,
+    "gain_hi": 0.22069436441319978,
+    "gain_short": 0.23732340604645863,
+    "coverage": 0.8164251207729468,
+    "median_width": 1.8518209879317538,
+    "ranked_n_players": 323,
+    "ranked_gain": 0.12301256414212669,
+    "ranked_gain_lo": 0.038782284721188574,
+    "ranked_gain_hi": 0.20527665180766644,
+    "ranked_coverage": 0.8173374613003096
    },
    {
     "metric_id": "pressures",
@@ -352,7 +600,12 @@
     "gain_hi": 0.24731883854150255,
     "gain_short": 0.3185761180909942,
     "coverage": 0.8115942028985508,
-    "median_width": 5.687593957425163
+    "median_width": 5.687593957425163,
+    "ranked_n_players": 310,
+    "ranked_gain": 0.17915134042046021,
+    "ranked_gain_lo": 0.11353648657980668,
+    "ranked_gain_hi": 0.24627817957392562,
+    "ranked_coverage": 0.7967741935483871
    },
    {
     "metric_id": "progressive_carries",
@@ -364,7 +617,12 @@
     "gain_hi": 0.20528053232216376,
     "gain_short": 0.3218196990972173,
     "coverage": 0.8429951690821256,
-    "median_width": 1.54945322049524
+    "median_width": 1.54945322049524,
+    "ranked_n_players": 379,
+    "ranked_gain": 0.14789414230163556,
+    "ranked_gain_lo": 0.08680568468648221,
+    "ranked_gain_hi": 0.20513626049418374,
+    "ranked_coverage": 0.8337730870712401
    },
    {
     "metric_id": "progressive_passes",
@@ -376,7 +634,29 @@
     "gain_hi": 0.23413809286465848,
     "gain_short": 0.27601559456901914,
     "coverage": 0.8188405797101449,
-    "median_width": 2.511696792009394
+    "median_width": 2.511696792009394,
+    "ranked_n_players": 358,
+    "ranked_gain": 0.16485971225131013,
+    "ranked_gain_lo": 0.09934552622024685,
+    "ranked_gain_hi": 0.2238562380597188,
+    "ranked_coverage": 0.8156424581005587
+   },
+   {
+    "metric_id": "sca",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.23484544264366447,
+    "gain_lo": 0.14096864719358512,
+    "gain_hi": 0.3157927130237425,
+    "gain_short": 0.3805004764837233,
+    "coverage": 0.821256038647343,
+    "median_width": 1.5475914198004124,
+    "ranked_n_players": 379,
+    "ranked_gain": 0.2357366088278261,
+    "ranked_gain_lo": 0.14143129505809618,
+    "ranked_gain_hi": 0.31844528789758586,
+    "ranked_coverage": 0.8232189973614775
    },
    {
     "metric_id": "shot_placement",
@@ -388,7 +668,29 @@
     "gain_hi": 0.30559853620539795,
     "gain_short": 0.08146724640375258,
     "coverage": 0.7463768115942029,
-    "median_width": 0.06666456999943027
+    "median_width": 0.06666456999943027,
+    "ranked_n_players": 235,
+    "ranked_gain": 0.22215472615881604,
+    "ranked_gain_lo": 0.05391529496684002,
+    "ranked_gain_hi": 0.3703393372341766,
+    "ranked_coverage": 0.6978723404255319
+   },
+   {
+    "metric_id": "switches",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.11912024351160488,
+    "gain_lo": 0.037106570783986784,
+    "gain_hi": 0.1956872244146131,
+    "gain_short": 0.26208354435479253,
+    "coverage": 0.8115942028985508,
+    "median_width": 0.6772311226054284,
+    "ranked_n_players": 323,
+    "ranked_gain": 0.10732418910566677,
+    "ranked_gain_lo": 0.010794359125096263,
+    "ranked_gain_hi": 0.1900757768847603,
+    "ranked_coverage": 0.8018575851393189
    },
    {
     "metric_id": "tackles_won",
@@ -400,31 +702,148 @@
     "gain_hi": 0.2948200006991362,
     "gain_short": 0.2488425779163247,
     "coverage": 0.820580474934037,
-    "median_width": 1.0434921905962191
+    "median_width": 1.0434921905962191,
+    "ranked_n_players": 323,
+    "ranked_gain": 0.22932950168731847,
+    "ranked_gain_lo": 0.14498210536149417,
+    "ranked_gain_hi": 0.30869031229857447,
+    "ranked_coverage": 0.8235294117647058
+   },
+   {
+    "metric_id": "tackles_won_padj",
+    "family": "gamma",
+    "n_players": 379,
+    "n_short": 74,
+    "gain": 0.12855836473588367,
+    "gain_lo": 0.042357253490220854,
+    "gain_hi": 0.21026150770042915,
+    "gain_short": 0.17288344656987542,
+    "coverage": 0.8258575197889182,
+    "median_width": 1.0775651195723763,
+    "ranked_n_players": 323,
+    "ranked_gain": 0.1356404319270108,
+    "ranked_gain_lo": 0.047334901973466494,
+    "ranked_gain_hi": 0.2188778932768702,
+    "ranked_coverage": 0.8297213622291022
    },
    {
     "metric_id": "xa",
     "family": "gamma",
     "n_players": 414,
     "n_short": 82,
-    "gain": 0.2055494874350191,
-    "gain_lo": 0.08839927044012656,
-    "gain_hi": 0.29621647157289505,
-    "gain_short": 0.3789857426929478,
+    "gain": 0.2055494684246264,
+    "gain_lo": 0.08839929692436485,
+    "gain_hi": 0.2962164487520506,
+    "gain_short": 0.3789857062403802,
     "coverage": 0.8357487922705314,
-    "median_width": 0.10028547970096657
+    "median_width": 0.10028547970096657,
+    "ranked_n_players": 310,
+    "ranked_gain": 0.20804211283326113,
+    "ranked_gain_lo": 0.08817855089638689,
+    "ranked_gain_hi": 0.30856505578828447,
+    "ranked_coverage": 0.8290322580645161
+   },
+   {
+    "metric_id": "xg_buildup",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.26749849013484084,
+    "gain_lo": 0.173182747002647,
+    "gain_hi": 0.34253637745494303,
+    "gain_short": 0.37038391249714386,
+    "coverage": 0.821256038647343,
+    "median_width": 0.3288206442692796,
+    "ranked_n_players": 379,
+    "ranked_gain": 0.26423235488143537,
+    "ranked_gain_lo": 0.17524943015741415,
+    "ranked_gain_hi": 0.34204002558966884,
+    "ranked_coverage": 0.8284960422163589
+   },
+   {
+    "metric_id": "xg_chain",
+    "family": "gamma",
+    "n_players": 414,
+    "n_short": 82,
+    "gain": 0.24111553875464253,
+    "gain_lo": 0.1485950851112237,
+    "gain_hi": 0.3196937117111408,
+    "gain_short": 0.32703468946141245,
+    "coverage": 0.8091787439613527,
+    "median_width": 0.3832951075337554,
+    "ranked_n_players": 379,
+    "ranked_gain": 0.23904983192077423,
+    "ranked_gain_lo": 0.15450425120129202,
+    "ranked_gain_hi": 0.32057299250034044,
+    "ranked_coverage": 0.8153034300791556
    },
    {
     "metric_id": "xt_added",
     "family": "normal",
     "n_players": 414,
     "n_short": 82,
-    "gain": 0.017031839110093205,
-    "gain_lo": -0.1823782680341716,
-    "gain_hi": 0.19867888746425377,
-    "gain_short": 0.342348171115046,
+    "gain": 0.017031830877033416,
+    "gain_lo": -0.1823782835794869,
+    "gain_hi": 0.19867887851614513,
+    "gain_short": 0.34234817143549234,
     "coverage": 0.7657004830917874,
-    "median_width": 0.083782274187401
+    "median_width": 0.08378227494147647,
+    "ranked_n_players": 379,
+    "ranked_gain": 0.014879633599089837,
+    "ranked_gain_lo": -0.199684919754525,
+    "ranked_gain_hi": 0.20733704315034968,
+    "ranked_coverage": 0.7651715039577837
+   },
+   {
+    "metric_id": "aerial_win_pct",
+    "family": "beta",
+    "n_players": 378,
+    "n_short": 74,
+    "gain": 0.24106450995766449,
+    "gain_lo": 0.14601406456198376,
+    "gain_hi": 0.3249655420284994,
+    "gain_short": 0.26102120176339116,
+    "coverage": 0.7777777777777778,
+    "median_width": 25.64304993206977,
+    "ranked_n_players": 378,
+    "ranked_gain": 0.24106450995766449,
+    "ranked_gain_lo": 0.14601406456198376,
+    "ranked_gain_hi": 0.3249655420284994,
+    "ranked_coverage": 0.7777777777777778
+   },
+   {
+    "metric_id": "counterpress_pct",
+    "family": "beta",
+    "n_players": 397,
+    "n_short": 75,
+    "gain": 0.36471177791330966,
+    "gain_lo": 0.28112531345320324,
+    "gain_hi": 0.438971852370208,
+    "gain_short": 0.559782037312121,
+    "coverage": 0.8261964735516373,
+    "median_width": 11.782590789074309,
+    "ranked_n_players": 310,
+    "ranked_gain": 0.35032647368682135,
+    "ranked_gain_lo": 0.26089358146617453,
+    "ranked_gain_hi": 0.4382168150641487,
+    "ranked_coverage": 0.8129032258064516
+   },
+   {
+    "metric_id": "cross_accuracy_pct",
+    "family": "beta",
+    "n_players": 232,
+    "n_short": 38,
+    "gain": 0.5169121968763823,
+    "gain_lo": 0.4063065167585175,
+    "gain_hi": 0.6001299400714609,
+    "gain_short": 0.6408114277050678,
+    "coverage": 0.896551724137931,
+    "median_width": 50.0,
+    "ranked_n_players": 94,
+    "ranked_gain": 0.4357706356327513,
+    "ranked_gain_lo": 0.2348753357061545,
+    "ranked_gain_hi": 0.5928785923569044,
+    "ranked_coverage": 0.8829787234042553
    },
    {
     "metric_id": "dribble_success_pct",
@@ -436,7 +855,12 @@
     "gain_hi": 0.5747034365056319,
     "gain_short": 0.40241302631400633,
     "coverage": 0.8061797752808989,
-    "median_width": 37.110397755280964
+    "median_width": 37.110397755280964,
+    "ranked_n_players": 221,
+    "ranked_gain": 0.4415716180683247,
+    "ranked_gain_lo": 0.3412195694710516,
+    "ranked_gain_hi": 0.5418220741683974,
+    "ranked_coverage": 0.7918552036199095
    },
    {
     "metric_id": "pass_completion_pct",
@@ -448,7 +872,12 @@
     "gain_hi": 0.212402560669773,
     "gain_short": 0.24473808243886375,
     "coverage": 0.821256038647343,
-    "median_width": 9.531034817394282
+    "median_width": 9.531034817394282,
+    "ranked_n_players": 414,
+    "ranked_gain": 0.14103179416216471,
+    "ranked_gain_lo": 0.06444217825603225,
+    "ranked_gain_hi": 0.212402560669773,
+    "ranked_coverage": 0.821256038647343
    },
    {
     "metric_id": "pass_completion_under_pressure_pct",
@@ -460,7 +889,12 @@
     "gain_hi": 0.3334754669339133,
     "gain_short": 0.3624978312299193,
     "coverage": 0.8091787439613527,
-    "median_width": 19.50164555804692
+    "median_width": 19.50164555804692,
+    "ranked_n_players": 323,
+    "ranked_gain": 0.2546012029820943,
+    "ranked_gain_lo": 0.14957770372301082,
+    "ranked_gain_hi": 0.33505215914692527,
+    "ranked_coverage": 0.804953560371517
    },
    {
     "metric_id": "tackle_win_pct",
@@ -472,17 +906,22 @@
     "gain_hi": 0.5671570491547477,
     "gain_short": 0.6653105747199317,
     "coverage": 0.7870619946091644,
-    "median_width": 32.32559007788867
+    "median_width": 32.32559007788867,
+    "ranked_n_players": 227,
+    "ranked_gain": 0.44189103584126466,
+    "ranked_gain_lo": 0.3380821986350921,
+    "ranked_gain_hi": 0.5396369838886681,
+    "ranked_coverage": 0.8061674008810573
    }
   ],
   "macro_gain": {
-   "estimate": 0.2648970162500206,
-   "lo": 0.2386805888993978,
-   "hi": 0.2864180118718611
+   "estimate": 0.2622670894873268,
+   "lo": 0.23895412865578636,
+   "hi": 0.2810432185701029
   },
-  "metrics_improved": 29,
-  "metrics_total": 29,
-  "coverage_overall": 0.8196305052097014,
+  "metrics_improved": 43,
+  "metrics_total": 43,
+  "coverage_overall": 0.8214648729446936,
   "squad_lab": {
    "components": [
     "np_goals",
@@ -494,9 +933,9 @@
    "split_half_coverage": 0.36675461741424803,
    "split_half_median_halfwidth": 0.040823400076237866,
    "posterior_rate_coverage": 0.287598944591029,
-   "posterior_rate_median_halfwidth": 0.03655484084592588,
+   "posterior_rate_median_halfwidth": 0.0365548409633909,
    "predictive_coverage": 0.820580474934037,
-   "predictive_median_halfwidth": 0.13385262463853304,
+   "predictive_median_halfwidth": 0.13385262630221054,
    "mean_even_minutes": 957.9059366754617
   }
  }
