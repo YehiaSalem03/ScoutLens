@@ -1042,13 +1042,24 @@ export interface components {
             };
             summary: {
                 sentences: string[];
+                /** @description Always four: type, stands_out, worry and certainty, in that order. */
+                points: {
+                    /** @enum {string} */
+                    id: "type" | "stands_out" | "worry" | "certainty";
+                    text: string;
+                }[];
                 /**
                  * @description The report never carries model-written prose.
                  * @enum {string}
                  */
                 source: "deterministic";
             };
-            /** @description highlights, radar and shot_map when they could be built. */
+            /** @description Season totals; null for a goalkeeper or when the figures could not be read. */
+            facts: {
+                np_goals: number | null;
+                assists: number | null;
+            };
+            /** @description report_metrics, highlights, radar, shot_map and, by position group, heatmap or shots_faced, when they could be built. */
             cards: {
                 id: string;
                 title: string;

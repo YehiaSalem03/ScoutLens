@@ -316,6 +316,7 @@ describe('GET /players/:id/report', () => {
     expect(res.body.cards.map((c: { id: string }) => c.id).sort()).toEqual([
       'highlights',
       'radar',
+      'report_metrics',
       'shot_map',
     ]);
     // Fixture A has one competition and no similarity profiles: the reason is stated, not hidden.
@@ -328,6 +329,45 @@ describe('GET /players/:id/report', () => {
     });
     expect(Number.isNaN(Date.parse(res.body.generated_at))).toBe(false);
     expect(res.headers['cache-control']).toMatch(/no-store/);
+  });
+
+  it('gives four summary points and lists totals only for a player under 300 minutes', async () => {
+    const res = await http().get(`/players/${ST}/report`).expect(200);
+    const points = res.body.summary.points as { id: string; text: string }[];
+    expect(points.map((p) => p.id)).toEqual(['type', 'stands_out', 'worry', 'certainty']);
+    expect(points[0]!.text).toMatch(/^Striker at .+\. \d+ minutes in 2 matches, with /);
+    expect(points[1]!.text).toMatch(/not enough football to rank/);
+    expect(points[3]!.text).toMatch(/^Too little to judge\./);
+    expect(res.body.facts).toEqual({
+      np_goals: expect.any(Number),
+      assists: expect.any(Number),
+    });
+
+    const card = (res.body.cards as Card[]).find((c) => c.id === 'report_metrics')!;
+    expect(card.type).toBe('percentile_bars');
+    expect(card.meta).toMatchObject({ position_group: 'ST', mode: 'totals' });
+    expect(card.rows.map((r) => r['metric_id'])).toContain('npxg');
+    for (const row of card.rows) {
+      expect(row).toMatchObject({ percentile: null, percentile_lo: null, estimated: false });
+      expect(row).not.toHaveProperty('reliable');
+    }
+  });
+
+  it('prints touches for a centre-back and shots faced for a goalkeeper', async () => {
+    const cb = (await http().get(`/players/${CB}/report`).expect(200)).body;
+    expect((cb.cards as Card[]).find((c) => c.id === 'heatmap')?.has_data).toBe(true);
+    expect(cb.failed_cards).toEqual([]);
+
+    const gk = (await http().get(`/players/${GK}/report`).expect(200)).body;
+    const cards = gk.cards as Card[];
+    const faced = cards.find((c) => c.id === 'shots_faced')!;
+    expect(faced.has_data).toBe(true);
+    const prevented = cards
+      .find((c) => c.id === 'report_metrics')!
+      .rows.find((r) => r['metric_id'] === 'gk_goals_prevented')!;
+    expect(prevented['sample']).toBe(faced.meta['total_rows']);
+    expect(gk.facts).toEqual({ np_goals: null, assists: null });
+    expect(gk.summary.points[3].text).toMatch(/cannot separate it from luck\.$/);
   });
 
   it('answers 404 for an unknown player', async () => {

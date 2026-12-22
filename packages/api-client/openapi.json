@@ -3745,6 +3745,32 @@
                   "type": "string"
                 }
               },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": [
+                        "type",
+                        "stands_out",
+                        "worry",
+                        "certainty"
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Always four: type, stands_out, worry and certainty, in that order."
+              },
               "source": {
                 "type": "string",
                 "description": "The report never carries model-written prose.",
@@ -3755,9 +3781,29 @@
             },
             "required": [
               "sentences",
+              "points",
               "source"
             ],
             "additionalProperties": false
+          },
+          "facts": {
+            "type": "object",
+            "properties": {
+              "np_goals": {
+                "type": "number",
+                "nullable": true
+              },
+              "assists": {
+                "type": "number",
+                "nullable": true
+              }
+            },
+            "required": [
+              "np_goals",
+              "assists"
+            ],
+            "additionalProperties": false,
+            "description": "Season totals; null for a goalkeeper or when the figures could not be read."
           },
           "cards": {
             "type": "array",
@@ -3932,7 +3978,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "highlights, radar and shot_map when they could be built."
+            "description": "report_metrics, highlights, radar, shot_map and, by position group, heatmap or shots_faced, when they could be built."
           },
           "failed_cards": {
             "type": "array",
@@ -4083,6 +4129,7 @@
         "required": [
           "header",
           "summary",
+          "facts",
           "cards",
           "failed_cards",
           "similar",

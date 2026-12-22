@@ -23,9 +23,24 @@ export const reportPayloadSchema = z.object({
   header: playerHeaderSchema,
   summary: z.object({
     sentences: z.array(z.string()),
+    points: z
+      .array(
+        z.object({
+          id: z.enum(['type', 'stands_out', 'worry', 'certainty']),
+          text: z.string(),
+        }),
+      )
+      .describe('Always four: type, stands_out, worry and certainty, in that order.'),
     source: z.literal('deterministic').describe('The report never carries model-written prose.'),
   }),
-  cards: z.array(CardSchema).describe('highlights, radar and shot_map when they could be built.'),
+  facts: z
+    .object({ np_goals: z.number().nullable(), assists: z.number().nullable() })
+    .describe('Season totals; null for a goalkeeper or when the figures could not be read.'),
+  cards: z
+    .array(CardSchema)
+    .describe(
+      'report_metrics, highlights, radar, shot_map and, by position group, heatmap or shots_faced, when they could be built.',
+    ),
   failed_cards: z.array(z.string()),
   similar: z.object({
     available: z.boolean(),
