@@ -20,6 +20,8 @@ const JARGON_METRIC_IDS: ReadonlySet<string> = new Set([
   'xg_chain',
   'xg_buildup',
   'counterpressures',
+  'cut_backs',
+  'switches',
 ]);
 
 const norm = (t: string): string =>

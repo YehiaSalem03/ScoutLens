@@ -44,7 +44,10 @@ export function readMetricRows(card: Card): MetricRow[] {
   );
 }
 
-/** Rate metrics store their percentage in `total` and have no per-90 (METRICS.md). */
+/**
+ * Rate metrics store their percentage in `total` and have no per-90 (METRICS.md). A count without a
+ * per-90 belongs to a player under the minutes bar, so it is shown as the season total it is.
+ */
 export function figure(r: MetricRow): string {
   const text = published(r);
   return r.estimated && text !== strings.profile.notAvailable ? `~${text}` : text;
@@ -52,6 +55,6 @@ export function figure(r: MetricRow): string {
 
 function published(r: MetricRow): string {
   if (r.per90 !== null) return formatPer90(r.per90, r.unit || 'per 90');
-  if (r.total !== null) return `${r.total.toFixed(1)}${r.unit}`;
-  return strings.profile.notAvailable;
+  if (r.total === null) return strings.profile.notAvailable;
+  return r.kind === 'rate' ? `${r.total.toFixed(1)}${r.unit}` : strings.profile.seasonTotal(r.total);
 }

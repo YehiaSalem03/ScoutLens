@@ -144,11 +144,17 @@ metric; a test fails if a catalog metric has no row). Event names are the standa
 | Counterpressures (`counterpressures`) | higher | `Pressure` with `events.counterpress` | StatsBomb's flag: a pressure within 5 seconds of the team losing the ball. Panel metric. |
 | Share of pressures that are counterpresses (`counterpress_pct`) | neutral | 100 x `counterpressures` / `pressures` | Style, not skill. At least 50 pressures (`minRateAttempts`). Panel metric. |
 | Team's share of passes while on the pitch (`possession_share`) | neutral | 100 x sum(minutes x team pass share) / sum(minutes) over the matches the player played; support counts `possession_share_minutes` and `possession_minutes` | Context for the adjustment, not a skill. Panel metric. |
+| Crosses (`crosses`) | higher | open-play `Pass` with `events.pass_cross`, completed or not | Injury clearances are not attempts. Volume, not quality. Panel metric. |
+| Cross accuracy (`cross_accuracy_pct`) | higher | 100 x completed open-play crosses (`crosses_completed`) / `crosses` | At least 30 crosses (`minRateAttempts`). Panel metric. |
+| Cut-backs (`cut_backs`) | higher | open-play `Pass` with `events.pass_cut_back`, completed or not | Most are also crosses. Panel metric. |
+| Switches of play (`switches`) | higher | completed open-play `Pass` with `events.pass_switch` and no `pass_cross` | StatsBomb's flag: over 40 yards across the pitch. Panel metric. |
+| Passes into the penalty area (`passes_into_box`) | higher | completed open-play `Pass` starting outside the box and ending in it (x >= 102, 18 <= y <= 62) | Crosses count; a missing start or end point never does. Panel metric. |
+| Passes into the final third (`passes_into_final_third`) | higher | completed open-play `Pass` with x < 80 and `end_x` >= 80 | Not the team `final_third_passes`. Panel metric. |
 
 ### Panel metrics
 
 Metrics added after the core set carry a `panel` in the catalog (`aerials`, `possession_adjusted`,
-`chance_creation`, `pressing`). They are
+`chance_creation`, `pressing`, `crossing`). They are
 computed, ranked and given reliability like any other metric, and the profile shows them in their
 own card, but they are kept out of the highlights, the radar, the comparison, the key metrics, the
 similarity vector and the roles, and the agent's `search_players` sort list. Adding one therefore
@@ -195,6 +201,32 @@ shooter carries the ball between receiving it and shooting, and the key passer o
 before passing, so with carries counted those players would almost always earn buildup for their own
 shot or key pass. Counting carries made 87% of all 2015/16 chain xG "buildup"; without them it is
 79%. Carries still count as taking part for xG chain.
+
+**Crossing and entry passes.** All six count open play only: a `Pass` whose `events.pass_type` is
+not `Corner`, `Free Kick`, `Throw-in`, `Goal Kick` or `Kick Off` (no type, `Recovery` and
+`Interception` are open play). Both the box and the final third include their edges, and an entry
+must start outside the zone and be completed. Wyscout also counts open-play crosses only, and
+requires entries to start outside the zone; it counts attempts where ScoutLens counts completed
+ones.
+
+On the 2015/16 Premier League (380 matches) there are 8,714 open-play crosses, 2,443 of them
+completed (28.0%), 11.5 per team per match; 786 cut-backs (1.0 per team per match); 5,103 switches
+(6.7); 5,976 passes into the box completed of 17,440 tried (7.9); and 22,909 into the final third
+(30.1).
+
+- StatsBomb's cross flag is on no corner (0 of 4,107) but is on 763 free kicks and 62 throw-ins,
+  which the open-play rule drops.
+- 1,293 corners carry the switch flag, and the same rule drops them. 555 completed open-play
+  crosses carry it too: they are left out of `switches`.
+- 666 open-play crosses (8%) end outside the box. They stay, because the flag is StatsBomb's
+  judgement.
+- 514 of all 788 flagged cut-backs are also crosses, so do not add the two.
+- Split-half r between odd and even matches (`metric_reliability`): final third 0.88, box 0.79,
+  switches 0.78, crosses 0.75, cut-backs 0.35, cross accuracy 0.09. Among players with 15 or more
+  crosses in each half, accuracy still reaches only 0.21, and about 0 for full-backs. The last two
+  metrics are mostly luck within one season, and a higher attempts bar would not fix it.
+- `passes_into_final_third` is not the team `final_third_passes` behind field tilt, which counts
+  every attempt that starts in the final third.
 
 Every polarity has a one-line provenance in the catalog (`polarityProvenance`).
 
@@ -309,7 +341,8 @@ that StatsBomb sends only when true (`counterpress`, and the pass flags on a pas
 
 - `events.pass_type`, `pass_height`, `pass_technique`, `pass_cross`, `pass_cut_back`,
   `pass_switch`: the pass subtype. The three flags are StatsBomb's present-only-when-true
-  fields, so they are `false` on a pass and NULL on every other event.
+  fields, so they are `false` on a pass and NULL on every other event. `pass_type` (the open-play
+  rule) and the three flags are read by the crossing metrics, and `pass_cross` by VAEP too.
 - `events.gk_type`: the `Goal Keeper` event subtype (collected, shot saved, goal conceded...).
 - `events.duel_type`: `Tackle` or `Aerial Lost` (read by `tackles` and `aerials_lost`).
 - `events.aerial_won`: the winner's side of an aerial duel (read by `aerials_won`).

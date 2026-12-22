@@ -60,6 +60,12 @@ const BY_ID: Record<string, MetricCategory> = {
   xg_buildup: 'creation',
   counterpressures: 'defending',
   counterpress_pct: 'defending',
+  crosses: 'creation',
+  cross_accuracy_pct: 'creation',
+  cut_backs: 'creation',
+  switches: 'progression',
+  passes_into_box: 'creation',
+  passes_into_final_third: 'progression',
 };
 
 export function categoryOf(metricId: string): MetricCategory {

@@ -234,6 +234,9 @@ export const TUNABLES = {
         possession_share: 1,
         // About 10% of a regular presser's season of pressures.
         counterpress_pct: 50,
+        // One cross then moves the rate by about 3 points; 41 full-backs and 48 wide players of 2015/16
+        // clear it. The usual 10% of a season would be about 6, too few.
+        cross_accuracy_pct: 30,
       } as Readonly<Record<string, number>>,
       'Design choice (2c): about 10% of a full-time player season of the denominator event; revisit against the pl1516 attempt distribution.',
     ),

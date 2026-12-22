@@ -26,6 +26,7 @@ export const PLAYER_BUILDERS: readonly BuilderDescriptor<PlayerCtx>[] = [
     scope: 'snapshot',
     build: (ctx) => buildMetricPanel('chance_creation', ctx),
   },
+  { id: 'crossing', scope: 'snapshot', build: (ctx) => buildMetricPanel('crossing', ctx) },
   {
     id: 'pressing',
     scope: 'snapshot',

@@ -25,6 +25,7 @@ const cfg = {
     aerial_win_pct: 1,
     possession_share: 1,
     counterpress_pct: 1,
+    cross_accuracy_pct: 1,
   },
 };
 
@@ -77,6 +78,7 @@ const P1: Ev[] = [
     endY: 0,
     possession: 900,
     pattern: 'From Throw In',
+    passType: 'Throw-in',
   },
   {
     id: 6,
@@ -208,6 +210,14 @@ const EXPECT: Record<string, [number | null, number | null, number | null, numbe
   xg_buildup: [0, 0, 0, 0],
   counterpressures: [0, 0, 1, 0],
   counterpress_pct: [null, null, 25, null],
+  // No pass here carries a cross, cut-back or switch flag, and none ends in the box.
+  crosses: [0, 0, 0, 0],
+  cross_accuracy_pct: [null, null, null, null],
+  cut_backs: [0, 0, 0, 0],
+  switches: [0, 0, 0, 0],
+  passes_into_box: [0, 0, 0, 0],
+  // P1's pass 6 goes from x 70 to 85. Pass 5 (50 to 80) is the throw-in, so it does not count.
+  passes_into_final_third: [1, 0, 0, 0],
   // P1's shots 21 and 22 are on target with xGOT 0.5 and 0.3 against xG 0.4 and 0.1: (0.1) + (0.2).
   shot_placement: [0.3, 0, 0, 0],
   // GK 4 faced both (the penalty has no xGOT): (0.5 - goal) + (0.3 - no goal) = -0.5 + 0.3.

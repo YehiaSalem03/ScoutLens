@@ -445,7 +445,13 @@
                 "xg_chain",
                 "xg_buildup",
                 "counterpressures",
-                "counterpress_pct"
+                "counterpress_pct",
+                "crosses",
+                "cross_accuracy_pct",
+                "cut_backs",
+                "switches",
+                "passes_into_box",
+                "passes_into_final_third"
               ]
             }
           },

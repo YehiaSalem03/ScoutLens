@@ -111,6 +111,13 @@ test.describe('Player profile', () => {
     await expect(card.getByRole('heading', { name: 'Pressing' })).toBeVisible();
   });
 
+  test('crosses and entry passes are on the profile', async ({ page }) => {
+    await openFirstProfile(page);
+    const card = page.getByTestId('card-crossing');
+    await expect(card).toHaveAttribute('data-state', 'ready');
+    await expect(card.getByRole('heading', { name: 'Crosses and entry passes' })).toBeVisible();
+  });
+
   test('chance creation shows the familiar passing figures beside the wider ones', async ({
     page,
   }) => {

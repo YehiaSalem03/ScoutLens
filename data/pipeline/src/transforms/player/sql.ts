@@ -35,6 +35,12 @@ const BOX_X_MIN = 102;
 const BOX_Y_MIN = 18;
 const BOX_Y_MAX = 62;
 
+/** The final third starts here. */
+const FINAL_THIRD_X = 80;
+
+/** Pass types that restart play. A pass of any other type, or of none, is open play. */
+const SET_PIECE_PASS_TYPES = ['Corner', 'Free Kick', 'Throw-in', 'Goal Kick', 'Kick Off'] as const;
+
 /** The loser's side of an aerial duel. */
 const AERIAL_LOST = `type = 'Duel' AND duel_type = 'Aerial Lost'`;
 
@@ -81,6 +87,8 @@ function countSqlFor(src: CountSource): Readonly<Record<string, string>> {
   /** Shots a player's passes created, joined through shots.key_pass_id; keyed by the passer's row. */
   const assisted = (agg: string, where = 'TRUE'): string =>
     `SELECT ${cols('p.')}, ${agg}::DOUBLE AS total FROM ${src.shots} s JOIN ${src.ev} p ON p.event_id = s.key_pass_id WHERE ${where} GROUP BY ${cols('p.')}`;
+  /** Open-play passes; the crossing and entry metrics count nothing from a restart. */
+  const openPass = (where: string): string => evCount(`is_open_pass AND ${where}`);
   const shotAgg = (agg: string, where: string): string =>
     `SELECT ${cols()}, ${agg}::DOUBLE AS total FROM ${src.shots} WHERE ${where} GROUP BY ${cols()}`;
   /** Sum of the VAEP value of the player's actions, all of them or one profile group; empty without the VAEP models. */
@@ -165,6 +173,14 @@ function countSqlFor(src: CountSource): Readonly<Record<string, string>> {
     // The weighted share is 100 x these two: minutes x share and minutes, per match played.
     possession_share_minutes: possessionAgg('sum(minutes * share)'),
     possession_minutes: possessionAgg('sum(minutes)'),
+    // Crossing and entry passes: open play only, entries completed from outside the zone.
+    crosses: openPass(`pass_cross AND outcome <> 'Injury Clearance'`),
+    crosses_completed: openPass(`pass_cross AND outcome = 'Complete'`),
+    cut_backs: openPass(`pass_cut_back AND outcome <> 'Injury Clearance'`),
+    // A far-post cross travels far enough to carry the switch flag, but it is counted as a cross only.
+    switches: openPass(`pass_switch AND NOT pass_cross AND outcome = 'Complete'`),
+    passes_into_box: openPass(`enters_box AND outcome = 'Complete'`),
+    passes_into_final_third: openPass(`enters_final_third AND outcome = 'Complete'`),
     // Chance creation, from the credited rows in `_sca` and `_chain` (CREATE_CREATION_SQL).
     sca: tableAgg('_sca', 'count(*)'),
     gca: tableAgg('_sca', 'count(*)', 'is_goal'),
@@ -208,6 +224,8 @@ WITH base AS (
   SELECT m.comp_season, e.player_id, e.match_id, e.event_id, e.type, e.outcome, e.x, e.y,
          e.end_x, e.end_y, e.xt_added, e.duel_type, COALESCE(e.under_pressure, FALSE) AS under_pressure,
          COALESCE(e.aerial_won, FALSE) AS aerial_won, COALESCE(e.counterpress, FALSE) AS counterpress,
+         e.pass_type, COALESCE(e.pass_cross, FALSE) AS pass_cross,
+         COALESCE(e.pass_cut_back, FALSE) AS pass_cut_back, COALESCE(e.pass_switch, FALSE) AS pass_switch,
          av.vaep, av.action_group AS vaep_group,
          COALESCE(e.type = 'Pass' AND e.play_pattern = 'From Throw In'
           AND row_number() OVER (PARTITION BY e.match_id, e.possession, e.type ORDER BY e.idx) = 1, FALSE) AS is_throw_in
@@ -224,7 +242,13 @@ WITH base AS (
   FROM base
 )
 SELECT comp_season, player_id, match_id, event_id, type, outcome, x, y, xt_added, vaep, vaep_group, duel_type, under_pressure,
-  aerial_won, counterpress,
+  aerial_won, counterpress, pass_cross, pass_cut_back, pass_switch,
+  COALESCE(type = 'Pass' AND COALESCE(pass_type, '') NOT IN (${list(SET_PIECE_PASS_TYPES)}), FALSE) AS is_open_pass,
+  -- Geometry only: started outside the zone and ended inside it. A missing point is never an entry.
+  COALESCE(x IS NOT NULL AND y IS NOT NULL
+    AND NOT (x >= ${BOX_X_MIN} AND y BETWEEN ${BOX_Y_MIN} AND ${BOX_Y_MAX})
+    AND end_x >= ${BOX_X_MIN} AND end_y BETWEEN ${BOX_Y_MIN} AND ${BOX_Y_MAX}, FALSE) AS enters_box,
+  COALESCE(x < ${FINAL_THIRD_X} AND end_x >= ${FINAL_THIRD_X}, FALSE) AS enters_final_third,
   COALESCE(type = 'Pass' AND outcome = 'Complete' AND NOT is_throw_in AND gain >= need, FALSE) AS is_prog_pass,
   COALESCE(type = 'Carry' AND gain >= need, FALSE) AS is_prog_carry,
   (type IN (${list(TOUCH_TYPES)}) AND x IS NOT NULL) AS is_touch,

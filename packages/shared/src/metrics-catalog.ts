@@ -50,6 +50,7 @@ export const METRIC_PANELS = [
   'possession_adjusted',
   'chance_creation',
   'pressing',
+  'crossing',
 ] as const;
 export type MetricPanel = (typeof METRIC_PANELS)[number];
 
@@ -519,6 +520,66 @@ export const METRICS_CATALOG: readonly MetricDef[] = [
     [],
     { panel: 'pressing', rate: { numerator: 'counterpressures', denominator: 'pressures' } },
   ),
+  def(
+    'crosses',
+    'Crosses',
+    'per90',
+    'higher_better',
+    'Open-play passes StatsBomb marks as a cross, completed or not; corners, free kicks and throw-ins are left out. More means the player delivers more often: it is volume, not quality, so read it with the accuracy beside it.',
+    ['FB', 'AM_W'],
+    [],
+    { panel: 'crossing' },
+  ),
+  def(
+    'cross_accuracy_pct',
+    'Cross accuracy',
+    'rate',
+    'higher_better',
+    'Share of open-play crosses that reach a teammate.',
+    ['FB', 'AM_W'],
+    [],
+    { panel: 'crossing', rate: { numerator: 'crosses_completed', denominator: 'crosses' } },
+  ),
+  def(
+    'cut_backs',
+    'Cut-backs',
+    'per90',
+    'higher_better',
+    "StatsBomb's cut-back flag: a low ball played backwards inside the penalty area, one of the best chances a pass can make. Open play only, and every attempt is counted because they are rare.",
+    ['FB', 'AM_W', 'ST'],
+    [],
+    { panel: 'crossing' },
+  ),
+  def(
+    'switches',
+    'Switches of play',
+    'per90',
+    'higher_better',
+    'Completed open-play passes that travel over 40 yards across the pitch, moving play away from the crowded side. A cross to the far post is not counted as a switch.',
+    ['CB', 'FB', 'DM_CM', 'AM_W'],
+    [],
+    { panel: 'crossing' },
+  ),
+  def(
+    'passes_into_box',
+    'Passes into the penalty area',
+    'per90',
+    'higher_better',
+    'Completed open-play passes that start outside the penalty area and end inside it, crosses included: more means the player gets the ball to dangerous places more often.',
+    ['FB', 'DM_CM', 'AM_W', 'ST'],
+    [],
+    { panel: 'crossing' },
+  ),
+  def(
+    'passes_into_final_third',
+    'Passes into the final third',
+    'per90',
+    'higher_better',
+    'Completed open-play passes that start short of the last 40 yards of the pitch and end inside them: more means the player moves the team into attacking ground more often.',
+    ['CB', 'FB', 'DM_CM', 'AM_W'],
+    [],
+    { panel: 'crossing' },
+  ),
 ];
 
 /** Count metrics a rate divides but that are not published themselves. */
@@ -532,6 +593,7 @@ export const SUPPORT_COUNT_IDS = [
   'aerial_duels',
   'possession_share_minutes',
   'possession_minutes',
+  'crosses_completed',
 ] as const;
 
 export function metricById(id: string): MetricDef | undefined {

@@ -95,6 +95,21 @@ const PANELS: Record<MetricPanel, PanelCopy> = {
       return `${counter} of ${pressures} pressures (${pct.toFixed(1)}%) came within 5 seconds of the team losing the ball.`;
     },
   },
+  crossing: {
+    title: 'Crosses and entry passes',
+    subtitle:
+      'Open play only: corners, free kicks and throw-ins are left out; percentile is within the position group',
+    insight(byId) {
+      const box = count(byId, 'passes_into_box');
+      const entries = `${box} completed pass${box === 1 ? '' : 'es'} into the penalty area and ${count(byId, 'passes_into_final_third')} into the final third.`;
+      const crosses = count(byId, 'crosses');
+      if (crosses === 0) return entries;
+      // The completed count is not published, so it is rebuilt from the rate.
+      const pct = byId.get('cross_accuracy_pct')?.total ?? 0;
+      const completed = Math.round((pct * crosses) / 100);
+      return `Completed ${completed} of ${crosses} open-play cross${crosses === 1 ? '' : 'es'} (${pct.toFixed(1)}%). ${entries}`;
+    },
+  },
 };
 
 export function panelTitle(panel: MetricPanel): string {

@@ -227,6 +227,79 @@ describe('MetricPanelVisual', () => {
     expect(screen.getByText('Share of pressures that are counterpresses')).toBeVisible();
   });
 
+  it('draws crosses and their accuracy as bars under the crossing panel', () => {
+    const crossing = makeCard({
+      id: 'crossing',
+      title: 'Crosses and entry passes',
+      type: 'table',
+      rows: [
+        {
+          metric_id: 'crosses',
+          label: 'Crosses',
+          unit: 'per 90',
+          kind: 'per90',
+          polarity: 'higher_better',
+          total: 120,
+          per90: 4.1,
+          percentile: 80,
+          estimated: false,
+        },
+        {
+          metric_id: 'cross_accuracy_pct',
+          label: 'Cross accuracy',
+          unit: '%',
+          kind: 'rate',
+          polarity: 'higher_better',
+          total: 27.5,
+          per90: null,
+          percentile: 55,
+          estimated: false,
+        },
+      ],
+    });
+    render(<>{profileVisual(crossing)}</>);
+    const list = screen.getByRole('list', { name: 'Crosses and entry passes' });
+    expect(
+      within(list)
+        .getAllByRole('meter')
+        .map((m) => m.getAttribute('aria-label')),
+    ).toEqual(['Crosses', 'Cross accuracy']);
+    expect(screen.getByText('4.10 per 90')).toBeVisible();
+  });
+
+  it('calls a season total a total when the player is under the minutes bar', () => {
+    // No per-90 is published under the bar, so the row carries only its total.
+    const row = (metric_id: string, label: string, kind: string, unit: string, total: number) => ({
+      metric_id,
+      label,
+      unit,
+      kind,
+      polarity: 'higher_better',
+      total,
+      per90: null,
+      percentile: null,
+      estimated: false,
+    });
+    render(
+      <MetricPanelVisual
+        card={makeCard({
+          id: 'crossing',
+          title: 'Crosses and entry passes',
+          type: 'table',
+          rows: [
+            row('crosses', 'Crosses', 'per90', 'per 90', 28),
+            row('xg_chain', 'xG chain', 'per90', 'per 90', 4.3276),
+            row('cross_accuracy_pct', 'Cross accuracy', 'rate', '%', 25),
+          ],
+        })}
+      />,
+    );
+    expect(screen.getByText('28 in total')).toBeVisible();
+    expect(screen.getByText('4.3 in total')).toBeVisible();
+    expect(screen.getByText('25.0%')).toBeVisible();
+    expect(screen.queryByText(/per 90/)).not.toBeInTheDocument();
+  });
+
   it('is the visual the profile picks for the aerials card', () => {
     render(<>{profileVisual(card)}</>);
     expect(screen.getByRole('list', { name: 'Aerial duels' })).toBeInTheDocument();

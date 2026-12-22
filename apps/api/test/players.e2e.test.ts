@@ -73,7 +73,7 @@ describe('GET /players/:id', () => {
 });
 
 describe('GET /players/:id/dashboard', () => {
-  it('builds all twelve cards, none failed, with the scope declared on each', async () => {
+  it('builds all thirteen cards, none failed, with the scope declared on each', async () => {
     const dash = (await http().get(`/players/${ST}/dashboard`).expect(200)).body as Dashboard;
     expect(dash.charts.map((c) => c.id)).toEqual([
       'highlights',
@@ -83,6 +83,7 @@ describe('GET /players/:id/dashboard', () => {
       'aerials',
       'possession_adjusted',
       'chance_creation',
+      'crossing',
       'pressing',
       'game_state',
       'vaep',
@@ -101,6 +102,7 @@ describe('GET /players/:id/dashboard', () => {
       aerials: 'snapshot',
       possession_adjusted: 'snapshot',
       chance_creation: 'snapshot',
+      crossing: 'snapshot',
       pressing: 'snapshot',
       game_state: 'snapshot',
       vaep: 'snapshot',
@@ -211,6 +213,42 @@ describe('GET /players/:id/dashboard', () => {
     expect(card.insight).toBe(
       '4 of 8 pressures (50.0%) came within 5 seconds of the team losing the ball.',
     );
+  });
+
+  it('counts a full-back open-play crosses and how many reached a teammate', async () => {
+    const dash = (await http().get('/players/90105/dashboard').expect(200)).body as Dashboard;
+    const card = dash.charts.find((c) => c.id === 'crossing')!;
+    expect(card.has_data).toBe(true);
+    expect(card.rows.map((r) => r['metric_id'])).toEqual([
+      'crosses',
+      'cross_accuracy_pct',
+      'cut_backs',
+      'switches',
+      'passes_into_box',
+      'passes_into_final_third',
+    ]);
+    const total = (id: string) => card.rows.find((r) => r['metric_id'] === id)!['total'];
+    expect(total('crosses')).toBe(4);
+    expect(total('cross_accuracy_pct')).toBe(100);
+    expect(card.insight).toMatch(
+      /^Completed 4 of 4 open-play crosses \(100\.0%\)\. \d+ completed pass(es)? into the penalty area and \d+ into the final third\.$/,
+    );
+  });
+
+  it('counts switches and entries into the box, and leaves the crossing sentence out without crosses', async () => {
+    const dash = (await http().get('/players/90102/dashboard').expect(200)).body as Dashboard;
+    const card = dash.charts.find((c) => c.id === 'crossing')!;
+    const total = (id: string) => card.rows.find((r) => r['metric_id'] === id)!['total'];
+    expect(total('switches')).toBe(4);
+    expect(total('passes_into_box')).toBe(4);
+    expect(card.insight).toMatch(/^4 completed passes into the penalty area and \d+ into/);
+  });
+
+  it('says the goalkeeper has no crossing panel', async () => {
+    const dash = (await http().get(`/players/${GK}/dashboard`).expect(200)).body as Dashboard;
+    const card = dash.charts.find((c) => c.id === 'crossing')!;
+    expect(card.has_data).toBe(false);
+    expect(card.empty_reason).toMatch(/not ranked for the GK group/);
   });
 
   it('draws the form trend over the team matches and says why there is no comparison with 2 matches', async () => {
