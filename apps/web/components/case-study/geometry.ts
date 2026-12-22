@@ -159,7 +159,8 @@ export interface Lane {
 
 export interface PickBoard extends Board {
   lanes: Lane[];
-  magnets: (Point & { player_id: number })[];
+  /** `nudged`: moved off its exact height to clear a neighbour (only ever on the flat board). */
+  magnets: (Point & { player_id: number; nudged: boolean })[];
   hitLine: Segment;
 }
 
@@ -209,7 +210,8 @@ function placeFlat(
       }
       if (!spot) return null;
       taken.push(spot);
-      magnets.push({ player_id: entry.player_id, ...spot });
+      const nudged = spot.y !== y(entry.percentile);
+      magnets.push({ player_id: entry.player_id, ...spot, nudged });
     }
   }
 
@@ -247,7 +249,8 @@ function placeUpright(
       while (!clear(spot, taken)) spot.y += SPACING;
       lowest = Math.max(lowest, spot.y);
       taken.push(spot);
-      magnets.push({ player_id: entry.player_id, ...spot });
+      // Rows carry no value here, so a new row moves nothing off its figure.
+      magnets.push({ player_id: entry.player_id, ...spot, nudged: false });
     }
     const height = lowest + PICK_RADIUS + STEP - top;
     lanes.push({ position_group, x: 0, y: top, width: UPRIGHT_WIDTH, height });

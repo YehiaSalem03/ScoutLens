@@ -104,3 +104,10 @@ describe.each(ORIENTATIONS)('pick board, %s', (o) => {
     expect(board.lanes).toHaveLength(2);
   });
 });
+
+it('says which magnets of the flat board left their exact height', () => {
+  const alone = pickBoard([crowd[0]!], ['CB', 'ST'], 67, 'horizontal');
+  expect(alone.magnets[0]!.nudged).toBe(false);
+  expect(pickBoard(crowd, ['CB', 'ST'], 67, 'horizontal').magnets.some((m) => m.nudged)).toBe(true);
+  expect(pickBoard(crowd, ['CB', 'ST'], 67, 'vertical').magnets.some((m) => m.nudged)).toBe(false);
+});
