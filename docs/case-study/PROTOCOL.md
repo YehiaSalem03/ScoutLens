@@ -161,4 +161,13 @@ No player's ranking, percentile or similar players was looked up, printed or que
 
 ## Changes
 
-None.
+### 22 December 2026: Details settled before any result was seen
+
+Approved by the author. Each settles a point the rules above leave open.
+
+1. **900-minute check.** Pools, percentiles, picks, baselines and peers are all rebuilt from players with 900+ minutes before the freeze. Peers still need 450 minutes after. Position groups and models are unchanged.
+2. **Barely-played players removed.** Those picks are dropped, not replaced. Random draws the same number per position as ScoutLens has left, from players who reached 450 minutes after.
+3. **Top 3.** Every rule and the random draw use 3 per position.
+4. **Whole-ranking check.** Percentiles are worked out once, then clubs are resampled. They are not recalculated for each resample.
+5. **Random** gets its exact 95% range, not a bootstrap interval.
+6. **The three players.** One with under 450 minutes after the freeze counts as "no hit".
