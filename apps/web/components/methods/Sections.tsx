@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { StatsBombLogo } from '@/components/layout/StatsBombLogo';
 import { fetchReliability, type Meta, type ReliabilityRow } from '@/lib/api';
 import { compLabel } from '@/lib/format';
+import { REPO_URL } from '@/lib/repo-url';
 import { strings } from '@/lib/strings';
 import { CalibrationChart } from './CalibrationChart';
 import { orderedModels, type EvalRun, type Methods } from './methods-data';
@@ -23,10 +24,6 @@ import { orderedModels, type EvalRun, type Methods } from './methods-data';
 const M = strings.methods;
 const NA = M.notAvailable;
 const nf = new Intl.NumberFormat('en-GB');
-
-/** Where the decision records live; override when the repository is hosted elsewhere. */
-export const REPO_URL =
-  process.env.NEXT_PUBLIC_REPO_URL ?? 'https://github.com/YehiaSalem03/ScoutLens';
 
 const pct = (v: number | null, digits = 1) => (v === null ? NA : `${(v * 100).toFixed(digits)}%`);
 

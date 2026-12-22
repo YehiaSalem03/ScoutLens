@@ -43,6 +43,11 @@ export type WhatIfBody = components['schemas']['WhatIfBodyDto'];
 export type WhatIfResult = components['schemas']['WhatIfResultDto_Output'];
 export type NarrationResult = components['schemas']['NarrationResultDto_Output'];
 export type NarrationFact = NarrationResult['facts'][number];
+export type CaseStudyResult = components['schemas']['CaseStudyResultDto_Output'];
+export type CaseStudy = NonNullable<CaseStudyResult['study']>;
+export type CaseStudyPlayer = CaseStudy['players'][number];
+export type CaseStudyPick = CaseStudy['picks'][number];
+export type CaseStudyRate = CaseStudy['rates'][number];
 
 /** What POST /ai/search-intent made of a typed description: filters, notes and how it was read. */
 export type SearchIntent = components['schemas']['SearchIntentResponseDto_Output'];
@@ -229,6 +234,13 @@ export async function fetchCompare(ids: readonly number[], comp?: string): Promi
   });
   if (!data) throw new ApiError(JSON.stringify(error), response.status);
   return data as unknown as Dashboard;
+}
+
+/** The scored case study; `available` is false, with a reason, when this database has no results. */
+export async function fetchCaseStudy(): Promise<CaseStudyResult> {
+  const { data, error, response } = await client().GET('/case-study', { cache: 'no-store' });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data;
 }
 
 export async function fetchLeagueTable(comp?: string): Promise<LeagueTable | null> {

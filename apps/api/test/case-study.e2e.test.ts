@@ -22,7 +22,17 @@ async function change(path: string, statements: string[]): Promise<void> {
 const correlation = { n: 3, r: 0.1, lo: -0.2, hi: null };
 const json = (value: unknown): string => `'${JSON.stringify(value)}'`;
 
+/** Added to the seeded match of 8 August: one more before the freeze, two after, one of another league. */
+const match = (id: number, comp: string, date: string): string =>
+  `(${id}, '${comp}', '${date}', 'Regular Season', 10, 11, 0, 0, NULL, NULL)`;
+
 const RESULTS = [
+  `INSERT INTO matches VALUES ${[
+    match(2, '9001_1', '2015-12-30'),
+    match(3, '9001_1', '2016-01-01'),
+    match(4, '9001_1', '2016-05-17'),
+    match(5, '9002_1', '2016-06-01'),
+  ].join(',')}`,
   `INSERT INTO case_study VALUES ('case-0a1b2c3d', '2016-01-01', '9001_1', 5, 450, 450, 67,
     ${json([{ position_group: 'ST', eligible: 3, peers: 3, hits_among_peers: 1 }])},
     ${json({
@@ -103,6 +113,7 @@ describe('GET /case-study', () => {
     expect(study).toMatchObject({
       case_study_id: 'case-0a1b2c3d',
       freeze_date: '2016-01-01',
+      matches: { before: 2, after: 2, first_date: '2015-08-08', last_date: '2016-05-17' },
       verdict: { headline: 'no', found: [1] },
       whole_ranking: { n: 3, no_shots: { n: 3 } },
       scored_against: { frozen_commit: 'c' },

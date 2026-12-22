@@ -1,0 +1,273 @@
+/**
+ * What the case study page says, worked out from the API's answer: who is shown in what order, and
+ * the few figures the results do not hold (standing at the freeze, overlap between lists, the gap
+ * to the last pick, the biggest fall).
+ *
+ * Design position: pure functions over one study, shared by the page, the Home band and the preview
+ * image so they cannot disagree. No result is assumed: any verdict, any number of picks, any
+ * number of players found, and lists or values that are missing. Ties are settled by rank and
+ * then player id, so the same data always reads the same way.
+ */
+import { POSITION_GROUPS, shortName, type PositionGroupId } from '@scoutlens/shared';
+import type { CaseStudy, CaseStudyPick, CaseStudyPlayer, CaseStudyRate } from '@/lib/api';
+
+/** The methods that name players; random does not. */
+export const LIST_RULES = [
+  'scoutlens',
+  'goals_assists',
+  'most_minutes',
+  'first_half_vaep',
+] as const;
+export type ListRule = (typeof LIST_RULES)[number];
+export type Headline = CaseStudy['verdict']['headline'];
+export type PlayerLabel = CaseStudyPlayer['label'];
+
+/** A place among `pool` as 0-100, best highest: the app's percentile formula applied to a rank. */
+export function standing(rank: number | null, pool: number): number | null {
+  if (rank === null || pool < 1) return null;
+  return ((pool - rank + 0.5) / pool) * 100;
+}
+
+/** The standing that divides the last pick from the first player left out. */
+export function cutStanding(pool: number, picksPerGroup: number): number | null {
+  return pool < 1 ? null : (Math.max(0, pool - picksPerGroup) / pool) * 100;
+}
+
+/** The deciding figures of one method: the main check, on VAEP unless the other view is asked for. */
+export function mainRate(
+  study: CaseStudy,
+  rule: CaseStudyRate['rule'],
+  view: CaseStudyRate['view'] = 'vaep',
+): CaseStudyRate | null {
+  return study.rates.find((r) => r.check === 'main' && r.view === view && r.rule === rule) ?? null;
+}
+
+/** The hit rate a shortlist needed to be clear of luck, on the scale of the main rates. */
+export function passMark(study: CaseStudy): number | null {
+  const picks = mainRate(study, 'scoutlens')?.picks ?? 0;
+  return picks > 0 ? Math.min(1, study.verdict.hits_needed / picks) : null;
+}
+
+/** Found first, then not proven wrong, then the misses: the story ends on the tool's failure. */
+const LANDING: readonly PlayerLabel[] = [
+  'found_held_up',
+  'not_found_not_contradicted',
+  'found_not_held_up',
+  'missed',
+];
+
+export function landingOrder(players: readonly CaseStudyPlayer[]): CaseStudyPlayer[] {
+  return [...players].sort(
+    (a, b) =>
+      LANDING.indexOf(a.label) - LANDING.indexOf(b.label) ||
+      (a.rank ?? Infinity) - (b.rank ?? Infinity) ||
+      a.player_id - b.player_id,
+  );
+}
+
+export type FailReason =
+  | 'goals_assists_level'
+  | 'goals_assists_better'
+  | 'most_minutes_level'
+  | 'most_minutes_better'
+  | 'random';
+
+export interface ShortAnswer {
+  headline: Headline;
+  /** Why the shortlist failed; null when it passed. */
+  reason: FailReason | null;
+  /** Short names of the named players ScoutLens had, and of those it did not. */
+  found: string[];
+  missed: string[];
+}
+
+function failReason(study: CaseStudy): FailReason {
+  const ours = mainRate(study, 'scoutlens')?.hits ?? 0;
+  for (const rule of ['goals_assists', 'most_minutes'] as const) {
+    if (study.verdict[`beats_${rule}`]) continue;
+    return `${rule}_${(mainRate(study, rule)?.hits ?? 0) > ours ? 'better' : 'level'}`;
+  }
+  return 'random';
+}
+
+export function shortAnswer(study: CaseStudy): ShortAnswer {
+  const names = (ids: readonly number[]) =>
+    // In landing order reversed, so the player the tool failed on is named first.
+    landingOrder(study.players)
+      .reverse()
+      .filter((p) => ids.includes(p.player_id))
+      .map((p) => shortName({ name: p.player_name }));
+  return {
+    headline: study.verdict.headline,
+    reason: study.verdict.passes ? null : failReason(study),
+    found: names(study.verdict.found),
+    missed: names(study.verdict.missed),
+  };
+}
+
+/** For the closing sentence: how many of the named players were hits, and how many of those were picked. */
+export function closingTally(players: readonly CaseStudyPlayer[]) {
+  const above = players.filter((p) => p.after.hit);
+  return {
+    total: players.length,
+    above: above.length,
+    picked: above.filter((p) => p.found).length,
+  };
+}
+
+const byPosition = (a: CaseStudyPick, b: CaseStudyPick): number =>
+  POSITION_GROUPS.indexOf(a.position_group) - POSITION_GROUPS.indexOf(b.position_group) ||
+  a.rank - b.rank ||
+  a.player_id - b.player_id;
+
+/** Every pick of one method, goalkeepers included. */
+export function picksOf(study: CaseStudy, rule: ListRule): CaseStudyPick[] {
+  return study.picks.filter((p) => p.rule === rule).sort(byPosition);
+}
+
+const countedOf = (study: CaseStudy, rule: ListRule) =>
+  picksOf(study, rule).filter((p) => p.counted);
+
+/** Listed but never scored (goalkeepers). */
+export const notScored = (study: CaseStudy, rule: ListRule): CaseStudyPick[] =>
+  picksOf(study, rule).filter((p) => !p.counted);
+
+const placed = (p: CaseStudyPick): boolean => !p.barely_played && p.percentile !== null;
+
+/** Scored picks with no height on the board: they barely played after the freeze. */
+export const benchOf = (study: CaseStudy, rule: ListRule): CaseStudyPick[] =>
+  countedOf(study, rule).filter((p) => !placed(p));
+
+/** One player of the pick board, on however many lists. */
+export interface BoardEntry {
+  player_id: number;
+  player_name: string;
+  team_name: string | null;
+  position_group: PositionGroupId;
+  percentile: number;
+  hit: boolean;
+  /** Place on each list that has this player. */
+  ranks: Partial<Record<ListRule, number>>;
+}
+
+/**
+ * Everyone any list put on the board, once each. The board is laid out from all of them, so a
+ * player on two lists stays in the same spot when the list is switched.
+ */
+export function boardEntries(study: CaseStudy): BoardEntry[] {
+  const entries = new Map<number, BoardEntry>();
+  for (const rule of LIST_RULES) {
+    for (const p of countedOf(study, rule)) {
+      if (!placed(p)) continue;
+      const entry = entries.get(p.player_id) ?? {
+        player_id: p.player_id,
+        player_name: p.player_name,
+        team_name: p.team_name,
+        position_group: p.position_group,
+        percentile: p.percentile!,
+        hit: p.hit === true,
+        ranks: {},
+      };
+      entry.ranks[rule] = p.rank;
+      entries.set(p.player_id, entry);
+    }
+  }
+  return [...entries.values()];
+}
+
+/** The outfield positions the study scored, in the app's order. */
+export function scoredGroups(study: CaseStudy): PositionGroupId[] {
+  return POSITION_GROUPS.filter((g) =>
+    study.picks.some((p) => p.counted && p.position_group === g),
+  );
+}
+
+/** How many scored picks two lists share, out of the first list's. */
+export function listOverlap(study: CaseStudy, a: ListRule, b: ListRule) {
+  const other = new Set(countedOf(study, b).map((p) => p.player_id));
+  const mine = countedOf(study, a);
+  return { shared: mine.filter((p) => other.has(p.player_id)).length, of: mine.length };
+}
+
+/** Every scored pick of a method that was not a hit, those who barely played included. */
+export const misses = (study: CaseStudy, rule: ListRule = 'scoutlens'): CaseStudyPick[] =>
+  countedOf(study, rule).filter((p) => p.hit !== true);
+
+/** Hits one method had and the other did not. */
+export function hitsOnlyBy(
+  study: CaseStudy,
+  rule: ListRule = 'goals_assists',
+  other: ListRule = 'scoutlens',
+): CaseStudyPick[] {
+  const theirs = new Set(countedOf(study, other).map((p) => p.player_id));
+  return countedOf(study, rule).filter((p) => p.hit === true && !theirs.has(p.player_id));
+}
+
+/** Named players who were hits and were not picked. */
+export const missedPlayers = (players: readonly CaseStudyPlayer[]): CaseStudyPlayer[] =>
+  landingOrder(players).filter((p) => p.label === 'missed');
+
+export interface Fall {
+  pick: CaseStudyPick;
+  /** Standing at the freeze and percentile after it. */
+  from: number;
+  to: number;
+}
+
+/** The ScoutLens pick that dropped furthest; null when none with a second half went down. */
+export function biggestFall(study: CaseStudy): Fall | null {
+  const falls = countedOf(study, 'scoutlens')
+    .filter(placed)
+    .flatMap((pick) => {
+      const pool = study.groups.find((g) => g.position_group === pick.position_group)?.eligible;
+      const from = standing(pick.rank, pool ?? 0);
+      const to = pick.percentile!;
+      return from !== null && from > to ? [{ pick, from, to }] : [];
+    });
+  falls.sort(
+    (a, b) =>
+      b.from - b.to - (a.from - a.to) ||
+      a.pick.rank - b.pick.rank ||
+      a.pick.player_id - b.pick.player_id,
+  );
+  return falls[0] ?? null;
+}
+
+export interface PositionRecord {
+  position_group: PositionGroupId;
+  hits: number;
+  picks: number;
+}
+
+/** Hits by position, worst first; the first is the worst position. */
+export function positionRecords(study: CaseStudy, rule: ListRule = 'scoutlens'): PositionRecord[] {
+  const picks = countedOf(study, rule);
+  return scoredGroups(study)
+    .map((position_group) => {
+      const mine = picks.filter((p) => p.position_group === position_group);
+      return {
+        position_group,
+        hits: mine.filter((p) => p.hit === true).length,
+        picks: mine.length,
+      };
+    })
+    .filter((r) => r.picks > 0)
+    .sort((a, b) => a.hits / a.picks - b.hits / b.picks || b.picks - a.picks);
+}
+
+export interface PickGap {
+  last: CaseStudyPick;
+  score: number;
+  lastScore: number;
+  /** ScoutLens score points between the last player picked and this one. */
+  gap: number;
+}
+
+/** How far a player left out was from the last one picked in the same position. */
+export function gapToLastPick(study: CaseStudy, player: CaseStudyPlayer): PickGap | null {
+  const last = picksOf(study, 'scoutlens')
+    .filter((p) => p.position_group === player.position_group)
+    .at(-1);
+  if (player.found || player.score === null || !last || last.score === null) return null;
+  return { last, score: player.score, lastScore: last.score, gap: last.score - player.score };
+}

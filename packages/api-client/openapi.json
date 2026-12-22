@@ -7415,6 +7415,37 @@
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
               },
+              "matches": {
+                "type": "object",
+                "properties": {
+                  "before": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "after": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "first_date": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "last_date": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                },
+                "required": [
+                  "before",
+                  "after",
+                  "first_date",
+                  "last_date"
+                ],
+                "additionalProperties": false,
+                "description": "Matches of the season, split at the freeze date; that day counts as after."
+              },
               "groups": {
                 "type": "array",
                 "items": {
@@ -8175,6 +8206,7 @@
               "min_minutes_before",
               "min_minutes_after",
               "hit_percentile",
+              "matches",
               "groups",
               "verdict",
               "whole_ranking",

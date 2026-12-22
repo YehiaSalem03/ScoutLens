@@ -13,6 +13,7 @@ import { useRef } from 'react';
 import { BoardSection } from '@/components/ui/BoardSection';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { CHART_NEUTRAL, seriesColor } from '@/lib/chart-theme';
+import { REPO_URL } from '@/lib/repo-url';
 import { strings } from '@/lib/strings';
 import { DrawnLine, useSeen } from './DrawnLine';
 import type { ModelEntry } from './methods-data';
@@ -20,9 +21,6 @@ import type { ModelEntry } from './methods-data';
 const M = strings.methods.models;
 const DASH = [undefined, '6 3', '2 3'] as const;
 const MARKER = ['●', '■', '◆'] as const;
-
-/** Where model cards live; the same override as the decision records. */
-const REPO_URL = process.env.NEXT_PUBLIC_REPO_URL ?? 'https://github.com/YehiaSalem03/ScoutLens';
 
 type Metric = ModelEntry['metric'];
 type Row = ModelEntry['rows'][number];

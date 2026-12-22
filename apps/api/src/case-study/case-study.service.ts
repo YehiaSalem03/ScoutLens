@@ -1,8 +1,9 @@
 /**
  * The case study as the pipeline loaded it (docs/case-study/PROTOCOL.md).
  *
- * Design position: nothing is computed here. The results are fixed when they are scored, so this only reads the four
- * tables and adds what they leave out: player and team names and metric labels. A database without results is a
+ * Design position: no result is computed here. The results are fixed when they are scored, so this only reads the four
+ * tables and adds what they leave out: player and team names, metric labels and how many matches fall on each side of
+ * the freeze date. A database without results is a
  * normal state (a fixture build, or one made before the case study was run), so it answers 200 with a reason.
  */
 import { Inject, Injectable } from '@nestjs/common';
@@ -114,6 +115,7 @@ export class CaseStudyService {
         min_minutes_before: study.min_minutes_before,
         min_minutes_after: study.min_minutes_after,
         hit_percentile: study.hit_percentile,
+        matches: await this.matches(db, study.comp_season, study.freeze_date),
         groups: JSON.parse(study.position_groups) as CaseStudy['groups'],
         verdict: JSON.parse(study.verdict) as CaseStudy['verdict'],
         whole_ranking: JSON.parse(study.whole_ranking) as CaseStudy['whole_ranking'],
@@ -123,6 +125,21 @@ export class CaseStudyService {
         scored_against: JSON.parse(study.scored_against) as CaseStudy['scored_against'],
       },
     };
+  }
+
+  private async matches(
+    db: Db,
+    compSeason: string,
+    freezeDate: string,
+  ): Promise<CaseStudy['matches']> {
+    const [counted] = await db.all<CaseStudy['matches']>(
+      `SELECT count(*) FILTER (WHERE match_date < CAST(? AS DATE))::INTEGER AS "before",
+         count(*) FILTER (WHERE match_date >= CAST(? AS DATE))::INTEGER AS "after",
+         min(match_date)::VARCHAR AS first_date, max(match_date)::VARCHAR AS last_date
+       FROM matches WHERE comp_season = ?`,
+      [freezeDate, freezeDate, compSeason],
+    );
+    return counted!;
   }
 
   private async names(db: Db, compSeason: string): Promise<Names> {

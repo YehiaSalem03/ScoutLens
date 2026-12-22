@@ -126,6 +126,14 @@ export const caseStudySchema = z.object({
   min_minutes_before: int,
   min_minutes_after: int,
   hit_percentile: int,
+  matches: z
+    .object({
+      before: int,
+      after: int,
+      first_date: z.string().nullable(),
+      last_date: z.string().nullable(),
+    })
+    .describe('Matches of the season, split at the freeze date; that day counts as after.'),
   groups: z.array(
     z.object({
       position_group: group,

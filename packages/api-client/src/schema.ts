@@ -1877,6 +1877,13 @@ export interface components {
                 min_minutes_before: number;
                 min_minutes_after: number;
                 hit_percentile: number;
+                /** @description Matches of the season, split at the freeze date; that day counts as after. */
+                matches: {
+                    before: number;
+                    after: number;
+                    first_date: string | null;
+                    last_date: string | null;
+                };
                 groups: {
                     /** @enum {string} */
                     position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST";

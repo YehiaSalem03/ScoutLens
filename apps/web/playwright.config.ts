@@ -35,8 +35,9 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
-      // Builds the fixture DB (idempotent, about a second), then the API, then serves it.
-      command: `node data/pipeline/src/cli.ts build --scope=fixture && pnpm --filter @scoutlens/api build && node apps/api/dist/main.js`,
+      // Builds the fixture DB (idempotent, about a second), adds the invented case study to it, then
+      // builds the API and serves it.
+      command: `node data/pipeline/src/cli.ts build --scope=fixture && node apps/web/e2e/seed-case-study.ts && pnpm --filter @scoutlens/api build && node apps/api/dist/main.js`,
       cwd: repoRoot,
       url: `${API_URL}/health`,
       timeout: 180_000,
