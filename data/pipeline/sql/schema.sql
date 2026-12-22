@@ -242,3 +242,40 @@ CREATE TABLE team_set_piece_taker (
   direct_free_kicks INT, direct_goals INT, shots INT, goals INT, xg DOUBLE NULL,
   PRIMARY KEY (comp_season, team_id, player_id)
 );
+
+-- The case study (docs/case-study/PROTOCOL.md), loaded from data/build/case-study.json when that file
+-- was scored against this build's matches, pipeline and VAEP model. All four are empty otherwise.
+-- Only the picks and the three named players are held. Names are joined from players and teams.
+CREATE TABLE case_study (
+  case_study_id TEXT PRIMARY KEY, freeze_date DATE, comp_season TEXT, picks_per_group INT,
+  min_minutes_before INT, min_minutes_after INT, hit_percentile INT,
+  position_groups JSON, verdict JSON, whole_ranking JSON, scored_against JSON
+);
+
+-- score is the value the rule ranks on. counted is FALSE for goalkeepers, whose outcome is NULL.
+CREATE TABLE case_study_pick (
+  rule TEXT, position_group TEXT, rank INT, player_id INT, team_id INT, score DOUBLE NULL,
+  minutes_before DOUBLE, minutes_after DOUBLE, barely_played BOOLEAN, counted BOOLEAN,
+  vaep90 DOUBLE NULL, percentile DOUBLE NULL, hit BOOLEAN NULL,
+  vaep_no_shots90 DOUBLE NULL, percentile_no_shots DOUBLE NULL, hit_no_shots BOOLEAN NULL,
+  gk_goals_prevented90 DOUBLE NULL,
+  PRIMARY KEY (rule, position_group, rank)
+);
+
+-- One row per check, outcome view and rule. For random, hits is the expected number and lo and hi
+-- are its exact 95% range as rates.
+CREATE TABLE case_study_rate (
+  check_id TEXT, view_id TEXT, rule TEXT, picks INT, hits DOUBLE, rate DOUBLE NULL,
+  lo DOUBLE NULL, hi DOUBLE NULL, random_p DOUBLE NULL,
+  minus_goals_assists DOUBLE NULL, minus_goals_assists_lo DOUBLE NULL, minus_goals_assists_hi DOUBLE NULL,
+  minus_most_minutes DOUBLE NULL, minus_most_minutes_lo DOUBLE NULL, minus_most_minutes_hi DOUBLE NULL,
+  PRIMARY KEY (check_id, view_id, rule)
+);
+
+-- The three named players, found or not.
+CREATE TABLE case_study_player (
+  player_key TEXT PRIMARY KEY, player_id INT, position_group TEXT NULL, team_id INT,
+  minutes_before DOUBLE, rank INT NULL, pool_size INT, score DOUBLE NULL, found BOOLEAN,
+  in_top_3 BOOLEAN, label TEXT, similar_method TEXT NULL, key_metrics JSON, also_picked_by JSON,
+  similar_players JSON, after_freeze JSON
+);

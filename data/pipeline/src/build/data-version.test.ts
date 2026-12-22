@@ -40,6 +40,13 @@ describe('computeDataVersion', () => {
     expect(computeDataVersion(base)).toBe('a42523c347bd');
     expect(computeDataVersion({ ...base, settingsId: 'frozen-a' })).not.toBe('a42523c347bd');
   });
+  it('moves with a case study id, and keeps the hash it had without one', () => {
+    expect(computeDataVersion({ ...base, caseStudyId: undefined })).toBe('a42523c347bd');
+    expect(computeDataVersion({ ...base, caseStudyId: 'case-a' })).not.toBe('a42523c347bd');
+    expect(computeDataVersion({ ...base, caseStudyId: 'case-a' })).not.toBe(
+      computeDataVersion({ ...base, caseStudyId: 'case-b' }),
+    );
+  });
   it('hashes the shared tunables file, or reports none when it is absent', async () => {
     expect(await tunablesHash()).toMatch(/^[0-9a-f]{16}$/);
     expect(await tunablesHash('Z:/does/not/exist')).toBe('none');

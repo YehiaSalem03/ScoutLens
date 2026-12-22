@@ -18,6 +18,7 @@ import { matchStamps, sourceManifestSha } from '../sync.ts';
 import type { Manifest } from '../sync.ts';
 import { NO_MODEL_ID, PIPELINE_VERSION } from '../version.ts';
 import { computeDataVersion, tunablesHash } from './data-version.ts';
+import { insertCaseStudy, readCaseStudy } from '../case-study/load.ts';
 import { applyAgeStateFile } from '../enrich/wikidata-enrich.ts';
 import type { AppliedModels } from '../apply-models/index.ts';
 import type { PlayerMetricConfig } from '../transforms/player/index.ts';
@@ -55,6 +56,8 @@ export interface BuildOptions {
   threads?: number;
   /** Names settings that differ from the tunables, so they reach data_version. */
   settingsId?: string;
+  /** Case study results to load (data/build/case-study.json). Loaded only if scored against this build. */
+  caseStudy?: string;
   /** Reviewed Wikidata age mapping to re-apply on every rebuild (absent for fixtures). */
   ageState?: { path: string; scopeName: string };
   now?: () => Date;
@@ -90,6 +93,27 @@ const LOAD_ORDER = [
   'shots',
 ] as const;
 
+/** The data_version a build with these inputs gets. */
+export async function dataVersionOf(
+  options: Pick<BuildOptions, 'manifest' | 'models' | 'roles' | 'settingsId'>,
+  caseStudyId?: string,
+): Promise<string> {
+  return computeDataVersion({
+    pipelineVersion: PIPELINE_VERSION,
+    matchStamps: matchStamps(options.manifest),
+    xgModelId: options.models?.xg.modelId ?? NO_MODEL_ID,
+    xtGridId: options.models?.xt.grid_id ?? NO_MODEL_ID,
+    rolesId: rolesIdOf(options.roles),
+    xgotId: options.models?.xgot.modelId ?? NO_MODEL_ID,
+    shrinkageId: options.models?.shrinkage?.model_id ?? NO_MODEL_ID,
+    vaepId: options.models?.vaep.modelId ?? NO_MODEL_ID,
+    similarityId: similarityIdOf(options.models?.similarity),
+    ...(options.settingsId ? { settingsId: options.settingsId } : {}),
+    caseStudyId,
+    tunablesHash: await tunablesHash(),
+  });
+}
+
 export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
   const log = options.log ?? (() => {});
   const { parquetDir, duckdbPath, manifest } = options;
@@ -99,19 +123,18 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
 
   const xgModelId = options.models?.xg.modelId ?? NO_MODEL_ID;
   const xtGridId = options.models?.xt.grid_id ?? NO_MODEL_ID;
-  const dataVersion = computeDataVersion({
-    pipelineVersion: PIPELINE_VERSION,
-    matchStamps: matchStamps(manifest),
-    xgModelId,
-    xtGridId,
-    rolesId: rolesIdOf(options.roles),
-    xgotId: options.models?.xgot.modelId ?? NO_MODEL_ID,
-    shrinkageId: options.models?.shrinkage?.model_id ?? NO_MODEL_ID,
-    vaepId: options.models?.vaep.modelId ?? NO_MODEL_ID,
-    similarityId: similarityIdOf(options.models?.similarity),
-    ...(options.settingsId ? { settingsId: options.settingsId } : {}),
-    tunablesHash: await tunablesHash(),
-  });
+  const caseStudy = options.caseStudy
+    ? await readCaseStudy(
+        options.caseStudy,
+        {
+          pipeline_version: PIPELINE_VERSION,
+          source_manifest_sha: sourceManifestSha(manifest),
+          vaep_id: options.models?.vaep.modelId ?? NO_MODEL_ID,
+        },
+        log,
+      )
+    : null;
+  const dataVersion = await dataVersionOf(options, caseStudy?.case_study_id);
 
   const duck = await openDuck(tmpPath, false, options.threads);
   const counts: Record<string, number> = {};
@@ -179,6 +202,11 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       `metrics: ${player.playerSeasons} player-seasons, ${player.metricRows} metric rows, ${player.reliabilityRows} reliability rows, ${player.stateMetricRows} game-state rows, ${player.shrunkRows} shrunk rows, ${team.teamMatches} team-matches, ${team.teamSeasons} team-seasons, ${team.positionStrengths} position strengths`,
     );
 
+    if (caseStudy) {
+      await insertCaseStudy(duck.conn, caseStudy);
+      log(`loaded case study ${caseStudy.case_study_id}`);
+    }
+
     const coverage = manifest.compSeasons.map((c) => ({
       comp_season: c.compSeason,
       claimed: c.claimed,
@@ -217,6 +245,10 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       'team_match',
       'team_season',
       'position_strength',
+      'case_study',
+      'case_study_pick',
+      'case_study_rate',
+      'case_study_player',
     ]) {
       const r = await rows<{ n: string }>(duck.conn, `SELECT count(*)::VARCHAR AS n FROM ${table}`);
       counts[table] = Number(r[0]?.n ?? 0);

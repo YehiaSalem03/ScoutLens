@@ -1330,6 +1330,27 @@
           "matches"
         ]
       }
+    },
+    "/case-study": {
+      "get": {
+        "operationId": "CaseStudyController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseStudyResultDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "case-study"
+        ]
+      }
     }
   },
   "info": {
@@ -7350,6 +7371,828 @@
           "sub_impact",
           "final"
         ]
+      },
+      "CaseStudyResultDto_Output": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "Why there are no results, when there are none.",
+            "type": "string",
+            "nullable": true
+          },
+          "study": {
+            "type": "object",
+            "properties": {
+              "case_study_id": {
+                "type": "string"
+              },
+              "freeze_date": {
+                "type": "string"
+              },
+              "comp_season": {
+                "type": "string"
+              },
+              "picks_per_group": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "min_minutes_before": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "min_minutes_after": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "hit_percentile": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "groups": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "position_group": {
+                      "type": "string",
+                      "enum": [
+                        "GK",
+                        "CB",
+                        "FB",
+                        "DM_CM",
+                        "AM_W",
+                        "ST"
+                      ]
+                    },
+                    "eligible": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "peers": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "hits_among_peers": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "position_group",
+                    "eligible",
+                    "peers",
+                    "hits_among_peers"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "verdict": {
+                "type": "object",
+                "properties": {
+                  "passes": {
+                    "type": "boolean"
+                  },
+                  "beats_random": {
+                    "type": "boolean"
+                  },
+                  "beats_goals_assists": {
+                    "type": "boolean"
+                  },
+                  "beats_most_minutes": {
+                    "type": "boolean"
+                  },
+                  "random_p": {
+                    "type": "number"
+                  },
+                  "hits_needed": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "found": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "missed": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "headline": {
+                    "type": "string",
+                    "enum": [
+                      "yes",
+                      "partly",
+                      "not_these_three",
+                      "no"
+                    ]
+                  },
+                  "ahead_not_proven": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "scoutlens",
+                        "goals_assists",
+                        "most_minutes",
+                        "random",
+                        "first_half_vaep"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "passes",
+                  "beats_random",
+                  "beats_goals_assists",
+                  "beats_most_minutes",
+                  "random_p",
+                  "hits_needed",
+                  "found",
+                  "missed",
+                  "headline",
+                  "ahead_not_proven"
+                ],
+                "additionalProperties": false
+              },
+              "whole_ranking": {
+                "type": "object",
+                "properties": {
+                  "n": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "r": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "lo": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "hi": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "no_shots": {
+                    "type": "object",
+                    "properties": {
+                      "n": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "r": {
+                        "type": "number",
+                        "nullable": true
+                      },
+                      "lo": {
+                        "type": "number",
+                        "nullable": true
+                      },
+                      "hi": {
+                        "type": "number",
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "n",
+                      "r",
+                      "lo",
+                      "hi"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "n",
+                  "r",
+                  "lo",
+                  "hi",
+                  "no_shots"
+                ],
+                "additionalProperties": false
+              },
+              "rates": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "check": {
+                      "type": "string",
+                      "enum": [
+                        "main",
+                        "eligible_900",
+                        "top_3",
+                        "hit_line_75",
+                        "hit_line_50",
+                        "without_barely_played"
+                      ],
+                      "description": "Only `main` with view `vaep` decides the verdict."
+                    },
+                    "view": {
+                      "type": "string",
+                      "enum": [
+                        "vaep",
+                        "vaep_no_shots"
+                      ]
+                    },
+                    "rule": {
+                      "type": "string",
+                      "enum": [
+                        "scoutlens",
+                        "goals_assists",
+                        "most_minutes",
+                        "random",
+                        "first_half_vaep"
+                      ]
+                    },
+                    "picks": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "hits": {
+                      "type": "number",
+                      "description": "For random, the expected number."
+                    },
+                    "rate": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "lo": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "hi": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "random_p": {
+                      "description": "Chance that random picks do at least as well.",
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "minus_goals_assists": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "minus_goals_assists_lo": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "minus_goals_assists_hi": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "minus_most_minutes": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "minus_most_minutes_lo": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "minus_most_minutes_hi": {
+                      "type": "number",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "check",
+                    "view",
+                    "rule",
+                    "picks",
+                    "hits",
+                    "rate",
+                    "lo",
+                    "hi",
+                    "random_p",
+                    "minus_goals_assists",
+                    "minus_goals_assists_lo",
+                    "minus_goals_assists_hi",
+                    "minus_most_minutes",
+                    "minus_most_minutes_lo",
+                    "minus_most_minutes_hi"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "picks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "rule": {
+                      "type": "string",
+                      "enum": [
+                        "scoutlens",
+                        "goals_assists",
+                        "most_minutes",
+                        "random",
+                        "first_half_vaep"
+                      ]
+                    },
+                    "position_group": {
+                      "type": "string",
+                      "enum": [
+                        "GK",
+                        "CB",
+                        "FB",
+                        "DM_CM",
+                        "AM_W",
+                        "ST"
+                      ]
+                    },
+                    "rank": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "player_id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "player_name": {
+                      "type": "string"
+                    },
+                    "team_id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "team_name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "score": {
+                      "description": "The value the rule ranks on.",
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "minutes_before": {
+                      "type": "number"
+                    },
+                    "minutes_after": {
+                      "type": "number"
+                    },
+                    "barely_played": {
+                      "type": "boolean"
+                    },
+                    "counted": {
+                      "type": "boolean",
+                      "description": "False for goalkeepers, whose outcome is null."
+                    },
+                    "vaep90": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "percentile": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "hit": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "vaep_no_shots90": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "percentile_no_shots": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "hit_no_shots": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "gk_goals_prevented90": {
+                      "type": "number",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "rule",
+                    "position_group",
+                    "rank",
+                    "player_id",
+                    "player_name",
+                    "team_id",
+                    "team_name",
+                    "score",
+                    "minutes_before",
+                    "minutes_after",
+                    "barely_played",
+                    "counted",
+                    "vaep90",
+                    "percentile",
+                    "hit",
+                    "vaep_no_shots90",
+                    "percentile_no_shots",
+                    "hit_no_shots",
+                    "gk_goals_prevented90"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "players": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "enum": [
+                        "kante",
+                        "mahrez",
+                        "vardy"
+                      ]
+                    },
+                    "player_id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "player_name": {
+                      "type": "string"
+                    },
+                    "position_group": {
+                      "type": "string",
+                      "enum": [
+                        "GK",
+                        "CB",
+                        "FB",
+                        "DM_CM",
+                        "AM_W",
+                        "ST",
+                        null
+                      ],
+                      "nullable": true
+                    },
+                    "team_id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "team_name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "minutes_before": {
+                      "type": "number"
+                    },
+                    "rank": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Place among peers by the ScoutLens score at the freeze date.",
+                      "nullable": true
+                    },
+                    "pool_size": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "score": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "key_metrics": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "metric_id": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "percentile": {
+                            "type": "number",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "metric_id",
+                          "label",
+                          "value",
+                          "percentile"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "found": {
+                      "type": "boolean"
+                    },
+                    "in_top_3": {
+                      "type": "boolean"
+                    },
+                    "also_picked_by": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "scoutlens",
+                          "goals_assists",
+                          "most_minutes",
+                          "random",
+                          "first_half_vaep"
+                        ]
+                      }
+                    },
+                    "similar_method": {
+                      "type": "string",
+                      "enum": [
+                        "noise_whitened_cosine",
+                        "weighted_cosine",
+                        null
+                      ],
+                      "nullable": true
+                    },
+                    "similar": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "player_id": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "player_name": {
+                            "type": "string"
+                          },
+                          "team_id": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "team_name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "minutes": {
+                            "type": "number"
+                          },
+                          "score": {
+                            "type": "number",
+                            "description": "Cosine similarity at the freeze date."
+                          },
+                          "shared_strengths": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "metric_id": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "z_target": {
+                                  "type": "number"
+                                },
+                                "z_other": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "metric_id",
+                                "label",
+                                "z_target",
+                                "z_other"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "biggest_difference": {
+                            "type": "object",
+                            "properties": {
+                              "metric_id": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "z_target": {
+                                "type": "number"
+                              },
+                              "z_other": {
+                                "type": "number"
+                              },
+                              "higher": {
+                                "type": "string",
+                                "enum": [
+                                  "target",
+                                  "other"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "metric_id",
+                              "label",
+                              "z_target",
+                              "z_other",
+                              "higher"
+                            ],
+                            "additionalProperties": false,
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "player_id",
+                          "player_name",
+                          "team_id",
+                          "team_name",
+                          "minutes",
+                          "score",
+                          "shared_strengths",
+                          "biggest_difference"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "after": {
+                      "type": "object",
+                      "properties": {
+                        "minutes": {
+                          "type": "number"
+                        },
+                        "vaep90": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "percentile": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "hit": {
+                          "type": "boolean"
+                        },
+                        "barely_played": {
+                          "type": "boolean"
+                        },
+                        "goals": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "assists": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "key_metrics": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "metric_id": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "number",
+                                "nullable": true
+                              }
+                            },
+                            "required": [
+                              "metric_id",
+                              "label",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "minutes",
+                        "vaep90",
+                        "percentile",
+                        "hit",
+                        "barely_played",
+                        "goals",
+                        "assists",
+                        "key_metrics"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "label": {
+                      "type": "string",
+                      "enum": [
+                        "found_held_up",
+                        "found_not_held_up",
+                        "missed",
+                        "not_found_not_contradicted"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "player_id",
+                    "player_name",
+                    "position_group",
+                    "team_id",
+                    "team_name",
+                    "minutes_before",
+                    "rank",
+                    "pool_size",
+                    "score",
+                    "key_metrics",
+                    "found",
+                    "in_top_3",
+                    "also_picked_by",
+                    "similar_method",
+                    "similar",
+                    "after",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "scored_against": {
+                "type": "object",
+                "properties": {
+                  "pipeline_version": {
+                    "type": "string"
+                  },
+                  "source_manifest_sha": {
+                    "type": "string"
+                  },
+                  "vaep_id": {
+                    "type": "string"
+                  },
+                  "frozen_commit": {
+                    "type": "string"
+                  },
+                  "frozen_data_version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "pipeline_version",
+                  "source_manifest_sha",
+                  "vaep_id",
+                  "frozen_commit",
+                  "frozen_data_version"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "case_study_id",
+              "freeze_date",
+              "comp_season",
+              "picks_per_group",
+              "min_minutes_before",
+              "min_minutes_after",
+              "hit_percentile",
+              "groups",
+              "verdict",
+              "whole_ranking",
+              "rates",
+              "picks",
+              "players",
+              "scored_against"
+            ],
+            "additionalProperties": false,
+            "nullable": true
+          }
+        },
+        "required": [
+          "available",
+          "reason",
+          "study"
+        ],
+        "additionalProperties": false
       }
     }
   }

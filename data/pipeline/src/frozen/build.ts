@@ -131,7 +131,8 @@ export async function buildFrozen(options: FrozenBuildOptions): Promise<FrozenSt
     if (failed.length > 0)
       throw new Error(`${failed.length} match(es) are not in the raw cache. Run data:fetch first.`);
     await writeManifest(manifestPath, synced);
-    const { matches } = await standardiseScope({ scope, provider, parquetDir, log });
+    // One thread here too: the block split of the event file decides the order in which the database adds it up.
+    const { matches } = await standardiseScope({ scope, provider, parquetDir, threads: 1, log });
     if (matches !== settings.expectedMatches)
       throw new Error(
         `${matches} matches before ${settings.freezeDate}, expected ${settings.expectedMatches}. Check the raw cache.`,

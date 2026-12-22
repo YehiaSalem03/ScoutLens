@@ -14,6 +14,7 @@
     "data:enrich-age": "node src/enrich/wikidata-cli.ts",
     "data:frozen": "node src/frozen/cli.ts build",
     "data:frozen:verify": "node src/frozen/cli.ts verify",
+    "data:case-study": "node src/case-study/cli.ts",
     "fixtures:generate": "node fixtures/generate.ts"
   },
   "devDependencies": {

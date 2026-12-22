@@ -168,9 +168,11 @@ export class ParquetSink {
   private matchRows: object[] = [];
 
   private readonly parquetDir: string;
+  private readonly threads: number | undefined;
 
-  constructor(parquetDir: string) {
+  constructor(parquetDir: string, threads?: number) {
     this.parquetDir = parquetDir;
+    this.threads = threads;
     this.tmpDir = join(parquetDir, '.tmp');
   }
 
@@ -231,7 +233,7 @@ export class ParquetSink {
     await writeFile(this.file('players'), ndjson([...this.players.values()]), 'utf8');
     await writeFile(this.file('competitions'), ndjson(competitions), 'utf8');
 
-    const duck = await openDuck();
+    const duck = await openDuck(':memory:', false, this.threads);
     try {
       for (const table of Object.keys(PARQUET_TABLES) as ParquetTable[]) {
         if (table === 'events') {

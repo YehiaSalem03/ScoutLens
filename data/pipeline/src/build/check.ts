@@ -199,6 +199,35 @@ export async function checkSetPieces(conn: DuckDBConnection): Promise<CheckResul
   ];
 }
 
+/** The stored picks and hits are what the stored main rates were worked out from. Empty tables pass. */
+export async function checkCaseStudy(conn: DuckDBConnection): Promise<CheckResult> {
+  const [r] = await rows<{ studies: string; other: string; off: string }>(
+    conn,
+    `WITH main AS (SELECT * FROM case_study_rate WHERE check_id = 'main' AND rule <> 'random'),
+     counted AS (
+       SELECT v.view_id, p.rule, count(*) AS picks,
+         count(*) FILTER (WHERE CASE v.view_id WHEN 'vaep' THEN p.hit ELSE p.hit_no_shots END) AS hits
+       FROM case_study_pick p CROSS JOIN (VALUES ('vaep'), ('vaep_no_shots')) v(view_id)
+       WHERE p.counted GROUP BY 1, 2
+     )
+     SELECT (SELECT count(*) FROM case_study)::VARCHAR AS studies,
+       ((SELECT count(*) FROM case_study_pick) + (SELECT count(*) FROM case_study_rate)
+         + (SELECT count(*) FROM case_study_player))::VARCHAR AS other,
+       (SELECT count(*) FROM main m
+          FULL JOIN counted c ON c.view_id = m.view_id AND c.rule = m.rule
+        WHERE m.picks IS DISTINCT FROM c.picks OR m.hits IS DISTINCT FROM c.hits)::VARCHAR AS off`,
+  );
+  const studies = Number(r?.studies);
+  const other = Number(r?.other);
+  const off = Number(r?.off);
+  const empty = studies === 0 && other === 0;
+  return {
+    name: 'case study picks and hits agree with its rates',
+    status: empty || (studies === 1 && other > 0 && off === 0) ? 'pass' : 'fail',
+    detail: empty ? 'not loaded' : `differences=${off}`,
+  };
+}
+
 export async function runChecks(
   duckdbPath: string,
   options: CheckOptions = {},
@@ -340,6 +369,7 @@ export async function runChecks(
     );
 
     results.push(...(await checkSetPieces(duck.conn)));
+    results.push(await checkCaseStudy(duck.conn));
 
     // Only when the whole season is loaded: a partial scope would legitimately differ.
     const plRows = await rows<{ name: string; pts: number; matches: number }>(

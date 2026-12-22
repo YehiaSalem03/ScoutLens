@@ -7,6 +7,7 @@
  * idempotent and cheap when nothing changed; `--offline` skips the network and works
  * from the raw cache only.
  */
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isFixtureVariant, resolveScope } from '../config/scopes.ts';
 import type { FixtureVariant, Scope } from '../config/scopes.ts';
@@ -14,6 +15,7 @@ import { loadAppliedModels } from './apply-models/index.ts';
 import { loadRoles } from './apply-models/roles.ts';
 import { buildDuckDb } from './build/build.ts';
 import { runChecks } from './build/check.ts';
+import { CASE_STUDY_FILE } from './case-study/load.ts';
 import { CoercionStats } from './coerce.ts';
 import { ageStatePath } from './enrich/wikidata-enrich.ts';
 import { scopePaths, STATSBOMB_BASE_URL } from './paths.ts';
@@ -158,7 +160,10 @@ export async function run(args: CliArgs): Promise<number> {
     roles: await loadRoles(),
     ...(scope.source === 'fixture'
       ? {}
-      : { ageState: { path: ageStatePath(paths, scope.name), scopeName: scope.name } }),
+      : {
+          ageState: { path: ageStatePath(paths, scope.name), scopeName: scope.name },
+          caseStudy: join(paths.buildDir, CASE_STUDY_FILE),
+        }),
     log,
   });
   log(

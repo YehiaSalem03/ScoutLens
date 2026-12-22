@@ -7,7 +7,7 @@ export interface Duck {
   close(): void;
 }
 
-/** `threads` caps the workers. With 1, sums always add up in the same order, so a rebuild repeats to the last bit. */
+/** `threads` caps the workers. With 1, a rebuild from the same Parquet files repeats to the last bit. */
 export async function openDuck(
   path = ':memory:',
   readOnly = false,

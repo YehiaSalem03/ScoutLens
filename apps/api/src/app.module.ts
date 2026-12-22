@@ -17,6 +17,7 @@ import { DataModule } from './data/data.module';
 import { HealthModule } from './health/health.module';
 import { MatchesModule } from './matches/matches.module';
 import { MetaModule } from './meta/meta.module';
+import { CaseStudyModule } from './case-study/case-study.module';
 import { CompareModule } from './compare/compare.module';
 import { PlayersModule } from './players/players.module';
 import { ReplayModule } from './replay/replay.module';
@@ -81,6 +82,7 @@ export class AppModule {
         SquadLabModule,
         MatchesModule,
         ReplayModule,
+        CaseStudyModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: AllExceptionsFilter },

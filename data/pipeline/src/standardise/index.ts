@@ -24,6 +24,8 @@ export interface StandardiseOptions {
   parquetDir: string;
   stats?: CoercionStats;
   force?: boolean;
+  /** DuckDB workers for the Parquet files. Absent = all cores, where equal rows may be split into different blocks. */
+  threads?: number;
   log?: (line: string) => void;
 }
 
@@ -88,7 +90,7 @@ export async function standardiseScope(options: StandardiseOptions): Promise<Sta
     return { skipped: true, matches: all.length, competitions };
   }
 
-  const sink = new ParquetSink(parquetDir);
+  const sink = new ParquetSink(parquetDir, options.threads);
   await sink.begin();
   // Oldest first, so the newest spelling of a player's name wins in the players table.
   const byDate: { ref: MatchRef; date: string }[] = all.map((ref) => ({

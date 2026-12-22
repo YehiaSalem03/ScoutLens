@@ -43,6 +43,8 @@ The build also fixes three choices to what the app ships, because the rules allo
 
 The frozen database is built on one thread. DuckDB otherwise adds numbers up in a different order each time, which changes the last bits of a sum. In a first run that was enough to swap the percentiles of two players who were almost exactly level on one metric. On one thread, every run gives the same picks.
 
+The event file it is built from is written on one thread too. That was added when the leak test failed on the rerun for the case study, before any result was seen. The file held the same events in the same order, but split into different blocks, and that alone changed the last bits of xG chain and xG buildup. The fit of their priors turned that into differences of up to 0.00002. It was not a leak: the untouched data gave the same differences from one run to the next. The tolerance of the test was not changed.
+
 Two things follow from the rules and are worth knowing:
 
 - **Reliability** still asks for 450 minutes in each half, so it rests on fewer players than in the app.

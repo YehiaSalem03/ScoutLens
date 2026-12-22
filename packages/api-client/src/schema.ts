@@ -452,6 +452,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/case-study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CaseStudyController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1849,6 +1865,174 @@ export interface components {
             /** @description The last frame of the match; an `end` event follows. */
             final: boolean;
         };
+        CaseStudyResultDto_Output: {
+            available: boolean;
+            /** @description Why there are no results, when there are none. */
+            reason: string | null;
+            study: {
+                case_study_id: string;
+                freeze_date: string;
+                comp_season: string;
+                picks_per_group: number;
+                min_minutes_before: number;
+                min_minutes_after: number;
+                hit_percentile: number;
+                groups: {
+                    /** @enum {string} */
+                    position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST";
+                    eligible: number;
+                    peers: number;
+                    hits_among_peers: number | null;
+                }[];
+                verdict: {
+                    passes: boolean;
+                    beats_random: boolean;
+                    beats_goals_assists: boolean;
+                    beats_most_minutes: boolean;
+                    random_p: number;
+                    hits_needed: number;
+                    found: number[];
+                    missed: number[];
+                    /** @enum {string} */
+                    headline: "yes" | "partly" | "not_these_three" | "no";
+                    ahead_not_proven: ("scoutlens" | "goals_assists" | "most_minutes" | "random" | "first_half_vaep")[];
+                };
+                whole_ranking: {
+                    n: number;
+                    r: number | null;
+                    lo: number | null;
+                    hi: number | null;
+                    no_shots: {
+                        n: number;
+                        r: number | null;
+                        lo: number | null;
+                        hi: number | null;
+                    };
+                };
+                rates: {
+                    /**
+                     * @description Only `main` with view `vaep` decides the verdict.
+                     * @enum {string}
+                     */
+                    check: "main" | "eligible_900" | "top_3" | "hit_line_75" | "hit_line_50" | "without_barely_played";
+                    /** @enum {string} */
+                    view: "vaep" | "vaep_no_shots";
+                    /** @enum {string} */
+                    rule: "scoutlens" | "goals_assists" | "most_minutes" | "random" | "first_half_vaep";
+                    picks: number;
+                    /** @description For random, the expected number. */
+                    hits: number;
+                    rate: number | null;
+                    lo: number | null;
+                    hi: number | null;
+                    /** @description Chance that random picks do at least as well. */
+                    random_p: number | null;
+                    minus_goals_assists: number | null;
+                    minus_goals_assists_lo: number | null;
+                    minus_goals_assists_hi: number | null;
+                    minus_most_minutes: number | null;
+                    minus_most_minutes_lo: number | null;
+                    minus_most_minutes_hi: number | null;
+                }[];
+                picks: {
+                    /** @enum {string} */
+                    rule: "scoutlens" | "goals_assists" | "most_minutes" | "random" | "first_half_vaep";
+                    /** @enum {string} */
+                    position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST";
+                    rank: number;
+                    player_id: number;
+                    player_name: string;
+                    team_id: number;
+                    team_name: string | null;
+                    /** @description The value the rule ranks on. */
+                    score: number | null;
+                    minutes_before: number;
+                    minutes_after: number;
+                    barely_played: boolean;
+                    /** @description False for goalkeepers, whose outcome is null. */
+                    counted: boolean;
+                    vaep90: number | null;
+                    percentile: number | null;
+                    hit: boolean | null;
+                    vaep_no_shots90: number | null;
+                    percentile_no_shots: number | null;
+                    hit_no_shots: boolean | null;
+                    gk_goals_prevented90: number | null;
+                }[];
+                players: {
+                    /** @enum {string} */
+                    key: "kante" | "mahrez" | "vardy";
+                    player_id: number;
+                    player_name: string;
+                    /** @enum {string|null} */
+                    position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
+                    team_id: number;
+                    team_name: string | null;
+                    minutes_before: number;
+                    /** @description Place among peers by the ScoutLens score at the freeze date. */
+                    rank: number | null;
+                    pool_size: number;
+                    score: number | null;
+                    key_metrics: {
+                        metric_id: string;
+                        label: string;
+                        value: number | null;
+                        percentile: number | null;
+                    }[];
+                    found: boolean;
+                    in_top_3: boolean;
+                    also_picked_by: ("scoutlens" | "goals_assists" | "most_minutes" | "random" | "first_half_vaep")[];
+                    /** @enum {string|null} */
+                    similar_method: "noise_whitened_cosine" | "weighted_cosine" | null;
+                    similar: {
+                        player_id: number;
+                        player_name: string;
+                        team_id: number;
+                        team_name: string | null;
+                        minutes: number;
+                        /** @description Cosine similarity at the freeze date. */
+                        score: number;
+                        shared_strengths: {
+                            metric_id: string;
+                            label: string;
+                            z_target: number;
+                            z_other: number;
+                        }[];
+                        biggest_difference: {
+                            metric_id: string;
+                            label: string;
+                            z_target: number;
+                            z_other: number;
+                            /** @enum {string} */
+                            higher: "target" | "other";
+                        } | null;
+                    }[];
+                    after: {
+                        minutes: number;
+                        vaep90: number | null;
+                        percentile: number | null;
+                        hit: boolean;
+                        barely_played: boolean;
+                        goals: number;
+                        assists: number;
+                        key_metrics: {
+                            metric_id: string;
+                            label: string;
+                            value: number | null;
+                        }[];
+                    };
+                    /** @enum {string} */
+                    label: "found_held_up" | "found_not_held_up" | "missed" | "not_found_not_contradicted";
+                }[];
+                scored_against: {
+                    pipeline_version: string;
+                    source_manifest_sha: string;
+                    vaep_id: string;
+                    frozen_commit: string;
+                    frozen_data_version: string;
+                };
+            } | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -2530,6 +2714,25 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": components["schemas"]["ReplayFrameDto"];
+                };
+            };
+        };
+    };
+    CaseStudyController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseStudyResultDto_Output"];
                 };
             };
         };
