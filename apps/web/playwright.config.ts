@@ -3,16 +3,27 @@
  * started on 3101) and the Next app (built, then started on 3100). Ports differ from the dev
  * defaults (3000/3001) so a running dev server never gets tested by accident, and `DATA_SCOPE`
  * is pinned to `fixture`: e2e never touches StatsBomb data (docs/DATA_LICENCES.md).
+ *
+ * A server already on either port is never reused: other worktrees use the same ports, so it may
+ * be another folder's code. The run stops with a message instead (e2e/ports.ts).
  */
 import { defineConfig, devices } from '@playwright/test';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertPortsFree } from './e2e/ports';
 
 const API_PORT = 3101;
 const WEB_PORT = 3100;
 const API_URL = `http://localhost:${API_PORT}`;
 const webDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(webDir, '..', '..');
+
+// Only the first load checks: workers load this file again once the servers are up, and inherit
+// the variable. `--list` starts no server.
+if (!process.env.SCOUTLENS_PORTS_CHECKED && !process.argv.includes('--list')) {
+  await assertPortsFree([API_PORT, WEB_PORT]);
+  process.env.SCOUTLENS_PORTS_CHECKED = '1';
+}
 
 export default defineConfig({
   testDir: './e2e',
@@ -29,7 +40,7 @@ export default defineConfig({
       cwd: repoRoot,
       url: `${API_URL}/health`,
       timeout: 180_000,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       env: {
         DATA_SCOPE: 'fixture',
         DATA_DIR: resolve(repoRoot, 'data'),
@@ -46,7 +57,7 @@ export default defineConfig({
       cwd: webDir,
       url: `http://localhost:${WEB_PORT}`,
       timeout: 240_000,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       env: { API_URL, NODE_ENV: 'production' },
     },
   ],
