@@ -39,7 +39,7 @@ They live in `data/pipeline/config/frozen.ts` and come from section 2 of the rul
 | Smallest percentile pool | 20 | 20 |
 | Minutes needed in each half, similarity | 450 | 225 |
 
-The build also fixes three choices to what the app ships, because the rules allow no new model selection: logistic regression for xG, noise-whitened cosine for similarity, and the 29 metrics that have priors. A fresh choice on half a season would have picked XGBoost for xG. For similarity it would have picked the same method.
+The build also fixes three choices to what the app ships, because the rules allow no new model selection: logistic regression for xG, noise-whitened cosine for similarity, and the 43 metrics that have priors. A fresh choice on half a season would have picked XGBoost for xG. For similarity it would have picked the same method.
 
 The frozen database is built on one thread. DuckDB otherwise adds numbers up in a different order each time, which changes the last bits of a sum. In a first run that was enough to swap the percentiles of two players who were almost exactly level on one metric. On one thread, every run gives the same picks.
 
@@ -75,7 +75,7 @@ Two things follow from the rules and are worth knowing:
 
 **On the real data**
 
-`data:frozen:verify` copies the raw data, gives all 190 later matches wrong scores and unreadable event files, and runs the whole build again. The result was identical: all 24 tables were unchanged, and no number in any model file differed.
+`data:frozen:verify` copies the raw data, gives all 190 later matches wrong scores and unreadable event files, and runs the whole build again. The result was identical: all 31 tables were unchanged, and no number in any model file differed.
 
 The same test was then run once more with the normal build moved away and all 40,714 numbers in the committed models and reports scrambled. The result was identical again, so the frozen build takes no number from the full-season models. This was a one-off and is not part of the command.
 
@@ -108,8 +108,8 @@ These figures describe the two versions side by side. They are **not like for li
 | Model | Figure | Frozen | Full season |
 |---|---|---|---|
 | xT | Moves the grid was fitted on | 323,467 | 645,570 |
-| Priors | Error removed, fitted on odd matches and tested on even | 27.7% [23.9%, 30.3%] | 26.5% [23.9%, 28.6%] |
-| Priors | 80% ranges that held the even-match value | 80.6% | 82.0% |
+| Priors | Error removed, fitted on odd matches and tested on even | 27.7% [24.2%, 30.1%] | 26.2% [23.9%, 28.1%] |
+| Priors | 80% ranges that held the even-match value | 81.0% | 82.1% |
 | Similarity | Same player found in the top 5, 225 minutes per half | 54.9% of 307 | 67.0% of 332 |
 | Similarity | Same player found in the top 5, 450 minutes per half | 68.5% of 216 | 69.0% of 321 |
 
