@@ -130,6 +130,75 @@ export interface CheckOptions {
   openfootball?: () => Promise<OpenFootballLoad>;
 }
 
+/** Float noise allowed between two sums of the same shots' xG. */
+const XG_TOLERANCE = 1e-6;
+
+/**
+ * The set-piece types must add back up to each team's known figures. Penalties and open play are
+ * types too, so only own goals sit outside them; `set_pieces` is a subtotal and is never summed.
+ */
+export async function checkSetPieces(conn: DuckDBConnection): Promise<CheckResult[]> {
+  const count = async (sql: string): Promise<number> => {
+    const r = await rows<{ n: string }>(conn, sql);
+    return Number(r[0]?.n ?? 0);
+  };
+  const result = (name: string, off: number, severity: 'fail' | 'warn'): CheckResult => ({
+    name,
+    status: off === 0 ? 'pass' : severity,
+    detail: `differences=${off}`,
+  });
+  const types = (excluded: string): string => `
+    SELECT comp_season, team_id, side, sum(shots) AS shots, sum(goals) AS goals, sum(xg) AS xg
+    FROM team_set_piece WHERE origin NOT IN (${excluded}) GROUP BY 1, 2, 3`;
+  const sided = `
+    SELECT s.comp_season, s.team_id, v.side,
+      CASE v.side WHEN 'for' THEN s.gf ELSE s.ga END AS goals,
+      CASE v.side WHEN 'for' THEN s.own_goals_for ELSE s.own_goals_against END AS own_goals,
+      CASE v.side WHEN 'for' THEN s.xg_for ELSE s.xg_against END AS xg
+    FROM team_season s CROSS JOIN (VALUES ('for'), ('against')) v(side)`;
+
+  const xg = await count(`
+    WITH season AS (${sided}), sp AS (${types(`'set_pieces'`)})
+    SELECT count(*)::VARCHAR AS n FROM season LEFT JOIN sp USING (comp_season, team_id, side)
+    WHERE season.xg IS NOT NULL AND (sp.xg IS NULL OR abs(sp.xg - season.xg) > ${XG_TOLERANCE})`);
+
+  const nonPenalty = await count(`
+    WITH tm AS (
+      SELECT m.comp_season, t.team_id, v.side, sum(t_side.np_shots) AS shots, sum(t_side.npxg) AS npxg
+      FROM team_match t
+      CROSS JOIN (VALUES ('for'), ('against')) v(side)
+      JOIN team_match t_side ON t_side.match_id = t.match_id
+        AND t_side.team_id = CASE v.side WHEN 'for' THEN t.team_id ELSE t.opp_id END
+      JOIN matches m ON m.match_id = t.match_id
+      GROUP BY 1, 2, 3
+    ), sp AS (${types(`'set_pieces', 'penalty'`)})
+    SELECT count(*)::VARCHAR AS n FROM tm LEFT JOIN sp USING (comp_season, team_id, side)
+    WHERE sp.shots IS DISTINCT FROM tm.shots
+      OR (tm.npxg IS NOT NULL AND (sp.xg IS NULL OR abs(sp.xg - tm.npxg) > ${XG_TOLERANCE}))`);
+
+  const goals = await count(`
+    WITH season AS (${sided}), sp AS (${types(`'set_pieces'`)})
+    SELECT count(*)::VARCHAR AS n FROM season LEFT JOIN sp USING (comp_season, team_id, side)
+    WHERE sp.goals + season.own_goals IS DISTINCT FROM season.goals`);
+
+  const sides = await count(`
+    SELECT count(*)::VARCHAR AS n FROM (
+      SELECT comp_season, origin FROM team_set_piece GROUP BY 1, 2
+      HAVING sum(shots) FILTER (WHERE side = 'for') IS DISTINCT FROM sum(shots) FILTER (WHERE side = 'against')
+        OR sum(goals) FILTER (WHERE side = 'for') IS DISTINCT FROM sum(goals) FILTER (WHERE side = 'against')
+        OR sum(restarts) FILTER (WHERE side = 'for') IS DISTINCT FROM sum(restarts) FILTER (WHERE side = 'against')
+        OR abs(COALESCE(sum(xg) FILTER (WHERE side = 'for'), 0)
+             - COALESCE(sum(xg) FILTER (WHERE side = 'against'), 0)) > ${XG_TOLERANCE}
+    )`);
+
+  return [
+    result("set-piece types add up to each team's xG for and against", xg, 'fail'),
+    result('non-penalty types match the non-penalty shots and npxG', nonPenalty, 'fail'),
+    result("goals by type plus own goals equal each team's goals", goals, 'warn'),
+    result("the league's set pieces for equal its set pieces against", sides, 'fail'),
+  ];
+}
+
 export async function runChecks(
   duckdbPath: string,
   options: CheckOptions = {},
@@ -269,6 +338,8 @@ export async function runChecks(
       unclosed === 0 ? 'pass' : 'fail',
       `unclosed=${unclosed} of ${seasons.length}`,
     );
+
+    results.push(...(await checkSetPieces(duck.conn)));
 
     // Only when the whole season is loaded: a partial scope would legitimately differ.
     const plRows = await rows<{ name: string; pts: number; matches: number }>(

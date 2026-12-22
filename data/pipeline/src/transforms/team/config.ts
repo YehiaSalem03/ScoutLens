@@ -23,6 +23,26 @@ export interface TeamMetricConfig {
   poissonMaxGoals: number;
   /** Minutes with a published percentile a position group needs to be scored. */
   minGroupMinutes: number;
+  setPieces: SetPieceConfig;
+}
+
+export interface SetPieceConfig {
+  /** A shot this many seconds or fewer after a restart still counts as that set piece. */
+  windowSeconds: number;
+  /** A free-kick pass from this x or beyond (acting team's frame, yards) starts a set piece. */
+  freeKickMinX: number;
+  /** A throw-in from this x or beyond is a long throw when it also lands in the box. */
+  longThrowMinX: number;
+  /** The penalty area (acting team's frame, yards): x from boxMinX, y from boxMinY to boxMaxY. */
+  boxMinX: number;
+  boxMinY: number;
+  boxMaxY: number;
+  /** Central share of the likely range, for ranks and for goals from the same chances. */
+  range: number;
+  /** Rounds of match resampling behind a rank's likely range. */
+  resamples: number;
+  /** Seed of the resampling. */
+  seed: number;
 }
 
 export function defaultTeamMetricConfig(): TeamMetricConfig {
@@ -36,5 +56,16 @@ export function defaultTeamMetricConfig(): TeamMetricConfig {
     highTurnoverPlayPatterns: t.highTurnoverPlayPatterns.value,
     poissonMaxGoals: t.poissonMaxGoals.value,
     minGroupMinutes: t.minGroupMinutes.value,
+    setPieces: {
+      windowSeconds: t.setPieceWindowSeconds.value,
+      freeKickMinX: t.setPieceFreeKickMinX.value,
+      longThrowMinX: t.setPieceLongThrowMinX.value,
+      boxMinX: t.setPieceBoxMinX.value,
+      boxMinY: t.setPieceBoxMinY.value,
+      boxMaxY: t.setPieceBoxMaxY.value,
+      range: t.setPieceRange.value,
+      resamples: t.setPieceResamples.value,
+      seed: t.setPieceSeed.value,
+    },
   };
 }

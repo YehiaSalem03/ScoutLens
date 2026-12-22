@@ -83,6 +83,17 @@ describe('fixture A build', () => {
     expect(v?.n).toBe('0');
   }, 30_000);
 
+  it('gives every shot a set-piece origin and every team all its types', async () => {
+    const paths = scopePaths(resolveScope('fixture', 'a'), dataDir);
+    const [r] = await query<{ origins: string; types: string }>(
+      paths.duckdbPath,
+      `SELECT (SELECT count(*) FROM shot_origin)::VARCHAR AS origins,
+              (SELECT count(*) FROM team_set_piece)::VARCHAR AS types`,
+    );
+    // The 10 shots, and 2 teams x 2 sides x 7 types.
+    expect(r).toEqual({ origins: '10', types: '28' });
+  });
+
   it('team points match the recorded scores', async () => {
     const paths = scopePaths(resolveScope('fixture', 'a'), dataDir);
     const [r] = await query<{ bad: string }>(

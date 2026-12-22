@@ -1,6 +1,6 @@
 /**
- * Fills team_match, team_season and position_strength from the events, shots, matches and
- * player metric tables already in the database.
+ * Fills team_match, team_season, position_strength and the set-piece tables from the events,
+ * shots, matches and player metric tables already in the database.
  *
  * Design position: a pure function of the loaded tables (idempotent: it clears its tables
  * first), run inside the build before the file is renamed into place. It must run AFTER
@@ -20,6 +20,7 @@ import {
   poissonTotalOutcome,
   shiftGoals,
 } from './probability.ts';
+import { applySetPieces } from './set-pieces.ts';
 import {
   CREATE_EV_SQL,
   CREATE_SHOTS_SQL,
@@ -125,6 +126,7 @@ export async function applyTeamMetrics(
     await conn.run(createHighTurnoverSql(config));
     await conn.run(insertTeamMatchSql(config, available));
     if (available.xg) await applyOutcomeProbabilities(conn, config);
+    await applySetPieces(conn, config.setPieces, available.xg);
     await conn.run(INSERT_TEAM_SEASON_SQL);
     for (const stmt of createKeyMetricSql(keyPairs)) await conn.run(stmt);
     await conn.run(insertPositionStrengthSql(config));

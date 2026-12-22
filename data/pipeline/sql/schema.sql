@@ -209,3 +209,36 @@ SELECT e.*,
   CASE WHEN e.team_id = m.home_team_id THEN e.end_x ELSE 120 - e.end_x END AS end_x_home,
   CASE WHEN e.team_id = m.home_team_id THEN e.end_y ELSE 80 - e.end_y END AS end_y_home
 FROM events e JOIN matches m ON m.match_id = e.match_id;
+
+-- One row per shot of a scored match (no shoot-outs), with the set piece it came from: corner,
+-- free_kick, direct_free_kick, long_throw, penalty or open_play (docs/METRICS.md, "Set pieces").
+-- Everything set-piece related reads this table. taker_id is who took the restart (the shooter for a
+-- direct attempt). seconds_after is 0 for a direct attempt. Both are NULL for penalty and open_play.
+CREATE TABLE shot_origin (
+  event_id UUID PRIMARY KEY, match_id INT, team_id INT, origin TEXT, taker_id INT NULL,
+  seconds_after DOUBLE NULL
+);
+
+-- Per team-season, side ('for' the team, or 'against' it) and type, zeros included. `set_pieces` is
+-- the subtotal of corner, free_kick, direct_free_kick and long_throw, never to be added to them.
+-- restarts counts the acting side's qualifying restarts (NULL for penalty and open_play). goals_lo and
+-- goals_hi are the goals the same chances give in the central setPieceRange of cases. xg and goal
+-- ranges are NULL when the xG model was not applied. Ranks exist for set_pieces and corner only: per
+-- match played, 1 = most for, fewest against; rank_*_lo/hi are the likely range from resampling matches.
+CREATE TABLE team_set_piece (
+  comp_season TEXT, team_id INT, side TEXT, origin TEXT, restarts INT NULL, shots INT, goals INT,
+  xg DOUBLE NULL, goals_lo INT NULL, goals_hi INT NULL,
+  rank_shots INT NULL, rank_shots_lo INT NULL, rank_shots_hi INT NULL,
+  rank_xg INT NULL, rank_xg_lo INT NULL, rank_xg_hi INT NULL,
+  PRIMARY KEY (comp_season, team_id, side, origin)
+);
+
+-- Who took each team's set pieces in a season. corners, free_kicks, long_throws and
+-- direct_free_kicks count the restarts the player took; direct_goals the goals from the last.
+-- shots, goals and xg are what followed their corners, free kicks and long throws (direct free-kick
+-- shots excluded); xg is NULL when the xG model was not applied.
+CREATE TABLE team_set_piece_taker (
+  comp_season TEXT, team_id INT, player_id INT, corners INT, free_kicks INT, long_throws INT,
+  direct_free_kicks INT, direct_goals INT, shots INT, goals INT, xg DOUBLE NULL,
+  PRIMARY KEY (comp_season, team_id, player_id)
+);

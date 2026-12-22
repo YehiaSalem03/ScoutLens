@@ -276,7 +276,8 @@ convolution in `probability.ts` and the bridge in `bridge.ts`, run by `applyTeam
 the player metrics (position strength reads player percentiles). Tests:
 `data/pipeline/src/transforms/team/*.test.ts` over hand-placed events; every expected number
 is counted on paper. Thresholds are in `TUNABLES.team`. Tables: `team_match` (one row per team
-per scored match), `team_season`, `position_strength`. Only playing periods count (a shoot-out
+per scored match), `team_season`, `position_strength`, plus `shot_origin`, `team_set_piece` and
+`team_set_piece_taker` (see "Set pieces" below). Only playing periods count (a shoot-out
 is not a match event). Goals and points come from the recorded score, not from re-counting
 shots; `data:check` warns if the two disagree.
 
@@ -305,6 +306,114 @@ columns are NULL (not 0) when the model was not applied.
 Team-level limits: PPDA and field tilt are match-level in the actor's frame and ignore score
 state; xPts ignores the correlation between a team's own shots (a chain of rebounds is not
 independent); a red card is not modelled.
+
+### Set pieces
+
+Implementation: `data/pipeline/src/transforms/team/set-pieces.ts`, run by `applyTeamMetrics`.
+Tests: `set-pieces.test.ts` over hand-placed events. Thresholds are the `setPiece*` entries of
+`TUNABLES.team`. Only scored matches and playing periods count.
+
+**When a set piece ends.** StatsBomb's `play_pattern` labels a whole possession, so a shot long
+after a corner still reads "From Corner". Here a shot belongs to a set piece only if it comes
+**20 seconds or less** after the team's own restart, in the same possession. The restart is the
+latest corner, free-kick or throw-in pass, or direct free-kick or corner shot, before the shot;
+a later restart that does not qualify (a short throw, say) replaces an earlier one.
+
+The signal used to pick the window was centre-backs, who shoot mostly when they have gone up for
+a set piece (1% of open-play shots). Share of shots by centre-backs, Premier League 2015/16:
+
+| Seconds after the restart | 0 to 5 | 5 to 10 | 10 to 15 | 15 to 20 | 20 to 30 | 30 to 45 |
+|---|---|---|---|---|---|---|
+| Corner | 39% | 19% | 18% | 21% | 9% | 3% |
+| Free kick | 27% | 12% | 10% | 6% | 3% | 1% |
+
+- Counting the whole possession would give 1,668 corner shots instead of 1,535.
+- An action limit gives a similar but blurrier line (centre-backs still take 18% of shots after 5
+  passes), and seconds are easier to explain.
+- The choice is not fragile: with 15 or 25 seconds no team moves more than 2 places on set-piece
+  xG, with 10 or 30 seconds no more than 4.
+- Only about 20 shots came within 20 seconds of a corner but in a later possession, so staying
+  inside the possession loses very little.
+- **The 20 seconds were chosen after looking at this season's league-wide timing.** It has not
+  been checked on another season.
+
+**Types.** The first rule that fits wins: penalty, direct free kick, direct corner, then the
+latest restart within the window, otherwise open play.
+
+| Type | Rule | Shots | Goals | xG |
+|---|---|---|---|---|
+| Corners | Within 20 s of the corner, plus a direct corner | 1,535 | 136 | 155.8 |
+| Free kicks | Played as a pass from the opponent's half (x >= 60), within 20 s; includes rebounds from a direct attempt | 768 | 69 | 82.0 |
+| Direct free kicks | The shot itself | 401 | 25 | 17.6 |
+| Long throws | Thrown from the final third (x >= 80) into the penalty area (x >= 102, y 18 to 62), within 20 s | 99 | 7 | 11.4 |
+| **Set pieces** | **The four above** | **2,803** | **237** | **266.7** |
+| Penalties | The kick only; a rebound is open play | 91 | 74 | 71.6 |
+| Open play | Everything else, including the other team's shots in a restart's possession | 7,014 | 677 | 656.7 |
+| Own goals | Credited to no type | | 38 | |
+
+Goals add up to 1,026 and xG to 995.0, the league totals. Open play plus set pieces equals the
+non-penalty shots and npxG. `data:check` verifies, per team and for both sides, that the types add
+up to the xG, that the non-penalty types match `team_match`, that goals plus own goals equal the
+score (a warning, like the goals check), and that the league's "for" equals its "against".
+
+- **Penalties are separate:** they are not a routine a team builds.
+- **Direct free kicks are a line of their own inside set pieces.** They depend on one kicker and
+  are worth 0.04 xG each, against 0.11 for a delivered free kick.
+- **Free kicks from a team's own half are open play:** centre-backs take about 2% of the shots
+  that follow them.
+- **Of the throw-ins only long throws into the box count.** After other throw-ins shots look like
+  open play (centre-backs 1 to 3%); after a throw into the box centre-backs take about 10%.
+  Counting every final-third throw would add about 536 ordinary open-play shots. The cost is
+  small numbers: about 5 shots per team.
+- **Restarts taken** count corners (direct ones included), opponent-half free kicks played as a
+  pass, throws into the box and direct free-kick shots. A rebound from a direct attempt is a
+  free-kick shot with no free kick counted for it.
+
+**Takers** (`team_set_piece_taker`) are who took the restart. The shots, goals and xG beside them
+are what followed their corners, free kicks and long throws; their direct free-kick shots are
+counted apart.
+
+**Ranks** are per match played, 1 = most for and fewest against, ties sharing a rank. Only shots
+and xG of all set pieces and of corners are ranked; goals and the other types show plain counts.
+Each rank has a **likely range**: the team's matches (and every other team's) are redrawn with
+replacement 2,000 times with a fixed seed, the league is ranked each time, and the range is the
+middle 80% of those ranks, widened if needed to hold the observed rank. Ranges are often about 10
+places wide out of 20.
+
+**Why goals are never ranked.** Each team's 38 matches were split in half at random 300 times to
+see whether the halves agree, and the agreement stepped up to a full season with Spearman-Brown
+(1 is perfect, 0 is pure luck; open-play xG scores 0.88):
+
+| All set pieces | For | Against |
+|---|---|---|
+| Shots | 0.67 | 0.43 |
+| xG | 0.54 | 0.15 |
+| Goals | 0.12 | 0.03 |
+
+Corners, measured the same way:
+
+| Corners | For | Against |
+|---|---|---|
+| Shots | 0.69 | 0.35 |
+| xG | 0.52 | 0.21 |
+| Goals | 0.15 | 0.30 |
+
+Goals are shown beside the range the chances would normally give (`goals_lo`, `goals_hi`: the
+middle 80% of the exact Poisson-binomial distribution used for xPts). In a trial 37 of 40 team
+totals fell inside their range. The whole league scored 237 set-piece goals from 266.7 xG, and
+StatsBomb's own xG was also above the goals for corners, so a team slightly under its xG is normal.
+
+**Not the same as the "set-piece share" in Style of play.** That figure
+(`set_piece_xg_share`) is unchanged: it is the share of non-penalty xG from possessions that
+StatsBomb labels `From Corner` or `From Free Kick`, however long after the restart and from
+anywhere on the pitch, without long throws. The two rank teams up to 9 places apart.
+
+Set-piece limits:
+
+- A penalty won from a corner counts as a penalty, not a corner.
+- Own goals after a set piece are not credited to the set piece.
+- "Targets" means who shoots. The data cannot show who was aimed at but never reached the ball.
+- 20 teams is a small sample, so the reliability figures are themselves rough.
 
 ## ScoutLens match rating
 

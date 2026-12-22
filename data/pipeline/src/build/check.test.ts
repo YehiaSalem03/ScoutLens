@@ -12,8 +12,10 @@ import type { OpenFootballMatch } from '../providers/openfootball.ts';
 import { TransportError } from '../transport.ts';
 import type { Transport } from '../transport.ts';
 import { newDb, q } from '../transforms/player/test-support.ts';
+import { applyTeamMetrics } from '../transforms/team/index.ts';
+import { addLeague, addTeamShots } from '../transforms/team/test-support.ts';
 import type { Duck } from './duck.ts';
-import { OPENFOOTBALL_CHECK_NAME, checkOpenFootball } from './check.ts';
+import { OPENFOOTBALL_CHECK_NAME, checkOpenFootball, checkSetPieces } from './check.ts';
 
 /** Synthetic results in openfootball's layout and naming ("FC" suffixes on some clubs only). */
 const FILE = JSON.stringify({
@@ -200,5 +202,66 @@ describe('checkOpenFootball', () => {
     expect(r.detail).toContain('fell back to the built-in final table');
     // The helper is a pure read: it did not touch the database.
     expect(await q(duck, 'SELECT count(*) AS n FROM matches')).toEqual([{ n: '2' }]);
+  });
+});
+
+describe('checkSetPieces', () => {
+  const [XG, NON_PENALTY, GOALS, SIDES] = [0, 1, 2, 3];
+  let duck: Duck;
+  /** Team 10 beats team 20 1-0: one shot of 0.3 that scores, and one of 0.2 by team 20. */
+  beforeAll(async () => {
+    duck = await newDb();
+    await addLeague(duck, [{ id: 1, home: 10, away: 20, homeScore: 1, awayScore: 0 }]);
+    await addTeamShots(duck, [
+      { team: 10, xg: 0.3, goal: true },
+      { team: 20, xg: 0.2 },
+    ]);
+  });
+  afterAll(() => duck.close());
+
+  /** Rebuilds the tables, plants one error, and returns the statuses in check order. */
+  const planted = async (sql: string): Promise<string[]> => {
+    await applyTeamMetrics(duck.conn);
+    await duck.conn.run(sql);
+    return (await checkSetPieces(duck.conn)).map((r) => r.status);
+  };
+  const open = `origin = 'open_play' AND team_id = 10 AND side = 'for'`;
+
+  it('passes on what the build writes', async () => {
+    expect(await planted('SELECT 1')).toEqual(['pass', 'pass', 'pass', 'pass']);
+  });
+
+  it('fails when the types no longer add up to the xG', async () => {
+    const status = await planted(
+      `UPDATE team_season SET xg_for = xg_for + 0.001 WHERE team_id = 10`,
+    );
+    expect(status).toEqual(['fail', 'pass', 'pass', 'pass']);
+  });
+
+  it('fails when a team-season has no set-piece rows at all', async () => {
+    const status = await planted(`DELETE FROM team_set_piece WHERE team_id = 10`);
+    expect(status[XG]).toBe('fail');
+    expect(status[NON_PENALTY]).toBe('fail');
+  });
+
+  it('fails when a non-penalty shot goes missing', async () => {
+    const status = await planted(`UPDATE team_set_piece SET shots = shots - 1 WHERE ${open}`);
+    expect(status[NON_PENALTY]).toBe('fail');
+    expect(status[XG]).toBe('pass');
+    // One side of the league no longer matches the other either.
+    expect(status[SIDES]).toBe('fail');
+  });
+
+  it('warns when goals plus own goals miss the score', async () => {
+    const status = await planted(`UPDATE team_season SET gf = gf + 1 WHERE team_id = 10`);
+    expect(status).toEqual(['pass', 'pass', 'warn', 'pass']);
+    expect(status[GOALS]).toBe('warn');
+  });
+
+  it("fails when the league's for and against differ", async () => {
+    const status = await planted(
+      `UPDATE team_set_piece SET restarts = 1 WHERE origin = 'corner' AND team_id = 10 AND side = 'for'`,
+    );
+    expect(status).toEqual(['pass', 'pass', 'pass', 'fail']);
   });
 });

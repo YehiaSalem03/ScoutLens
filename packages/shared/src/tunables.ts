@@ -373,6 +373,40 @@ export const TUNABLES = {
       ['Regular Play', 'From Counter'] as readonly string[],
       'StatsBomb play patterns of possessions won from the opponent in open play; every other pattern starts from a restart or the keeper.',
     ),
+    /** Seconds after a restart in which a shot still counts as that set piece. */
+    setPieceWindowSeconds: tunable(
+      20,
+      "pl1516: centre-backs, who shoot mostly from set pieces, take 21% of shots 15 to 20 s after a corner and 9% at 20 to 30 s (free kicks 6% and 3%; 1% in open play). Chosen after looking at this season's league-wide timing.",
+    ),
+    /** x floor (acting-team frame) of a free-kick pass that starts a set piece. */
+    setPieceFreeKickMinX: tunable(
+      60,
+      "The opponent's half of a 120-yard pitch. pl1516: centre-backs take about 2% of the shots that follow a free kick from a team's own half.",
+    ),
+    /** x floor (acting-team frame) a throw-in is taken from to be a long throw. */
+    setPieceLongThrowMinX: tunable(
+      80,
+      'pl1516: after other throw-ins shots look like open play (centre-backs 1 to 3%); after a final-third throw into the box they take about 10%.',
+    ),
+    /** The penalty area a long throw must land in (yards, acting-team frame). */
+    setPieceBoxMinX: tunable(102, 'StatsBomb pitch: the penalty area starts 18 yards from goal.'),
+    setPieceBoxMinY: tunable(
+      18,
+      'StatsBomb pitch: the near edge of the 44-yard wide penalty area.',
+    ),
+    setPieceBoxMaxY: tunable(62, 'StatsBomb pitch: the far edge of the 44-yard wide penalty area.'),
+    /** Times each team's matches are resampled for the likely range of a set-piece rank. */
+    setPieceResamples: tunable(
+      2000,
+      'Design choice: enough draws that the 10th and 90th percentile rank stay put; a build computes them in seconds.',
+    ),
+    /** Central share of the likely range, for set-piece ranks and goals. */
+    setPieceRange: tunable(
+      0.8,
+      'Design choice: the 80% interval used elsewhere for ranges. pl1516: 37 of 40 team set-piece goal totals fell inside it in a trial.',
+    ),
+    /** Seed of the resampling, so two builds of the same data agree. */
+    setPieceSeed: tunable(1516, 'Arbitrary fixed seed; any value serves, it must only not change.'),
     /** Goals above which the Poisson-total comparison folds its tail into one bucket. */
     poissonMaxGoals: tunable(
       20,

@@ -29,6 +29,11 @@ export interface TeamEv {
   possession?: number;
   /** The team in possession; the acting team when absent. */
   possessionTeam?: number;
+  /** Time on the match clock in milliseconds; events are a second apart when absent. */
+  tMs?: number;
+  player?: number;
+  /** Pass subtype ('Corner', 'Free Kick', 'Throw-in'); NULL when absent, which is open play. */
+  passType?: string | null;
 }
 
 let nextId = 1000;
@@ -41,27 +46,31 @@ export async function addTeamEvents(duck: Duck, events: TeamEv[]): Promise<strin
     idx += 1;
     const id = uuid(nextId);
     ids.push(id);
-    return `('${id}', ${e.match ?? 1}, ${idx}, ${e.period ?? 1}, 0, 0, ${idx * 1000}, ${e.team}, 1, ${e.possession ?? idx},
+    return `('${id}', ${e.match ?? 1}, ${idx}, ${e.period ?? 1}, 0, 0, ${e.tMs ?? idx * 1000}, ${e.team}, ${e.player ?? 1}, ${e.possession ?? idx},
       ${str(e.pattern ?? 'Regular Play')}, '${e.type}', ${str(e.outcome)}, ${num(e.x)}, ${num(e.y)},
       ${num(e.endX)}, ${num(e.endY)}, NULL, FALSE, NULL, ${num(e.xt)}, NULL,
-      NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, FALSE, ${e.possessionTeam ?? e.team})`;
+      ${str(e.passType)}, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, FALSE, ${e.possessionTeam ?? e.team})`;
   });
   if (values.length > 0) await duck.conn.run(`INSERT INTO events VALUES ${values.join(',\n')}`);
   return ids;
 }
 
-/** A shot is an event plus a shots row; xg may be null (model not applied). */
-export async function addTeamShots(
-  duck: Duck,
-  shots: {
-    team: number;
-    xg: number | null;
-    goal?: boolean;
-    penalty?: boolean;
-    match?: number;
-    period?: number;
-  }[],
-): Promise<void> {
+export interface TeamShot {
+  team: number;
+  xg: number | null;
+  goal?: boolean;
+  penalty?: boolean;
+  match?: number;
+  period?: number;
+  possession?: number;
+  tMs?: number;
+  player?: number;
+  /** StatsBomb shot type ('Open Play', 'Free Kick', 'Corner', 'Penalty'); NULL when absent. */
+  shotType?: string;
+}
+
+/** A shot is an event plus a shots row; xg may be null (model not applied). Returns the event ids. */
+export async function addTeamShots(duck: Duck, shots: TeamShot[]): Promise<string[]> {
   const ids = await addTeamEvents(
     duck,
     shots.map((s) => ({
@@ -71,15 +80,19 @@ export async function addTeamShots(
       y: 40,
       match: s.match,
       period: s.period,
+      possession: s.possession,
+      tMs: s.tMs,
+      player: s.player,
     })),
   );
   const values = shots.map(
     (s, i) =>
-      `('${ids[i]}', ${s.match ?? 1}, ${s.team}, 1, 100, 40, 10, NULL, NULL, NULL, NULL, FALSE, FALSE,
+      `('${ids[i]}', ${s.match ?? 1}, ${s.team}, ${s.player ?? 1}, 100, 40, 10, NULL, NULL, ${str(s.shotType)}, NULL, FALSE, FALSE,
       NULL, NULL, NULL, ${s.penalty ? 'TRUE' : 'FALSE'}, '${s.goal ? 'Goal' : 'Saved'}',
       ${s.goal ? 'TRUE' : 'FALSE'}, ${num(s.xg)}, NULL, NULL, NULL, NULL, FALSE, FALSE, FALSE, NULL, NULL, NULL)`,
   );
   if (values.length > 0) await duck.conn.run(`INSERT INTO shots VALUES ${values.join(',\n')}`);
+  return ids;
 }
 
 export interface MatchSpec {
