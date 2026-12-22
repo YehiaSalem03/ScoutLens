@@ -34,7 +34,7 @@ user sees it (see [The AI layer](#the-ai-layer-and-how-it-is-checked)).
 
 ## Run it
 
-Requirements: Node 24, pnpm 12 (`corepack enable`), Docker (optional).
+Requirements: Node 24.16 or later (24.x), pnpm 12 (`corepack enable`), Docker (optional).
 
 **One command, no download (synthetic fixture data):**
 
