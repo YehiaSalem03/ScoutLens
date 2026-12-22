@@ -148,3 +148,27 @@ So Motion alone is about 55 KB of the 76 KB. Options if the budget matters: load
 after hydration (`LazyMotion` takes an async `features` import, so the layout engine and animation
 code leave the first load; elements that start hidden need their `data-reveal` fallback to stay
 visible until it arrives), or drop layout animation and go back to `domAnimation` (-16 KB).
+
+## Motion loaded after hydration (2026-12-22)
+
+The last option above, plus loading the splash's `animate` on demand and tweening chart values
+without it. Same measurement as above.
+
+| Route | before (gzip) | after (gzip) | Against main |
+|---|---|---|---|
+| `/` | 413.6 KB | 368.3 KB | +36.1 KB |
+| `/players/[id]` | 410.0 KB | 359.3 KB | +28.0 KB |
+| `/compare` | 408.6 KB | 363.2 KB | +34.0 KB |
+| `/matches` | 396.6 KB | 346.0 KB | +27.0 KB |
+| `/teams` | 396.5 KB | 345.8 KB | +27.3 KB |
+
+Home is inside the 40 KB budget. Lighthouse mobile on Home, at normal machine speed: performance
+83 to 89 (81 to 84 before), LCP 2.90 s (3.05 before), TBT 92 to 259 ms. Still short of 90 and 2.5 s.
+
+`next start` sends everything uncompressed (`compress: false`, for the replay stream), so these
+runs are pessimistic. Through a local gzip proxy first paint fell to about 1 s, and five runs of
+Home scored 99, 99, 94, 77 and 77: the two low ones had an LCP of 4.9 s, so the target is not
+reliably met there either.
+
+The cost: anything that animates in appears once the animation chunk has arrived, and a splash on a
+slow connection may be cut short by its 2 s safety net.

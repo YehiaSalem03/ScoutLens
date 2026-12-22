@@ -1,9 +1,32 @@
 'use client';
 
-import { animate } from 'motion/react';
+import { cubicBezier } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { dur, ease } from '@/lib/motion';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
+
+const easeOut = cubicBezier(...ease.out);
+
+/**
+ * Feeds `onUpdate` an eased 0 to 1, a frame at a time. Motion's `animate` would do the same, but
+ * it brings the whole animation engine into the first load of every page that draws a chart.
+ */
+function tween(
+  duration: number,
+  delay: number,
+  onUpdate: (t: number) => void,
+  onComplete: () => void,
+): () => void {
+  let start: number | null = null;
+  let frame = requestAnimationFrame(function step(now) {
+    start ??= now + delay * 1000;
+    const progress = Math.min(1, Math.max(0, (now - start) / (duration * 1000)));
+    if (progress === 1) return onComplete();
+    onUpdate(easeOut(progress));
+    frame = requestAnimationFrame(step);
+  });
+  return () => cancelAnimationFrame(frame);
+}
 
 /**
  * Numbers that grow from 0 to their real values once the element they belong to is on screen,
@@ -66,21 +89,19 @@ export function useAnimatedValues(
     const isFirst = first.current;
     first.current = false;
     setShown(from);
-    const controls = animate(0, 1, {
+    return tween(
       duration,
-      delay: isFirst ? delay : 0,
-      ease: ease.out,
-      onUpdate: (t) => {
+      isFirst ? delay : 0,
+      (t) => {
         const next = target.map((v, i) => (from[i] ?? 0) + (v - (from[i] ?? 0)) * t);
         last.current = next;
         setShown(next);
       },
-      onComplete: () => {
+      () => {
         last.current = [...target];
         setShown(null);
       },
-    });
-    return () => controls.stop();
+    );
   }, [started, reduced, key, delay, duration]);
 
   // Motion was switched off while a tween ran: the target is the answer at once.

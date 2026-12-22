@@ -59,6 +59,7 @@ export function StickyPlayerBar({
         <m.div
           role="region"
           aria-label={strings.profile.stickyLabel}
+          data-reveal=""
           // Enter only: it slides down from the top edge when the hero leaves, and just goes when it returns.
           initial={reduced ? false : { y: '-100%', opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}

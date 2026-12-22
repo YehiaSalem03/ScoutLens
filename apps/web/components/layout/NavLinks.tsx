@@ -66,6 +66,7 @@ export function NavLinks({
             <m.li
               key={item.href}
               className="flex"
+              data-reveal=""
               initial={reduced ? false : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={

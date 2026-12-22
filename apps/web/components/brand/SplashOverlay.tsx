@@ -1,12 +1,22 @@
 'use client';
 
-import { animate } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { ease, spring } from '@/lib/motion';
 import { GlassMark } from './GlassMark';
 import { finishSplash, shouldSkipSplash } from './splash';
+import type { animate } from './splash-animate';
 
-type Controls = ReturnType<typeof animate>;
+type Animate = typeof animate;
+type Controls = ReturnType<Animate>;
+
+// The animation engine stays out of the first load. A visit that will play the splash asks for it
+// as soon as this module runs, without waiting for hydration.
+const loadAnimate = () => import('./splash-animate');
+if (
+  typeof document !== 'undefined' &&
+  document.documentElement.classList.contains('splash-running')
+)
+  void loadAnimate().catch(() => {});
 
 /** Where the header glass is: the first `[data-brand-target]` that is laid out (mobile has one). */
 function headerGlass(): DOMRect | null {
@@ -49,11 +59,7 @@ export function Splash() {
 
     const running: Controls[] = [];
     let over = false;
-    const run = (...args: Parameters<typeof animate>): Controls => {
-      const controls = animate(...args);
-      running.push(controls);
-      return controls;
-    };
+    let cancelled = false;
 
     /** Ends the splash. `landed`: it flew to the header, so the overlay stays one more frame. */
     const end = (landed = false) => {
@@ -76,71 +82,84 @@ export function Splash() {
     for (const name of skipEvents)
       window.addEventListener(name, skip, { passive: true, capture: true });
 
-    const part = (name: string) => root.querySelector<SVGElement>(`[data-part="${name}"]`);
-    const rim = part('rim');
-    const halfway = part('halfway');
-    const centre = part('centre');
-    const handle = part('handle');
-    const red = part('red');
-    const blue = part('blue');
-    const sweep = part('sweep');
+    const play = (animate: Animate) => {
+      const run = (...args: Parameters<Animate>): Controls => {
+        const controls = animate(...args);
+        running.push(controls);
+        return controls;
+      };
 
-    // 150 to 650 ms: the rim traces round, the halfway line and centre circle chalk in, the handle slides out.
-    const draw = (el: SVGElement | null, delay: number, duration: number) => {
-      if (!el) return;
-      // A fully drawn dash leaves a hairline seam on a circle; drop the dashes once it is complete.
-      void run(el, { strokeDashoffset: [1, 0] }, { delay, duration, ease: ease.chalk }).then(() => {
-        el.style.strokeDasharray = 'none';
+      const part = (name: string) => root.querySelector<SVGElement>(`[data-part="${name}"]`);
+      const rim = part('rim');
+      const halfway = part('halfway');
+      const centre = part('centre');
+      const handle = part('handle');
+      const red = part('red');
+      const blue = part('blue');
+      const sweep = part('sweep');
+
+      // 150 to 650 ms: the rim traces round, the halfway line and centre circle chalk in, the handle slides out.
+      const draw = (el: SVGElement | null, delay: number, duration: number) => {
+        if (!el) return;
+        // A fully drawn dash leaves a hairline seam on a circle; drop the dashes once it is complete.
+        void run(el, { strokeDashoffset: [1, 0] }, { delay, duration, ease: ease.chalk }).then(
+          () => {
+            el.style.strokeDasharray = 'none';
+          },
+        );
+      };
+      draw(rim, 0.15, 0.5);
+      draw(halfway, 0.3, 0.3);
+      draw(centre, 0.4, 0.3);
+      if (handle) {
+        run(
+          handle,
+          { opacity: [0, 1], x: [-3, 0], y: [-3, 0] },
+          { delay: 0.45, duration: 0.2, ease: ease.out },
+        );
+      }
+      // 650 to 1050 ms: red drops, blue 90 ms later, they nudge together once, a light sweep crosses.
+      if (red) {
+        run(red, { opacity: [0, 1], y: [-16, 0] }, { ...spring.magnet, delay: 0.65 });
+        run(red, { x: [0, 2, 0] }, { delay: 0.95, duration: 0.24, ease: ease.out });
+      }
+      if (blue) {
+        run(blue, { opacity: [0, 1], y: [-16, 0] }, { ...spring.magnet, delay: 0.74 });
+        run(blue, { x: [0, -2, 0] }, { delay: 0.95, duration: 0.24, ease: ease.out });
+      }
+      if (sweep) run(sweep, { x: [0, 40] }, { delay: 0.8, duration: 0.4, ease: ease.out });
+      // 1050 to 1200 ms: the squash before the jump.
+      const squashed = run(
+        squash,
+        { scale: 0.92, y: 6 },
+        { delay: 1.05, duration: 0.15, ease: ease.out },
+      );
+
+      void squashed.then(() => {
+        if (cancelled || over) return;
+        // 1200 to 1650 ms: the jump, measured now so it lands right after a resize or on mobile.
+        const target = headerGlass();
+        const from = mark.getBoundingClientRect();
+        run(squash, { scale: 1, y: 0 }, { duration: 0.12, ease: ease.out });
+        run(bg, { opacity: 0 }, { delay: 0.2, duration: 0.25, ease: 'linear' });
+        let jump: Controls;
+        if (target) {
+          const dx = target.left + target.width / 2 - (from.left + from.width / 2);
+          const dy = target.top + target.height / 2 - (from.top + from.height / 2);
+          run(mark, { x: dx }, { duration: 0.45, ease: ease.out });
+          run(mark, { scale: target.width / from.width }, { duration: 0.45, ease: ease.out });
+          // Slow off the ground, then overshoot a touch and settle: the landing bounce.
+          jump = run(mark, { y: dy }, { duration: 0.45, ease: [0.2, 0.9, 0.3, 1.18] });
+        } else {
+          jump = run(mark, { opacity: 0 }, { duration: 0.25, ease: 'linear' });
+        }
+        void jump.then(() => end(true));
       });
     };
-    draw(rim, 0.15, 0.5);
-    draw(halfway, 0.3, 0.3);
-    draw(centre, 0.4, 0.3);
-    if (handle) {
-      run(
-        handle,
-        { opacity: [0, 1], x: [-3, 0], y: [-3, 0] },
-        { delay: 0.45, duration: 0.2, ease: ease.out },
-      );
-    }
-    // 650 to 1050 ms: red drops, blue 90 ms later, they nudge together once, a light sweep crosses.
-    if (red) {
-      run(red, { opacity: [0, 1], y: [-16, 0] }, { ...spring.magnet, delay: 0.65 });
-      run(red, { x: [0, 2, 0] }, { delay: 0.95, duration: 0.24, ease: ease.out });
-    }
-    if (blue) {
-      run(blue, { opacity: [0, 1], y: [-16, 0] }, { ...spring.magnet, delay: 0.74 });
-      run(blue, { x: [0, -2, 0] }, { delay: 0.95, duration: 0.24, ease: ease.out });
-    }
-    if (sweep) run(sweep, { x: [0, 40] }, { delay: 0.8, duration: 0.4, ease: ease.out });
-    // 1050 to 1200 ms: the squash before the jump.
-    const squashed = run(
-      squash,
-      { scale: 0.92, y: 6 },
-      { delay: 1.05, duration: 0.15, ease: ease.out },
-    );
-
-    let cancelled = false;
-    void squashed.then(() => {
-      if (cancelled || over) return;
-      // 1200 to 1650 ms: the jump, measured now so it lands right after a resize or on mobile.
-      const target = headerGlass();
-      const from = mark.getBoundingClientRect();
-      run(squash, { scale: 1, y: 0 }, { duration: 0.12, ease: ease.out });
-      run(bg, { opacity: 0 }, { delay: 0.2, duration: 0.25, ease: 'linear' });
-      let jump: Controls;
-      if (target) {
-        const dx = target.left + target.width / 2 - (from.left + from.width / 2);
-        const dy = target.top + target.height / 2 - (from.top + from.height / 2);
-        run(mark, { x: dx }, { duration: 0.45, ease: ease.out });
-        run(mark, { scale: target.width / from.width }, { duration: 0.45, ease: ease.out });
-        // Slow off the ground, then overshoot a touch and settle: the landing bounce.
-        jump = run(mark, { y: dy }, { duration: 0.45, ease: [0.2, 0.9, 0.3, 1.18] });
-      } else {
-        jump = run(mark, { opacity: 0 }, { duration: 0.25, ease: 'linear' });
-      }
-      void jump.then(() => end(true));
-    });
+    // Without the engine there is nothing to play: go straight to the page.
+    void loadAnimate().then(({ animate }) => {
+      if (!cancelled && !over) play(animate);
+    }, skip);
 
     return () => {
       cancelled = true;

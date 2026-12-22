@@ -536,6 +536,7 @@ function Message({
           // Only an answer that was just typed out pops its badge; a restored one is already there.
           <m.span
             className="inline-block"
+            data-reveal=""
             initial={turn.animate ? { opacity: 0, scale: 0.6 } : false}
             animate={{ opacity: 1, scale: 1 }}
             transition={spring.magnet}

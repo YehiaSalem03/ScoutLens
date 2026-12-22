@@ -57,6 +57,7 @@ export function EventFeed({
                 key={f.idx}
                 data-side={side}
                 data-goal={goal ? '' : undefined}
+                data-reveal=""
                 // Enter only: there is no exit, so a row past the feed size is simply gone.
                 initial={reduced ? false : { opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}

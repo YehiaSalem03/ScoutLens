@@ -395,6 +395,16 @@ table {
   }
 }
 
+/* Motion's features failed to load (app/providers.tsx): nothing may stay waiting to animate in. */
+.no-motion [data-reveal] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+.no-motion [data-chalk] {
+  stroke-dasharray: none !important;
+  stroke-dashoffset: 0 !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
