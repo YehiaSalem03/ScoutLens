@@ -30,6 +30,9 @@ const EVENT_COUNTS = `
   count(*) FILTER (WHERE type = 'Pass' AND coalesce(is_progressive, FALSE))::INTEGER AS progressive_passes,
   count(*) FILTER (WHERE type IN ${TOUCH_TYPES} AND x IS NOT NULL)::INTEGER AS touches,
   count(*) FILTER (WHERE type = 'Dribble' AND outcome = 'Complete')::INTEGER AS dribbles,
+  count(*) FILTER (WHERE aerial_won)::INTEGER AS aerials_won,
+  count(*) FILTER (WHERE type = 'Duel' AND duel_type = 'Aerial Lost')::INTEGER AS aerials_lost,
+  count(*) FILTER (WHERE type = 'Pressure' AND counterpress)::INTEGER AS counterpressures,
   count(*) FILTER (WHERE (type = 'Duel' AND outcome IN ${WON}) OR (type = 'Interception' AND outcome IN ${WON}))::INTEGER AS tackles_interceptions,
   count(*) FILTER (WHERE type = 'Dispossessed' OR type = 'Miscontrol')::INTEGER AS turnovers,
   sum(xt_added) FILTER (WHERE type IN ('Pass', 'Carry')) AS xt,
@@ -43,6 +46,9 @@ interface CountRow {
   progressive_passes: number;
   touches: number;
   dribbles: number;
+  aerials_won: number;
+  aerials_lost: number;
+  counterpressures: number;
   tackles_interceptions: number;
   turnovers: number;
   xt: number | null;
@@ -247,6 +253,9 @@ export async function buildMatchStats(db: Db, matchId: number): Promise<MatchSta
       touches: ev?.touches ?? 0,
       dribbles: ev?.dribbles ?? 0,
       tackles_interceptions: ev?.tackles_interceptions ?? 0,
+      aerials_won: ev?.aerials_won ?? 0,
+      aerials_lost: ev?.aerials_lost ?? 0,
+      counterpressures: ev?.counterpressures ?? 0,
       xt: round(xt, 3),
       yellow_cards: ev?.yellow_cards ?? 0,
       red_cards: ev?.red_cards ?? 0,

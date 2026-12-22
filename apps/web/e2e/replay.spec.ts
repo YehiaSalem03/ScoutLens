@@ -22,6 +22,9 @@ function frame(idx: number, over: Record<string, unknown> = {}) {
       end_y: 40,
       xg: null,
       xt_added: null,
+      aerial_won: false,
+      aerial_lost: false,
+      counterpress: false,
     },
     score: { home: 0, away: 0 },
     xg: { home: 0.12, away: 0 },
@@ -110,6 +113,7 @@ test.describe('Match replay', () => {
       'Waiting for the first event.',
     );
     await expect(page.getByTestId('clock')).not.toHaveText('0:00');
+    await expect(page.getByTestId('live-ball')).toBeAttached();
     await expect(page.getByRole('img', { name: /Shot map/ })).toBeVisible();
     await expect(page.getByRole('img', { name: /^Pass network/ })).toBeVisible({ timeout: 30_000 });
 
@@ -133,7 +137,12 @@ test.describe('Match replay', () => {
     await openFirstReplay(page);
     await expect(page.getByTestId('replay-status')).toHaveAttribute('data-status', 'ended');
     await expect(page.getByTestId('scoreline')).toHaveText('2 - 1');
+    await expect(page.getByTestId('live-ball')).toBeAttached();
     await expect(page.getByRole('button', { name: 'Replay from the start' })).toBeVisible();
+    // At full time the table switches to the API figures, with the two newer columns.
+    const table = page.getByTestId('player-stats');
+    await expect(table.getByRole('columnheader', { name: /Aerials/ })).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: /Counterpresses/ })).toBeVisible();
   });
 
   test('a stream that cannot start says so and can be retried', async ({ page }) => {
@@ -159,5 +168,23 @@ test.describe('Match replay', () => {
   test('an unknown match is a real 404', async ({ page }) => {
     const res = await page.goto('/matches/999999999/replay');
     expect(res?.status()).toBe(404);
+  });
+});
+
+test.describe('Match replay with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('plays, pauses and still shows the ball and the clock', async ({ page }) => {
+    await openFirstReplay(page, false);
+    await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '20×' }).click();
+    await page.getByRole('button', { name: 'Play from kick-off' }).click();
+    await expect(page.getByTestId('replay-status')).toHaveAttribute('data-status', 'live', {
+      timeout: 20_000,
+    });
+    await expect(page.getByTestId('clock')).not.toHaveText('0:00');
+    await page.getByRole('button', { name: 'Pause' }).click();
+    await expect(page.getByTestId('replay-status')).toHaveAttribute('data-status', 'paused');
+    await expect(page.getByTestId('live-ball')).toBeAttached();
+    await expect(page.getByTestId('clock')).toHaveText(/^\d+:\d{2}$/);
   });
 });

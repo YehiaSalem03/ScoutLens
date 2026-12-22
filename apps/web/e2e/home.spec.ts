@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { hydrated } from './hydration';
 
 test.describe('Home', () => {
   test('renders page 1 from the server with the attribution footer', async ({ page }) => {
@@ -121,7 +122,7 @@ test.describe('Home', () => {
     const rows = page.getByTestId('player-row');
     await expect(rows.first()).toBeVisible();
     const name = (await rows.first().getByRole('link').first().innerText()).trim();
-    await rows.first().getByRole('checkbox').check();
+    await (await hydrated(rows.first().getByRole('checkbox'))).check();
     await page.getByRole('button', { name: 'Add to shortlist' }).click();
     await page.getByRole('link', { name: 'Shortlist', exact: true }).first().click();
     await expect(page.getByTestId('column-watching').getByText(name)).toBeVisible();

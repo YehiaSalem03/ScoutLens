@@ -103,6 +103,13 @@ table {
   animation: sl-search-ring var(--dur-4) var(--ease-out);
 }
 
+/* The replay's "Play from kick-off" button breathes a yellow glow three times, then rests. */
+@keyframes sl-play-pulse {
+  50% {
+    box-shadow: var(--glow-handle);
+  }
+}
+
 /* The theme toggle's icon turns once when it is picked. */
 @keyframes sl-spin {
   from {

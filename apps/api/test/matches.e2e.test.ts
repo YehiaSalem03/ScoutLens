@@ -37,6 +37,9 @@ interface PlayerStats {
   xa: number | null;
   key_passes: number;
   passes: number;
+  aerials_won: number;
+  aerials_lost: number;
+  counterpressures: number;
   progressive_passes: number;
   yellow_cards: number;
   red_cards: number;
@@ -146,6 +149,35 @@ describe('GET /matches/:id/stats', () => {
       expect(p.rating).toBeNull();
       expect(p.rating_parts).toEqual([]);
     }
+  });
+
+  it("counts aerials and counterpresses so a player's matches add up to his season totals", async () => {
+    const matches = [9000001, 9000002];
+    const stats = await Promise.all(
+      matches.map(async (id) => (await get(`/matches/${id}/stats`).expect(200)).body as Stats),
+    );
+    const sum = (playerId: number, field: 'aerials_won' | 'aerials_lost' | 'counterpressures') =>
+      stats.reduce(
+        (s, st) => s + (st.players.find((p) => p.player_id === playerId)?.[field] ?? 0),
+        0,
+      );
+    const season = async (playerId: number, chart: string, metric: string) => {
+      const dash = (await get(`/players/${playerId}/dashboard`).expect(200)).body as {
+        charts: { id: string; rows: Record<string, unknown>[] }[];
+      };
+      const row = dash.charts
+        .find((c) => c.id === chart)!
+        .rows.find((r) => r['metric_id'] === metric)!;
+      return row['total'] as number;
+    };
+    // The left centre-back and the midfielder who presses (see players.e2e.test.ts).
+    expect(sum(90104, 'aerials_won')).toBe(await season(90104, 'aerials', 'aerials_won'));
+    expect(sum(90104, 'aerials_lost')).toBe(await season(90104, 'aerials', 'aerials_lost'));
+    expect(sum(90106, 'counterpressures')).toBe(
+      await season(90106, 'pressing', 'counterpressures'),
+    );
+    expect(sum(90104, 'aerials_won')).toBeGreaterThan(0);
+    expect(sum(90106, 'counterpressures')).toBeGreaterThan(0);
   });
 
   it('404s for an unknown match and 400s for a bad id', async () => {

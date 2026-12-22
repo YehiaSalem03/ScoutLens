@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { hydrated } from './hydration';
 
 test.describe('desktop shell', () => {
   test('marks the current screen in the top nav and keeps the data version in the footer', async ({
@@ -106,11 +107,16 @@ test.describe('phone shell (390 px)', () => {
   }) => {
     await page.goto('/');
     await expect(page.getByRole('navigation', { name: 'Primary' })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Open menu' }).click();
+    await (await hydrated(page.getByRole('button', { name: 'Open menu' }))).click();
     const drawer = page.getByRole('dialog', { name: 'Menu' });
     await expect(drawer).toBeVisible();
-    const box = await drawer.boundingBox();
-    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThanOrEqual(844 - 1);
+    // The sheet springs up: poll until its bottom edge has settled on the screen's.
+    await expect
+      .poll(async () => {
+        const box = await drawer.boundingBox();
+        return (box?.y ?? 0) + (box?.height ?? 0);
+      })
+      .toBeGreaterThanOrEqual(844 - 1);
     await drawer.getByRole('link', { name: 'Teams' }).click();
     await expect(page).toHaveURL(/\/teams/);
     await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);

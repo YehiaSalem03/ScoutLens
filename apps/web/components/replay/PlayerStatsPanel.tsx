@@ -192,6 +192,18 @@ export function PlayerStatsPanel({
         (r) => String(r.tacklesInterceptions),
       ),
       num(
+        'aerials',
+        P.cols.aerials,
+        (r) => r.aerialsWon,
+        (r) => P.aerialsValue(r.aerialsWon, r.aerialsLost),
+      ),
+      num(
+        'counterpressures',
+        P.cols.counterpressures,
+        (r) => r.counterpressures,
+        (r) => String(r.counterpressures),
+      ),
+      num(
         'xt',
         P.cols.xt,
         (r) => r.xt,

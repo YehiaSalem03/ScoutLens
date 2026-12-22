@@ -53,6 +53,10 @@ export interface PlayerTotals {
   xt: number | null;
   tacklesInterceptions: number;
   turnovers: number;
+  aerialsWon: number;
+  aerialsLost: number;
+  /** Pressure events made right after losing the ball, as the season metric counts them. */
+  counterpressures: number;
 }
 
 const empty = (): PlayerTotals => ({
@@ -68,6 +72,9 @@ const empty = (): PlayerTotals => ({
   xt: null,
   tacklesInterceptions: 0,
   turnovers: 0,
+  aerialsWon: 0,
+  aerialsLost: 0,
+  counterpressures: 0,
 });
 
 /**
@@ -110,6 +117,9 @@ export function totalsByPlayer(frames: readonly ReplayFrame[]): Map<number, Play
     if ((e.type === 'Duel' || e.type === 'Interception') && e.outcome && WON.has(e.outcome))
       t.tacklesInterceptions += 1;
     if (e.type === 'Dispossessed' || e.type === 'Miscontrol') t.turnovers += 1;
+    if (e.aerial_won) t.aerialsWon += 1;
+    if (e.aerial_lost) t.aerialsLost += 1;
+    if (e.counterpress && e.type === 'Pressure') t.counterpressures += 1;
   }
   return out;
 }
@@ -181,6 +191,9 @@ export interface PlayerRow {
   passPct: number | null;
   touches: number;
   tacklesInterceptions: number;
+  aerialsWon: number;
+  aerialsLost: number;
+  counterpressures: number;
   xt: number | null;
   events: number | null;
   yellow: number | null;
@@ -222,6 +235,9 @@ export function liveRows(
         passPct: t.passes === 0 ? null : (t.passesCompleted / t.passes) * 100,
         touches: t.touches,
         tacklesInterceptions: t.tacklesInterceptions,
+        aerialsWon: t.aerialsWon,
+        aerialsLost: t.aerialsLost,
+        counterpressures: t.counterpressures,
         xt: t.xt,
         events: t.events,
         yellow: null,
@@ -259,6 +275,9 @@ export function finalRows(match: MatchDetail, players: readonly MatchPlayerStats
         passPct: p.pass_pct,
         touches: p.touches,
         tacklesInterceptions: p.tackles_interceptions,
+        aerialsWon: p.aerials_won,
+        aerialsLost: p.aerials_lost,
+        counterpressures: p.counterpressures,
         xt: p.xt,
         events: null,
         yellow: p.yellow_cards,

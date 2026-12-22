@@ -3,7 +3,15 @@
 import { TUNABLES } from '@scoutlens/shared';
 import Link from 'next/link';
 import { parseAsArrayOf, parseAsInteger, useQueryState } from 'nuqs';
-import { useCallback, useDeferredValue, useMemo, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { buildPassNetwork, PassNetwork } from '@/components/pitch/PassNetwork';
 import { ShotMap } from '@/components/pitch/ShotMap';
 import { XgTimeline } from '@/components/pitch/XgTimeline';
@@ -11,10 +19,12 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Input';
 import type { MatchDetail, MatchStats } from '@/lib/api';
 import { strings } from '@/lib/strings';
+import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { EventFeed } from './EventFeed';
 import { Term } from '@/components/ui/Term';
 import { FollowPanel } from './FollowPanel';
 import { finalRows, liveRows, playerHref, sanitiseFollow } from './follow-model';
+import { LiveBallPitch } from './LiveBallPitch';
 import { MomentumChart } from './MomentumChart';
 import { PlayerStatsPanel } from './PlayerStatsPanel';
 import { ReplayAsk, ReplayMatchProvider } from './ReplayAsk';
@@ -119,6 +129,18 @@ function ReplayStage({
   const [followParam, setFollowParam] = useQueryState('follow', parseAsArrayOf(parseAsInteger));
   const [cursor, setCursor] = useState<number | null>(null);
   const [networkSide, setNetworkSide] = useState<Side>('home');
+  // Below lg the live pitch and the shot map share one slot; from lg up both are shown.
+  const [pitchView, setPitchView] = useState<'live' | 'shots'>('live');
+  // Play is pressed below the line-ups, so the stage would open scrolled past its own scoreboard
+  // and live pitch. Bring the top of the stage into view once, only when it starts above the screen.
+  const top = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    const el = top.current;
+    if (el && el.getBoundingClientRect().top < 0)
+      el.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+    // Once, when the stage mounts.
+  }, []);
   const replay = useReplay({
     matchId: match.match_id,
     speed,
@@ -191,8 +213,8 @@ function ReplayStage({
 
   return (
     <ReplayMatchProvider matchId={match.match_id}>
-      <div className="space-y-4">
-        <Scoreboard home={match.home.name} away={match.away.name} frame={current} />
+      <div ref={top} className="scroll-mt-20 space-y-4">
+        <Scoreboard home={match.home.name} away={match.away.name} frame={current} speed={speed} />
         <ReplayControls
           status={replay.status}
           paused={replay.paused}
@@ -228,8 +250,54 @@ function ReplayStage({
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <section
+            aria-labelledby="live-title"
+            data-testid="live-section"
+            className="space-y-2 rounded-board border border-line bg-slate p-4 lg:col-span-2"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="live-title" className="text-lg">
+                {R.live.title}
+              </h2>
+              <div
+                role="group"
+                aria-label={R.live.toggleLabel}
+                className="flex items-center gap-2 lg:hidden"
+              >
+                {(
+                  [
+                    ['live', R.live.showLive],
+                    ['shots', R.live.showShots],
+                  ] as const
+                ).map(([view, label]) => (
+                  <button
+                    key={view}
+                    type="button"
+                    aria-pressed={pitchView === view}
+                    onClick={() => setPitchView(view)}
+                    className={`rounded-token border px-3 py-1 text-base font-medium transition-colors duration-(--dur-1) ${
+                      pitchView === view
+                        ? 'border-chalk bg-chalk text-board'
+                        : 'border-line-strong text-chalk hover:bg-slate-2'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className={pitchView === 'live' ? undefined : 'hidden lg:block'}>
+              <LiveBallPitch frames={view} speed={speed} teamNames={teamNames} />
+            </div>
+            {pitchView === 'shots' && (
+              <div className="lg:hidden" data-testid="live-section-shots">
+                <ShotMap rows={shots} crop="full" />
+                <p className="text-sm text-chalk-2">{R.shotsCaveat}</p>
+              </div>
+            )}
+          </section>
+          <section
             aria-labelledby="shots-title"
-            className="space-y-2 rounded-board border border-line bg-slate p-4"
+            className="hidden space-y-2 rounded-board border border-line bg-slate p-4 lg:block"
           >
             <div className="flex items-center justify-between gap-2">
               <h2 id="shots-title" className="text-lg">

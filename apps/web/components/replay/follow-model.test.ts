@@ -35,6 +35,9 @@ function frame(
       end_y: 40,
       xg: null,
       xt_added: null,
+      aerial_won: false,
+      aerial_lost: false,
+      counterpress: false,
       ...event,
     },
     score: { home: 0, away: 0 },
@@ -135,6 +138,40 @@ describe('totalsByPlayer', () => {
     expect(bob.xg).toBeNull();
   });
 
+  it('counts aerials and counterpressures by the season rules, and only for the right events', () => {
+    const live = [
+      frame(1, { type: 'Pass', aerial_won: true }),
+      frame(2, { type: 'Duel', outcome: 'Lost', aerial_lost: true }),
+      frame(3, { type: 'Pressure', counterpress: true }),
+      frame(4, { type: 'Pressure', counterpress: false }),
+      // A counterpress flag on a Duel is not a counterpressure.
+      frame(5, { type: 'Duel', counterpress: true }),
+      // Penalty shoot-out events are left out, as in every full-time stat.
+      frame(6, { type: 'Pressure', counterpress: true, aerial_won: true }, { period: 5 }),
+    ];
+    const ann = totalsByPlayer(live).get(10)!;
+    expect(ann.aerialsWon).toBe(1);
+    expect(ann.aerialsLost).toBe(1);
+    expect(ann.counterpressures).toBe(1);
+    const liveRow = liveRows(match, live, 30).find((r) => r.playerId === 10)!;
+    expect(liveRow).toMatchObject({ aerialsWon: 1, aerialsLost: 1, counterpressures: 1 });
+    // At the last frame the live count matches what the API reports for the same events.
+    const [final] = finalRows(match, [
+      {
+        player_id: 10,
+        team_id: 2,
+        aerials_won: 1,
+        aerials_lost: 1,
+        counterpressures: 1,
+      } as MatchPlayerStats,
+    ]);
+    expect([final!.aerialsWon, final!.aerialsLost, final!.counterpressures]).toEqual([
+      liveRow.aerialsWon,
+      liveRow.aerialsLost,
+      liveRow.counterpressures,
+    ]);
+  });
+
   it('is correct for any slice of the frames, so pausing or scrubbing cannot lose a figure', () => {
     expect(totalsByPlayer(frames.slice(0, 2)).get(10)!.passes).toBe(2);
     expect(totalsByPlayer(frames.slice(0, 3)).get(10)!.goals).toBe(0);
@@ -158,6 +195,9 @@ describe('liveRating', () => {
       xt: null,
       tacklesInterceptions: 0,
       turnovers: 0,
+      aerialsWon: 0,
+      aerialsLost: 0,
+      counterpressures: 0,
     };
     expect(liveRating(none, 'ST', 9).rating).toBeNull();
     expect(liveRating(none, 'ST', 10).rating).toBe(6);
@@ -219,6 +259,9 @@ describe('finalRows and sanitiseFollow', () => {
       touches: 40,
       dribbles: 0,
       tackles_interceptions: 1,
+      aerials_won: 4,
+      aerials_lost: 2,
+      counterpressures: 7,
       xt: 0.1,
       yellow_cards: 1,
       red_cards: 0,
@@ -233,6 +276,9 @@ describe('finalRows and sanitiseFollow', () => {
       rating: 8.1,
       final: true,
       yellow: 1,
+      aerialsWon: 4,
+      aerialsLost: 2,
+      counterpressures: 7,
     });
   });
 

@@ -18,7 +18,13 @@ interface Frame {
   score: { home: number; away: number };
   xg: { home: number; away: number } | null;
   sub_impact: { available: boolean }[] | null;
-  event: { type: string; key_pass_player_id: number | null };
+  event: {
+    type: string;
+    key_pass_player_id: number | null;
+    aerial_won: boolean;
+    aerial_lost: boolean;
+    counterpress: boolean;
+  };
 }
 interface SseMessage {
   id?: string;
@@ -266,6 +272,20 @@ describe('GET /matches/:id/replay', () => {
         .every((f) => f.event.key_pass_player_id === null),
     ).toBe(true);
     expect(s.frames.every((f) => !('focus' in f))).toBe(true);
+  });
+
+  it('flags aerial wins and losses and counterpresses on the events that have them', async () => {
+    const s = stream(`/matches/${MATCH}/replay?speed=20`);
+    await playToEnd(s);
+    const ev = s.frames.map((f) => f.event);
+    expect(
+      ev.every((e) =>
+        [e.aerial_won, e.aerial_lost, e.counterpress].every((b) => typeof b === 'boolean'),
+      ),
+    ).toBe(true);
+    expect(ev.some((e) => e.aerial_won)).toBe(true);
+    expect(ev.some((e) => e.counterpress && e.type === 'Pressure')).toBe(true);
+    expect(ev.filter((e) => e.aerial_lost).every((e) => e.type === 'Duel')).toBe(true);
   });
 
   it('validates speed, from and the match id', async () => {

@@ -43,6 +43,12 @@ export interface TimelineEvent {
   xg: number | null;
   /** Joined from `shots.key_pass_id`: the player whose pass created the shot, else null. */
   key_pass_player_id?: number | null;
+  /** The event carries the aerial_won flag; absent counts as false. */
+  aerial_won?: boolean;
+  /** A Duel of type 'Aerial Lost'; absent counts as false. */
+  aerial_lost?: boolean;
+  /** The event carries the counterpress flag; absent counts as false. */
+  counterpress?: boolean;
 }
 
 export interface TimelineSub {
@@ -233,6 +239,9 @@ export function buildFrames(input: TimelineInput): ReplayFrame[] {
         end_y: e.end_y,
         xg: e.xg === null ? null : round3(e.xg),
         xt_added: e.xt_added === null ? null : round4(e.xt_added),
+        aerial_won: e.aerial_won === true,
+        aerial_lost: e.aerial_lost === true,
+        counterpress: e.counterpress === true,
       },
       score: { home: score.home, away: score.away },
       xg: hasXg ? { home: round3(xgTotal.home), away: round3(xgTotal.away) } : null,

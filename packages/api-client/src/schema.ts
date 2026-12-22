@@ -1664,6 +1664,12 @@ export interface components {
                 /** @description Completed dribbles. */
                 dribbles: number;
                 tackles_interceptions: number;
+                /** @description Events flagged aerial_won. */
+                aerials_won: number;
+                /** @description Duels of type 'Aerial Lost'. */
+                aerials_lost: number;
+                /** @description Pressures flagged as counterpresses. */
+                counterpressures: number;
                 xt: number | null;
                 yellow_cards: number;
                 red_cards: number;
@@ -1703,6 +1709,12 @@ export interface components {
                 /** @description Shots only; null when the xG model was not applied. */
                 xg: number | null;
                 xt_added: number | null;
+                /** @description The event carries StatsBomb's aerial_won flag (the winner's side of an aerial duel). */
+                aerial_won: boolean;
+                /** @description A Duel of type 'Aerial Lost' (the loser's side). */
+                aerial_lost: boolean;
+                /** @description The event is flagged as a counterpress (within 5 seconds of the team losing the ball). */
+                counterpress: boolean;
             };
             /** @description Running score; penalty shoot-out kicks are not counted. */
             score: {

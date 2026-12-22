@@ -6546,6 +6546,24 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "aerials_won": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Events flagged aerial_won."
+                },
+                "aerials_lost": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Duels of type 'Aerial Lost'."
+                },
+                "counterpressures": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Pressures flagged as counterpresses."
+                },
                 "xt": {
                   "type": "number",
                   "nullable": true
@@ -6606,6 +6624,9 @@
                 "touches",
                 "dribbles",
                 "tackles_interceptions",
+                "aerials_won",
+                "aerials_lost",
+                "counterpressures",
                 "xt",
                 "yellow_cards",
                 "red_cards",
@@ -6715,6 +6736,18 @@
               "xt_added": {
                 "type": "number",
                 "nullable": true
+              },
+              "aerial_won": {
+                "type": "boolean",
+                "description": "The event carries StatsBomb's aerial_won flag (the winner's side of an aerial duel)."
+              },
+              "aerial_lost": {
+                "type": "boolean",
+                "description": "A Duel of type 'Aerial Lost' (the loser's side)."
+              },
+              "counterpress": {
+                "type": "boolean",
+                "description": "The event is flagged as a counterpress (within 5 seconds of the team losing the ball)."
               }
             },
             "required": [
@@ -6730,7 +6763,10 @@
               "end_x",
               "end_y",
               "xg",
-              "xt_added"
+              "xt_added",
+              "aerial_won",
+              "aerial_lost",
+              "counterpress"
             ]
           },
           "score": {

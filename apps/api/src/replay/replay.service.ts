@@ -41,7 +41,10 @@ export class ReplayService {
            e.second::INTEGER AS second, e.t_ms::DOUBLE AS t_ms, e.team_id, e.player_id, e.recipient_id,
            COALESCE(NULLIF(trim(p.nickname), ''), p.name) AS player_name, e.type, e.outcome,
            e.x_home AS x, e.y_home AS y, e.end_x_home AS end_x, e.end_y_home AS end_y,
-           e.xt_added, s.xg, kp.player_id AS key_pass_player_id
+           e.xt_added, s.xg, kp.player_id AS key_pass_player_id,
+           COALESCE(e.aerial_won, FALSE) AS aerial_won,
+           COALESCE(e.type = 'Duel' AND e.duel_type = 'Aerial Lost', FALSE) AS aerial_lost,
+           COALESCE(e.counterpress, FALSE) AS counterpress
          FROM events_home_frame e
          LEFT JOIN players p ON p.player_id = e.player_id
          LEFT JOIN shots s ON s.event_id = e.event_id

@@ -38,7 +38,7 @@ export default defineConfig({
         DOCS_ENABLED: 'false',
         LOG_LEVEL: 'warn',
         // e2e fires many requests from one IP in a minute; this is not a throttling test.
-        RATE_LIMIT_DEFAULT_PER_MIN: '1000',
+        RATE_LIMIT_DEFAULT_PER_MIN: '100000',
       },
     },
     {

@@ -131,6 +131,29 @@ describe('buildFrames: running state', () => {
     expect(frames.map((f) => f.event.key_pass_player_id)).toEqual([null, 7]);
     expect(frames[0]).not.toHaveProperty('focus');
   });
+
+  it('passes the aerial and counterpress flags through, false when an event has none', () => {
+    reset();
+    const frames = buildFrames({
+      homeTeamId: HOME,
+      awayTeamId: AWAY,
+      events: [
+        ev({ t_ms: 0, team_id: HOME, type: 'Clearance', aerial_won: true }),
+        ev({ t_ms: MIN, team_id: AWAY, type: 'Duel', aerial_lost: true }),
+        ev({ t_ms: 2 * MIN, team_id: AWAY, type: 'Pressure', counterpress: true }),
+        ev({ t_ms: 3 * MIN, team_id: HOME, type: 'Pass' }),
+      ],
+      subs: [],
+    });
+    expect(
+      frames.map((f) => [f.event.aerial_won, f.event.aerial_lost, f.event.counterpress]),
+    ).toEqual([
+      [true, false, false],
+      [false, true, false],
+      [false, false, true],
+      [false, false, false],
+    ]);
+  });
 });
 
 describe('buildFrames: substitution impact (equal windows, no future)', () => {

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { MagnetDrop } from '@/components/motion/MagnetDrop';
 import { MagnetToken, type MagnetTone } from '@/components/ui/MagnetToken';
 import type { MatchDetail } from '@/lib/api';
 import { shortName } from '@scoutlens/shared';
@@ -30,20 +31,42 @@ function PitchLines() {
   );
 }
 
+/** Seconds between one magnet landing and the next, the latest any of them starts, and the wait before the away board. */
+const DROP_GAP = 0.06;
+const DROP_CAP = 0.66;
+const AWAY_WAIT = 0.2;
+
+/** When each magnet lands: the goalkeeper first, then by line up the pitch, from `base` seconds. */
+export function dropDelays(
+  placed: readonly { player: { player_id: number }; y: number }[],
+  base: number,
+): Map<number, number> {
+  // Own goal is at the bottom (y = 100): the goalkeeper drops first, then defence, midfield, attack.
+  return new Map(
+    [...placed]
+      .sort((a, b) => b.y - a.y)
+      .map(({ player }, i) => [player.player_id, base + Math.min(i * DROP_GAP, DROP_CAP)]),
+  );
+}
+
 function TeamBoard({
   teamName,
   players,
   tone,
   comp,
   formation,
+  dropBase,
 }: {
   teamName: string;
   players: MatchDetail['lineups']['home'];
   formation: string | null;
   tone: MagnetTone;
   comp: string;
+  /** Seconds to wait before the first magnet lands. */
+  dropBase: number;
 }) {
   const placed = layoutXi(players);
+  const dropDelay = dropDelays(placed, dropBase);
   return (
     <section data-testid="prematch-team" aria-label={P.xiLabel(teamName)} className="space-y-3">
       <h2 className="flex items-center gap-2 text-lg">
@@ -76,7 +99,9 @@ function TeamBoard({
                 className="group absolute flex w-16 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
                 style={{ left: `${x}%`, top: `${y}%` }}
               >
-                <MagnetToken name={name} tone={tone} size="md" label={P.openProfile(name)} />
+                <MagnetDrop delay={dropDelay.get(player.player_id) ?? dropBase}>
+                  <MagnetToken name={name} tone={tone} size="md" label={P.openProfile(name)} />
+                </MagnetDrop>
                 <span
                   aria-hidden="true"
                   className="break-words text-center text-sm font-medium leading-tight text-chalk group-hover:underline [-webkit-text-stroke:6px_var(--slate-2)] [paint-order:stroke_fill]"
@@ -144,6 +169,7 @@ export function LineupBoards({ match }: { match: MatchDetail }) {
         formation={match.formations?.home ?? null}
         tone="red"
         comp={match.comp_season}
+        dropBase={0}
       />
       <TeamBoard
         teamName={away.name}
@@ -151,6 +177,7 @@ export function LineupBoards({ match }: { match: MatchDetail }) {
         formation={match.formations?.away ?? null}
         tone="blue"
         comp={match.comp_season}
+        dropBase={AWAY_WAIT}
       />
     </div>
   );

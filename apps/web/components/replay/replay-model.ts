@@ -12,6 +12,7 @@ import type { MatchDetail, ReplayFrame, SubImpact } from '@/lib/api';
 import { displayName } from '@/lib/format';
 import type { NetworkPass } from '@/components/pitch/PassNetwork';
 import type { TimelineSeries } from '@/components/pitch/XgTimeline';
+import type { ReplaySpeed } from './replay-speed';
 
 export type Side = 'home' | 'away';
 
@@ -193,4 +194,82 @@ export function nameIndex(match: MatchDetail): Map<number, string> {
       );
   }
   return names;
+}
+
+export interface BallPoint {
+  x: number;
+  y: number;
+}
+
+/** Where the ball goes on one event: a pass or carry travels, a shot flies at goal, anything else stays. */
+export interface BallMove {
+  kind: 'move' | 'shot' | 'still';
+  from: BallPoint;
+  to: BallPoint;
+}
+
+/**
+ * How long the ball takes to travel one event on the live pitch, in ms. Slower speeds let the eye
+ * follow it; at 20x events arrive faster than any travel could be seen, so it jumps.
+ */
+export function ballTravelMs(speed: ReplaySpeed | number): number {
+  if (speed <= 1) return 600;
+  if (speed <= 5) return 180;
+  return 60;
+}
+
+/** Goal mouth centre of the end a side attacks (frames are in the home frame: home attacks x = 120). */
+function goalMouth(side: Side): BallPoint {
+  return side === 'home' ? { x: 120, y: 40 } : { x: 0, y: 40 };
+}
+
+/**
+ * The ball's journey for one frame, or null when the event has no location (a substitution, a
+ * half start). Coordinates are used as they come: frames are already in the home frame.
+ */
+export function ballMove(frame: ReplayFrame): BallMove | null {
+  const e = frame.event;
+  if (e.x === null || e.y === null) return null;
+  const from = { x: e.x, y: e.y };
+  if (e.type === 'Pass' || e.type === 'Carry') {
+    return e.end_x !== null && e.end_y !== null
+      ? { kind: 'move', from, to: { x: e.end_x, y: e.end_y } }
+      : { kind: 'still', from, to: from };
+  }
+  if (e.type === 'Shot') {
+    return {
+      kind: 'shot',
+      from,
+      to: e.end_x !== null && e.end_y !== null ? { x: e.end_x, y: e.end_y } : goalMouth(e.side),
+    };
+  }
+  return { kind: 'still', from, to: from };
+}
+
+export interface RecentMove {
+  idx: number;
+  side: Side;
+  kind: 'move' | 'shot';
+  from: BallPoint;
+  to: BallPoint;
+  /** 0 for the newest move, counting up to older ones. */
+  age: number;
+}
+
+/** The last `n` passes, carries and shots that went somewhere, oldest first (newest last). */
+export function recentMoves(frames: readonly ReplayFrame[], n = 8): RecentMove[] {
+  const out: Omit<RecentMove, 'age'>[] = [];
+  for (let i = frames.length - 1; i >= 0 && out.length < n; i--) {
+    const f = frames[i];
+    if (!f) continue;
+    const move = ballMove(f);
+    if (move === null || move.kind === 'still') continue;
+    out.push({ idx: f.idx, side: f.event.side, kind: move.kind, from: move.from, to: move.to });
+  }
+  return out.reverse().map((mv, i, all) => ({ ...mv, age: all.length - 1 - i }));
+}
+
+/** A goal scored in play or from the spot: a shot with outcome Goal in periods 1-4 (shoot-out kicks do not count). */
+export function isGoalFrame(frame: ReplayFrame): boolean {
+  return frame.event.type === 'Shot' && frame.event.outcome === 'Goal' && frame.period <= 4;
 }

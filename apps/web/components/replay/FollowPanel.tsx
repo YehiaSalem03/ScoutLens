@@ -36,6 +36,8 @@ function FollowCard({
     [F.stats.xg, fixed(row.xg)],
     [F.stats.xa, fixed(row.xa)],
     [F.stats.xt, fixed(row.xt, 3)],
+    [F.stats.aerials, F.aerialsValue(row.aerialsWon, row.aerialsLost)],
+    [F.stats.counterpressures, String(row.counterpressures)],
     [F.stats.rating, fixed(row.rating, 1)],
   ];
   return (

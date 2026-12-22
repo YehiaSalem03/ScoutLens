@@ -84,6 +84,17 @@ export const replayFrameSchema = z.object({
     end_y: z.number().nullable(),
     xg: z.number().nullable().describe('Shots only; null when the xG model was not applied.'),
     xt_added: z.number().nullable(),
+    aerial_won: z
+      .boolean()
+      .describe(
+        "The event carries StatsBomb's aerial_won flag (the winner's side of an aerial duel).",
+      ),
+    aerial_lost: z.boolean().describe("A Duel of type 'Aerial Lost' (the loser's side)."),
+    counterpress: z
+      .boolean()
+      .describe(
+        'The event is flagged as a counterpress (within 5 seconds of the team losing the ball).',
+      ),
   }),
   score: z
     .object({ home: z.number().int(), away: z.number().int() })

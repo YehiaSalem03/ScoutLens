@@ -9,6 +9,13 @@ import { PreKickoff } from './PreKickoff';
 import { ReplayView } from './ReplayView';
 import { layoutXi, startingXi, type LineupPlayer } from './xi-layout';
 
+vi.mock('@number-flow/react', () => ({
+  default: (props: { value: number }) => {
+    const Host = 'number-flow-react' as unknown as React.ElementType;
+    return <Host data-value={props.value} />;
+  },
+}));
+
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
     <a href={href} {...rest}>
@@ -181,6 +188,20 @@ describe('PreKickoff', () => {
     // The visible short name sits inside the link, so the label and the disc are one tab stop.
     expect(link).toHaveTextContent('Player10');
     expect(within(home!).getAllByRole('link')).toHaveLength(11);
+  });
+
+  it('drops every magnet in, both boards, without touching the links', () => {
+    const { container } = render(<Kickoff match={match} onStart={vi.fn()} />);
+    expect(container.querySelectorAll('[data-reveal]')).toHaveLength(22);
+    const [home] = screen.getAllByTestId('prematch-team');
+    expect(within(home!).getAllByRole('link')).toHaveLength(11);
+  });
+
+  it('gives the play button the soft pulse, for motion-safe visitors only', () => {
+    render(<Kickoff match={match} onStart={vi.fn()} />);
+    const button = screen.getByRole('button', { name: 'Play from kick-off' });
+    expect(button.className).toContain('motion-safe:animate-[sl-play-pulse');
+    expect(button.className).not.toMatch(/(^|\s)animate-/);
   });
 
   it('says so when no score is recorded', () => {

@@ -1,16 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
+import { hydrated } from './hydration';
 
 /** Opens the profile of the first search result (fixture data: figures are synthetic). */
 async function openFirstProfile(page: Page) {
   await page.goto('/?minMinutes=0');
   const rows = page.getByTestId('player-row');
   await expect(rows.first()).toBeVisible();
-  await rows.first().getByRole('link').first().click();
+  await (await hydrated(rows.first().getByRole('link').first())).click();
   await expect(page).toHaveURL(/\/players\/\d+/);
   // The route shows its loading screen first; the page is ready once its own heading is there.
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await hydrated(page.getByRole('tab', { name: 'Overview' }));
   // The click scrolled the list; the new page starts at the top, as a visitor's would.
   await page.evaluate(() => window.scrollTo(0, 0));
+  // The sticky bar repeats the header's buttons until it catches up with that scroll.
+  await expect(page.getByRole('region', { name: 'Player summary' })).toHaveCount(0);
 }
 
 test.describe('Player profile', () => {
