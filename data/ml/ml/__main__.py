@@ -12,6 +12,7 @@
     python -m ml all     every model that can run without extra arguments (xG and xGOT)
     python -m ml gate    refit and compare with the committed models and reports
     python -m ml frozen --frozen ../frozen --build ../build --freeze 2016-01-01   score the frozen models
+    python -m ml case-study --frozen ../frozen --build ../build --out FILE [--check]   the frozen picks, scored
 
 xg, xgot, vaep, shrinkage and similarity take `--build DIR` (read another build; --reports and --exports must then
 be outside data/ml) and `--set key.path=value` (override a config value). Also: xg `--winner lr|xgb`, similarity
@@ -33,6 +34,7 @@ MODELS = {
     "roles": ("ml.roles.run", "main"),
     "similarity": ("ml.similarity.cli", "main"),
     "frozen": ("ml.frozen.compare", "main"),
+    "case-study": ("ml.casestudy.cli", "main"),
 }
 
 
@@ -52,7 +54,7 @@ def main(argv: list[str] | None = None) -> None:
     model = args.pop(0)
     module, func = MODELS[model]
     handler = getattr(import_module(module), func)
-    if model in ("xg", "xgot", "vaep", "shrinkage", "finishing", "nn", "similarity", "frozen"):
+    if model in ("xg", "xgot", "vaep", "shrinkage", "finishing", "nn", "similarity", "frozen", "case-study"):
         handler(args)
     else:
         sys.argv = [f"ml {model}", *args]
