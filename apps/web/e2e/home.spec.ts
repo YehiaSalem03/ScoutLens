@@ -2,6 +2,31 @@ import { expect, test, type Page } from '@playwright/test';
 import { hydrated } from './hydration';
 
 test.describe('Home', () => {
+  test('sends the headline in the first HTML, not behind a skeleton', async ({ request }) => {
+    const html = await (await request.get('/?minMinutes=0')).text();
+    const headline = html.indexOf('id="home-finding"');
+    expect(headline).toBeGreaterThan(-1);
+    // React streams late content in hidden blocks (`<div hidden id="S:0">`) and swaps it in with a
+    // script. A loading.tsx on this route would put the headline in one, and in a later paint.
+    expect(html.slice(0, headline)).not.toMatch(/<div hidden[^>]* id="S:/);
+  });
+
+  test('compresses the page and its scripts', async ({ page }) => {
+    const plain: string[] = [];
+    let seen = 0;
+    page.on('response', (r) => {
+      if (!['document', 'script'].includes(r.request().resourceType())) return;
+      seen += 1;
+      const headers = r.headers();
+      // Next leaves answers under 1 KB alone, and those do state their length.
+      const tiny = Number(headers['content-length'] ?? Infinity) < 1024;
+      if (headers['content-encoding'] !== 'gzip' && !tiny) plain.push(new URL(r.url()).pathname);
+    });
+    await page.goto('/?minMinutes=0', { waitUntil: 'load' });
+    expect(seen).toBeGreaterThan(5);
+    expect(plain).toEqual([]);
+  });
+
   test('renders page 1 from the server with the attribution footer', async ({ page }) => {
     await page.goto('/?minMinutes=0');
     await expect(page.getByRole('heading', { name: 'Find your next signing' })).toBeVisible();

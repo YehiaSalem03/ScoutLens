@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { HoldFirstPaint } from '@/components/layout/HoldFirstPaint';
 import { fetchTeamHeader } from '@/lib/api';
 
 /**
@@ -24,5 +25,10 @@ export default async function TeamLayout({
     // The page reports API failures itself.
   }
   if (!known) notFound();
-  return children;
+  return (
+    <>
+      <HoldFirstPaint />
+      {children}
+    </>
+  );
 }

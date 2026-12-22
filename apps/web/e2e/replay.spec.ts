@@ -63,6 +63,33 @@ test.describe('Match replay', () => {
     expect(streams).toBe(0);
   });
 
+  test('streams frames one by one, which compression must not hold back', async ({ page }) => {
+    await page.goto('/matches');
+    const href = await page
+      .getByTestId('match-row')
+      .first()
+      .getByRole('link')
+      .first()
+      .getAttribute('href');
+    const id = /\/matches\/(\d+)/.exec(href ?? '')?.[1];
+    const stream = await page.evaluate(async (url) => {
+      const res = await fetch(url);
+      const reader = res.body!.getReader();
+      const arrivals: number[] = [];
+      while (arrivals.length < 4) {
+        const { done } = await reader.read();
+        if (done) break;
+        arrivals.push(performance.now());
+      }
+      await reader.cancel();
+      return { encoding: res.headers.get('content-encoding'), arrivals };
+    }, `/api/matches/${id}/replay?from=0&speed=20`);
+    expect(stream.encoding).toBeNull();
+    expect(stream.arrivals).toHaveLength(4);
+    // Held back, they would all arrive together.
+    expect(stream.arrivals.at(-1)! - stream.arrivals[0]!).toBeGreaterThan(100);
+  });
+
   test('shows the full-time stats and links every line-up name to a profile', async ({ page }) => {
     await openFirstReplay(page, false);
     const panel = page.getByTestId('fulltime-stats');

@@ -3,6 +3,8 @@
 import { MessageCircle, Search } from 'lucide-react';
 import { Suspense } from 'react';
 import { CHAT_TOGGLE_EVENT } from '@/components/ai/chat-events';
+import { preloadChatPanel } from '@/components/ai/ChatPanelLoader';
+import { preloadCommandPalette } from '@/components/search/CommandPaletteLoader';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Kbd } from '@/components/ui/Kbd';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
@@ -59,6 +61,9 @@ export function TopBar({ meta }: { meta: Meta | null }) {
           size="sm"
           icon={<Search aria-hidden="true" className="size-4" />}
           onClick={openSearch}
+          onPointerEnter={preloadCommandPalette}
+          onFocus={preloadCommandPalette}
+          onTouchStart={preloadCommandPalette}
           aria-haspopup="dialog"
           className="text-chalk-2 whitespace-nowrap"
         >
@@ -80,6 +85,9 @@ export function TopBar({ meta }: { meta: Meta | null }) {
           label={strings.shell.askButton}
           aria-haspopup="dialog"
           onClick={() => window.dispatchEvent(new Event(CHAT_TOGGLE_EVENT))}
+          onPointerEnter={preloadChatPanel}
+          onFocus={preloadChatPanel}
+          onTouchStart={preloadChatPanel}
         >
           <MessageCircle aria-hidden="true" className="size-5" />
         </IconButton>

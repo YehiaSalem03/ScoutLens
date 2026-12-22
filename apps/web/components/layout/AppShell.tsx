@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { ChatPanel } from '@/components/ai/ChatPanel';
+import { ChatPanelLoader } from '@/components/ai/ChatPanelLoader';
 import type { Meta } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { ShellProvider } from './ShellProvider';
@@ -56,7 +56,7 @@ export function AppShell({ meta, children }: { meta: Meta | null; children: Reac
               )}
             </footer>
           </div>
-          <ChatPanel />
+          <ChatPanelLoader />
         </div>
       </ShellProvider>
     </div>

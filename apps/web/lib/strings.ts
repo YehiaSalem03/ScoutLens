@@ -2034,7 +2034,6 @@ export const strings = {
     },
     pageLoading: 'Loading page',
     loadingPage: {
-      home: 'Loading player search',
       player: 'Loading player profile',
       similar: 'Loading similar players',
       report: 'Loading scouting report',

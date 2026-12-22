@@ -12,8 +12,9 @@
  * saves and notifies, and starts empty rather than throwing when what is stored is unreadable.
  */
 import { useSyncExternalStore } from 'react';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import { createSafeStorage, type SafeStorage } from './safe-storage';
+import './zod-locale';
 
 export const FEEDBACK_KEY = 'scoutlens.actionFeedback.v1';
 
@@ -22,11 +23,14 @@ export const MAX_VOTES = 500;
 
 export type Vote = 'up' | 'down';
 
-const voteSchema = z.object({ vote: z.enum(['up', 'down']), at: z.string().max(40) });
+const voteSchema = z.object({
+  vote: z.enum(['up', 'down']),
+  at: z.string().check(z.maxLength(40)),
+});
 
 export const feedbackSchema = z.object({
   version: z.literal(1),
-  votes: z.record(z.string().min(1).max(200), voteSchema),
+  votes: z.record(z.string().check(z.minLength(1), z.maxLength(200)), voteSchema),
 });
 export type FeedbackData = z.infer<typeof feedbackSchema>;
 

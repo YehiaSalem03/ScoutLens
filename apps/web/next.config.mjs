@@ -32,9 +32,10 @@ const nextConfig = {
   // The rewrite proxy drops a request after 30s by default; a chat turn that waits out the AI
   // provider's per-minute rate limit can take longer than that.
   experimental: { agentUpgrade: false, proxyTimeout: 120_000 },
-  // The replay is a server-sent stream. Next gzip middleware buffers a response until its block fills,
-  // so frames would reach the browser in bursts; the reverse proxy in front compresses instead.
-  compress: false,
+  // Next compresses, because neither deployment in docs/DEPLOY.md has a proxy that does. Compression
+  // would hold a stream back until a block fills, so the streams must stay out of it: Nest marks the
+  // replay `no-transform`, and the chat's x-ndjson is not a type the compressor touches.
+  compress: true,
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${API_URL}/:path*` }];
   },

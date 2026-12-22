@@ -6,7 +6,6 @@ import { strings } from '@/lib/strings';
 import { PageSkeleton, type SkeletonShape } from './Skeleton';
 
 const SHAPES: [SkeletonShape, string][] = [
-  ['home', strings.ui.loadingPage.home],
   ['profile', strings.ui.loadingPage.player],
   ['similar', strings.ui.loadingPage.similar],
   ['report', strings.ui.loadingPage.report],
@@ -30,7 +29,7 @@ describe('PageSkeleton', () => {
   });
 
   it('shimmers instead of pulsing', () => {
-    const { container } = render(<PageSkeleton shape="home" label="x" />);
+    const { container } = render(<PageSkeleton shape="profile" label="x" />);
     expect(container.querySelectorAll('.sl-shimmer').length).toBeGreaterThan(0);
     expect(container.querySelector('[class*="animate-pulse"]')).toBeNull();
   });

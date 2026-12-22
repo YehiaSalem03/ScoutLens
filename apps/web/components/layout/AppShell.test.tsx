@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { describe, expect, it, vi } from 'vitest';
@@ -123,7 +123,7 @@ describe('AppShell navigation', () => {
     renderShell(meta);
     await user.keyboard('{Control>}k{/Control}');
     await user.type(
-      screen.getByRole('combobox', { name: 'Search players, teams, matches and pages' }),
+      await screen.findByRole('combobox', { name: 'Search players, teams, matches and pages' }),
       'Var',
     );
     expect(await screen.findByRole('option', { name: /Jamie Vardy/ })).toBeInTheDocument();
@@ -135,7 +135,7 @@ describe('AppShell navigation', () => {
     const user = userEvent.setup();
     renderShell(meta);
     await user.click(screen.getByRole('button', { name: 'Search' }));
-    expect(screen.getByRole('dialog', { name: 'Search ScoutLens' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Search ScoutLens' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await user.keyboard('/');
@@ -151,7 +151,7 @@ describe('AppShell shortcuts', () => {
     await user.keyboard('gt');
     expect(push).toHaveBeenCalledWith('/teams');
     await user.keyboard('?');
-    const sheet = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    const sheet = await screen.findByRole('dialog', { name: 'Keyboard shortcuts' });
     expect(within(sheet).getByText('Go to Squad lab')).toBeInTheDocument();
     expect(within(sheet).getAllByText('Search', { selector: 'span' })).toHaveLength(2);
   });
@@ -162,9 +162,21 @@ describe('AppShell shortcuts', () => {
     renderShell(meta);
     await user.keyboard('/');
     await user.type(
-      screen.getByRole('combobox', { name: 'Search players, teams, matches and pages' }),
+      await screen.findByRole('combobox', { name: 'Search players, teams, matches and pages' }),
       'gt',
     );
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('keeps what is typed while the palette is still loading', async () => {
+    push.mockClear();
+    renderShell(meta);
+    // Fired in one go, so nothing can finish loading in between.
+    for (const key of ['/', 'g', 't', 'x', 'Backspace']) fireEvent.keyDown(document.body, { key });
+    const box = await screen.findByRole('combobox', {
+      name: 'Search players, teams, matches and pages',
+    });
+    expect(box).toHaveValue('gt');
     expect(push).not.toHaveBeenCalled();
   });
 });

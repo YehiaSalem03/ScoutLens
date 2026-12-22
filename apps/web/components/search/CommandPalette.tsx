@@ -30,10 +30,13 @@ export function CommandPalette({
   open,
   onOpenChange,
   onShowShortcuts,
+  initialText = '',
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onShowShortcuts?: () => void;
+  /** What was typed while the palette was still loading. */
+  initialText?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
@@ -45,6 +48,7 @@ export function CommandPalette({
     >
       <PaletteBody
         inputRef={inputRef}
+        initialText={initialText}
         onClose={() => onOpenChange(false)}
         {...(onShowShortcuts ? { onShowShortcuts } : {})}
       />
@@ -56,14 +60,16 @@ function PaletteBody({
   inputRef,
   onClose,
   onShowShortcuts,
+  initialText,
 }: {
   inputRef: React.RefObject<HTMLInputElement | null>;
+  initialText: string;
   onClose: () => void;
   onShowShortcuts?: () => void;
 }) {
   const router = useRouter();
   const listId = useId();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [active, setActive] = useState(0);
   const [recents, setRecents] = useState(() => readRecents());
   const query = text.trim();
@@ -102,6 +108,11 @@ function PaletteBody({
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
 
   useEffect(() => setActive(0), [query, flat.length]);
+  // Typing carries on after any text the palette started with.
+  useEffect(() => {
+    const input = inputRef.current;
+    input?.setSelectionRange(input.value.length, input.value.length);
+  }, [inputRef]);
 
   function choose(item: PaletteItem) {
     onClose();

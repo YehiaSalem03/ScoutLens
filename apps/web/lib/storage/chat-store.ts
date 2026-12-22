@@ -11,50 +11,54 @@
  * Anything unreadable starts empty rather than throwing, and the server never sees the history
  * except as the last six messages the client resends.
  */
-import { z } from 'zod';
+import * as z from 'zod/mini';
 import type { ChatResponse } from '@/lib/api';
 import { createSafeStorage, type SafeStorage } from './safe-storage';
+import './zod-locale';
 
 export const CHAT_KEY = 'scoutlens.chat.v1';
 
 /** Messages kept (questions and answers each count); past this the oldest are dropped. */
 export const MAX_CHAT_TURNS = 20;
 
+/** A string no longer than `max`. */
+const upTo = (max: number) => z.string().check(z.maxLength(max));
+
 const factSchema = z.object({
-  id: z.string().max(20),
-  kind: z.string().max(40),
-  display: z.string().max(300),
-  card_ref: z.string().max(200).nullable(),
-  field: z.string().max(300),
+  id: upTo(20),
+  kind: upTo(40),
+  display: upTo(300),
+  card_ref: z.nullable(upTo(200)),
+  field: upTo(300),
 });
 
 const toolSchema = z.object({
-  tool: z.string().max(60),
-  handle: z.string().max(20).nullable(),
+  tool: upTo(60),
+  handle: z.nullable(upTo(20)),
   ok: z.boolean(),
-  note: z.string().max(500),
+  note: upTo(500),
 });
 
 const storedResponseSchema = z.object({
   insight_source: z.enum(['deterministic', 'ai']),
-  insight_basis: z.string().max(600),
-  text: z.string().max(2_000),
-  template: z.string().max(2_000),
-  facts: z.array(factSchema).max(60),
-  caveats: z.array(z.string().max(300)).max(10),
+  insight_basis: upTo(600),
+  text: upTo(2_000),
+  template: upTo(2_000),
+  facts: z.array(factSchema).check(z.maxLength(60)),
+  caveats: z.array(upTo(300)).check(z.maxLength(10)),
   available: z.boolean(),
-  reason: z.string().max(300).nullable(),
+  reason: z.nullable(upTo(300)),
   evidenced: z.boolean(),
-  tools_used: z.array(toolSchema).max(30),
+  tools_used: z.array(toolSchema).check(z.maxLength(30)),
   kind: z.enum(['data', 'glossary', 'general']),
 });
 export type StoredResponse = z.infer<typeof storedResponseSchema>;
 
 const storedTurnSchema = z.object({
   role: z.enum(['user', 'assistant']),
-  content: z.string().max(2_000),
-  data_version: z.string().min(1).max(80),
-  response: storedResponseSchema.optional(),
+  content: upTo(2_000),
+  data_version: z.string().check(z.minLength(1), z.maxLength(80)),
+  response: z.optional(storedResponseSchema),
 });
 export type StoredTurn = z.infer<typeof storedTurnSchema>;
 

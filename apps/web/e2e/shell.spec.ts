@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { hydrated } from './hydration';
 
 test.describe('desktop shell', () => {
@@ -140,5 +140,66 @@ test.describe('phone shell (390 px)', () => {
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe('overlays loaded on first use', () => {
+  /** Every script asked for from here on: what an overlay fetches the first time it is used. */
+  const SCRIPTS = '**/_next/static/**/*.js';
+
+  async function ready(page: Page) {
+    await page.goto('/teams');
+    await page.waitForLoadState('networkidle');
+    await hydrated(page.getByRole('button', { name: 'Ask Scout Desk' }));
+  }
+
+  async function slowScripts(page: Page): Promise<() => number> {
+    let held = 0;
+    await page.route(SCRIPTS, async (route) => {
+      held += 1;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.continue();
+    });
+    return () => held;
+  }
+
+  test('a click on the chat button opens it once the panel arrives, and Escape goes back', async ({
+    page,
+  }) => {
+    await ready(page);
+    const held = await slowScripts(page);
+    const button = page.getByRole('button', { name: 'Ask Scout Desk' });
+    await button.click();
+    const panel = page.getByRole('dialog', { name: 'Scout Desk' });
+    await expect(panel).toBeVisible();
+    expect(held(), 'the panel was not part of the page').toBeGreaterThan(0);
+    await expect(page.getByLabel('Your question')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(button).toBeFocused();
+  });
+
+  test('text typed while the search loads lands in the search box', async ({ page }) => {
+    await ready(page);
+    const held = await slowScripts(page);
+    await page.keyboard.press('/');
+    await page.keyboard.type('ka');
+    const box = page.getByRole('combobox', { name: /Search players/ });
+    await expect(box).toHaveValue('ka');
+    await expect(box).toBeFocused();
+    expect(held(), 'the search was not part of the page').toBeGreaterThan(0);
+    await page.keyboard.type('n');
+    await expect(box).toHaveValue('kan');
+  });
+
+  test('a panel that fails to arrive says so, and the next try loads it', async ({ page }) => {
+    await ready(page);
+    await page.route(SCRIPTS, (route) => route.abort());
+    const button = page.getByRole('button', { name: 'Ask Scout Desk' });
+    await button.click();
+    await expect(page.getByText('That did not work. Try again.')).toBeVisible();
+    await page.unroute(SCRIPTS);
+    await button.click();
+    await expect(page.getByRole('dialog', { name: 'Scout Desk' })).toBeVisible();
   });
 });

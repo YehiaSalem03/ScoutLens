@@ -7,7 +7,8 @@
  * hand-edited file is fixed in one pass instead of one error at a time.
  */
 import { POSITION_GROUPS } from '@scoutlens/shared';
-import { z } from 'zod';
+import * as z from 'zod/mini';
+import './zod-locale';
 
 export const SHORTLIST_VERSION = 2;
 /** Oldest file version that is still read; older files are migrated on the way in. */
@@ -25,48 +26,53 @@ const MAX_DISPOSITIONS = 500;
 export const MAX_PER_SLOT = 3;
 export const MAX_RATING = 5;
 
+/** A string of `min` to `max` characters. */
+const text = (min: number, max: number) => z.string().check(z.minLength(min), z.maxLength(max));
+
 export const entrySchema = z.object({
-  player_id: z.number().int().positive(),
-  comp_season: z.string().min(1).max(40),
-  name: z.string().min(1).max(120),
-  team_name: z.string().max(120).nullable(),
-  position_group: z.enum(POSITION_GROUPS).nullable(),
-  minutes: z.number().min(0),
+  player_id: z.number().check(z.int(), z.positive()),
+  comp_season: text(1, 40),
+  name: text(1, 120),
+  team_name: z.nullable(z.string().check(z.maxLength(120))),
+  position_group: z.nullable(z.enum(POSITION_GROUPS)),
+  minutes: z.number().check(z.minimum(0)),
   column: z.enum(SHORTLIST_COLUMNS),
-  notes: z.string().max(MAX_NOTES_CHARS),
-  tags: z.array(z.string().min(1).max(MAX_TAG_CHARS)).max(MAX_TAGS),
-  added_at: z.string().min(1).max(40),
+  notes: z.string().check(z.maxLength(MAX_NOTES_CHARS)),
+  tags: z.array(text(1, MAX_TAG_CHARS)).check(z.maxLength(MAX_TAGS)),
+  added_at: text(1, 40),
   /** 1 (weak) to 5 (top target); null while the player is unrated. */
-  rating: z.number().int().min(1).max(MAX_RATING).nullable(),
+  rating: z.nullable(z.number().check(z.int(), z.minimum(1), z.maximum(MAX_RATING))),
 });
 export type ShortlistEntry = z.infer<typeof entrySchema>;
 
 export const dispositionSchema = z.object({
-  fingerprint: z.string().min(1).max(200),
+  fingerprint: text(1, 200),
   /** The hash of the figures the action was raised on; a changed hash means the evidence moved. */
-  evidence_hash: z.string().max(64),
+  evidence_hash: z.string().check(z.maxLength(64)),
   state: z.enum(['done', 'dismissed']),
-  at: z.string().min(1).max(40),
+  at: text(1, 40),
 });
 export type Disposition = z.infer<typeof dispositionSchema>;
 
 /** The shadow team: a formation id and, per slot id, up to three ranked entry keys. */
 export const shadowSchema = z.object({
-  formation: z.string().min(1).max(20),
-  slots: z.record(z.string().min(1).max(20), z.array(z.string().min(1).max(80)).max(MAX_PER_SLOT)),
+  formation: text(1, 20),
+  slots: z.record(text(1, 20), z.array(text(1, 80)).check(z.maxLength(MAX_PER_SLOT))),
 });
 export type ShadowTeam = z.infer<typeof shadowSchema>;
 
 export const shortlistSchema = z.object({
   version: z.literal(SHORTLIST_VERSION),
-  entries: z.array(entrySchema).max(MAX_ENTRIES),
-  dispositions: z.array(dispositionSchema).max(MAX_DISPOSITIONS),
-  shadow: shadowSchema.nullable(),
+  entries: z.array(entrySchema).check(z.maxLength(MAX_ENTRIES)),
+  dispositions: z.array(dispositionSchema).check(z.maxLength(MAX_DISPOSITIONS)),
+  shadow: z.nullable(shadowSchema),
 });
 export type ShortlistData = z.infer<typeof shortlistSchema>;
 
 /** The file written by Export; the extra field is informational and ignored on import. */
-export const exportFileSchema = shortlistSchema.extend({ exported_at: z.string().optional() });
+export const exportFileSchema = z.extend(shortlistSchema, {
+  exported_at: z.optional(z.string()),
+});
 
 export const EMPTY_SHORTLIST: ShortlistData = {
   version: SHORTLIST_VERSION,

@@ -2,11 +2,17 @@
 
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { CommandPalette } from '@/components/search/CommandPalette';
+import {
+  CommandPaletteLoader,
+  onDemand,
+  useOnDemand,
+} from '@/components/search/CommandPaletteLoader';
 import { installShortcuts, registerShortcut } from '@/lib/shortcuts';
 import { strings } from '@/lib/strings';
 import { NAV } from './nav-items';
-import { ShortcutSheet } from './ShortcutSheet';
+
+const loadSheet = onDemand(() => import('./ShortcutSheet'));
+const sheetComponent = () => loadSheet().then((m) => m.ShortcutSheet);
 
 interface ShellApi {
   openSearch: () => void;
@@ -30,6 +36,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [searchOpen, setSearchOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const ShortcutSheet = useOnDemand(helpOpen, setHelpOpen, sheetComponent);
 
   useEffect(() => {
     const S = strings.shortcuts;
@@ -59,12 +66,12 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   return (
     <ShellContext.Provider value={api}>
       {children}
-      <CommandPalette
+      <CommandPaletteLoader
         open={searchOpen}
         onOpenChange={setSearchOpen}
         onShowShortcuts={() => setHelpOpen(true)}
       />
-      <ShortcutSheet open={helpOpen} onOpenChange={setHelpOpen} />
+      {ShortcutSheet && <ShortcutSheet open={helpOpen} onOpenChange={setHelpOpen} />}
     </ShellContext.Provider>
   );
 }

@@ -73,7 +73,7 @@ function IdentityHero() {
 
 /** The shape of each route, so the page does not jump when data arrives. */
 export type SkeletonShape =
-  'generic' | 'home' | 'profile' | 'similar' | 'report' | 'league' | 'team' | 'matches' | 'replay';
+  'generic' | 'profile' | 'similar' | 'report' | 'league' | 'team' | 'matches' | 'replay';
 
 const SHAPES: Record<SkeletonShape, { width: string; body: () => React.ReactNode }> = {
   generic: {
@@ -90,20 +90,6 @@ const SHAPES: Record<SkeletonShape, { width: string; body: () => React.ReactNode
           <Skeleton className="h-64" />
           <Skeleton className="h-64" />
         </div>
-      </>
-    ),
-  },
-  home: {
-    width: 'max-w-7xl',
-    body: () => (
-      <>
-        <Skeleton className="h-72 w-full rounded-lg" />
-        <div className="space-y-2">
-          <Skeleton className="h-7 w-56" />
-          <Skeleton className="h-4 w-96 max-w-full" />
-        </div>
-        <Skeleton className="h-11 w-full" />
-        <Rows count={8} />
       </>
     ),
   },

@@ -165,10 +165,109 @@ without it. Same measurement as above.
 Home is inside the 40 KB budget. Lighthouse mobile on Home, at normal machine speed: performance
 83 to 89 (81 to 84 before), LCP 2.90 s (3.05 before), TBT 92 to 259 ms. Still short of 90 and 2.5 s.
 
-`next start` sends everything uncompressed (`compress: false`, for the replay stream), so these
-runs are pessimistic. Through a local gzip proxy first paint fell to about 1 s, and five runs of
-Home scored 99, 99, 94, 77 and 77: the two low ones had an LCP of 4.9 s, so the target is not
-reliably met there either.
+At the time `next start` sent everything uncompressed (`compress: false`). Nothing in front of it
+compressed either, so visitors got the same (fixed in the next section). Through a local gzip proxy first paint fell
+to about 1 s, and five runs of Home scored 99, 99, 94, 77 and 77: the two low ones had an LCP of
+4.9 s, so the target was not reliably met there either.
 
 The cost: anything that animates in appears once the animation chunk has arrived, and a splash on a
 slow connection may be cut short by its 2 s safety net.
+
+## Speed work: compression, first paint, less script (2026-12-23)
+
+Lighthouse 13.8, mobile preset, production build, real `pl1516` data, `AI_ENABLED=0`, one page at a
+time through the queue on the same laptop. Every run is listed, in order. The median machine-speed
+index was 2546 to 2892 before and 2884 to 2996 after, so the machine was at normal speed for both.
+
+| Page | Runs | Performance before | Performance after | LCP before | LCP after |
+|---|---|---|---|---|---|
+| Home `/` | 7 | **81** (62, 80, 81, 86, 86, 66, 86) | **99** (98, 98, 99, 99, 99, 99, 99) | 3.65 s, worst 12.6 | 1.04 s, worst 1.25 |
+| Player | 5 | **68** (63, 60, 94, 91, 68) | **100** (100, 98, 100, 100, 98) | 2.61 s, worst 11.6 | 0.87 s, worst 1.44 |
+| Team | 5 | **95** (52, 95, 94, 98, 97) | **97** (91, 96, 97, 97, 98) | 1.31 s, worst 10.5 | 0.85 s, worst 1.28 |
+| Replay | 5, then 7 | **100** (99, 100, 99, 100, 100) | **100** (100, 100, 100, 100, 100, 99, 100) | 1.46 s, worst 1.49 | 0.85 s, worst 0.86 |
+| Compare | 3 | **88** (63, 88, 89) | **99** (98, 99, 99) | 2.90 s, worst 11.6 | 1.06 s, worst 1.59 |
+
+| Page | TBT before (ms) | TBT after (ms) | CLS before, after | Downloaded before, after |
+|---|---|---|---|---|
+| Home | **107** (274, 116, 71, 107, 94, 192, 101) | **132** (152, 142, 143, 102, 110, 119, 132) | 0.003, 0.003 | 1992 KB, 596 KB |
+| Player | **314** (314, 436, 109, 75, 1482) | **71** (52, 139, 66, 71, 171) | 0, 0 | 1761 KB, 616 KB |
+| Team | **227** (870, 227, 259, 149, 191) | **185** (371, 214, 184, 185, 174) | 0.001, 0.003 | 1681 KB, 619 KB |
+| Replay | **54** (103, 54, 54, 46, 63) | **74** (48, 69, 90, 73, 88, 116, 74) | 0, 0 | 1656 KB, 571 KB |
+| Compare | **163** (326, 163, 68) | **128** (128, 128, 149) | 0, 0 | 1849 KB, 626 KB |
+
+The replay page was measured twice after the work. In the first set (83, 99, 100, 99, 99) one run had
+an LCP of 4.6 s and a CLS of 0.029, because that page did not have `HoldFirstPaint` yet. The table
+shows the seven runs taken once it did.
+
+Accessibility is 100 on every run, before and after. Home meets all five targets (performance 90,
+accessibility 100, LCP 2.5 s, CLS 0.02, TBT 200 ms) on every one of its seven runs. The small rises in
+TBT on Home and the replay are inside the spread of the runs. The team page is the one to watch: its
+median is under 200 ms, but two of five runs were over.
+
+### What each change did
+
+- **Compression** (`compress: true`). The old setting assumed a proxy in front that compresses; no
+  setup in [DEPLOY.md](DEPLOY.md) configures one, so everything went out raw. Home fell from 1992 KB to
+  643 KB and, with the hold below, went from 85 to 99. This was the biggest gain. The replay is
+  still not compressed (Nest sends `no-transform`, which Next respects) and neither are the chat's
+  streams (`application/x-ndjson` is not a type it touches); `e2e/replay.spec.ts` checks the replay.
+- **The headline in the first paint.** The largest paint is always the headline or the line under it.
+  With a `loading.tsx`, React sends the skeleton first and swaps the page in on a later frame. When
+  the headline missed the first paint by even one frame, Lighthouse charged every script to it: those
+  are the 10 to 12 s runs above, and most likely the two 77s in the older gzip test. Home lost its `loading.tsx`.
+  The player, team, compare and replay pages keep theirs and use `HoldFirstPaint`, which holds the
+  first paint of a fresh load until the page is swapped in.
+- **Less script on every page.** Scout Desk, the search palette and the shortcut sheet load on first
+  use, the browser stores use `zod/mini`, and unused modules of `packages/shared` are dropped.
+  Lighthouse on Home did not move (99 before and after this step); it is 47 KB less to download.
+
+| Route | First-load JavaScript before (gzip) | after |
+|---|---|---|
+| `/` | 371.9 KB | 322.7 KB |
+| `/players/[id]` | 363.1 KB | 356.3 KB |
+| `/teams/[id]` | 363.7 KB | 356.8 KB |
+| `/matches/[id]/replay` | 365.2 KB | 336.6 KB |
+| `/compare` | 367.5 KB | 359.6 KB |
+| `/shortlist` | 376.6 KB | 303.0 KB |
+| `/squad-lab` | 372.6 KB | 327.0 KB |
+| `/matches` | 349.6 KB | 263.3 KB |
+| `/teams` | 349.4 KB | 285.4 KB |
+
+The player, team and compare pages gained least because they draw the same charts Scout Desk does.
+
+### What it cost, and what is still open
+
+- Going back to Home shows no skeleton: the old page stays until Home is ready, about 160 ms from
+  Teams or Matches and 210 ms from a player, with the API on the same machine.
+- `HoldFirstPaint` narrows the race, it does not end it. With every API answer 250 ms late, the player
+  and team pages still painted their skeleton first on most loads. Removing the skeleton is the
+  only full fix found; that was done on Home only.
+- The first use of chat or search on a slow connection waits for its script. Hovering, focusing or
+  touching the button starts the download, and nothing typed meanwhile is lost.
+- The splash and the hero play as before: the splash lasts 1.65 s on both builds. On a 9 Mbps
+  connection it starts after 0.8 s instead of 2.0 s, at 1.6 Mbps after 3.2 s instead of 10.7 s. With
+  no network in between (this laptop) it starts about 90 ms later than before.
+
+### Adding a page without undoing this
+
+1. **Get the main heading into the first paint.** Either have no `loading.tsx`, or render
+   `<HoldFirstPaint />` in the route's `layout.tsx` (not in the page, not in `loading.tsx`). Do not use
+   it on a page that streams slow parts in later.
+2. **Load panels, dialogs and charts nobody sees at first on first use.** Copy `ChatPanelLoader` or
+   `CommandPaletteLoader`: they keep the first click, the typed text and the focus. Do not import
+   `ChatPanel` or `CommandPalette` directly from the shell.
+3. **Use `zod/mini` in browser code** and import `lib/storage/zod-locale` beside it, or error lines
+   lose their text. Full `zod` is for the server.
+4. **Animate through `components/motion`**, never by importing Motion's features or `animate` directly.
+5. **A new stream** must send `Cache-Control: no-transform` or be `application/x-ndjson`, or
+   compression holds its messages back.
+6. **Measure**, after `API_URL=http://localhost:3201 pnpm -C apps/web build`:
+
+   ```
+   node scripts/heavy.mjs -- node apps/web/scripts/baseline.mjs out.json --serve --only home --preset mobile --runs 5 --skip-axe
+   node apps/web/scripts/first-load.mjs
+   ```
+
+   Keep `/` at or under 330 KB and every other route at or under 365 KB of first-load JavaScript
+   (gzip). In Lighthouse look at every run, not only the median: one LCP far above the others means the
+   heading missed the first paint. Save `out.json` outside the repository.
