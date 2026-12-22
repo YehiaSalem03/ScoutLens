@@ -22,6 +22,14 @@ import { EstimatePanel } from './EstimatePanel';
 import { placeLinkRefs, SquadLabView, type ExampleSwap } from './SquadLabView';
 import { WhatIfSliders } from './WhatIfSliders';
 
+// jsdom cannot upgrade NumberFlow's custom element (see components/motion/motion.test.tsx).
+vi.mock('@number-flow/react', () => ({
+  default: (props: { value: number; prefix?: string }) => {
+    const Host = 'number-flow-react' as unknown as React.ElementType;
+    return <Host data-value={props.value} data-prefix={props.prefix} />;
+  },
+}));
+
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
     <a href={href} {...rest}>

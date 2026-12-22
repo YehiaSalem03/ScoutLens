@@ -1,10 +1,14 @@
 'use client';
 
+import NumberFlow from '@number-flow/react';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { cn } from '@/components/ui/cn';
 import type { WhatIfResult } from '@/lib/api';
+import { dur, ease } from '@/lib/motion';
 import { signed } from '@/lib/squad-lab-params';
 import { strings } from '@/lib/strings';
+import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { Term } from '@/components/ui/Term';
 import { TermInfo } from '@/components/ui/TermHint';
 
@@ -12,7 +16,54 @@ export type EstimateState =
   | { kind: 'idle'; message: string }
   | { kind: 'loading' }
   | { kind: 'error'; retry: () => void }
-  | { kind: 'ready'; result: WhatIfResult };
+  /** `stale`: the figures of the previous slider setting, while the new ones are on their way. */
+  | { kind: 'ready'; result: WhatIfResult; stale?: boolean };
+
+const TENTHS = { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false } as const;
+const ROLL = { duration: dur.slow * 1000, easing: `cubic-bezier(${ease.chalk.join(', ')})` };
+
+/** One rolling figure, fed the exact text ("+3.5") so it cannot round differently from it. */
+function Figure({ text }: { text: string }) {
+  const sign = /^[+-]/.exec(text)?.[0] ?? '';
+  return (
+    <NumberFlow
+      value={Number(text.slice(sign.length))}
+      prefix={sign}
+      format={TENTHS}
+      locales="en-US"
+      transformTiming={ROLL}
+      spinTiming={ROLL}
+    />
+  );
+}
+
+/**
+ * A sentence whose figures roll to their new values. The plain sentence is what screen readers
+ * get; the rolling copy is only a picture of it, built from the same string function.
+ */
+function Rolling({
+  figures,
+  sentence,
+}: {
+  figures: string[];
+  sentence: (...figures: string[]) => string;
+}) {
+  const reduced = useReducedMotion();
+  const plain = sentence(...figures);
+  if (reduced) return plain;
+  // Odd parts are the figure positions.
+  const parts = sentence(...figures.map((_, i) => `\u0000${i}\u0000`)).split('\u0000');
+  return (
+    <>
+      <span className="sr-only">{plain}</span>
+      <span aria-hidden="true" className="sl-roll">
+        {parts.map((part, i) =>
+          i % 2 === 1 ? <Figure key={part} text={figures[Number(part)]!} /> : part,
+        )}
+      </span>
+    </>
+  );
+}
 
 /**
  * The estimate, always badged "Estimate". Numbers are shown exactly as the API rounded them
@@ -74,28 +125,39 @@ function Body({
   const current = r.current?.xg_for_per_match;
   const projected = r.projected?.xg_for_per_match;
   return (
-    <div className="space-y-3">
+    <div
+      aria-busy={state.stale || undefined}
+      className={cn('space-y-3 motion-safe:transition-opacity', state.stale && 'opacity-60')}
+    >
       {r.outgoing && r.incoming && (
         <p className="text-sm text-chalk-2">
           {T.swapLine(names?.outgoing ?? r.outgoing.name, names?.incoming ?? r.incoming.name)}
         </p>
       )}
       <p className="text-2xl font-semibold" data-testid="estimate-season-goals">
-        {T.seasonGoals(signed(r.delta.season_goals, 1), r.matches ?? 0)}
+        <Rolling
+          figures={[signed(r.delta.season_goals, 1)]}
+          sentence={(goals) => T.seasonGoals(goals!, r.matches ?? 0)}
+        />
       </p>
       <p className="text-sm" data-testid="estimate-per-match">
-        {T.perMatch(signed(r.delta.xg_for_per_match, 1))}
+        <Rolling figures={[signed(r.delta.xg_for_per_match, 1)]} sentence={T.perMatch} />
         <TermInfo term="xg" />
       </p>
       {current != null && projected != null && (
         <p className="text-sm text-chalk-2">
-          {T.teamNow(current.toFixed(1), projected.toFixed(1))}
+          <Rolling figures={[current.toFixed(1), projected.toFixed(1)]} sentence={T.teamNow} />
         </p>
       )}
       <p className="text-sm" data-testid="estimate-range">
-        {r.range
-          ? T.range(signed(r.range.season_goals_low, 1), signed(r.range.season_goals_high, 1))
-          : r.range_reason}
+        {r.range ? (
+          <Rolling
+            figures={[signed(r.range.season_goals_low, 1), signed(r.range.season_goals_high, 1)]}
+            sentence={T.range}
+          />
+        ) : (
+          r.range_reason
+        )}
       </p>
       {r.range && <p className="text-sm text-chalk-2">{r.range.method}</p>}
       <p className="text-sm" data-testid="estimate-xga">

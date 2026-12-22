@@ -4,23 +4,29 @@ import { TermInfo } from '@/components/ui/TermHint';
 import { displayName } from '@/lib/format';
 import type { TeamHeader } from '@/lib/api';
 import { strings } from '@/lib/strings';
+import { GlanceTile, RollingFigure } from './SeasonGlanceMotion';
 
 type Glance = TeamHeader['glance'];
 type StandoutPlayer = Glance['top_scorer'];
 
+/** `toFixed(1)` as a number, so the rolling digits end on the same decimal the text shows. */
+const oneDecimal = (n: number) => Number(n.toFixed(1));
+
 function Standout({
+  index,
   label,
   player,
   value,
   comp,
 }: {
+  index: number;
   label: string;
   player: StandoutPlayer;
   value: (n: number) => string;
   comp: string;
 }) {
   return (
-    <div className="space-y-1 py-3 sm:px-5 sm:first:pl-0">
+    <GlanceTile index={index} className="space-y-1 py-3 sm:px-5 sm:first:pl-0">
       <dt className="text-base text-chalk-2">{label}</dt>
       <dd className="text-lg font-semibold leading-tight">
         {player ? (
@@ -34,8 +40,20 @@ function Standout({
           <span className="text-chalk-2">{strings.teams.glance.none}</span>
         )}
       </dd>
-      {player && <dd className="num text-base text-chalk-2">{value(player.value)}</dd>}
-    </div>
+      {player && (
+        <dd className="num text-base text-chalk-2">
+          <RollingFigure
+            text={value(player.value)}
+            parts={[
+              {
+                value: player.value,
+                suffix: value(player.value).slice(String(player.value).length),
+              },
+            ]}
+          />
+        </dd>
+      )}
+    </GlanceTile>
   );
 }
 
@@ -68,39 +86,57 @@ export function SeasonGlance({
       </div>
       <div className="divide-y-2 divide-line border-y-2 border-line">
         <dl className="grid grid-cols-3 divide-x-2 divide-line">
-          <div className="space-y-1 py-3 pe-3">
+          <GlanceTile index={0} className="space-y-1 py-3 pe-3">
             <dt className="text-base text-chalk-2">{G.record}</dt>
             <dd className="num text-2xl leading-none">
-              {G.recordValue(glance.wins, glance.draws, glance.losses)}
+              <RollingFigure
+                text={G.recordValue(glance.wins, glance.draws, glance.losses)}
+                parts={[
+                  { value: glance.wins },
+                  { value: glance.draws, prefix: '-' },
+                  { value: glance.losses, prefix: '-' },
+                ]}
+              />
             </dd>
             <dd className="text-sm text-chalk-2">{G.recordNote}</dd>
-          </div>
-          <div className="space-y-1 px-3 py-3">
+          </GlanceTile>
+          <GlanceTile index={1} className="space-y-1 px-3 py-3">
             <dt className="text-base text-chalk-2">{G.goals}</dt>
             <dd className="num text-2xl leading-none">
-              {glance.gf}-{glance.ga}
+              <RollingFigure
+                text={`${glance.gf}-${glance.ga}`}
+                parts={[{ value: glance.gf }, { value: glance.ga, prefix: '-' }]}
+              />
             </dd>
             <dd className="sr-only">{G.goalsValue(glance.gf, glance.ga)}</dd>
-          </div>
-          <div className="space-y-1 ps-3 py-3">
+          </GlanceTile>
+          <GlanceTile index={2} className="space-y-1 ps-3 py-3">
             <dt className="flex items-center text-base text-chalk-2">
               {G.chances}
               <TermInfo term="xg" />
             </dt>
             <dd className="num text-2xl leading-none">
-              {glance.xg_for.toFixed(1)}-{glance.xg_against.toFixed(1)}
+              <RollingFigure
+                text={`${glance.xg_for.toFixed(1)}-${glance.xg_against.toFixed(1)}`}
+                parts={[
+                  { value: oneDecimal(glance.xg_for), decimals: 1 },
+                  { value: oneDecimal(glance.xg_against), prefix: '-', decimals: 1 },
+                ]}
+              />
             </dd>
             <dd className="sr-only">{G.chancesValue(glance.xg_for, glance.xg_against)}</dd>
-          </div>
+          </GlanceTile>
         </dl>
         <dl className="grid sm:grid-cols-2 sm:divide-x-2 sm:divide-line">
           <Standout
+            index={3}
             label={G.topScorer}
             player={glance.top_scorer}
             value={G.scorerValue}
             comp={comp}
           />
           <Standout
+            index={4}
             label={G.topCreator}
             player={glance.top_creator}
             value={G.creatorValue}

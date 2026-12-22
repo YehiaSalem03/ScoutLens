@@ -66,7 +66,7 @@ table {
 
 /*
  * Reduced motion: every animation and transition collapses to instant, and a looping animation
- * (the skeleton pulse) runs once and lands on its resting frame, so nothing moves.
+ * (the skeleton shimmer) runs once and lands on its resting frame, so nothing moves.
  */
 /*
  * The nav bar under the current link: the glass handle's yellow. The marker yellow reads on the
@@ -107,6 +107,114 @@ table {
 @keyframes sl-play-pulse {
   50% {
     box-shadow: var(--glow-handle);
+  }
+}
+
+/* The slot under a dragged magnet (components/squad-lab/Formation.tsx): a yellow outline, apart
+   from the chalk ring of the selected slot. */
+.sl-drop-target::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--handle, var(--magnet-yellow));
+  border-radius: inherit;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sl-drop-target::after {
+    animation: sl-drop-pulse 900ms ease-in-out infinite;
+  }
+}
+@keyframes sl-drop-pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(1.06);
+  }
+}
+
+/* Rolling digits inside a sentence keep the line's own height. */
+.sl-roll number-flow-react {
+  --number-flow-mask-height: 0px;
+  line-height: inherit;
+}
+
+/* Loading placeholders: a slow diagonal band of chalk crosses each block. */
+@layer components {
+  .sl-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .sl-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 30%,
+      color-mix(in srgb, var(--chalk) 9%, transparent) 50%,
+      transparent 70%
+    );
+    animation: sl-shimmer 1.6s linear infinite;
+  }
+}
+@keyframes sl-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* The magnet waiting on the empty board (components/ui/EmptyState.tsx). */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .sl-bob {
+    animation: sl-bob 3s ease-in-out infinite;
+  }
+}
+@keyframes sl-bob {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+/*
+ * The 404 magnet: aims for the board's open spot, bounces off its edge, drops and rolls away. It
+ * ends invisible, which is also how it rests when motion is off.
+ */
+.sl-miss {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .sl-miss {
+    animation: sl-miss 1.8s var(--ease-chalk) 300ms backwards;
+  }
+}
+@keyframes sl-miss {
+  0% {
+    opacity: 0;
+    transform: translate(-24px, -96px);
+  }
+  12% {
+    opacity: 1;
+  }
+  38% {
+    transform: translate(24px, -8px);
+  }
+  54% {
+    transform: translate(40px, -24px) rotate(60deg);
+  }
+  74% {
+    opacity: 1;
+    transform: translate(56px, 62px) rotate(150deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(104px, 62px) rotate(420deg);
   }
 }
 
@@ -231,11 +339,52 @@ table {
 }
 
 /*
- * Motion's entrances start from a hidden state set inline on the server HTML. In print, and for a
- * visitor who asked for reduced motion, show the resting state at once so nothing is ever stuck
+ * Motion's entrances start from a hidden state set inline on the server HTML. In print, without
+ * scripts, and for a visitor who asked for reduced motion, show the resting state at once so nothing is ever stuck
  * invisible (Reveal, Stagger, MagnetDrop and ChalkPath mark themselves with these attributes).
  */
-@media print, (prefers-reduced-motion: reduce) {
+/* A line that has not been scrolled to yet is masked (components/methods/DrawnLine.tsx); never in print. */
+@media print {
+  [data-draw] {
+    mask: none !important;
+  }
+}
+
+/*
+ * Scout Desk (components/ai): a soft caret while an answer types, and tool steps arriving in turn,
+ * the live ones as they stream and the finished trace's rows each time it is opened.
+ */
+.sl-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--chalk-2);
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .sl-caret {
+    animation: sl-caret 1s ease-in-out infinite;
+  }
+  .sl-step-in,
+  .sl-trace[open] li {
+    animation: sl-step-in var(--dur-2) var(--ease-out) backwards;
+    animation-delay: calc(min(var(--i, 0), 11) * var(--stagger));
+  }
+}
+@keyframes sl-caret {
+  50% {
+    opacity: 0.2;
+  }
+}
+@keyframes sl-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media print, (prefers-reduced-motion: reduce), (scripting: none) {
   [data-reveal] {
     opacity: 1 !important;
     transform: none !important;

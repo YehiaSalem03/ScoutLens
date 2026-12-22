@@ -7,9 +7,11 @@
  * colour. Hand-drawn SVG like the other charts, with a visually hidden table carrying the numbers.
  */
 import { scaleLinear } from 'd3-scale';
+import { useRef } from 'react';
 import { MarkTooltip, useMarks } from '@/components/pitch/marks';
 import { CHART_NEUTRAL, seriesColor } from '@/lib/chart-theme';
 import { strings } from '@/lib/strings';
+import { DrawnLine, useSeen } from './DrawnLine';
 import type { CalibrationBin } from './methods-data';
 
 export interface CalibrationSeries {
@@ -61,6 +63,8 @@ function Marker({
 export function CalibrationChart({ series }: { series: readonly CalibrationSeries[] }) {
   const T = strings.methods.xg;
   const { tip, markProps, svgProps } = useMarks();
+  const svg = useRef<SVGSVGElement>(null);
+  const seen = useSeen(svg);
   const max = axisMax(series);
   const x = scaleLinear()
     .domain([0, max])
@@ -76,6 +80,7 @@ export function CalibrationChart({ series }: { series: readonly CalibrationSerie
     <figure className="space-y-2">
       <div className="relative mx-auto w-full max-w-xl">
         <svg
+          ref={svg}
           role="img"
           aria-label={T.chartLabel(series.map((s) => s.name).join(', '))}
           viewBox={`0 0 ${W} ${H}`}
@@ -158,10 +163,12 @@ export function CalibrationChart({ series }: { series: readonly CalibrationSerie
               {T.yAxis}
             </text>
             {series.map((s, si) => (
-              <polyline
+              <DrawnLine
                 key={s.name}
-                points={s.bins.map((b) => `${x(b.mean_pred)},${y(b.observed)}`).join(' ')}
-                fill="none"
+                points={s.bins.map((b) => [x(b.mean_pred), y(b.observed)])}
+                seen={seen}
+                width={W}
+                height={H}
                 stroke={seriesColor(si)}
                 strokeWidth={1.6}
                 strokeDasharray={DASH[si]}

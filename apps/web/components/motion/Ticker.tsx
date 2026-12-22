@@ -56,8 +56,9 @@ export function Ticker({
       </span>
     );
   }
+  // `sl-roll` (globals.css) keeps the rolling digits to the line's height, so nothing below moves.
   return (
-    <span ref={ref} className={className}>
+    <span ref={ref} className={className ? `sl-roll ${className}` : 'sl-roll'}>
       <NumberFlow
         aria-label={label}
         value={phase === 'zero' ? 0 : value}

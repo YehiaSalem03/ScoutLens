@@ -13,6 +13,7 @@ export function ShortlistLink() {
       href="/shortlist"
       aria-label={strings.shell.shortlistLink(n)}
       title={strings.nav.shortlist}
+      data-shortlist-target=""
       className="relative inline-flex size-8 items-center justify-center rounded-ctl text-chalk hover:bg-slate-2"
     >
       <Bookmark aria-hidden="true" className="size-5" />

@@ -29,6 +29,28 @@ test.describe('Shortlist', () => {
     await expect(page.getByTestId('column-watching').getByText(name)).toBeVisible();
   });
 
+  test('adding a player flies a magnet to the shortlist link, then removes it', async ({
+    page,
+  }) => {
+    await page.goto('/?minMinutes=0');
+    await page.getByTestId('player-row').first().getByRole('link').first().click();
+    await expect(page).toHaveURL(/\/players\/\d+/);
+    // The magnet lives for half a second, so note it as it is added rather than poll for it.
+    await page.evaluate(() => {
+      new MutationObserver((records) => {
+        for (const node of records.flatMap((r) => [...r.addedNodes]))
+          if (node instanceof HTMLElement && node.dataset.testid === 'shortlist-flight')
+            document.body.dataset.flew = 'yes';
+      }).observe(document.body, { childList: true });
+    });
+    await page
+      .getByRole('button', { name: /^Add to shortlist/ })
+      .first()
+      .click();
+    await expect(page.locator('body')).toHaveAttribute('data-flew', 'yes');
+    await expect(page.getByTestId('shortlist-flight')).toHaveCount(0);
+  });
+
   test('moves a card to the next stage with the keyboard alone', async ({ page }) => {
     const name = await addFirstPlayer(page);
     await page.goto('/shortlist');
@@ -87,8 +109,17 @@ test.describe('Shortlist', () => {
     const name = await addFirstPlayer(page);
     await page.goto('/shortlist');
     await page.getByRole('button', { name: `Edit ${name}` }).click();
+    // The card slides to its new lane: its list item is moved by a transform on the way.
+    await page.evaluate(() => {
+      new MutationObserver((records) => {
+        for (const { target } of records)
+          if (target instanceof HTMLLIElement && target.style.transform.includes('translate'))
+            document.body.dataset.slid = 'yes';
+      }).observe(document.body, { subtree: true, attributeFilter: ['style'] });
+    });
     await page.getByLabel('Stage').selectOption('analysing');
     await expect(page.getByTestId('column-analysing').getByText(name)).toBeVisible();
+    await expect(page.locator('body')).toHaveAttribute('data-slid', 'yes');
   });
   test('rates a player and shows the note and tags on the card', async ({ page }) => {
     const name = await addFirstPlayer(page);

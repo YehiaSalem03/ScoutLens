@@ -1,14 +1,9 @@
 import { strings } from '@/lib/strings';
 import { cn } from './cn';
 
-/** A pulsing placeholder block; size it with classes. Decorative: wrap in a status for a11y. */
+/** A shimmering placeholder block; size it with classes. Decorative: wrap in a status for a11y. */
 export function Skeleton({ className }: { className?: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn('motion-safe:animate-pulse rounded-ctl bg-slate-2', className)}
-    />
-  );
+  return <div aria-hidden="true" className={cn('sl-shimmer rounded-ctl bg-slate-2', className)} />;
 }
 
 /** A card-shaped block. Not a status of its own: the page skeleton announces once. */

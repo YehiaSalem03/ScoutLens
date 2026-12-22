@@ -19,6 +19,7 @@ import {
   type DragEndEvent,
   type KeyboardCoordinateGetter,
 } from '@dnd-kit/core';
+import { useState } from 'react';
 import {
   SHORTLIST_COLUMNS,
   entryKey,
@@ -58,10 +59,12 @@ function Column({
   id,
   entries,
   actions,
+  drops,
 }: {
   id: ShortlistColumn;
   entries: ShortlistEntry[];
   actions: MiniActions;
+  drops: Readonly<Record<string, number>>;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   const T = strings.shortlist;
@@ -81,7 +84,12 @@ function Column({
       ) : (
         <ul className="space-y-2">
           {entries.map((e) => (
-            <PlayerCardMini key={entryKey(e)} entry={e} actions={actions} />
+            <PlayerCardMini
+              key={entryKey(e)}
+              layoutId={`${entryKey(e)}:${drops[entryKey(e)] ?? 0}`}
+              entry={e}
+              actions={actions}
+            />
           ))}
         </ul>
       )}
@@ -118,8 +126,15 @@ export function Board({
     onDragCancel: ({ active }) => T.announce.cancelled(nameOf(active.id)),
   };
 
+  // A card moved from its Stage select slides to the new lane. A dropped one is already there, so
+  // it gets a new layout id; otherwise it would jump back and slide from where it was picked up.
+  const [drops, setDrops] = useState<Record<string, number>>({});
+
   function onDragEnd({ active, over }: DragEndEvent) {
-    if (over && isColumn(over.id)) actions.move(String(active.id), over.id);
+    if (!over || !isColumn(over.id)) return;
+    const key = String(active.id);
+    if (byKey.get(key)?.column !== over.id) setDrops((d) => ({ ...d, [key]: (d[key] ?? 0) + 1 }));
+    actions.move(key, over.id);
   }
 
   return (
@@ -131,6 +146,7 @@ export function Board({
             id={c}
             entries={entries.filter((e) => e.column === c)}
             actions={actions}
+            drops={drops}
           />
         ))}
       </div>

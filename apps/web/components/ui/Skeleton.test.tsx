@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { strings } from '@/lib/strings';
@@ -27,11 +29,16 @@ describe('PageSkeleton', () => {
     expect(screen.getByRole('status', { name: strings.ui.pageLoading })).toBeInTheDocument();
   });
 
-  it('pulses only when motion is allowed', () => {
+  it('shimmers instead of pulsing', () => {
     const { container } = render(<PageSkeleton shape="home" label="x" />);
-    const blocks = Array.from(container.querySelectorAll('[aria-hidden="true"]'));
-    const pulsing = blocks.filter((el) => /animate-pulse/.test(el.className));
-    expect(pulsing.length).toBeGreaterThan(0);
-    pulsing.forEach((el) => expect(el.className).toContain('motion-safe:animate-pulse'));
+    expect(container.querySelectorAll('.sl-shimmer').length).toBeGreaterThan(0);
+    expect(container.querySelector('[class*="animate-pulse"]')).toBeNull();
+  });
+
+  it('runs the shimmer only when motion is allowed', () => {
+    const css = readFileSync(resolve(process.cwd(), 'app/globals.css'), 'utf8');
+    expect(css).toMatch(
+      /@media screen and \(prefers-reduced-motion: no-preference\) \{\s*\.sl-shimmer::after \{[^}]*animation: sl-shimmer 1\.6s/,
+    );
   });
 });

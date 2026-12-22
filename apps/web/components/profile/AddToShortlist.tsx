@@ -2,8 +2,10 @@
 
 import { BookmarkCheck, BookmarkPlus } from 'lucide-react';
 import Link from 'next/link';
+import { useEffect, useRef } from 'react';
 import { Button, IconButton, buttonClass } from '@/components/ui/Button';
 import { notifyUndo } from '@/components/layout/toasts';
+import { flyToShortlist } from '@/components/motion/fly-to-shortlist';
 import { useShortcut } from '@/lib/shortcuts';
 import { entryKey } from '@/lib/storage/shortlist-schema';
 import {
@@ -33,8 +35,23 @@ export function AddToShortlist({
   const key = entryKey(player);
   const present = data.entries.some((e) => entryKey(e) === key);
 
+  // The `s` shortcut and the palette action give no event, so the flight starts from this button.
+  const addRef = useRef<HTMLButtonElement>(null);
+  // Adding swaps the button for a link; focus moves with it instead of falling to the page.
+  const linkRef = useRef<HTMLAnchorElement>(null);
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (!present || !refocus.current) return;
+    refocus.current = false;
+    linkRef.current?.focus({ preventScroll: true });
+  }, [present]);
+
   const add = () => {
+    const from = addRef.current?.getBoundingClientRect();
+    refocus.current = !!addRef.current && document.activeElement === addRef.current;
     shortlistStore.update((d) => addEntry(d, player));
+    if (shortlistStore.getSnapshot().data.entries.some((e) => entryKey(e) === key))
+      flyToShortlist(from);
     notifyUndo(strings.profile.addedToShortlist(player.name), () =>
       shortlistStore.update((d) => removeEntry(d, key)),
     );
@@ -54,6 +71,7 @@ export function AddToShortlist({
   const toggle = () => (present ? remove() : add());
   const control = present ? (
     <Link
+      ref={linkRef}
       href="/shortlist"
       aria-label={compact ? strings.profile.onShortlist : undefined}
       title={compact ? strings.profile.onShortlist : undefined}
@@ -65,11 +83,16 @@ export function AddToShortlist({
       {!compact && strings.profile.onShortlist}
     </Link>
   ) : compact ? (
-    <IconButton label={`${strings.profile.addToShortlist}: ${player.name}`} onClick={add}>
+    <IconButton
+      ref={addRef}
+      label={`${strings.profile.addToShortlist}: ${player.name}`}
+      onClick={add}
+    >
       <BookmarkPlus aria-hidden="true" className="size-4" />
     </IconButton>
   ) : (
     <Button
+      ref={addRef}
       onClick={add}
       aria-label={`${strings.profile.addToShortlist}: ${player.name}`}
       icon={<BookmarkPlus aria-hidden="true" className="size-4" />}

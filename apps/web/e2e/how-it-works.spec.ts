@@ -15,6 +15,14 @@ test.describe('How it works', () => {
     await expect(page.getByRole('list', { name: /checks/i })).toBeVisible();
   });
 
+  test('reveals a section once it is scrolled to', async ({ page }) => {
+    await page.goto('/how-it-works');
+    const wrapper = page.locator('[data-reveal]:has(> #decisions)');
+    await expect(wrapper).not.toHaveCSS('opacity', '1');
+    await wrapper.scrollIntoViewIfNeeded();
+    await expect(wrapper).toHaveCSS('opacity', '1');
+  });
+
   test('lists every model card with its intervals, and states the neural benchmark outcome', async ({
     page,
   }) => {

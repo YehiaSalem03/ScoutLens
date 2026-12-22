@@ -3,7 +3,7 @@
 import { useDraggable } from '@dnd-kit/core';
 import { Search } from 'lucide-react';
 import Link from 'next/link';
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input, Select } from '@/components/ui/Input';
@@ -37,7 +37,7 @@ function TrayItem({
   teamName: string;
   onAssign: (slotId: string | null) => void;
   /** Set for a player who came from a link and is not on the shortlist yet. */
-  onAdd?: () => void;
+  onAdd?: (from: DOMRect) => void;
 }) {
   const key = entryKey(entry);
   const own = isOwnPlayer(entry, teamName);
@@ -51,12 +51,13 @@ function TrayItem({
     <li
       ref={setNodeRef}
       data-testid="tray-item"
+      data-entry={key}
       style={
         transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined
       }
       className={cn(
         'flex items-start gap-3 border-t border-line py-3 text-base',
-        isDragging && 'relative z-10 opacity-80',
+        isDragging && 'relative z-10 border-transparent',
       )}
     >
       <button
@@ -68,9 +69,18 @@ function TrayItem({
         {...attributes}
         {...listeners}
       >
-        <GripMagnet tone="blue" size="md" />
+        {/* The magnet lifts, not the row: the row carries dnd-kit's transform. */}
+        <span
+          className={cn(
+            'inline-flex rounded-token motion-safe:transition-transform',
+            isDragging && 'scale-108 shadow-(--glow-blue)',
+          )}
+        >
+          <GripMagnet tone="blue" size="md" />
+        </span>
       </button>
-      <span className="min-w-0 flex-1 space-y-1">
+      {/* Only the magnet travels: the words would sit on top of the pitch and the headings. */}
+      <span className={cn('min-w-0 flex-1 space-y-1', isDragging && 'opacity-0')}>
         <span className="block">
           <span
             className={cn(
@@ -118,7 +128,7 @@ function TrayItem({
             variant="secondary"
             size="sm"
             aria-label={T.addToShortlist(entry.name)}
-            onClick={onAdd}
+            onClick={(e) => onAdd(e.currentTarget.getBoundingClientRect())}
           >
             {T.addToShortlistShort}
           </Button>
@@ -155,13 +165,24 @@ export function ShortlistTray({
   linkStatus?: 'loading' | 'ready';
   linkFailed?: number;
   onAssign: (entryKey: string, slotId: string | null) => void;
-  onAdd?: (entry: TrayEntry) => void;
+  onAdd?: (entry: TrayEntry, from: DOMRect) => void;
   /** Where "Try an example swap" goes (the same team with `?example=1`). */
   exampleHref: string;
 }) {
   const T = strings.squadLab;
+  // Adding a linked player moves its row (and drops its button): focus follows to the new row.
+  const rootRef = useRef<HTMLElement>(null);
+  const added = useRef<string | null>(null);
+  useEffect(() => {
+    if (!added.current || linkEntries.some((e) => entryKey(e) === added.current)) return;
+    const row = [...(rootRef.current?.querySelectorAll<HTMLElement>('[data-entry]') ?? [])].find(
+      (li) => li.dataset.entry === added.current,
+    );
+    added.current = null;
+    row?.querySelector('select')?.focus();
+  });
   return (
-    <section aria-label={T.trayTitle} className="space-y-1">
+    <section ref={rootRef} aria-label={T.trayTitle} className="space-y-1">
       <h2 className="text-lg">{T.trayTitle}</h2>
       {entries.length === 0 && linkEntries.length === 0 && linkStatus === 'ready' ? (
         <EmptyState
@@ -226,7 +247,10 @@ export function ShortlistTray({
                 assignedSlot={slotOfEntry[entryKey(e)] ?? ''}
                 teamName={teamName}
                 onAssign={(slot) => onAssign(entryKey(e), slot)}
-                onAdd={() => onAdd?.(e)}
+                onAdd={(from) => {
+                  added.current = entryKey(e);
+                  onAdd?.(e, from);
+                }}
               />
             ))}
           </ul>

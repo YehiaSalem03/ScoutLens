@@ -21,9 +21,20 @@ import { WeakPositions } from './WeakPositions';
 import { ResultChip } from './ResultChip';
 import { parseWaterfall, Waterfall, wrapLabel } from './Waterfall';
 
-/** jsdom has no IntersectionObserver; nothing scrolls into view in these tests. */
+/**
+ * jsdom has no IntersectionObserver. Nothing scrolls into view unless a test sets `onScreen`;
+ * Motion keeps one observer per option set for the whole file, so the switch lives here.
+ */
+let onScreen = false;
 class IdleObserver {
-  observe() {}
+  constructor(private cb: IntersectionObserverCallback) {}
+  observe(el: Element) {
+    if (!onScreen) return;
+    const entry = { isIntersecting: true, intersectionRatio: 1, target: el };
+    queueMicrotask(() =>
+      this.cb([entry as IntersectionObserverEntry], this as unknown as IntersectionObserver),
+    );
+  }
   unobserve() {}
   disconnect() {}
   takeRecords() {
@@ -31,13 +42,32 @@ class IdleObserver {
   }
 }
 beforeEach(() => vi.stubGlobal('IntersectionObserver', IdleObserver));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  onScreen = false;
+  vi.unstubAllGlobals();
+});
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
     <a href={href} {...rest}>
       {children}
     </a>
+  ),
+}));
+
+/** jsdom cannot upgrade NumberFlow's custom element, so it paints the number it is given. */
+vi.mock('@number-flow/react', () => ({
+  default: (props: {
+    value: number;
+    prefix?: string;
+    suffix?: string;
+    format?: Intl.NumberFormatOptions;
+  }) => (
+    <span>
+      {props.prefix}
+      {new Intl.NumberFormat('en-US', props.format).format(props.value)}
+      {props.suffix}
+    </span>
   ),
 }));
 
@@ -213,6 +243,20 @@ describe('SeasonGlance', () => {
     expect(strip).toHaveTextContent('24 goals');
     expect(strip).toHaveTextContent('Nobody yet');
     expect(within(strip).getByRole('button', { name: 'What is xG?' })).toBeInTheDocument();
+  });
+
+  it('rolls the figures up on screen and ends them on the same text', async () => {
+    onScreen = true;
+    render(<SeasonGlance glance={glance} comp="2/27" teamId={901} />);
+
+    await waitFor(() =>
+      expect(screen.getAllByTestId('glance-roll').map((el) => el.textContent)).toEqual([
+        '23-12-3',
+        '68-36',
+        '60.4-41.2',
+        '24 goals',
+      ]),
+    );
   });
 });
 

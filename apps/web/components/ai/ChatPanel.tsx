@@ -1,8 +1,17 @@
 'use client';
 
 import { X } from 'lucide-react';
+import { m } from 'motion/react';
 import { usePathname } from 'next/navigation';
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type FormEvent,
+} from 'react';
 import { DataCard } from '@/components/cards/DataCard';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Dialog, DialogClose, DialogTitle } from '@/components/ui/Dialog';
@@ -18,6 +27,7 @@ import {
   type ChatResponse,
   type ChatStreamEvent,
 } from '@/lib/api';
+import { spring } from '@/lib/motion';
 import { chatStore, isFromEarlierBuild, type ChatTurn } from '@/lib/storage/chat-store';
 import { strings } from '@/lib/strings';
 import { AiBadge, type AiBadgeKind } from './AiBadge';
@@ -295,6 +305,8 @@ export function ChatPanel() {
     chatStore.clear();
     setStopped(false);
     setFailed(false);
+    // The New chat button goes with the conversation; put focus where the next question is typed.
+    inputRef.current?.focus();
   }
 
   function onSubmit(e: FormEvent): void {
@@ -321,7 +333,7 @@ export function ChatPanel() {
           <DialogTitle className="type-display text-lg">{strings.chat.title}</DialogTitle>
           <p className="text-sm text-chalk-2">{strings.chat.subtitle}</p>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           {turns.length > 0 && (
             <Button variant="ghost" size="sm" onClick={clearChat}>
               {strings.chat.clear}
@@ -414,8 +426,8 @@ export function ChatPanel() {
                 data-testid="chat-live-steps"
                 className="mt-1 list-decimal space-y-0.5 pl-5 text-sm text-chalk-2"
               >
-                {liveSteps.map((s) => (
-                  <li key={s.n}>
+                {liveSteps.map((s, i) => (
+                  <li key={s.n} className="sl-step-in" style={{ '--i': i } as CSSProperties}>
                     {strings.chat.stepLabels[s.tool] ?? strings.chat.stepFallback}
                     {s.ok ? '' : ` (${strings.chat.stepNoResult})`}
                   </li>
@@ -502,7 +514,10 @@ function Message({
       <div data-testid="chat-answer" data-typing="true">
         <p className="text-sm font-medium text-chalk-2">{strings.chat.analyst}</p>
         <p>
-          <span aria-hidden="true">{turn.content.slice(0, shown)}</span>
+          <span aria-hidden="true">
+            {turn.content.slice(0, shown)}
+            <span className="sl-caret" />
+          </span>
           <span className="sr-only">{turn.content}</span>
         </p>
       </div>
@@ -518,14 +533,22 @@ function Message({
       <p>
         {ai && r ? <FactText template={r.template} facts={r.facts} /> : turn.content}{' '}
         {r && (
-          <AiBadge
-            kind={badgeKind(r)}
-            {...(ai
-              ? { hint: r.insight_basis }
-              : r.reason
-                ? { hint: strings.chat.unavailable(r.reason) }
-                : {})}
-          />
+          // Only an answer that was just typed out pops its badge; a restored one is already there.
+          <m.span
+            className="inline-block"
+            initial={turn.animate ? { opacity: 0, scale: 0.6 } : false}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={spring.magnet}
+          >
+            <AiBadge
+              kind={badgeKind(r)}
+              {...(ai
+                ? { hint: r.insight_basis }
+                : r.reason
+                  ? { hint: strings.chat.unavailable(r.reason) }
+                  : {})}
+            />
+          </m.span>
         )}
       </p>
       {r && r.caveats.length > 0 && (

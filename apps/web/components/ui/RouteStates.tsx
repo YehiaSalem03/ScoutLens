@@ -7,7 +7,15 @@ import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
 import { strings } from '@/lib/strings';
 
-/** Body of a route's `error.tsx`: says what failed, keeps the shell, offers a retry. */
+function HomeLink() {
+  return (
+    <Link href="/" className={buttonClass('secondary', 'sm')}>
+      {strings.ui.route.backHome}
+    </Link>
+  );
+}
+
+/** Body of a route's `error.tsx`: says what failed, keeps the shell, offers a retry and a way home. */
 export function RouteError({
   error,
   reset,
@@ -20,7 +28,12 @@ export function RouteError({
   }, [error]);
   return (
     <div className="mx-auto max-w-3xl">
-      <ErrorState title={strings.ui.route.errorTitle} onRetry={reset} retryLabel={strings.ui.retry}>
+      <ErrorState
+        title={strings.ui.route.errorTitle}
+        onRetry={reset}
+        retryLabel={strings.ui.retry}
+        action={<HomeLink />}
+      >
         {strings.ui.route.errorBody}
       </ErrorState>
     </div>
@@ -40,12 +53,16 @@ export function RouteNotFound({
   return (
     <div className="mx-auto max-w-3xl">
       <EmptyState
-        art="board"
+        art="miss"
+        className="overflow-hidden"
         title={title}
         action={
-          <Link href={href} className={buttonClass('secondary', 'sm')}>
-            {linkLabel}
-          </Link>
+          <>
+            <Link href={href} className={buttonClass('secondary', 'sm')}>
+              {linkLabel}
+            </Link>
+            {href !== '/' && <HomeLink />}
+          </>
         }
       >
         {strings.ui.route.notFoundBody}

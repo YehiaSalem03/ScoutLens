@@ -17,6 +17,7 @@ import {
 import { strings } from '@/lib/strings';
 import { useHomeParams } from '@/lib/use-home-params';
 import { toast } from 'sonner';
+import { flyToShortlist } from '@/components/motion/fly-to-shortlist';
 import { Fill } from '@/components/motion/Fill';
 import { useRowMotion } from '@/components/motion/row-motion';
 import { Badge } from '@/components/ui/Badge';
@@ -139,7 +140,7 @@ export function ResultsTable({
   const distinctPlayers = new Set(chosen.map((r) => r.player_id)).size;
   const canCompare = distinctPlayers >= 2 && distinctPlayers <= MAX_COMPARE;
 
-  function addSelected() {
+  function addSelected(from: DOMRect) {
     const before = shortlistStore.getSnapshot().data.entries.length;
     shortlistStore.update((d) =>
       chosen.reduce(
@@ -156,8 +157,14 @@ export function ResultsTable({
       ),
     );
     const added = shortlistStore.getSnapshot().data.entries.length - before;
-    if (added > 0) toast.success(strings.home.addedMany(added));
-    else toast.info(strings.home.alreadyListed);
+    if (added > 0) {
+      flyToShortlist(from);
+      toast.success(strings.home.addedMany(added));
+    } else toast.info(strings.home.alreadyListed);
+    // The selection bar closes with its button, so leave focus on the first row that was picked.
+    document
+      .querySelector<HTMLInputElement>('[data-testid="player-row"] input:checked')
+      ?.focus({ preventScroll: true });
     setSelected(new Map());
   }
 
@@ -249,7 +256,10 @@ export function ResultsTable({
                   </Button>
                 </>
               )}
-              <Button size="sm" onClick={addSelected}>
+              <Button
+                size="sm"
+                onClick={(e) => addSelected(e.currentTarget.getBoundingClientRect())}
+              >
                 {strings.home.addSelected}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setSelected(new Map())}>

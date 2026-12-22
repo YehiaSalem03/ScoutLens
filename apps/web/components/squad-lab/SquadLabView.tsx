@@ -12,6 +12,7 @@ import {
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useQueryStates } from 'nuqs';
 import { useEffect, useId, useState } from 'react';
+import { flyToShortlist } from '@/components/motion/fly-to-shortlist';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Select } from '@/components/ui/Input';
@@ -187,6 +188,18 @@ export function SquadLabView({
   );
 }
 
+/** True when two requests differ only in their what-if controls. */
+function sameSwap(a: WhatIfBody, b: WhatIfBody): boolean {
+  return (
+    a.teamId === b.teamId &&
+    a.comp === b.comp &&
+    a.slot === b.slot &&
+    a.outgoingId === b.outgoingId &&
+    a.incomingId === b.incomingId &&
+    a.incomingComp === b.incomingComp
+  );
+}
+
 const slotGroup = (slotId: string) => slotId.replace(/\d+$/, '');
 
 /**
@@ -290,6 +303,8 @@ function Lab({
     finishingRegresses: params.fr ?? false,
   });
   const settled = useDebounced(assumptions, DEBOUNCE_MS);
+  // The slot the visitor last filled, so only his magnet settles; a link's players just appear.
+  const [placed, setPlaced] = useState<string | null>(null);
 
   // A teammate cannot come in for a teammate, so such an assignment is left out everywhere.
   const usable = Object.fromEntries(
@@ -322,6 +337,7 @@ function Lab({
     const next = Object.fromEntries(Object.entries(assigned).filter(([, k]) => k !== key));
     if (slotId) next[slotId] = key;
     setAssigned(next);
+    setPlaced(slotId);
     setSelected(slotId);
     writeScenario(next, settled);
   }
@@ -363,6 +379,11 @@ function Lab({
     queryKey: ['whatif', dataVersion, body],
     queryFn: () => postWhatIf(body as NonNullable<typeof body>),
     enabled: body !== null,
+    // Only a slider moved: keep the figures on screen, marked stale, until the new ones arrive.
+    placeholderData: (previous, previousQuery) => {
+      const before = previousQuery?.queryKey[2] as WhatIfBody | null | undefined;
+      return before && body && sameSwap(before, body) ? previous : undefined;
+    },
   });
 
   let state: EstimateState;
@@ -370,7 +391,8 @@ function Lab({
   else if (!slot || !incoming) state = { kind: 'idle', message: T.chooseSlotBody };
   else if (!outgoing) state = { kind: 'idle', message: T.slotNoPlayer };
   else if (estimate.isError) state = { kind: 'error', retry: () => void estimate.refetch() };
-  else if (estimate.data) state = { kind: 'ready', result: estimate.data };
+  else if (estimate.data)
+    state = { kind: 'ready', result: estimate.data, stale: estimate.isPlaceholderData };
   else state = { kind: 'loading' };
 
   const nameOf = (id: unknown) => byKey.get(String(id))?.name ?? 'player';
@@ -395,6 +417,7 @@ function Lab({
           lineup={lineup}
           incomingBySlot={incomingBySlot}
           selected={selected}
+          placed={placed}
           onSelect={setSelected}
         />
         <div className="space-y-4">
@@ -407,7 +430,12 @@ function Lab({
             linkStatus={linkLoading ? 'loading' : 'ready'}
             linkFailed={linkFailed}
             onAssign={assign}
-            onAdd={(entry) => shortlistStore.update((d) => addEntry(d, entry))}
+            onAdd={(entry, from) => {
+              shortlistStore.update((d) => addEntry(d, entry));
+              const key = entryKey(entry);
+              if (shortlistStore.getSnapshot().data.entries.some((e) => entryKey(e) === key))
+                flyToShortlist(from);
+            }}
             exampleHref={`/squad-lab?team=${lineup.team_id}&example=1&comp=${encodeURIComponent(lineup.comp_season)}`}
           />
           <WhatIfSliders

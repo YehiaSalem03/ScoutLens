@@ -74,7 +74,7 @@ export function DataSection({ meta }: { meta: Meta | null }) {
     },
   ];
   return (
-    <BoardSection id="data" title={T.title} finding={T.intro}>
+    <BoardSection reveal id="data" title={T.title} finding={T.intro}>
       {!meta ? (
         <ErrorState refresh title={T.unavailableTitle}>
           {T.unavailableBody}
@@ -170,6 +170,7 @@ export function XgSection({ xg }: { xg: Methods['xg'] }) {
   const c = xg.context;
   return (
     <BoardSection
+      reveal
       id="xg"
       title={T.title}
       finding={
@@ -277,7 +278,7 @@ export function ReliabilitySection({
   const T = M.reliability;
   const query = useQuery({ queryKey: ['meta', 'reliability'], queryFn: () => fetchReliability() });
   return (
-    <BoardSection id="reliability" title={T.title} finding={T.intro(targetR, seasonMinutes)}>
+    <BoardSection reveal id="reliability" title={T.title} finding={T.intro(targetR, seasonMinutes)}>
       {query.isPending ? (
         <div role="status" aria-label={T.loading} className="space-y-2">
           {Array.from({ length: 6 }, (_, i) => (
@@ -302,7 +303,7 @@ export function ReliabilitySection({
 export function HonestSection() {
   const T = M.honest;
   return (
-    <BoardSection id="honest" title={T.title} finding={T.intro}>
+    <BoardSection reveal id="honest" title={T.title} finding={T.intro}>
       <ol aria-label={T.stepsLabel} className="grid gap-3 md:grid-cols-5">
         {T.steps.map((step, i) => (
           <li
@@ -390,6 +391,7 @@ export function EvalSection({ runs }: { runs: readonly EvalRun[] }) {
   const categories = Array.from(new Set(runs.flatMap((r) => Object.keys(r.by_category))));
   return (
     <BoardSection
+      reveal
       id="evals"
       title={T.title}
       finding={runs[0] ? T.intro(Math.max(...runs.map((r) => r.summary.questions))) : undefined}
@@ -462,7 +464,7 @@ function Figure({ label, value }: { label: string; value: string }) {
 export function SpeedSection({ perf }: { perf: Methods['performance'] }) {
   const T = M.speed;
   return (
-    <BoardSection id="speed" title={T.title} finding={T.intro(perf.measured)}>
+    <BoardSection reveal id="speed" title={T.title} finding={T.intro(perf.measured)}>
       <div className="space-y-3">
         <dl className="grid gap-3 sm:grid-cols-3">
           <Figure label={T.cached} value={T.cachedValue(...perf.api.warm_p50_ms)} />
@@ -497,7 +499,7 @@ export function SpeedSection({ perf }: { perf: Methods['performance'] }) {
 export function DecisionsSection() {
   const T = M.decisions;
   return (
-    <BoardSection id="decisions" title={T.title} finding={T.intro}>
+    <BoardSection reveal id="decisions" title={T.title} finding={T.intro}>
       <ul className="grid gap-2 sm:grid-cols-2">
         {T.list.map((d) => (
           <li key={d.file}>

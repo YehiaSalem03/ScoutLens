@@ -86,20 +86,34 @@ Known and left alone:
 - The doubled apostrophe in some names ("N''Golo Kante") is a source-data trap recorded in the
   phase 4a notes; it is visible in the UI until the pipeline normalises names.
 
-## Home hero redesign (not measured)
+## Lighthouse performance, main against the redesign (2026-12-22)
 
-Home before and after the live tactics board hero: **not measured**. No Lighthouse CLI is installed in
-this checkout and the DevTools Lighthouse used above does not score performance, so there is no LCP,
-CLS or TBT number to put next to the old page. What the code does to protect them:
+Lighthouse 13.8, mobile preset (simulated throttling), production build (`next build`, `next start`)
+against the real `pl1516` database with `AI_ENABLED=0`, on the same laptop. "main" is `2c4cb20`;
+"redesign" is `redesign/phase-6-polish`. Home shows three runs, the other pages one.
 
-- The headline is the first paint and the LCP element: it is server-rendered text, never faded in, and
-  only the figure inside it rolls (the sentence reads whole through the heading's `aria-label`).
-- The live pitch is its own chunk (`next/dynamic`, no SSR) over a server-rendered lines-only SVG that
-  fills the same box, so loading it moves nothing. Playback waits for the opening splash and the
-  browser being idle.
-- Every animation is `transform`, `opacity`, `pathLength` or `filter`; the pass and shot marks mount
-  one at a time and are memoised, so a frame re-renders only the mark that landed.
-- Re-measure on a production build (`next build`, then Lighthouse mobile on `/`) before quoting a figure.
+| Page | Perf main | Perf redesign | LCP redesign | TBT redesign | CLS redesign |
+|---|---|---|---|---|---|
+| Home `/` | 91, 93, 96 | 81, 82, 84 | 3.05 to 3.66 s | 105 to 284 ms | 0.003 |
+| Home, desktop preset | | 99 | 0.60 s | 0 ms | 0.000 |
+| Player profile | 85 | 95 | 2.00 s | 124 ms | 0.000 |
+| Compare | 64 | 69 | 11.30 s | 132 ms | 0.000 |
+| Teams | | 100 | 0.97 s | 55 ms | 0.000 |
+| Team | 72 | 94 | 1.24 s | 259 ms | 0.007 |
+| Matches | | 100 | 1.15 s | 60 ms | 0.000 |
+| Replay | | 98 | 2.00 s | 38 ms | 0.000 |
+| Squad lab | | 99 | 0.80 s | 139 ms | 0.000 |
+| Shortlist | | 100 | 0.81 s | 53 ms | 0.000 |
+| How it works | | 99 | 1.62 s | 45 ms | 0.000 |
+
+Accessibility and best practices are 100 on every page above. SEO is 100 except the profile and
+team pages (91, no meta description; the same on main).
+
+Against the targets in the redesign plan (section 6), on Home: accessibility 100 and CLS met; TBT
+met on the median run (178 ms); performance (82 against 90) and LCP (3.05 s against 2.5 s) missed.
+Main met both, so the redesign caused that. Compare's slow LCP is as old as main.
+
+Treat single runs as rough. On a busy machine the same build scored 51 to 85 on Home.
 
 ## First-load JavaScript, main against the redesign (2026-12-18)
 
@@ -114,6 +128,10 @@ gzipped at level 9. "main" is `2c4cb20`, the last commit before the redesign; "b
 | `/compare` | 329.2 KB | 403.8 KB | +74.6 KB |
 | `/matches` | 319.0 KB | 390.4 KB | +71.4 KB |
 | `/teams` | 318.5 KB | 390.0 KB | +71.5 KB |
+
+Measured the same way on `redesign/phase-6-polish` (2026-12-22): `/` 413.6 KB (+81.4 on main),
+`/players/[id]` 410.0 KB (+78.7), `/compare` 408.6 KB (+79.4), `/matches` 396.6 KB (+77.6),
+`/teams` 396.5 KB (+78.0). The polish phase itself added 1 to 3 KB per route.
 
 The plan (section 6) budgets about 40 KB gzipped for the redesign on Home, so this is over it by
 roughly 36 KB, and the growth is almost the same on every route, so it is shared code in the root

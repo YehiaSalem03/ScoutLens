@@ -9,10 +9,12 @@
  */
 import { scaleLinear } from 'd3-scale';
 import { ExternalLink } from 'lucide-react';
+import { useRef } from 'react';
 import { BoardSection } from '@/components/ui/BoardSection';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { CHART_NEUTRAL, seriesColor } from '@/lib/chart-theme';
 import { strings } from '@/lib/strings';
+import { DrawnLine, useSeen } from './DrawnLine';
 import type { ModelEntry } from './methods-data';
 
 const M = strings.methods.models;
@@ -114,6 +116,8 @@ export function LearningCurve({
   name: string;
   direction: Metric['direction'];
 }) {
+  const svg = useRef<SVGSVGElement>(null);
+  const seen = useSeen(svg);
   const all = curve.series.flatMap((s) => s.points);
   const xs = all.map((p) => p.x);
   const ys = all.flatMap((p) => [p.mean - p.sd, p.mean + p.sd]);
@@ -128,6 +132,7 @@ export function LearningCurve({
   return (
     <figure className="space-y-2">
       <svg
+        ref={svg}
         role="img"
         aria-label={M.curveLabel(name)}
         viewBox={`0 0 ${W} ${H}`}
@@ -197,9 +202,11 @@ export function LearningCurve({
                 fill={seriesColor(i)}
                 opacity={0.14}
               />
-              <polyline
-                points={s.points.map((p) => `${x(p.x)},${y(p.mean)}`).join(' ')}
-                fill="none"
+              <DrawnLine
+                points={s.points.map((p) => [x(p.x), y(p.mean)])}
+                seen={seen}
+                width={W}
+                height={H}
                 stroke={seriesColor(i)}
                 strokeWidth={2}
                 strokeDasharray={DASH[i]}
@@ -334,7 +341,7 @@ function ModelCard({ model }: { model: ModelEntry }) {
 export function ModelsSection({ models }: { models: readonly ModelEntry[] }) {
   if (models.length === 0) return null;
   return (
-    <BoardSection id="models" title={M.title} finding={M.finding}>
+    <BoardSection reveal id="models" title={M.title} finding={M.finding}>
       <div className="space-y-5">
         <p className="max-w-prose text-base">{M.intro}</p>
         {models.map((m) => (

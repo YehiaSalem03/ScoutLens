@@ -1,10 +1,12 @@
 'use client';
 
 import { useDroppable } from '@dnd-kit/core';
+import { m } from 'motion/react';
 import { MagnetToken, initialsOf } from '@/components/ui/MagnetToken';
 import { cn } from '@/components/ui/cn';
 import type { LineupSlot, SquadLineup } from '@/lib/api';
 import { displayName, slotName } from '@/lib/format';
+import { spring } from '@/lib/motion';
 import { strings } from '@/lib/strings';
 import { Term } from '@/components/ui/Term';
 import { Pitch } from './Pitch';
@@ -16,11 +18,14 @@ function Slot({
   slot,
   incomingName,
   selected,
+  placed,
   onSelect,
 }: {
   slot: LineupSlot;
   incomingName: string | null;
   selected: boolean;
+  /** The visitor has just put this player here, so his magnet settles in. */
+  placed: boolean;
   onSelect: () => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: slot.slot_id });
@@ -39,7 +44,8 @@ function Slot({
       className={cn(
         'absolute flex w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 rounded-ctl p-1 outline-none',
         'focus-visible:ring-2 focus-visible:ring-magnet-blue focus-visible:ring-offset-2 focus-visible:ring-offset-slate-2',
-        (isOver || selected) && 'ring-2 ring-chalk ring-offset-2 ring-offset-slate-2',
+        selected && 'ring-2 ring-chalk ring-offset-2 ring-offset-slate-2',
+        isOver && 'sl-drop-target',
       )}
     >
       <span className="sr-only">{slotCode}</span>
@@ -53,9 +59,15 @@ function Slot({
           />
         )}
         {incomingName && (
-          <span className="absolute -right-4 -top-3">
+          <m.span
+            key={incomingName}
+            className="absolute -right-4 -top-3"
+            initial={placed ? { scale: 1.35, y: -8 } : false}
+            animate={{ scale: 1, y: 0 }}
+            transition={spring.magnet}
+          >
             <MagnetToken name="" initials={initialsOf(incomingName)} tone="blue" size="sm" />
-          </span>
+          </m.span>
         )}
       </span>
       <span
@@ -90,11 +102,14 @@ export function Formation({
   lineup,
   incomingBySlot,
   selected,
+  placed = null,
   onSelect,
 }: {
   lineup: SquadLineup;
   incomingBySlot: Readonly<Record<string, string>>;
   selected: string | null;
+  /** The slot the visitor last filled. */
+  placed?: string | null;
   onSelect: (slotId: string) => void;
 }) {
   return (
@@ -109,6 +124,7 @@ export function Formation({
             slot={slot}
             incomingName={incomingBySlot[slot.slot_id] ?? null}
             selected={selected === slot.slot_id}
+            placed={placed === slot.slot_id}
             onSelect={() => onSelect(slot.slot_id)}
           />
         ))}
