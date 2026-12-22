@@ -17,6 +17,11 @@ describe('loadEnv', () => {
     expect(loadEnv({ PORT: '', DATA_SCOPE: '' }).PORT).toBe(3001);
   });
 
+  it('turns the API docs off along with the public demo', () => {
+    expect(loadEnv({ PUBLIC_DEMO: 'false', DOCS_ENABLED: 'true' }).DOCS_ENABLED).toBe(false);
+    expect(loadEnv({ DOCS_ENABLED: 'true' }).DOCS_ENABLED).toBe(true);
+  });
+
   it('lists every bad variable in one error', () => {
     try {
       loadEnv({ PORT: 'abc', DATA_SCOPE: 'everything', DUCKDB_MEMORY_LIMIT: 'lots' });

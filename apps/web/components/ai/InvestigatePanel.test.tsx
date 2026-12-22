@@ -133,6 +133,31 @@ describe('InvestigatePanel', () => {
     );
   });
 
+  it("shows the API's sentence for a refused question, and why there is no AI answer", async () => {
+    streamInvestigate.mockRejectedValueOnce(
+      new ApiError(JSON.stringify({ message: 'Try again tomorrow.' }), 429),
+    );
+    render(<InvestigatePanel teamId={901} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Investigate' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Try again tomorrow.');
+
+    streamInvestigate.mockImplementationOnce(
+      async (_b: unknown, onEvent: (e: InvestigateEvent) => void) =>
+        onEvent({
+          type: 'answer',
+          response: response({
+            insight_source: 'deterministic',
+            available: false,
+            reason: 'The AI has used its budget for today.',
+          }),
+        }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Investigate' }));
+    expect(await screen.findByTestId('investigate-reason')).toHaveTextContent(
+      'The AI has used its budget for today.',
+    );
+  });
+
   it('reports a stream that ends without an answer, and an error event, as failures', async () => {
     streamInvestigate.mockImplementationOnce(
       async (_b: unknown, onEvent: (e: InvestigateEvent) => void) =>

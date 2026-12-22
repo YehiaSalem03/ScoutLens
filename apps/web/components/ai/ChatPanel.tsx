@@ -31,6 +31,7 @@ import { spring } from '@/lib/motion';
 import { chatStore, isFromEarlierBuild, type ChatTurn } from '@/lib/storage/chat-store';
 import { strings } from '@/lib/strings';
 import { AiBadge, type AiBadgeKind } from './AiBadge';
+import { isLimit, limitMessage } from './api-message';
 import {
   ASK_CARD_EVENT,
   CHAT_TOGGLE_EVENT,
@@ -163,7 +164,7 @@ export function ChatPanel() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const [stopped, setStopped] = useState(false);
   const [liveSteps, setLiveSteps] = useState<LiveStep[]>([]);
   const [version, setVersion] = useState<string | null>(null);
@@ -239,7 +240,7 @@ export function ChatPanel() {
     const next: Turn[] = [...turns, { role: 'user', content: text, dataVersion: stamp }];
     commit(next);
     setDraft('');
-    setFailed(false);
+    setFailure(null);
     setStopped(false);
     setLiveSteps([]);
     setPending(true);
@@ -270,10 +271,11 @@ export function ChatPanel() {
         );
       } catch (e) {
         // A stream that failed after it started has already spent model calls: do not run it twice.
-        if (controller.signal.aborted || outcome.started) throw e;
+        // A limit was reached: the JSON route would only be refused too, or spend another question.
+        if (controller.signal.aborted || outcome.started || isLimit(e)) throw e;
       }
       if (outcome.errored) throw new Error('The stream reported an error.');
-      // The stream never opened (an older API, a proxy that buffers, a throttle): ask the JSON route.
+      // The stream never opened (an older API, a proxy that buffers): ask the JSON route.
       if (!outcome.response && !outcome.started)
         outcome.response = await postChat(history, context, persona, focus ?? undefined);
       if (controller.signal.aborted) throw new DOMException('Stopped', 'AbortError');
@@ -289,9 +291,9 @@ export function ChatPanel() {
           animate: !prefersReducedMotion(),
         },
       ]);
-    } catch {
+    } catch (e) {
       if (controller.signal.aborted) setStopped(true);
-      else setFailed(true);
+      else setFailure(limitMessage(e) ?? strings.chat.failed);
     } finally {
       abortRef.current = null;
       setLiveSteps([]);
@@ -304,7 +306,7 @@ export function ChatPanel() {
     setTurns([]);
     chatStore.clear();
     setStopped(false);
-    setFailed(false);
+    setFailure(null);
     // The New chat button goes with the conversation; put focus where the next question is typed.
     inputRef.current?.focus();
   }
@@ -441,9 +443,9 @@ export function ChatPanel() {
             {strings.chat.stopped}
           </p>
         )}
-        {failed && (
+        {failure && (
           <p role="alert" className="text-sm text-warn">
-            {strings.chat.failed}
+            {failure}
           </p>
         )}
         <div ref={endRef} />
@@ -480,6 +482,7 @@ export function ChatPanel() {
             </Button>
           )}
         </div>
+        <p className="mt-2 text-sm text-chalk-2">{strings.chat.privacy}</p>
       </form>
     </Dialog>
   );
@@ -552,6 +555,11 @@ function Message({
           </m.span>
         )}
       </p>
+      {r && !r.available && r.reason && (
+        <p data-testid="chat-reason" className="mt-1 text-sm text-chalk-2">
+          {r.reason}
+        </p>
+      )}
       {r && r.caveats.length > 0 && (
         <ul aria-label={strings.chat.caveatLabel} className="mt-1 text-sm text-chalk-2">
           {r.caveats.map((c) => (

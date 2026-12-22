@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { TUNABLES } from '@scoutlens/shared';
 import { ZodResponse } from 'nestjs-zod';
+import { AiQuestion } from '../../common/rate-limits';
 import { AiWhyService } from '../ai-why.service';
 import { CardAiService } from './card-ai.service';
 import {
@@ -39,6 +40,7 @@ export class NarrationController {
 
   /** Why a card looks the way it does, answered from its own contributors. */
   @Post('why')
+  @AiQuestion()
   @HttpCode(200)
   @Throttle({ default: { limit: TUNABLES.ai.whyPerMin.value, ttl: ONE_MINUTE_MS } })
   @ZodResponse({ status: 200, type: NarrationResultDto })

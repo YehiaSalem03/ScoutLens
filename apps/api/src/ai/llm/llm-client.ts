@@ -22,6 +22,7 @@ import { extractJson } from './json-extract';
 import { estimateCost } from './pricing';
 import { isRateLimited, retryAfterMs, withRetry } from './retry';
 import {
+  BUDGET_REASON,
   LlmOutputError,
   LlmProviderError,
   LlmUnavailableError,
@@ -32,6 +33,7 @@ import {
   type LlmRole,
   type LlmToolSpec,
   type LlmTransport,
+  type LlmUsage,
   type ProviderId,
   type TransportRequest,
   type TransportResponse,
@@ -141,19 +143,28 @@ export const openAiTransportFactory: TransportFactory = (provider, config) => {
       return {
         content: choice?.message.content ?? null,
         toolCalls,
-        usage: res.usage
-          ? {
-              inputTokens: res.usage.prompt_tokens,
-              outputTokens: res.usage.completion_tokens,
-              cachedInputTokens: res.usage.prompt_tokens_details?.cached_tokens ?? 0,
-            }
-          : null,
+        usage: res.usage ? billedUsage(res.usage) : null,
         finishReason: choice?.finish_reason ?? null,
         model: res.model,
       } satisfies TransportResponse;
     },
   };
 };
+
+/**
+ * Thinking tokens are billed as output, but Gemini does not document whether its OpenAI endpoint
+ * puts them in completion_tokens or only in the total. Taking the larger reading cannot undercount.
+ */
+export function billedUsage(usage: OpenAI.CompletionUsage): LlmUsage {
+  return {
+    inputTokens: usage.prompt_tokens,
+    outputTokens: Math.max(
+      usage.completion_tokens,
+      (usage.total_tokens ?? 0) - usage.prompt_tokens,
+    ),
+    cachedInputTokens: usage.prompt_tokens_details?.cached_tokens ?? 0,
+  };
+}
 
 /**
  * Gemini 3 rejects tool-call history without a thought signature. Its own calls carry one, which is
@@ -238,7 +249,7 @@ export class LlmClient {
     const allOpen = slots.every((slot) => this.breakers.get(slot)?.state() === 'open');
     return allOpen
       ? { available: false, reason: CIRCUIT_REASON, code: 'circuit_open' }
-      : { available: false, reason: 'The daily AI budget has been used.', code: 'budget' };
+      : { available: false, reason: BUDGET_REASON, code: 'budget' };
   }
 
   /** The breakers behind an id: the slot itself, or every slot of a provider. */
@@ -401,8 +412,7 @@ export class LlmClient {
           'rate_limited',
         );
       }
-      if (skippedBudget)
-        throw new LlmUnavailableError('The daily AI budget has been used.', 'budget');
+      if (skippedBudget) throw new LlmUnavailableError(BUDGET_REASON, 'budget');
       if (skippedCircuit) throw new LlmUnavailableError(CIRCUIT_REASON, 'circuit_open');
       throw new LlmUnavailableError('No AI provider is available.', 'not_configured');
     }
@@ -513,7 +523,7 @@ export class LlmClient {
       outputTokens: Math.ceil((res.content?.length ?? 0) / per),
       cachedInputTokens: 0,
     };
-    const cost = estimateCost(model, usage, undefined, (m) =>
+    const cost = estimateCost(model, usage, this.deps.config.prices, (m) =>
       this.deps.logger?.warn(
         `LLM model "${m}" is not in the price table; cost recorded as 0 (priced: false).`,
       ),

@@ -465,8 +465,11 @@ export async function readNdjsonStream<T extends { type: string }>(
     body: JSON.stringify(body),
     ...(signal ? { signal } : {}),
   });
-  if (!response.ok || !response.body)
-    throw new ApiError(`${path} failed (${response.status})`, response.status);
+  if (!response.ok || !response.body) {
+    // The body carries the sentence to show for a refused request (429).
+    const refusal = await response.text().catch(() => '');
+    throw new ApiError(refusal || `${path} failed (${response.status})`, response.status);
+  }
   const reader = response.body.getReader();
   const decoder = new TextDecoder('utf-8');
   let buffered = '';

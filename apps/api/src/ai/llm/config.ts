@@ -8,6 +8,7 @@
  */
 import { TUNABLES } from '@scoutlens/shared';
 import type { Env } from '../../config/env';
+import { PAID_GEMINI_TABLE, type PriceTable } from './pricing';
 import type { ProviderLimit } from './usage-ledger';
 import type { LlmRole, ProviderId, TransportRequest } from './types';
 
@@ -43,6 +44,8 @@ export interface LlmConfig {
   rpm?: Partial<Record<ProviderId, number>>;
   stopFraction: number;
   dailyBudgetUsd: number;
+  /** Price table when it is not the default free-tier one. */
+  prices?: PriceTable;
   breaker: { failureThreshold: number; openMs: number };
 }
 
@@ -124,6 +127,7 @@ export function llmConfigFromEnv(env: Env): LlmConfig {
     rpm: { gemini: env.LLM_GEMINI_RPM ?? t.geminiRequestsPerMinute.value },
     stopFraction: t.budgetStopFraction.value,
     dailyBudgetUsd: env.LLM_DAILY_BUDGET_USD,
+    ...(env.LLM_GEMINI_PAID ? { prices: PAID_GEMINI_TABLE } : {}),
     breaker: { failureThreshold: t.breakerFailureThreshold.value, openMs: t.breakerOpenMs.value },
   };
 }

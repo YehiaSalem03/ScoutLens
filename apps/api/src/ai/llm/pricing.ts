@@ -31,6 +31,16 @@ export const PRICES: PriceTable = {
   'gemini-2.5-flash-lite': { input: 0, output: 0, freeTier: true },
 };
 
+/**
+ * Gemini on a billed key (LLM_GEMINI_PAID). aistudio.google.com/docs/pricing, read 23 Dec 2026.
+ * A model missing here cannot be used on a paid key (config/env.ts refuses to boot).
+ */
+export const PAID_GEMINI_PRICES: PriceTable = {
+  'gemini-3.5-flash-lite': { input: 0.3, cachedInput: 0.03, output: 2.5 },
+};
+
+export const PAID_GEMINI_TABLE: PriceTable = { ...PRICES, ...PAID_GEMINI_PRICES };
+
 export interface CostEstimate {
   priced: boolean;
   freeTier: boolean;

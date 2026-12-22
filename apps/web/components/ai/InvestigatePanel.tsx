@@ -4,9 +4,10 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { DataCard } from '@/components/cards/DataCard';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Input';
-import { ApiError, streamInvestigate, type ChatResponse, type InvestigateEvent } from '@/lib/api';
+import { streamInvestigate, type ChatResponse, type InvestigateEvent } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { AiBadge, type AiBadgeKind } from './AiBadge';
+import { isLimit, limitMessage } from './api-message';
 import { FactText } from './FactText';
 
 /** Mirrors the API: a question is at most 500 characters. */
@@ -79,8 +80,10 @@ export function InvestigatePanel({ teamId, comp }: { teamId: number; comp?: stri
       }
     } catch (e) {
       if (controller.signal.aborted) setPhase('cancelled');
-      else if (e instanceof ApiError && e.status === 429) setPhase('throttled');
-      else {
+      else if (isLimit(e)) {
+        setErrorText(limitMessage(e) ?? strings.teams.investigate.throttled);
+        setPhase('throttled');
+      } else {
         setErrorText(strings.teams.investigate.failed);
         setPhase('failed');
       }
@@ -153,12 +156,7 @@ export function InvestigatePanel({ teamId, comp }: { teamId: number; comp?: stri
           </ol>
         )}
         {phase === 'cancelled' && <p className="text-sm text-warn">{t.cancelled}</p>}
-        {phase === 'throttled' && (
-          <p role="alert" className="text-sm text-warn">
-            {t.throttled}
-          </p>
-        )}
-        {phase === 'failed' && errorText && (
+        {(phase === 'failed' || phase === 'throttled') && errorText && (
           <p role="alert" className="text-sm text-warn">
             {errorText}
           </p>
@@ -184,6 +182,11 @@ function Answer({ response: r }: { response: ChatResponse }) {
               : {})}
         />
       </p>
+      {!r.available && r.reason && (
+        <p data-testid="investigate-reason" className="text-chalk-2">
+          {r.reason}
+        </p>
+      )}
       {r.caveats.length > 0 && (
         <ul aria-label={strings.teams.investigate.caveatLabel} className="text-sm text-chalk-2">
           {r.caveats.map((c) => (

@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { TUNABLES } from '@scoutlens/shared';
 import { ZodResponse } from 'nestjs-zod';
+import { AiQuestion } from '../../common/rate-limits';
 import { SearchIntentService } from './search-intent.service';
 import {
   SearchIntentRequestDto,
@@ -24,6 +25,7 @@ export class SearchIntentController {
 
   /** Reads a short description of a player into search filters. */
   @Post('search-intent')
+  @AiQuestion()
   @HttpCode(200)
   @Throttle({ default: { limit: TUNABLES.ai.searchIntentPerMin.value, ttl: ONE_MINUTE_MS } })
   @ZodResponse({ status: 200, type: SearchIntentResponseDto })

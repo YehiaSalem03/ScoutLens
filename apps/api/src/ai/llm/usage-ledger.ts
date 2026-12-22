@@ -27,7 +27,13 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { LlmUnavailableError, providerOfSlot, type LlmKind, type ProviderId } from './types';
+import {
+  BUDGET_REASON,
+  LlmUnavailableError,
+  providerOfSlot,
+  type LlmKind,
+  type ProviderId,
+} from './types';
 
 export interface ProviderLimit {
   requestsPerDay: number;
@@ -217,22 +223,28 @@ export class UsageLedger {
     const requestStop = Math.floor(limit.requestsPerDay * this.opts.stopFraction);
     if (used.requests + 1 > requestStop) {
       throw new LlmUnavailableError(
-        `Daily AI request budget reached for ${slot} (${used.requests}/${requestStop}).`,
+        BUDGET_REASON,
         'budget',
+        `Daily AI request budget reached for ${slot} (${used.requests}/${requestStop}).`,
       );
     }
     if (limit.tokensPerDay !== null) {
       const tokenStop = Math.floor(limit.tokensPerDay * this.opts.stopFraction);
       if (used.tokens + estimatedTokens > tokenStop) {
         throw new LlmUnavailableError(
-          `Daily AI token budget reached for ${slot} (${used.tokens}/${tokenStop}).`,
+          BUDGET_REASON,
           'budget',
+          `Daily AI token budget reached for ${slot} (${used.tokens}/${tokenStop}).`,
         );
       }
     }
     const usd = this.opts.dailyBudgetUsd ?? 0;
     if (usd > 0 && this.spendUsd >= usd) {
-      throw new LlmUnavailableError(`Daily AI spend ceiling of $${usd} reached.`, 'budget');
+      throw new LlmUnavailableError(
+        BUDGET_REASON,
+        'budget',
+        `Daily AI spend ceiling of $${usd} reached.`,
+      );
     }
   }
 

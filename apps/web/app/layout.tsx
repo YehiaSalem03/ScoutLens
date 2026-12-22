@@ -4,8 +4,9 @@ import type { ReactNode } from 'react';
 import { Splash } from '@/components/brand/SplashOverlay';
 import { SPLASH_SCRIPT } from '@/components/brand/splash';
 import { AppShell } from '@/components/layout/AppShell';
+import { DemoOff } from '@/components/layout/DemoOff';
 import { THEME_SCRIPT, ThemeProvider } from '@/components/ui/ThemeProvider';
-import { fetchMeta, type Meta } from '@/lib/api';
+import { ApiError, fetchMeta, type Meta } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { Providers } from './providers';
 import './globals.css';
@@ -37,26 +38,39 @@ const archivo = localFont({
   display: 'swap',
 });
 
-/** Root layout (server): loads /meta once for the whole shell; a dead API degrades to a banner. */
+/**
+ * Root layout (server): loads /meta once for the whole shell; a dead API degrades to a banner, and
+ * a switched-off demo (451) replaces the whole site with one page.
+ */
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const meta: Meta | null = await fetchMeta().catch(() => null);
+  let demoOff = false;
+  const meta: Meta | null = await fetchMeta().catch((error: unknown) => {
+    demoOff = error instanceof ApiError && error.status === 451;
+    return null;
+  });
   return (
     // The inline scripts set `.dark` and `.splash-*` before first paint, so the class differs from the server HTML.
     <html lang="en" className={archivo.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-        <script dangerouslySetInnerHTML={{ __html: SPLASH_SCRIPT }} />
+        {!demoOff && <script dangerouslySetInnerHTML={{ __html: SPLASH_SCRIPT }} />}
         <noscript>
           <style>{'[data-splash]{display:none}'}</style>
         </noscript>
       </head>
       <body>
-        <Splash />
-        <ThemeProvider>
-          <Providers>
-            <AppShell meta={meta}>{children}</AppShell>
-          </Providers>
-        </ThemeProvider>
+        {demoOff ? (
+          <DemoOff />
+        ) : (
+          <>
+            <Splash />
+            <ThemeProvider>
+              <Providers>
+                <AppShell meta={meta}>{children}</AppShell>
+              </Providers>
+            </ThemeProvider>
+          </>
+        )}
       </body>
     </html>
   );

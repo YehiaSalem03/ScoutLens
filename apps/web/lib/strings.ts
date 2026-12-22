@@ -148,6 +148,11 @@ export const strings = {
     modelNote: 'xG and xT are ScoutLens models, not StatsBomb figures.',
     howItWorks: 'How it works',
   },
+  demoOff: {
+    title: 'This demo is offline',
+    body: 'ScoutLens is not showing its football data right now. The code is still public.',
+    link: 'Read the code on GitHub',
+  },
   home: {
     title: 'Find your next signing',
     kicker: 'Summer 2016 transfer window',
@@ -444,6 +449,7 @@ export const strings = {
     analyst: 'Scout Desk',
     failed: 'The analyst could not be reached. Your question was not answered; try again.',
     maxLength: 'Questions are limited to 500 characters.',
+    privacy: 'Questions are sent to an outside AI service, so leave out personal details.',
     personaLabel: 'Ask as',
     personas: {
       scouting: 'Scouting',

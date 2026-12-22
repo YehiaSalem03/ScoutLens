@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { NarrationResult } from '@/lib/api';
+import { ApiError, type NarrationResult } from '@/lib/api';
 import { makeCard } from '@/test/factories';
 import { AiBadge } from './AiBadge';
 import { DataCard } from '@/components/cards/DataCard';
@@ -344,5 +344,34 @@ describe('DataCard commentary', () => {
     await openMenu();
     await userEvent.click(screen.getByRole('menuitem', { name: 'Ask why' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load an explanation.');
+  });
+
+  it("shows the API's sentence when Ask why is over a limit", async () => {
+    fetchNarration.mockRejectedValue(new Error('x'));
+    fetchWhy.mockRejectedValue(
+      new ApiError(JSON.stringify({ message: 'Try again tomorrow.' }), 429),
+    );
+    renderCard();
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Ask why' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Try again tomorrow.');
+  });
+
+  it('shows why the AI could not answer as text under an Ask why answer', async () => {
+    fetchNarration.mockRejectedValue(new Error('x'));
+    fetchWhy.mockResolvedValue(
+      result({
+        insight_source: 'deterministic',
+        available: false,
+        reason: 'The AI has used its budget for today.',
+      }),
+    );
+    renderCard();
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Ask why' }));
+    const region = await screen.findByRole('region', { name: 'Why this card looks this way' });
+    expect(within(region).getByTestId('why-source')).toHaveTextContent(
+      'The AI has used its budget for today.',
+    );
   });
 });

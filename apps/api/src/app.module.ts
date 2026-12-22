@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Module, type DynamicModule } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE, Reflector } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
@@ -11,6 +11,8 @@ import { NarrationModule } from './ai/narration/narration.module';
 import { SearchIntentModule } from './ai/search-intent/search-intent.module';
 import { StreamsModule } from './common/stream-registry';
 import { AllExceptionsFilter } from './common/http-exception.filter';
+import { PublicDemoGuard } from './common/public-demo.guard';
+import { throttlerOptions } from './common/rate-limits';
 import { APP_CONFIG, ConfigModule } from './config/config.module';
 import type { Env } from './config/env';
 import { DataModule } from './data/data.module';
@@ -59,10 +61,8 @@ export class AppModule {
           }),
         }),
         ThrottlerModule.forRootAsync({
-          inject: [APP_CONFIG],
-          useFactory: (cfg: Env) => ({
-            throttlers: [{ name: 'default', ttl: 60_000, limit: cfg.RATE_LIMIT_DEFAULT_PER_MIN }],
-          }),
+          inject: [APP_CONFIG, Reflector],
+          useFactory: throttlerOptions,
         }),
         DataModule,
         StreamsModule,
@@ -87,6 +87,8 @@ export class AppModule {
       providers: [
         { provide: APP_FILTER, useClass: AllExceptionsFilter },
         { provide: APP_PIPE, useClass: ZodValidationPipe },
+        // Guards run in this order: a switched-off demo refuses before anything is counted.
+        { provide: APP_GUARD, useClass: PublicDemoGuard },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         // Order matters: the cache is outermost so it stores the already-serialised body.
         { provide: APP_INTERCEPTOR, useClass: ResponseCacheInterceptor },

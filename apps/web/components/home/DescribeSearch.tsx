@@ -3,6 +3,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { ListChecks, Sparkles } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { limitMessage } from '@/components/ai/api-message';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -131,7 +132,9 @@ export function DescribeSearch() {
         {read.isPending && <p className="text-base text-chalk-2">{H.reading}</p>}
         {read.isError && (
           <ErrorState title={H.failedTitle} onRetry={() => submit(text)}>
-            {read.error instanceof ApiError && read.error.status === 429 ? H.tooFast : H.failedBody}
+            {read.error instanceof ApiError && read.error.status === 429
+              ? (limitMessage(read.error) ?? H.tooFast)
+              : H.failedBody}
           </ErrorState>
         )}
         {intent && !read.isPending && <IntentSummary intent={intent} />}

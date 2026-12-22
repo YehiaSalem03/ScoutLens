@@ -81,6 +81,44 @@ async function openAndAsk(question = 'How much has Alex played?') {
   return user;
 }
 
+const refusal = (message: string) =>
+  new ApiError(JSON.stringify({ statusCode: 429, message }), 429);
+
+describe('limits and an AI that is off', () => {
+  it("shows the API's sentence for a 429 and does not ask a second route", async () => {
+    streamChat.mockRejectedValue(refusal('You have reached the limit. Try again tomorrow.'));
+    await openAndAsk();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'You have reached the limit. Try again tomorrow.',
+    );
+    expect(postChat).not.toHaveBeenCalled();
+  });
+
+  it('shows why there is no AI answer as text under it', async () => {
+    postChat.mockResolvedValue(
+      reply({
+        insight_source: 'deterministic',
+        available: false,
+        reason: 'The AI has used its budget for today.',
+        text: 'There is no answer to show.',
+        facts: [],
+        caveats: [],
+        tools_used: [],
+      }),
+    );
+    await openAndAsk();
+    expect(await screen.findByTestId('chat-reason', {}, { timeout: 4000 })).toHaveTextContent(
+      'The AI has used its budget for today.',
+    );
+  });
+
+  it('says that questions leave the site', async () => {
+    render(<ChatPanel />);
+    openChat();
+    expect(screen.getByText(/sent to an outside AI service/)).toBeInTheDocument();
+  });
+});
+
 describe('contextFromPath', () => {
   it.each([
     ['/', { view: 'home' }],

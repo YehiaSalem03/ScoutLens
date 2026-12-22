@@ -96,14 +96,20 @@ export class LlmError extends Error {
   }
 }
 
+/** What a visitor reads once any daily limit (requests, tokens or USD) is reached. */
+export const BUDGET_REASON =
+  'The AI has used its budget for today. It is back at midnight UTC. Every figure and chart still works.';
+
 /** AI is off, unconfigured, over budget or paused: nothing was sent to a provider. */
 export class LlmUnavailableError extends LlmError {
   constructor(
     reason: string,
     public readonly code:
       'disabled' | 'not_configured' | 'budget' | 'circuit_open' | 'rate_limited',
+    /** Detail for logs when the reason shown to a user says less. */
+    message: string = reason,
   ) {
-    super(reason);
+    super(message, reason);
   }
 }
 

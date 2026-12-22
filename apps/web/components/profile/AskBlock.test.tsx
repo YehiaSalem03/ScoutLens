@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/lib/api';
 import { AskBlock } from './AskBlock';
 
 const postChat = vi.fn();
@@ -51,5 +52,32 @@ describe('AskBlock', () => {
       screen.getByRole('button', { name: 'How is this player doing this season?' }),
     );
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be reached');
+  });
+
+  it("shows the API's sentence at a limit, and why there is no AI answer", async () => {
+    postChat.mockRejectedValueOnce(
+      new ApiError(JSON.stringify({ message: 'Try again tomorrow.' }), 429),
+    );
+    render(<AskBlock playerId={7} />);
+    const starter = screen.getByRole('button', { name: 'Where is this player weakest?' });
+    await userEvent.click(starter);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Try again tomorrow.');
+
+    postChat.mockResolvedValueOnce({
+      text: 'There is no answer to show.',
+      template: '',
+      facts: [],
+      insight_source: 'deterministic',
+      evidenced: false,
+      available: false,
+      reason: 'The AI has used its budget for today.',
+      caveats: [],
+      cards: [],
+      tools_used: [],
+    });
+    await userEvent.click(starter);
+    expect(await screen.findByTestId('ask-reason')).toHaveTextContent(
+      'The AI has used its budget for today.',
+    );
   });
 });

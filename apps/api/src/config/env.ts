@@ -8,6 +8,7 @@
  */
 import { TUNABLES } from '@scoutlens/shared';
 import { z } from 'zod';
+import { PAID_GEMINI_PRICES, resolvePrice } from '../ai/llm/pricing';
 
 const bool = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1');
 
@@ -49,6 +50,12 @@ export const envSchema = z.object({
   DOCS_ENABLED: bool.default(true),
   /** Requests per minute per IP for the `default` throttler (PLAN.md section 7: 120). */
   RATE_LIMIT_DEFAULT_PER_MIN: z.coerce.number().int().min(1).default(120),
+  /** The same limit for the web server's own page renders (TRUST_PROXY on, no X-Forwarded-For). */
+  RATE_LIMIT_SSR_PER_MIN: z.coerce.number().int().min(1).default(3000),
+  /** Questions one address may ask the AI in 24 hours, counted over every AI question route. */
+  AI_QUESTIONS_PER_DAY_PER_IP: z.coerce.number().int().min(1).default(30),
+  /** Takedown switch (ADR 0007); off answers 451 on every route but /health. */
+  PUBLIC_DEMO: bool.default(true),
   /** Switch for the match replay stream (event-level data); off answers 404 within a restart (PLAN.md section 11, licence risk). */
   REPLAY_ENABLED: bool.default(true),
   /** Concurrent replay streams per client IP (PLAN.md section 7: 4). */
@@ -99,6 +106,8 @@ export const envSchema = z.object({
   LLM_LEDGER_DIR: z.string().min(1).optional(),
   /** USD per day ceiling on top of the request/token budget; 0 = unlimited. */
   LLM_DAILY_BUDGET_USD: z.coerce.number().min(0).default(0),
+  /** The Gemini key is billed: price calls at the paid rates so the USD ceiling can stop them. */
+  LLM_GEMINI_PAID: bool.default(false),
   /** Per-organisation provider limits change; override the tunables defaults here. */
   LLM_GROQ_RPD: z.coerce.number().int().min(1).optional(),
   LLM_GROQ_TPD: z.coerce.number().int().min(1).optional(),
@@ -109,6 +118,37 @@ export const envSchema = z.object({
 });
 
 export type Env = z.infer<typeof envSchema>;
+
+/**
+ * A paid key must have a ceiling that works: no USD limit means unlimited spend, and a model
+ * without a paid price would be counted as free and never reach the limit.
+ */
+function checkPaidGemini(env: Env, ctx: z.RefinementCtx): void {
+  if (!env.LLM_GEMINI_PAID) return;
+  if (env.LLM_DAILY_BUDGET_USD === 0) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['LLM_DAILY_BUDGET_USD'],
+      message: 'must be above 0 when LLM_GEMINI_PAID is true',
+    });
+  }
+  const unpriced = new Set<string>();
+  for (const role of ['LLM_GEMINI_MODEL_AGENT', 'LLM_GEMINI_MODEL_NARRATE'] as const) {
+    const model = env[role] ?? env.LLM_FALLBACK_MODEL;
+    if (!resolvePrice(model, PAID_GEMINI_PRICES)) {
+      unpriced.add(env[role] ? role : 'LLM_FALLBACK_MODEL');
+    }
+  }
+  for (const name of unpriced) {
+    ctx.addIssue({
+      code: 'custom',
+      path: [name],
+      message: 'names a model with no paid price, so LLM_GEMINI_PAID cannot be true',
+    });
+  }
+}
+
+const checkedEnvSchema = envSchema.superRefine(checkPaidGemini);
 
 export class EnvError extends Error {
   constructor(public readonly issues: string[]) {
@@ -121,11 +161,12 @@ export class EnvError extends Error {
 export function loadEnv(source: Record<string, string | undefined>): Env {
   // Empty strings (an unset line in a .env file) count as unset so defaults apply.
   const cleaned = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== ''));
-  const parsed = envSchema.safeParse(cleaned);
+  const parsed = checkedEnvSchema.safeParse(cleaned);
   if (!parsed.success) {
     throw new EnvError(
       parsed.error.issues.map((i) => `${i.path.join('.') || '(env)'}: ${i.message}`),
     );
   }
-  return parsed.data;
+  // Swagger's routes are served outside the guards, so a switched-off demo must not register them.
+  return parsed.data.PUBLIC_DEMO ? parsed.data : { ...parsed.data, DOCS_ENABLED: false };
 }

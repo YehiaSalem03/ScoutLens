@@ -6,6 +6,7 @@ import { ZodResponse } from 'nestjs-zod';
 import { APP_CONFIG } from '../config/config.module';
 import type { Env } from '../config/env';
 import { AiStatusService } from '../ai/ai-status.service';
+import { AlwaysOn } from '../common/public-demo.guard';
 import { DuckDbService } from '../data/duckdb.service';
 import { HealthDto, type healthSchema } from './health.schemas';
 import type { z } from 'zod';
@@ -22,6 +23,7 @@ export class HealthController {
   /** Liveness and readiness in one: 200 only when the database answers and has a data_version. */
   @Get()
   @SkipThrottle()
+  @AlwaysOn()
   @ZodResponse({ status: 200, type: HealthDto })
   async health(@Res({ passthrough: true }) res: Response): Promise<z.infer<typeof healthSchema>> {
     let dataVersion: string | null = null;

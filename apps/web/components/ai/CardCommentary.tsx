@@ -8,6 +8,7 @@ import { useSeen } from '@/hooks/useSeen';
 import type { NarrationResult } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { AiBadge, type AiBadgeKind } from './AiBadge';
+import { limitMessage } from './api-message';
 import { ConfidenceBadge } from './ConfidenceBadge';
 import { FactText } from './FactText';
 import type { NarrationScope } from './narration-scope';
@@ -70,6 +71,9 @@ function WhySource({ result }: { result: NarrationResult }) {
     <p className="mt-2 text-sm text-chalk-2" data-testid="why-source">
       {ai ? M.aiBody : M.computedBody}
       {!ai && ` ${result.available ? strings.ai.whyRejected : strings.ai.whyAiOff}`}
+      {!ai && !result.available && result.reason && (
+        <span className="mt-1 block">{result.reason}</span>
+      )}
     </p>
   );
 }
@@ -208,7 +212,7 @@ export function useCommentary(card: Card, scope: NarrationScope): Commentary {
         )}
         {why.isError && (
           <p role="alert" className="mb-3 text-sm text-chalk-2">
-            {strings.ai.askWhyFailed}
+            {limitMessage(why.error) ?? strings.ai.askWhyFailed}
           </p>
         )}
         {answer}

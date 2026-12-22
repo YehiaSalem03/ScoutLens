@@ -14,6 +14,7 @@ import { Throttle } from '@nestjs/throttler';
 import { TUNABLES } from '@scoutlens/shared';
 import type { Request, Response } from 'express';
 import { ZodResponse } from 'nestjs-zod';
+import { AiQuestion } from '../../common/rate-limits';
 import { StreamRegistry } from '../../common/stream-registry';
 import { AgentService } from './agent.service';
 import { ChatRequestDto, ChatResponseDto, type ChatEvent, type ChatResponse } from './chat.schemas';
@@ -37,6 +38,7 @@ export class ChatController {
 
   /** Ask the Scout Desk analyst. It calls read-only tools and answers with placeholders the server fills in. */
   @Post('chat')
+  @AiQuestion()
   @HttpCode(200)
   @Throttle({ default: { limit: TUNABLES.ai.chatPerMin.value, ttl: ONE_MINUTE_MS } })
   @ZodResponse({ status: 200, type: ChatResponseDto })
@@ -51,6 +53,7 @@ export class ChatController {
    * Mirrors POST /ai/investigate: a lease per address, and a closed connection stops the loop.
    */
   @Post('chat/stream')
+  @AiQuestion()
   @HttpCode(200)
   @Throttle({ default: { limit: TUNABLES.ai.chatStreamPerMin.value, ttl: ONE_MINUTE_MS } })
   @ApiOkResponse({
