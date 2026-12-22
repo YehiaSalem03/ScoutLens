@@ -12,6 +12,8 @@
     "data:build": "node src/cli.ts build",
     "data:check": "node src/cli.ts check",
     "data:enrich-age": "node src/enrich/wikidata-cli.ts",
+    "data:frozen": "node src/frozen/cli.ts build",
+    "data:frozen:verify": "node src/frozen/cli.ts verify",
     "fixtures:generate": "node fixtures/generate.ts"
   },
   "devDependencies": {

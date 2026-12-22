@@ -7,8 +7,16 @@ export interface Duck {
   close(): void;
 }
 
-export async function openDuck(path = ':memory:', readOnly = false): Promise<Duck> {
-  const instance = await DuckDBInstance.create(path, readOnly ? { access_mode: 'READ_ONLY' } : {});
+/** `threads` caps the workers. With 1, sums always add up in the same order, so a rebuild repeats to the last bit. */
+export async function openDuck(
+  path = ':memory:',
+  readOnly = false,
+  threads?: number,
+): Promise<Duck> {
+  const instance = await DuckDBInstance.create(path, {
+    ...(readOnly ? { access_mode: 'READ_ONLY' } : {}),
+    ...(threads === undefined ? {} : { threads: String(threads) }),
+  });
   const conn = await instance.connect();
   return {
     conn,

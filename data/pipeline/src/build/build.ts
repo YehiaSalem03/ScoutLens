@@ -20,6 +20,7 @@ import { NO_MODEL_ID, PIPELINE_VERSION } from '../version.ts';
 import { computeDataVersion, tunablesHash } from './data-version.ts';
 import { applyAgeStateFile } from '../enrich/wikidata-enrich.ts';
 import type { AppliedModels } from '../apply-models/index.ts';
+import type { PlayerMetricConfig } from '../transforms/player/index.ts';
 import { applyXg } from '../apply-models/xg-apply.ts';
 import { applyXgot } from '../apply-models/xgot-apply.ts';
 import { applyVaep } from '../apply-models/vaep-apply.ts';
@@ -48,6 +49,12 @@ export interface BuildOptions {
    * exported next to the Parquet files on every build either way.
    */
   roles?: RolesExport;
+  /** Thresholds of the player transforms. Absent = the shared tunables. */
+  playerConfig?: PlayerMetricConfig;
+  /** DuckDB workers. Absent = all cores, where sums may differ in the last bits between two builds. */
+  threads?: number;
+  /** Names settings that differ from the tunables, so they reach data_version. */
+  settingsId?: string;
   /** Reviewed Wikidata age mapping to re-apply on every rebuild (absent for fixtures). */
   ageState?: { path: string; scopeName: string };
   now?: () => Date;
@@ -99,13 +106,14 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
     xtGridId,
     rolesId: rolesIdOf(options.roles),
     xgotId: options.models?.xgot.modelId ?? NO_MODEL_ID,
-    shrinkageId: options.models?.shrinkage.model_id ?? NO_MODEL_ID,
+    shrinkageId: options.models?.shrinkage?.model_id ?? NO_MODEL_ID,
     vaepId: options.models?.vaep.modelId ?? NO_MODEL_ID,
     similarityId: similarityIdOf(options.models?.similarity),
+    ...(options.settingsId ? { settingsId: options.settingsId } : {}),
     tunablesHash: await tunablesHash(),
   });
 
-  const duck = await openDuck(tmpPath);
+  const duck = await openDuck(tmpPath, false, options.threads);
   const counts: Record<string, number> = {};
   try {
     for (const stmt of schemaStatements(await readFile(SCHEMA_PATH, 'utf8')))
@@ -140,7 +148,11 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       log(`applied ${options.models.vaep.modelId} to ${nVaep} action(s)`);
     }
 
-    const player = await applyPlayerMetrics(duck.conn, undefined, options.models?.shrinkage);
+    const player = await applyPlayerMetrics(
+      duck.conn,
+      options.playerConfig,
+      options.models?.shrinkage,
+    );
     const team = await applyTeamMetrics(duck.conn);
     // Same test the player transform used to decide which metrics (and so vector dimensions) exist.
     const [avail] = await rows<{ xg: string; xt: string }>(

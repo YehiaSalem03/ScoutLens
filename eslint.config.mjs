@@ -20,6 +20,7 @@ export default tseslint.config(
       'data/raw/**',
       'data/build/**',
       'data/review/**',
+      'data/frozen/**',
       'data/ml/.venv/**',
     ],
   },

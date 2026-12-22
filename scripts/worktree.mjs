@@ -45,7 +45,7 @@ const REGENERABLE_FOLDERS = new Set(
     'test-results playwright-report .mypy_cache .ruff_cache'
   ).split(' '),
 );
-const REGENERABLE_TREES = ['data/raw/', 'data/build/', 'data/ml/.cache/'];
+const REGENERABLE_TREES = ['data/raw/', 'data/build/', 'data/frozen/', 'data/ml/.cache/'];
 
 const say = (message) => console.log(`worktree: ${message}`);
 

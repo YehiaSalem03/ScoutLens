@@ -10,6 +10,7 @@
 data/raw
 data/build
 data/review
+data/frozen
 data/ml/.venv
 **/*.duckdb
 **/*.duckdb.wal

@@ -36,6 +36,10 @@ describe('computeDataVersion', () => {
       computeDataVersion({ ...base, rolesId: 'roles-b' }),
     );
   });
+  it('keeps the hash it always had without a settings id, and moves with one', () => {
+    expect(computeDataVersion(base)).toBe('a42523c347bd');
+    expect(computeDataVersion({ ...base, settingsId: 'frozen-a' })).not.toBe('a42523c347bd');
+  });
   it('hashes the shared tunables file, or reports none when it is absent', async () => {
     expect(await tunablesHash()).toMatch(/^[0-9a-f]{16}$/);
     expect(await tunablesHash('Z:/does/not/exist')).toBe('none');

@@ -13,6 +13,7 @@ coverage/
 data/raw/
 data/build/
 data/review/
+data/frozen/
 *.duckdb
 *.duckdb.wal
 *.parquet

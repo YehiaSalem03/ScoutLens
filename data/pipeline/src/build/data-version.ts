@@ -1,6 +1,6 @@
 /**
  * data_version = sha256(pipeline_version + sorted(match_id:last_updated) + xg_model_id
- * + xt_grid_id + tunables hash [+ roles_id] [+ xgot_id] [+ shrinkage_id] [+ vaep_id] [+ similarity_id])[:12] (docs/PLAN.md s6).
+ * + xt_grid_id + tunables hash [+ roles_id] [+ xgot_id] [+ shrinkage_id] [+ vaep_id] [+ similarity_id] [+ settings_id])[:12] (docs/PLAN.md s6).
  *
  * Design position: it changes when, and only when, the data an answer was computed
  * from changes, so every API cache and AI narration keyed on it invalidates by itself.
@@ -29,6 +29,8 @@ export interface DataVersionInput {
   vaepId?: string;
   /** Content id of the similarity whitening; absent or 'none' leaves the hash as it was before it existed. */
   similarityId?: string;
+  /** Names build settings that differ from the tunables; absent leaves the hash as it was. */
+  settingsId?: string;
   tunablesHash: string;
 }
 
@@ -44,6 +46,7 @@ export function computeDataVersion(input: DataVersionInput): string {
     ...(input.shrinkageId && input.shrinkageId !== 'none' ? [input.shrinkageId] : []),
     ...(input.vaepId && input.vaepId !== 'none' ? [input.vaepId] : []),
     ...(input.similarityId && input.similarityId !== 'none' ? [input.similarityId] : []),
+    ...(input.settingsId ? [input.settingsId] : []),
   ].join('|');
   return createHash('sha256').update(text).digest('hex').slice(0, 12);
 }

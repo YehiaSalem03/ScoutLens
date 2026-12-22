@@ -205,6 +205,7 @@ describe('worktree.mjs', { concurrency: true, timeout: 28_000 }, () => {
     put(folder, '.turbo/log');
     put(folder, 'data/ml/ml/__pycache__/a.pyc');
     put(folder, 'apps/web/tsconfig.tsbuildinfo');
+    put(folder, 'data/frozen/frozen.json', '{}');
     link(join(folder, 'node_modules/dep'), join(folder, 'apps/api/node_modules/dep'));
 
     const result = await f.run(['remove', 'done']);
