@@ -1,9 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/**
+ * A part of the page's main content. While a page streams in, React holds a second, hidden copy of
+ * it outside `#content`, and a lookup by test id alone fails if it lands in that moment.
+ */
+const part = (page: Page, id: string) => page.locator('#content').getByTestId(id);
+
 /** Adds the first search result to the shortlist (fixture data) and returns its name. */
 async function addFirstPlayer(page: Page): Promise<string> {
   await page.goto('/?minMinutes=0');
-  const rows = page.getByTestId('player-row');
+  const rows = part(page, 'player-row');
   await expect(rows.first()).toBeVisible();
   await rows.first().getByRole('link').first().click();
   await expect(page).toHaveURL(/\/players\/\d+/);
@@ -54,9 +60,9 @@ test.describe('Squad lab', () => {
     await page.getByLabel('Team', { exact: true }).selectOption({ label: 'Synthetic FC Alpha' });
     await expect(page).toHaveURL(/team=901/);
     await expect(page.getByText('Formation 4-3-3').first()).toBeVisible();
-    await expect(page.getByTestId('slot-GK1')).toBeVisible();
+    await expect(part(page, 'slot-GK1')).toBeVisible();
     // Fixture A has one competition: nothing to adjust between, so the slider is not offered.
-    await expect(page.getByTestId('adjustment-control')).toHaveCount(0);
+    await expect(part(page, 'adjustment-control')).toHaveCount(0);
     await expect(page.getByText('Your shortlist is empty')).toBeVisible();
   });
 
@@ -74,18 +80,18 @@ test.describe('Squad lab', () => {
     );
     const team = String(teamName).includes('Alpha') ? 902 : 901;
     await page.goto(`/squad-lab?team=${team}`);
-    const filled = page.locator('[data-testid^="slot-"]:not(:has-text("No player"))').first();
+    const filled = page
+      .locator('#content [data-testid^="slot-"]:not(:has-text("No player"))')
+      .first();
     await expect(filled).toBeVisible();
     const slotId = ((await filled.getAttribute('data-testid')) ?? '').replace('slot-', '');
     await page.getByLabel(`Assign ${name} to slot`).selectOption(slotId);
-    await expect(page.getByTestId(`incoming-${slotId}`)).toContainText(name);
+    await expect(part(page, `incoming-${slotId}`)).toContainText(name);
 
-    await expect(page.getByTestId('estimate-season-goals')).toContainText(
-      '+7.0 goals over 2 matches',
-    );
-    await expect(page.getByTestId('estimate-xga')).toContainText('Not estimated');
+    await expect(part(page, 'estimate-season-goals')).toContainText('+7.0 goals over 2 matches');
+    await expect(part(page, 'estimate-xga')).toContainText('Not estimated');
     await expect(
-      page.getByTestId('estimate-panel').getByText('Estimate', { exact: true }).first(),
+      part(page, 'estimate-panel').getByText('Estimate', { exact: true }).first(),
     ).toBeVisible();
     expect(requestBody).toMatchObject({
       teamId: team,
@@ -104,9 +110,9 @@ test.describe('Squad lab', () => {
   }) => {
     await page.goto('/squad-lab?example=1');
     await expect(page).toHaveURL(/team=\d+/);
-    await expect(page.getByTestId('slot-GK1')).toBeVisible();
+    await expect(part(page, 'slot-GK1')).toBeVisible();
     // The fixture may have no scorer from another team; when it has, the swap is already made.
-    const incoming = page.locator('[data-testid^="incoming-"]');
+    const incoming = page.locator('#content [data-testid^="incoming-"]');
     if ((await incoming.count()) > 0) {
       await expect(page.getByText('Example', { exact: false }).first()).toBeVisible();
     }
@@ -117,7 +123,7 @@ test.describe('Squad lab', () => {
     await page.goto('/squad-lab?team=901');
     await page.getByRole('link', { name: 'Try an example swap' }).click();
     await expect(page).toHaveURL(/example=1/);
-    await expect(page.getByTestId('slot-GK1')).toBeVisible();
+    await expect(part(page, 'slot-GK1')).toBeVisible();
   });
   test('marks a player already at the selected team and keeps them out of the slots', async ({
     page,
@@ -128,7 +134,7 @@ test.describe('Squad lab', () => {
     );
     await page.goto('/squad-lab');
     await page.getByLabel('Team', { exact: true }).selectOption({ label: teamName });
-    await expect(page.getByTestId('tray-own-reason')).toHaveText(`Already at ${teamName}`);
+    await expect(part(page, 'tray-own-reason')).toHaveText(`Already at ${teamName}`);
     await expect(page.getByLabel(/^Assign .* to slot$/)).toBeDisabled();
   });
 

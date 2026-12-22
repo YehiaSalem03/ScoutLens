@@ -84,6 +84,16 @@ for (const scheme of THEMES) {
       await expectNoViolations(page);
     });
 
+    test('Report (an outfield player and a goalkeeper)', async ({ page }) => {
+      for (const id of [90110, 90101]) {
+        await page.goto(`/players/${id}/report`);
+        await expect(page.locator('#content').getByTestId('report')).toBeVisible();
+        // The report puts the page in its light palette once it hydrates; axe must not read it halfway.
+        await expect(page.locator('html')).toHaveClass(/\bprint\b/);
+        await expectNoViolations(page);
+      }
+    });
+
     test('Teams', async ({ page }) => {
       await page.goto('/teams');
       await expect(page.getByTestId('team-row').first()).toBeVisible();

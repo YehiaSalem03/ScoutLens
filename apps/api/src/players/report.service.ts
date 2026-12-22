@@ -1,8 +1,8 @@
 /**
- * Report assembly. Design position: a thin composition of existing services (header, dashboard,
- * pitch cards, similarity, meta) and the report's own figures and map. Each piece is requested independently and a failure becomes an
- * entry in `failed_cards` (or `similar.available = false`), so one broken card never costs the
- * reader the whole report, the same isolation rule as the dashboards.
+ * Report assembly. Design position: a thin composition of existing services (header, pitch cards,
+ * similarity, meta) and the report's own figures and map. Each piece is requested independently and
+ * a failure becomes an entry in `failed_cards` (or `similar.available = false`), so one broken part
+ * never costs the reader the whole report, the same isolation rule as the dashboards.
  */
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Card } from '@scoutlens/shared';
@@ -13,10 +13,9 @@ import { PlayersService } from './players.service';
 import { buildShotsFaced, reportMapId } from './report.map';
 import { readReportMetrics, reportMetricsCard } from './report.metrics';
 import type { ReportPayload } from './report.schemas';
-import { buildReportSummary, buildSummaryPoints } from './report.summary';
+import { buildSummaryPoints } from './report.summary';
 
 const SIMILAR_LIMIT = 5;
-const DASHBOARD_CARDS = ['highlights', 'radar'] as const;
 
 @Injectable()
 export class ReportService {
@@ -35,18 +34,14 @@ export class ReportService {
     const season = header.comp_season;
     const group = header.position_group;
     const mapId = reportMapId(group);
-    // The shot map is already read for every group; the other two maps are one more read.
-    const otherMap = () => {
-      if (mapId === 'heatmap') return this.players.pitch(playerId, 'touches', season);
+    const readMap = () => {
       if (mapId === 'shots_faced') {
         return this.duck.withConnection((db) => buildShotsFaced(db, playerId, season));
       }
-      return Promise.resolve(null);
+      return this.players.pitch(playerId, mapId === 'heatmap' ? 'touches' : 'shots', season);
     };
-    const [dashboard, shots, map, metrics, similar, meta] = await Promise.allSettled([
-      this.players.dashboard(playerId, season, 'season'),
-      this.players.pitch(playerId, 'shots', season),
-      otherMap(),
+    const [map, metrics, similar, meta] = await Promise.allSettled([
+      readMap(),
       this.duck.withConnection((db) =>
         readReportMetrics(db, playerId, season, group, header.minutes),
       ),
@@ -57,24 +52,8 @@ export class ReportService {
 
     const cards: Card[] = [];
     const failed: string[] = [];
-    if (dashboard.status === 'fulfilled') {
-      for (const id of DASHBOARD_CARDS) {
-        const card = dashboard.value.charts.find((c) => c.id === id);
-        if (card) cards.push(card);
-        else failed.push(id);
-      }
-    } else {
-      this.logger.error(`report dashboard failed: ${String(dashboard.reason)}`);
-      failed.push(...DASHBOARD_CARDS);
-    }
-    if (shots.status === 'fulfilled') cards.push(shots.value);
+    if (map.status === 'fulfilled') cards.push(map.value);
     else {
-      this.logger.error(`report shot map failed: ${String(shots.reason)}`);
-      failed.push('shot_map');
-    }
-    if (map.status === 'fulfilled') {
-      if (map.value) cards.push(map.value);
-    } else {
       this.logger.error(`report ${mapId} failed: ${String(map.reason)}`);
       failed.push(mapId);
     }
@@ -90,7 +69,6 @@ export class ReportService {
     return {
       header,
       summary: {
-        sentences: buildReportSummary(header, cards.find((c) => c.id === 'highlights') ?? null),
         points: buildSummaryPoints(header, figures),
         source: 'deterministic',
       },

@@ -77,14 +77,17 @@ const PADJ_RAW: Readonly<Record<string, string>> = {
 };
 
 /** Rates whose attempts are summed from the per-match counts. */
-const ATTEMPTS: Readonly<Record<string, { id: string; label: string }>> = {
-  pass_completion_pct: { id: 'passes_attempted', label: 'passes' },
+const ATTEMPTS: Readonly<Record<string, { id: string; one: string; many: string }>> = {
+  pass_completion_pct: { id: 'passes_attempted', one: 'pass', many: 'passes' },
   pass_completion_under_pressure_pct: {
     id: 'passes_attempted_under_pressure',
-    label: 'passes under pressure',
+    one: 'pass under pressure',
+    many: 'passes under pressure',
   },
-  aerial_win_pct: { id: 'aerial_duels', label: 'aerial duels' },
+  aerial_win_pct: { id: 'aerial_duels', one: 'aerial duel', many: 'aerial duels' },
 };
+
+const FACED = { one: 'shot on target faced', many: 'shots on target faced' };
 
 export function reportMode(minutes: number): ReportMode {
   if (minutes >= TUNABLES.metrics.minMinutesLeague.value) return 'ranked';
@@ -113,6 +116,7 @@ export function buildReportMetrics(
     const reliable = reliableOf(s, minutes);
     const sampleId = id === 'gk_goals_prevented' ? id : ATTEMPTS[id]?.id;
     const sample = sampleId ? (samples.get(sampleId) ?? null) : null;
+    const words = id === 'gk_goals_prevented' ? FACED : ATTEMPTS[id];
     const rawId = PADJ_RAW[id];
     return [
       {
@@ -130,12 +134,7 @@ export function buildReportMetrics(
         total: rate && estimated ? s.shrunk : s.total,
         raw_per90: rawId ? (byId.get(rawId)?.per90 ?? null) : null,
         sample,
-        sample_label:
-          sample === null
-            ? null
-            : id === 'gk_goals_prevented'
-              ? 'shots on target faced'
-              : (ATTEMPTS[id]?.label ?? null),
+        sample_label: sample === null || !words ? null : sample === 1 ? words.one : words.many,
         noisy: reliable === false,
         reliable,
       },

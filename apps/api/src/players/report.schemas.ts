@@ -22,7 +22,6 @@ const similarRowSchema = z.object({
 export const reportPayloadSchema = z.object({
   header: playerHeaderSchema,
   summary: z.object({
-    sentences: z.array(z.string()),
     points: z
       .array(
         z.object({
@@ -39,7 +38,7 @@ export const reportPayloadSchema = z.object({
   cards: z
     .array(CardSchema)
     .describe(
-      'report_metrics, highlights, radar, shot_map and, by position group, heatmap or shots_faced, when they could be built.',
+      'report_metrics and one map by position group (shot_map, heatmap or shots_faced), when they could be built.',
     ),
   failed_cards: z.array(z.string()),
   similar: z.object({

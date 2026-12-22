@@ -7,7 +7,7 @@
  * a missing percentile is never replaced by a guess, and a figure whose range or minutes do not
  * back it is said to be less certain.
  */
-import { displayName, ordinal, TUNABLES, type Card } from '@scoutlens/shared';
+import { ordinal, TUNABLES } from '@scoutlens/shared';
 import type { PlayerHeader } from './players.schemas';
 import { REPORT_PHRASES } from './report.catalog';
 import { reportMode, type ReportMetrics, type ReportRow } from './report.metrics';
@@ -21,20 +21,6 @@ const POSITION_NAMES: Record<string, string> = {
   ST: 'striker',
 };
 
-interface Highlight {
-  label: string;
-  percentile: number;
-}
-
-function picks(card: Card | null, direction: 'strength' | 'weakness'): Highlight[] {
-  if (!card) return [];
-  return card.kpis.flatMap((k) =>
-    k.direction === direction && typeof k.label === 'string' && typeof k.percentile === 'number'
-      ? [{ label: k.label, percentile: k.percentile }]
-      : [],
-  );
-}
-
 /** Lower-case the first letter for mid-sentence use, but leave metric acronyms such as "xA" alone. */
 function midSentence(label: string): string {
   const [first = '', second = ''] = label;
@@ -42,38 +28,6 @@ function midSentence(label: string): string {
     return label;
   }
   return first.toLowerCase() + label.slice(1);
-}
-
-function withArticle(noun: string): string {
-  return `${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`;
-}
-
-function list(items: Highlight[]): string {
-  return items
-    .map((p) => `${midSentence(p.label)} (${ordinal(Math.round(p.percentile))} percentile)`)
-    .join(', ');
-}
-
-export function buildReportSummary(header: PlayerHeader, highlights: Card | null): string[] {
-  const where =
-    [header.competition_name, header.season_name].filter(Boolean).join(' ') || header.comp_season;
-  const role = header.position_group ? POSITION_NAMES[header.position_group] : null;
-  const team = header.team_name ? ` for ${header.team_name}` : '';
-  const sentences = [
-    `${displayName(header)}${role ? ` is ${withArticle(role)}` : ' has no position group'}${team} in ${where}, with ${Math.round(header.minutes)} minutes in ${header.matches} matches.`,
-  ];
-  const strengths = picks(highlights, 'strength');
-  const weaknesses = picks(highlights, 'weakness');
-  if (strengths.length > 0)
-    sentences.push(`Strengths against the position group: ${list(strengths)}.`);
-  if (weaknesses.length > 0)
-    sentences.push(`Weaknesses against the position group: ${list(weaknesses)}.`);
-  if (strengths.length === 0 && weaknesses.length === 0) {
-    sentences.push(
-      highlights?.empty_reason ?? 'No strengths or weaknesses could be computed for this season.',
-    );
-  }
-  return sentences;
 }
 
 export type SummaryPointId = 'type' | 'stands_out' | 'worry' | 'certainty';
@@ -180,7 +134,8 @@ function goalsWarning(header: SummaryHeader, metrics: ReportMetrics): string | n
   if (header.position_group !== 'AM_W' && header.position_group !== 'ST') return null;
   if (percentile === null || percentile_hi === null || goals === null || npxg === null) return null;
   const high = TUNABLES.player.highlightStrengthPercentile.value;
-  if (percentile < high || percentile <= percentile_hi || goals <= npxg) return null;
+  const gap = TUNABLES.player.goalsWarningGap.value;
+  if (percentile < high || percentile <= percentile_hi || goals - npxg < gap) return null;
   return `Goals may not keep coming at this rate: ${whole(goals)} from ${npxg.toFixed(1)} expected.`;
 }
 

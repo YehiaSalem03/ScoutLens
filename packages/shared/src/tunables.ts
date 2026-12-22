@@ -140,6 +140,11 @@ export const TUNABLES = {
     ),
     /** Most strengths and most weaknesses shown in the highlights card. */
     highlightCount: tunable(3, 'Design choice (3c): three fit a card without scrolling.'),
+    /** Fewest goals above xG for the report to warn that they may not keep coming. */
+    goalsWarningGap: tunable(
+      1,
+      'Design choice: under one whole goal, the gap is too small to tell a reader about.',
+    ),
     /** Most axes on the season radar. */
     radarMaxAxes: tunable(
       8,

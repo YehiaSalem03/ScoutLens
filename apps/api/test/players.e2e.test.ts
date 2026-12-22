@@ -311,11 +311,9 @@ describe('GET /players/:id/report', () => {
     const res = await http().get(`/players/${ST}/report`).expect(200);
     expect(res.body.header).toMatchObject({ player_id: ST, comp_season: '9001_1' });
     expect(res.body.summary.source).toBe('deterministic');
-    expect(res.body.summary.sentences.length).toBeGreaterThanOrEqual(2);
+    expect(res.body.summary.points).toHaveLength(4);
     expect(res.body.failed_cards).toEqual([]);
     expect(res.body.cards.map((c: { id: string }) => c.id).sort()).toEqual([
-      'highlights',
-      'radar',
       'report_metrics',
       'shot_map',
     ]);

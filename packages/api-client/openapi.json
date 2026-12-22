@@ -3739,12 +3739,6 @@
           "summary": {
             "type": "object",
             "properties": {
-              "sentences": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
               "points": {
                 "type": "array",
                 "items": {
@@ -3780,7 +3774,6 @@
               }
             },
             "required": [
-              "sentences",
               "points",
               "source"
             ],
@@ -3978,7 +3971,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "report_metrics, highlights, radar, shot_map and, by position group, heatmap or shots_faced, when they could be built."
+            "description": "report_metrics and one map by position group (shot_map, heatmap or shots_faced), when they could be built."
           },
           "failed_cards": {
             "type": "array",

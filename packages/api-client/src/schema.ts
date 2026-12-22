@@ -1041,7 +1041,6 @@ export interface components {
                 }[];
             };
             summary: {
-                sentences: string[];
                 /** @description Always four: type, stands_out, worry and certainty, in that order. */
                 points: {
                     /** @enum {string} */
@@ -1059,7 +1058,7 @@ export interface components {
                 np_goals: number | null;
                 assists: number | null;
             };
-            /** @description report_metrics, highlights, radar, shot_map and, by position group, heatmap or shots_faced, when they could be built. */
+            /** @description report_metrics and one map by position group (shot_map, heatmap or shots_faced), when they could be built. */
             cards: {
                 id: string;
                 title: string;

@@ -113,6 +113,18 @@ describe('buildReportMetrics', () => {
     expect(rows[0]).toMatchObject({ per90: 2.5, raw_per90: 2 });
   });
 
+  it('names a sample of one in the singular', () => {
+    const label = (n: number) =>
+      buildReportMetrics(
+        'GK',
+        120,
+        [stat('gk_goals_prevented')],
+        new Map([['gk_goals_prevented', n]]),
+      ).rows[0]?.sample_label;
+    expect(label(1)).toBe('shot on target faced');
+    expect(label(2)).toBe('shots on target faced');
+  });
+
   it('gives season totals as facts, except to a goalkeeper', () => {
     const stats = [stat('np_goals', { total: 6 }), stat('assists', { total: 0 })];
     expect(build(stats).facts).toEqual({ np_goals: 6, assists: 0 });

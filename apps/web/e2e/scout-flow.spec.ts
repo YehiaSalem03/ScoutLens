@@ -59,7 +59,7 @@ test('search, profile, compare, similar, shortlist, report', async ({ page }) =>
   await expect(page).toHaveURL(/\/players\/\d+\/report/);
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   await page.emulateMedia({ media: 'print' });
-  const footer = page.getByTestId('report-attribution');
+  const footer = page.locator('#content').getByTestId('report-attribution');
   await expect(footer).toContainText('Data provided by StatsBomb');
   await expect(footer).toContainText(/Generated \d{4}-\d{2}-\d{2}/);
 });
