@@ -117,7 +117,8 @@ python -m ml.roles.cluster --scope big4_1516
   test must pass again.
 - **xT:** the socceraction cross-check must pass with the new grid.
 - **Roles:** re-validate the labels in `docs/roles-validation.md`. The top 5
-  players per cluster must still make football sense. Rename the labels if the
+  players per cluster, in the uncommitted `data/review/roles-typical-players.md`,
+  must still make football sense. Rename the labels if the
   centroids moved.
 
 ## 7. Rebuild DuckDB

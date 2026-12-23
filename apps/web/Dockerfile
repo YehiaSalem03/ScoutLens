@@ -23,7 +23,9 @@ COPY packages/shared packages/shared
 COPY packages/api-client packages/api-client
 COPY apps/web apps/web
 ARG API_URL=http://api:3001
-ENV API_URL=${API_URL} NEXT_TELEMETRY_DISABLED=1
+# The public address, for the absolute links in link previews; pages built here keep it.
+ARG SITE_URL=http://localhost:3000
+ENV API_URL=${API_URL} SITE_URL=${SITE_URL} NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @scoutlens/web build
 
 FROM node:24-slim AS runtime
@@ -32,7 +34,9 @@ WORKDIR /repo
 # only thing baked at build time), and ENV does not cross stages: without this the server-rendered
 # pages would call http://localhost:3001 inside the web container and show "API down".
 ARG API_URL=http://api:3001
+ARG SITE_URL=http://localhost:3000
 ENV API_URL=${API_URL} \
+    SITE_URL=${SITE_URL} \
     NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
@@ -43,6 +47,8 @@ COPY --from=build /repo/apps/web/public apps/web/public
 USER node
 WORKDIR /repo/apps/web
 EXPOSE 3000
-HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
+# Generous limits: on a small server the first answer can take seconds, and a failed start blocks
+# the containers that wait for this one.
+HEALTHCHECK --interval=15s --timeout=10s --start-period=60s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:'+process.env.PORT+'/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 CMD ["node", "server.js"]

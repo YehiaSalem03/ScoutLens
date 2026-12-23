@@ -26,6 +26,10 @@ data/ml/.venv/
 __pycache__/
 .pytest_cache/
 
+# Private notes. Anchored: data/ml/reports is committed.
+/reports/
+/research_notes/
+
 # Web / Playwright artefacts
 test-results/
 playwright-report/

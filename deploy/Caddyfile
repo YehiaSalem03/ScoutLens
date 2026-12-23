@@ -1,0 +1,12 @@
+# Caddy is the only thing the internet reaches. It gets the HTTPS certificate for SITE_URL (an
+# http:// address stays plain HTTP, for local tests) and passes every request to the web app.
+#
+# No `encode`: the web app already compresses, and compressing here would hold the streams back.
+# X-Forwarded-For is left at the default, which replaces whatever the visitor sent. The API counts
+# its limits by it, so do not add `trusted_proxies` or set that header here.
+{$SITE_URL} {
+	reverse_proxy web:3000 {
+		# Send each piece on at once (replay and chat streams).
+		flush_interval -1
+	}
+}

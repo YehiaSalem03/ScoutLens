@@ -38,6 +38,8 @@ COPY discovery/package.json discovery/
 # Production dependencies only: the shared package is bundled into dist, so it is a devDependency.
 RUN pnpm install --frozen-lockfile --prod --filter @scoutlens/api...
 COPY --from=build /repo/apps/api/dist apps/api/dist
+# Where deploy/compose.yml mounts the AI ledger: a new named volume copies this owner.
+RUN mkdir -p /ledger && chown node:node /ledger
 
 ENV NODE_ENV=production \
     PORT=3001 \
@@ -47,7 +49,9 @@ ENV NODE_ENV=production \
 USER node
 WORKDIR /repo/apps/api
 EXPOSE 3001
-HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
+# Generous limits: on a small server the first answer can take seconds, and a failed start blocks
+# the containers that wait for this one.
+HEALTHCHECK --interval=15s --timeout=10s --start-period=60s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:'+process.env.PORT+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 CMD ["node", "dist/main.js"]
 

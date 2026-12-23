@@ -15,7 +15,15 @@ data/ml/.venv
 **/*.duckdb
 **/*.duckdb.wal
 **/*.parquet
-.env
-.env.*
-!.env.example
+# Patterns start at the context root, so env files need the **/ to be left out at any depth.
+**/.env
+**/.env.*
+!**/.env.example
+# Private notes and local tool state.
+reports
+research_notes
+**/.claude
+data/llm_logs
+data/ml/mlruns
+data/ml/.cache
 ScoutLens_Claude_Code_Planning_Prompt.md

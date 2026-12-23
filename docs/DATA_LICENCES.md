@@ -45,17 +45,24 @@ likelihood, high impact: a takedown), not a legal opinion. See ADR 0007.
 2. **No real-data excerpts anywhere in the repo.** `discovery/samples/` holds counts and
    field-name lists only (the probe is written so it cannot emit a row). The xG report
    publishes numbers only, no raw rows.
+   `docs/roles-validation.md` named about 100 real players with their minutes until
+   2026-12-23. The names now go to `data/review/`, which is not committed. Older versions of
+   the file are still in the public history (ADR 0007). Run `node scripts/check-history.mjs`
+   before every push of new history.
 3. **No data-bearing image files in git or a registry.** No image file built from real data
-   is committed to git or pushed to a registry. Images the app renders on request (link
+   is committed to git or pushed to a registry, except the 13 model charts in
+   `data/ml/reports`, which show totals and no players (ADR 0007). Images the app renders on request (link
    previews and card downloads) carry the StatsBomb attribution and logo.
 4. **No bulk or export endpoints.** API responses are capped (rows capped, truncation
    stated) and there is no "download all" route.
 5. **Attribution.** The StatsBomb logo and attribution appear on every page and on the
    printed report (section 1.4).
-6. **Kill switches.** `REPLAY_ENABLED` and `PUBLIC_DEMO` environment flags switch the most
-   data-dense features off in minutes.
-7. **Data-bearing images are built privately** (private Artifact Registry or on the host),
-   never pushed to a public registry.
+6. **Kill switches.** `PUBLIC_DEMO=false` takes everything offline with one restart: the API
+   answers 451 with no data on every route but `/health`, and every page shows a short
+   notice. `REPLAY_ENABLED=false` stops only the match replay; shot and pass maps still show
+   single events, so it is not the answer to a takedown request. Steps: `docs/DEPLOY.md`.
+7. **The database reaches the server privately**: copied straight to it, or inside an image in
+   a private registry. Never through git or a public registry.
 
 ## Other sources
 

@@ -1,8 +1,9 @@
-"""Render the human-review table committed as docs/roles-validation.md.
+"""Render the two human-review texts for the roles.
 
-Contents are derived figures and player names with their role (no raw events). The point of
-the document is that a person reads each cluster's strongest and weakest dimensions next to
-its five most typical players and decides whether the label is honest.
+docs/roles-validation.md is public and holds derived figures only: each cluster's size and its
+strongest and weakest dimensions. The typical players are real people with their minutes, so they
+go to a second, uncommitted file under data/review/ (docs/DATA_LICENCES.md). The point stays the
+same: a person reads the two side by side and decides whether each label is honest.
 """
 from __future__ import annotations
 
@@ -10,6 +11,8 @@ import numpy as np
 import pandas as pd
 
 from .kmeans import GroupFit
+
+PLAYERS_FILE = "data/review/roles-typical-players.md"
 
 
 def _fmt(v: float) -> str:
@@ -19,12 +22,10 @@ def _fmt(v: float) -> str:
 def render_markdown(
     fits: dict[str, GroupFit],
     rows_by_group: dict[str, pd.DataFrame],
-    z_by_group: dict[str, np.ndarray],
     dims: dict[str, list[str]],
     labels: dict,
     payload: dict,
     skipped: dict[str, str],
-    top_players: int = 5,
 ) -> str:
     out = [
         "# Role validation",
@@ -39,7 +40,8 @@ def render_markdown(
         "single competition they are relative to that league.",
         "",
         "How to check a role: do the strongest dimensions match the label, and are the typical players",
-        "(closest to the centroid) the ones a scout would expect?",
+        "(closest to the centroid) the ones a scout would expect? This public file names no players.",
+        f"The same run writes them to `{PLAYERS_FILE}`, which is not committed.",
         "",
     ]
     if skipped:
@@ -48,7 +50,7 @@ def render_markdown(
         out.append("")
     for group, fit in fits.items():
         gl = payload["groups"][group]
-        rows, z, names = rows_by_group[group], z_by_group[group], dims[group]
+        rows, names = rows_by_group[group], dims[group]
         pinned = (labels.get(group) or {}).get("k_reason")
         out += [f"## {group}", ""]
         out.append(
@@ -66,18 +68,40 @@ def render_markdown(
             # otherwise repeat the strongest ones with a positive sign.
             high = [f"{names[i]} {_fmt(centroid[i])}" for i in order[:3] if centroid[i] > 0]
             low = [f"{names[i]} {_fmt(centroid[i])}" for i in order[::-1][:2] if centroid[i] < 0]
-            member = np.where(fit.labels == c)[0]
-            dist = np.linalg.norm(z[member] - centroid, axis=1)
-            nearest = member[np.argsort(dist, kind="stable")[:top_players]]
             out.append(f"### {group} {c + 1}: {gl['labels'][c]}")
             out.append("")
             out.append(f"- Players: {fit.sizes[c]}")
             out.append(f"- Strongest: {', '.join(high) or 'none above the mean'}")
             out.append(f"- Weakest: {', '.join(low) or 'none below the mean'}")
             out.append("")
+    return "\n".join(out).rstrip() + "\n"
+
+
+def render_typical_players(
+    fits: dict[str, GroupFit],
+    rows_by_group: dict[str, pd.DataFrame],
+    z_by_group: dict[str, np.ndarray],
+    payload: dict,
+    top_players: int = 5,
+) -> str:
+    """The players closest to each centroid. For the reviewer only: never commit or publish it."""
+    out = [
+        "# Typical players per role",
+        "",
+        f"Roles id `{payload['roles_id']}`, scope `{payload['scope']}`. Read it beside docs/roles-validation.md.",
+        "Private review file: do not commit or publish it.",
+        "",
+    ]
+    for group, fit in fits.items():
+        rows, z = rows_by_group[group], z_by_group[group]
+        for c in range(fit.k):
+            member = np.where(fit.labels == c)[0]
+            dist = np.linalg.norm(z[member] - fit.centroids[c], axis=1)
+            out.append(f"### {group} {c + 1}: {payload['groups'][group]['labels'][c]}")
+            out.append("")
             out.append("| Typical player | Season | Minutes |")
             out.append("|---|---|---|")
-            for i in nearest:
+            for i in member[np.argsort(dist, kind="stable")[:top_players]]:
                 r = rows.iloc[i]
                 out.append(f"| {r['name']} | {r['comp_season']} | {round(float(r['minutes']))} |")
             out.append("")

@@ -16,6 +16,7 @@ contourpy==1.4.0
 cryptography==51.0.1
 cycler==0.12.1
 databricks-sdk==0.177.0
+duckdb==2.0.1
 fastapi==0.168.1
 fastjsonschema==2.22.3
 flatbuffers==25.12.19

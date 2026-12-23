@@ -1,14 +1,12 @@
 # Runs the eval questions against the real provider (Groq first, then Gemini). Not part of CI: it
 # spends free-tier quota and its answers vary. Writes evals/results/latest.json, which the README
 # results table is generated from. The same gate applies: any invented figure in any of the k runs fails the run.
+# Started by hand only (Actions tab, "Run workflow"): nothing should spend the quota on a timer.
 # Each question runs 3 times (pass^3) and an LLM judge counts claims the tool results do not support.
 name: evals-live
 
 on:
   workflow_dispatch:
-  schedule:
-    # Mondays 06:17 UTC, off the hour on purpose (the top of the hour is when schedulers are busiest).
-    - cron: '17 6 * * 1'
 
 permissions:
   contents: read

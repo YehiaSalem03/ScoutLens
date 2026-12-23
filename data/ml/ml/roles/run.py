@@ -3,7 +3,8 @@
     python -m ml.roles.run --parquet ../build/parquet --scope pl1516
 
 Reads player_vectors.parquet and vector_dims.json from the pipeline's Parquet directory and
-writes exports/roles/roles.json plus docs/roles-validation.md (not the doc with --no-doc). Rebuild the pipeline afterwards
+writes exports/roles/roles.json plus docs/roles-validation.md and, with the typical players' names, the uncommitted
+data/review/roles-typical-players.md (neither text with --no-doc). Rebuild the pipeline afterwards
 so player_season.role_id / role_label are filled from the new centroids.
 """
 from __future__ import annotations
@@ -19,7 +20,7 @@ from .data import group_matrix, load_dims, load_vectors
 from .export import build_payload, read_labels, write_roles
 from .kmeans import MIN_CLUSTER_SIZE, MIN_GROUP_SIZE, fit_group
 from .stability import group_report
-from .validation import render_markdown
+from .validation import PLAYERS_FILE, render_markdown, render_typical_players
 
 ML_ROOT = Path(__file__).resolve().parents[2]
 REPO_ROOT = ML_ROOT.parents[1]
@@ -31,6 +32,7 @@ def main() -> None:
     parser.add_argument("--scope", required=True)
     parser.add_argument("--exports", default=str(ML_ROOT / "exports" / "roles"))
     parser.add_argument("--doc", default=str(REPO_ROOT / "docs" / "roles-validation.md"))
+    parser.add_argument("--players-doc", default=str(REPO_ROOT / PLAYERS_FILE), help="review file with player names; keep it uncommitted")
     parser.add_argument("--reports", default=str(ML_ROOT / "reports" / "roles"))
     parser.add_argument("--no-doc", action="store_true", help="write exports and reports but not the validation doc")
     parser.add_argument("--no-stability", action="store_true", help="skip the stability and soft-membership report")
@@ -64,8 +66,11 @@ def main() -> None:
     if not args.report_only:
         write_roles(exports, payload)
         if not args.no_doc:
-            doc = render_markdown(fits, rows_by_group, z_by_group, dims, labels, payload, skipped)
+            doc = render_markdown(fits, rows_by_group, dims, labels, payload, skipped)
             Path(args.doc).write_text(doc, encoding="utf-8")
+            players = Path(args.players_doc)
+            players.parent.mkdir(parents=True, exist_ok=True)
+            players.write_text(render_typical_players(fits, rows_by_group, z_by_group, payload), encoding="utf-8")
     if not args.no_stability:
         cfg = load_config("roles")
         groups = {g: group_report(z_by_group[g], fits[g], cfg, i, committed, g, dims[g]) for i, g in enumerate(fits)}

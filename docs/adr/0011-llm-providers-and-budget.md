@@ -112,3 +112,27 @@ head-to-head set. Pacing applies to live runs only.
 capacity only when they belong to different projects; keys from one project share one quota and
 will all 429 together. The 500 RPD and 15 RPM defaults are third-party readings (see above);
 the limits page of each project is authoritative.
+
+## Update 2026-12-23: ready for a public launch
+
+**Free Gemini keys are not for the public site.** Google's terms (aistudio.google.com/docs/terms, in
+force since 23 March 2026) allow only paid services for apps offered to people in the EEA, the UK
+and Switzerland. Text sent on free keys may be used to improve Google's products and read by people.
+The owner keeps the free keys for local use and chooses at launch: a paid key with a cap, or AI off.
+`deploy/compose.yml` makes that choice explicit, because `AI_ENABLED` has no default there. The chat
+also tells visitors that questions go to an outside service.
+
+**The dollar limit now works.** Every Gemini model was priced at 0, so `LLM_DAILY_BUDGET_USD` could
+never stop a billed key. `LLM_GEMINI_PAID=true` uses the paid prices ($0.30 per million tokens in,
+$0.03 cached, $2.50 out for `gemini-3.5-flash-lite`, read 23 December 2026). The API then refuses to
+start without a dollar limit, or with a model that has no price. Thinking tokens are billed as
+output, and Google does not say whether its OpenAI endpoint counts them in `completion_tokens`, so
+the cost uses that figure or the total minus the input, whichever is larger.
+
+**Each visitor gets 30 AI questions in 24 hours,** counted once over chat, Investigate, Ask why and
+describe a player (`AI_QUESTIONS_PER_DAY_PER_IP`). Card summaries are not counted, because the visitor
+does not ask for them. Nothing is counted while the AI is off.
+
+**Groq's page now shows 100 requests a day** for both gpt-oss models, not 1,000. The default in
+`tunables.ts` is unchanged, because editing that file changes the data version. Set `LLM_GROQ_RPD=100`,
+as `deploy/.env.example` does.

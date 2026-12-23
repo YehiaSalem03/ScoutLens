@@ -8,7 +8,7 @@ import pytest
 from ml.roles.data import group_matrix, load_dims, load_vectors
 from ml.roles.export import build_payload, roles_id
 from ml.roles.kmeans import MIN_CLUSTER_SIZE, MIN_GROUP_SIZE, fit_group, k_candidates
-from ml.roles.validation import render_markdown
+from ml.roles.validation import render_markdown, render_typical_players
 
 
 def _blobs(sizes=(30, 20, 12), seed=3):
@@ -121,20 +121,38 @@ def test_parquet_round_trip_and_dimension_guard(tmp_path):
         group_matrix(load_vectors(tmp_path), "ST", 5)
 
 
-def test_validation_markdown_names_roles_and_typical_players():
+def _rendered():
     z, _ = _blobs()
     fit = fit_group(z)
     dims = {"ST": ["a", "b", "c", "d"]}
     labels = {"ST": {"labels": ["Poacher", "Winger", "Target man"]}}
     payload = build_payload({"ST": fit}, dims, labels, "test", {})
     rows = pd.DataFrame(
-        {"name": [f"Player {i}" for i in range(len(z))], "comp_season": "9001_1", "minutes": 1234.0}
+        {"name": [f"Zed Name{i}" for i in range(len(z))], "comp_season": "9001_1", "minutes": 1234.0}
     )
-    md = render_markdown({"ST": fit}, {"ST": rows}, {"ST": z}, dims, labels, payload, {})
-    assert "### ST 1: Poacher" in md and "Silhouette by k" in md
+    public = render_markdown({"ST": fit}, {"ST": rows}, dims, labels, payload, {})
+    review = render_typical_players({"ST": fit}, {"ST": rows}, {"ST": z}, payload)
+    return public, review
+
+
+def test_public_validation_markdown_has_roles_but_no_player_names():
+    public, _ = _rendered()
+    assert "### ST 1: Poacher" in public and "Silhouette by k" in public
     # role 1 is the blob in dimension a: "a" must be its strongest dimension
-    assert "Strongest: a +" in md.split("### ST 1: Poacher")[1].split("###")[0]
-    assert md.count("| Player ") == 3 * 5
+    assert "Strongest: a +" in public.split("### ST 1: Poacher")[1].split("###")[0]
+    assert "Zed" not in public and "Typical player |" not in public
+    # it says where a reviewer finds the names
+    assert "data/review/roles-typical-players.md" in public
+
+
+def test_typical_players_go_to_the_review_text():
+    _, review = _rendered()
+    assert "### ST 1: Poacher" in review
+    assert review.count("| Zed Name") == 3 * 5
+    # role 1 is the first blob: only its members (rows 0 to 29) are listed under it
+    first = review.split("### ST 1: Poacher")[1].split("###")[0]
+    listed = [int(line.split("Zed Name")[1].split(" |")[0]) for line in first.splitlines() if "Zed Name" in line]
+    assert len(listed) == 5 and all(i < 30 for i in listed)
 
 
 def test_stability_reports_aggregates_only_and_separates_blobs_from_noise():

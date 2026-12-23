@@ -1,164 +1,264 @@
 # Deploying ScoutLens
 
-Two supported targets: **Google Cloud Run** (two services, scales to zero) and a **Docker Compose
-VM** (one machine, for example Oracle Always Free). Render's free tier is a fallback only (512 MB,
-sleeps after 15 minutes). This guide does not deploy anything: it needs your cloud account, so the
-steps below are for you to run.
+Nothing here has been put online yet. These are the steps for the launch (Phase 12b), and you run them, because they need your accounts.
+
+**The short version:** one small free server at Oracle, running three containers. If Oracle has no server to give you, use Google Cloud Run instead.
 
 ## The rule that shapes everything
 
-The app serves statistics derived from StatsBomb Open Data. Any image that contains the built
-database is data-bearing. **Build data-bearing images yourself (your machine or the VM) and keep
-them in a private registry. Never push one to a public registry, and never commit the database.**
-See `docs/DATA_LICENCES.md` (safeguard 7) and ADR 0007. The StatsBomb logo and attribution already
-render in the footer of every page; do not remove them.
+The app shows statistics made from StatsBomb Open Data. **The database, and any image that contains it, must never reach git or a public registry** ([DATA_LICENCES.md](DATA_LICENCES.md), [ADR 0007](adr/0007-licence-posture-public-demo.md)). Keep the StatsBomb logo on every page.
 
-| Image | Contains data | Where it may live |
+| Image | Holds data? | Where it may go |
 |---|---|---|
-| `web` (`apps/web/Dockerfile`) | no | any registry |
-| `api` (`apps/api/Dockerfile`, target `runtime`) | no (reads a mounted volume) | any registry |
-| `api-with-data` (same Dockerfile, target `api-with-data`) | **yes** | private registry or the build host only |
-| `pipeline` (`data/pipeline/Dockerfile`) | no (downloads at run time into a volume) | any registry |
+| `web` | No | Anywhere |
+| `api`, target `runtime` | No. It reads a folder on the server | Anywhere |
+| `api`, target `api-with-data` | **Yes** | Your PC or a private registry only |
 
-## Environment
+## Which host
 
-| Variable | Service | Value in production |
+Prices were read on 23 December 2026. Check them again before you sign up.
+
+| Option | Cost | Does it sleep? | Verdict |
+|---|---|---|---|
+| **Oracle Always Free server** (ARM) | 0 | No | **Use this** |
+| **Cloud Run**, one service, kept awake by a timer | About 0 inside the free allowance. Needs billing switched on | Sometimes. A cold start takes seconds | **If Oracle has no server** |
+| Cloud Run with an instance always on | About $29 a month | No | Not free |
+| Small paid server (netcup, 4 GB) | About €8 to 10 a month | No | Best if you decide to pay. Same steps as Oracle |
+| Render free | 0 | After 15 minutes, then about a minute to wake | No: a first click would wait |
+| Northflank, Koyeb, Hugging Face free plans | 0 | Varies | No: too small, not for production, or Docker is not free |
+
+Oracle's risks:
+
+- Sign-up needs a card, and free ARM servers are often out of stock.
+- **Oracle may take back a server that looks idle.** That means processor, network and memory were all under 20% for 7 days. So ask for a small server that the app really fills, not the biggest free one.
+
+## Before any launch
+
+1. **Scan the history.** This compares every version of every file with your real database, and takes about a minute:
+
+   ```sh
+   node scripts/check-history.mjs main
+   ```
+
+   It must end with "No problem found". It also lists files that name real players, for you to judge. Three are known: `docs/roles-validation.md` (old versions only), `docs/case-study/WRITEUP.md` and `packages/shared/src/names.test.ts`.
+2. **Push `main` only.** The other local branches stay on your PC.
+3. **Wait for CI to pass** on GitHub.
+4. **Choose the AI setting** ([below](#the-ai-chat)).
+5. **Choose the address.** A free name from DuckDNS works, or a subdomain of a domain you own.
+
+## The database
+
+The server never downloads or builds data. You build one file on your PC and copy it over.
+
+Build it as [case-study/RUN.md](case-study/RUN.md) describes, so the case study results are inside. Then check it:
+
+```sh
+pnpm data:check --scope=pl1516
+node -e "console.log(require('fs').statSync('data/build/scoutlens.duckdb').size)"
+```
+
+It is about 219 MB. Without `case-study.json` in `data/build`, the build leaves the case study empty.
+
+## Option A: a server (Oracle, or any Linux machine)
+
+Three containers run from [`deploy/compose.yml`](../deploy/compose.yml): Caddy, which handles HTTPS, then the web app, then the API. **Only Caddy can be reached from the internet.**
+
+### 1. Create the server
+
+- Shape `VM.Standard.A1.Flex`, **1 core and 4 GB**, Ubuntu, 50 GB disk.
+- In the network's security list, allow TCP 80 and 443 from anywhere. The default list allows only SSH.
+- Oracle warns against using UFW on its Ubuntu images. You do not need it: Docker's open ports skip the server's own firewall, so the security list is what protects it.
+- Point your address at the server's public IP.
+
+Why 4 GB: with the real database, the containers used 0.34 GB after starting and 0.85 GB after 318 page views. The API peaked at 0.54 GB and the web app at 0.39 GB. Look at Oracle's memory graph after a few days. If it stays under 20%, reduce the server to 3 GB.
+
+### 2. Install and configure
+
+Install Docker from [its Ubuntu guide](https://docs.docker.com/engine/install/ubuntu/), then:
+
+```sh
+git clone https://github.com/YehiaSalem03/ScoutLens.git && cd ScoutLens
+sudo mkdir -p /srv/scoutlens/data/build && sudo chown -R "$USER" /srv/scoutlens
+cp deploy/.env.example deploy/.env && chmod 600 deploy/.env
+nano deploy/.env
+```
+
+`SITE_URL` (with `https://`, no slash at the end) and `AI_ENABLED` have no default. The stack refuses to start without them.
+
+### 3. Copy the database
+
+On your PC:
+
+```sh
+cd data/build
+sha256sum scoutlens.duckdb > scoutlens.duckdb.sha256
+scp scoutlens.duckdb scoutlens.duckdb.sha256 ubuntu@SERVER:/srv/scoutlens/
+```
+
+On the server:
+
+```sh
+cd /srv/scoutlens && sha256sum -c scoutlens.duckdb.sha256
+chmod 644 scoutlens.duckdb && mv scoutlens.duckdb data/build/
+```
+
+### 4. Start it
+
+```sh
+cd ~/ScoutLens
+docker compose -f deploy/compose.yml up -d --build --wait
+```
+
+If the web build runs out of memory, give the server 8 GB for the build and reduce it afterwards.
+
+### Updating
+
+| Change | Do this |
+|---|---|
+| New code | `git pull`, then the start command again |
+| New database | Copy it as in step 3, but first `cp data/build/scoutlens.duckdb previous.duckdb`. Then `docker compose -f deploy/compose.yml restart api` |
+| Go back to older code | `git checkout COMMIT`, then the start command |
+| Go back to the older database | `mv previous.duckdb data/build/scoutlens.duckdb`, then restart `api` |
+| A setting in `deploy/.env` | `docker compose -f deploy/compose.yml up -d --wait` |
+
+`SITE_URL` is also built into the web image, so changing it needs `--build`.
+
+## Option B: Cloud Run
+
+**The steps in this section have not been run.** Only the design was tested on a PC: both containers sharing one `localhost`, with the database inside the image.
+
+Web and API run as two containers in **one** service. Only the web container is public, and the rate limits work as they do on a server.
+
+- The database goes to Google inside an image, in a **private** Artifact Registry. Never make that repository public.
+- Billing must be on. **A Google budget alert only sends an email. It does not stop spending.**
+- Nothing is saved between restarts, so the AI's daily count starts again each time the service restarts. If you use a paid AI key here, set the limit at Google too.
+
+```sh
+R=REGION-docker.pkg.dev/PROJECT/REPO
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com
+gcloud artifacts repositories create REPO --repository-format=docker --location=REGION
+gcloud auth configure-docker REGION-docker.pkg.dev
+
+docker build -f apps/api/Dockerfile --target api-with-data \
+  --build-context data=./data/build -t $R/api:v1 .
+docker build -f apps/web/Dockerfile --build-arg API_URL=http://localhost:3001 \
+  --build-arg SITE_URL=https://YOUR-ADDRESS -t $R/web:v1 .
+docker push $R/api:v1 && docker push $R/web:v1
+```
+
+Save this as `service.yaml` outside the repository:
+
+```yaml
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: scoutlens
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: '1' # limits are counted in memory, so one instance only
+        run.googleapis.com/startup-cpu-boost: 'true'
+        run.googleapis.com/container-dependencies: '{"web":["api"]}'
+    spec:
+      timeoutSeconds: 3600 # a match replay is one long request
+      containers:
+        - name: web
+          image: REGION-docker.pkg.dev/PROJECT/REPO/web:v1
+          ports: [{ containerPort: 3000 }]
+          resources: { limits: { cpu: '1', memory: 1Gi } }
+        - name: api
+          image: REGION-docker.pkg.dev/PROJECT/REPO/api:v1
+          env:
+            - { name: TRUST_PROXY, value: 'true' }
+            - { name: DOCS_ENABLED, value: 'false' }
+            - { name: AI_ENABLED, value: 'false' }
+            - { name: CORS_ORIGINS, value: 'https://YOUR-ADDRESS' }
+          startupProbe: { httpGet: { path: /health, port: 3001 } }
+          resources: { limits: { cpu: '1', memory: 2Gi } }
+```
+
+```sh
+gcloud run services replace service.yaml --region REGION
+gcloud run services add-iam-policy-binding scoutlens --region REGION \
+  --member=allUsers --role=roles/run.invoker
+```
+
+If you use the free `run.app` address, you only learn it after the first deploy. Build the web image again with it as `SITE_URL`.
+
+To keep it awake, have a free uptime monitor or Cloud Scheduler open the home page every few minutes. Before you share the link, check that two people get separate rate limits.
+
+## The AI chat
+
+**Google's terms allow only the paid tier for apps offered to people in the EU, UK and Switzerland.** Text sent on free keys may also be used to improve Google's products, and people may read it. So free keys are fine on your PC, but not behind a public link. ([Terms](https://aistudio.google.com/docs/terms), read 23 December 2026.)
+
+| Choice | Settings | What it means |
 |---|---|---|
-| `DATA_SCOPE` | api, pipeline | `pl1516` (default). Do not use `big4_1516` or `full` until `docs/DATA_EXPANSION.md` is done. |
-| `DATA_DIR` | api, pipeline | `/data` (the images already set it) |
-| `PORT` | api, web | api `3001`, web `3000` (pass `--port` on Cloud Run) |
-| `TRUST_PROXY` | api | `true` behind Cloud Run or a reverse proxy, so rate limits see the client IP |
-| `CORS_ORIGINS` | api | the public web origin; the browser only calls `/api/*` on the web origin, so this is a safety net |
-| `DOCS_ENABLED` | api | `false` in production (hides Swagger) |
-| `LOG_LEVEL` | api | `info` |
-| `DUCKDB_MEMORY_LIMIT` | api | `1GB` (give the container at least 2 GiB) |
-| `API_URL` | web | the API's address **as the web container reaches it**; a build argument, also set as runtime env by the Dockerfile |
+| **A paid key with a cap** | `AI_ENABLED=true`, `LLM_GEMINI_PAID=true`, `LLM_DAILY_BUDGET_USD=0.50`, and only the paid project's key | At most about $15 a month. Also set a $10 monthly cap at Google |
+| **AI off** | `AI_ENABLED=false` | Costs nothing. Charts, written summaries and rule-based search still work |
+| Free keys | `AI_ENABLED=true` | Breaks the term above for visitors from those countries |
 
-LLM keys (`GROQ_API_KEY`, `GEMINI_API_KEY`) are for the AI layer, which is not built yet. Leave them
-unset: every card on the team and player screens is deterministic and does not need them.
+The dollar limit is checked before each call, so the last call of the day can go slightly over. The API refuses to start if `LLM_GEMINI_PAID=true` has no dollar limit, or if it does not know the model's price.
 
-## Option A: Google Cloud Run
+Before AI goes live, the 20-question live test must show no invented numbers:
 
-Needs a Google Cloud project with billing enabled (the free tier covers a demo, but a billing
-account is still required). Replace `PROJECT`, `REGION` and `REPO`.
+```sh
+pnpm --filter evals eval --live --only h2h --rpm 10
+```
 
-1. Enable the services and create a **private** Artifact Registry repository:
+### Limits
 
-   ```sh
-   gcloud services enable run.googleapis.com artifactregistry.googleapis.com
-   gcloud artifacts repositories create REPO --repository-format=docker --location=REGION
-   gcloud auth configure-docker REGION-docker.pkg.dev
-   ```
+| Limit | Value | Setting |
+|---|---|---|
+| Requests per visitor | 120 a minute | `RATE_LIMIT_DEFAULT_PER_MIN` |
+| Requests from our own web server | 3,000 a minute | `RATE_LIMIT_SSR_PER_MIN` |
+| AI questions per visitor | 30 in 24 hours, over chat, Investigate, Ask why and describe a player | `AI_QUESTIONS_PER_DAY_PER_IP` |
+| Chat | 6 a minute per visitor | Fixed |
+| Gemini requests | Stops at 80% of 500 a day per key | `LLM_GEMINI_RPD` |
+| Groq requests | Stops at 80% of 100 a day | `LLM_GROQ_RPD` |
 
-2. Build the database locally and check it (about 1.2 GB downloaded once):
+Visitor limits are kept in memory, so a restart clears them. The AI's daily count and spending are kept in the `ledger` volume.
 
-   ```sh
-   pnpm i
-   pnpm data:build --scope=pl1516
-   pnpm data:check --scope=pl1516
-   ls -lh data/build/scoutlens.duckdb
-   ```
+When a limit is reached, the visitor reads which one it was and when to come back.
 
-3. Build the API image with the database baked in. The database enters through the named build
-   context `data`, because `.dockerignore` keeps `data/` out of the normal context on purpose:
+## Switching things off
 
-   ```sh
-   docker build -f apps/api/Dockerfile --target api-with-data \
-     --build-context data=./data/build \
-     -t REGION-docker.pkg.dev/PROJECT/REPO/scoutlens-api:v1 .
-   docker push REGION-docker.pkg.dev/PROJECT/REPO/scoutlens-api:v1
-   ```
+Change `deploy/.env`, then run `docker compose -f deploy/compose.yml up -d --wait`.
 
-   `gcloud run deploy --source` is not used here: it builds in Cloud Build without the named
-   context, so the database would be missing.
+| Setting | What happens | Use it for |
+|---|---|---|
+| `PUBLIC_DEMO=false` | **Everything goes.** The API answers 451 with no data, pages show "This demo is offline", and link previews show the plain logo image | A takedown request |
+| `REPLAY_ENABLED=false` | Only the match replay stops. Shot and pass maps still show single events | A problem with the replay only |
+| `AI_ENABLED=false` | No AI calls. The rest works | AI cost or bad answers |
 
-4. Deploy the API. It is read-only and holds no state, so keep it small and capped:
+Taking the site offline took 11 seconds in testing. On Cloud Run, change the value in `service.yaml` and run `replace` again.
 
-   ```sh
-   gcloud run deploy scoutlens-api \
-     --image REGION-docker.pkg.dev/PROJECT/REPO/scoutlens-api:v1 \
-     --region REGION --port 3001 --memory 2Gi --cpu 1 \
-     --min-instances 0 --max-instances 2 --allow-unauthenticated \
-     --set-env-vars DATA_SCOPE=pl1516,TRUST_PROXY=true,DOCS_ENABLED=false,DUCKDB_MEMORY_LIMIT=1GB
-   ```
-
-   Note the service URL it prints (`https://scoutlens-api-....run.app`). The API is public because
-   the web service calls it with plain `fetch`; making it private would need identity tokens, which
-   the web app does not send. Its rate limits and row caps are the protection, and there is no
-   bulk-export route.
-
-5. Build and deploy the web service. `API_URL` is a build argument because the `/api/*` rewrite is
-   baked into the Next build; pass the API URL from step 4:
-
-   ```sh
-   docker build -f apps/web/Dockerfile --build-arg API_URL=https://scoutlens-api-XXXX.run.app \
-     -t REGION-docker.pkg.dev/PROJECT/REPO/scoutlens-web:v1 .
-   docker push REGION-docker.pkg.dev/PROJECT/REPO/scoutlens-web:v1
-   gcloud run deploy scoutlens-web \
-     --image REGION-docker.pkg.dev/PROJECT/REPO/scoutlens-web:v1 \
-     --region REGION --port 3000 --memory 512Mi \
-     --min-instances 0 --max-instances 2 --allow-unauthenticated
-   ```
-
-6. Set the API's `CORS_ORIGINS` to the web URL:
-
-   ```sh
-   gcloud run services update scoutlens-api --region REGION \
-     --update-env-vars CORS_ORIGINS=https://scoutlens-web-XXXX.run.app
-   ```
-
-Cold starts: with `--min-instances 0` the first request after idle takes a few seconds (DuckDB opens
-the file). Set `--min-instances 1` on the API for a live demo.
-
-## Option B: Docker Compose on a VM
-
-Works on any Linux VM with Docker and about 8 GB of disk (raw cache 1.2 GB for `pl1516`, plus the
-database). The data never leaves the VM, so no registry is involved.
-
-1. Install Docker, clone the repository, and create `.env` from `.env.example`
-   (`DATA_SCOPE=pl1516`).
-2. Start the stack. The `pipeline` one-shot downloads and builds the data into the `data` volume
-   (first run only; it is a no-op when nothing changed), then `api`, then `web` start:
-
-   ```sh
-   docker compose up --build -d
-   docker compose logs -f pipeline      # watch the download; ends with the 380/380 coverage line
-   curl http://localhost:3001/health    # returns data_version
-   ```
-
-   Quick check without the download: `DATA_SCOPE=fixture docker compose up --build`.
-
-3. Expose only the web port. In `docker-compose.override.yml` on the VM, drop the API's published
-   port and put a TLS reverse proxy in front of `web` (3000), for example Caddy with
-   `scoutlens.example.com { reverse_proxy localhost:3000 }`:
-
-   ```yaml
-   services:
-     api:
-       ports: !reset []
-       environment:
-         TRUST_PROXY: 'true'
-         DOCS_ENABLED: 'false'
-         CORS_ORIGINS: https://scoutlens.example.com
-   ```
-
-   The web container reaches the API at `http://api:3001` on the Compose network, which is the
-   `API_URL` build argument in `docker-compose.yml`.
-
-4. To refresh data after a pipeline change, run `docker compose run --rm pipeline` and restart
-   `api`; the new `data_version` changes every cache key.
+`PUBLIC_DEMO=false` stops the site from serving data. It does not delete anything. After a takedown request, also delete the database from the server, or the image from the registry. Copies in other people's browsers, search engines or chat apps are out of reach.
 
 ## After deploying
 
-- `GET <api>/health` returns a `data_version` and the web home page lists players.
-- The footer shows the StatsBomb logo and attribution text on every page.
-- A team page (`/teams/<id>`) shows the headline figure and the goal-difference waterfall.
-- `docker history` / the registry listing confirms the `api-with-data` image is only in your
-  private registry (`gcloud artifacts docker images list REGION-docker.pkg.dev/PROJECT/REPO`).
-- Kill switches from `docs/DATA_LICENCES.md` (`PUBLIC_DEMO`, `REPLAY_ENABLED`) arrive with the
-  features they guard.
+- `https://YOUR-ADDRESS/api/health` answers `ok` with a `data_version`.
+- Home lists players, and the case study shows its results.
+- The StatsBomb logo is on every page.
+- A replay moves smoothly, not in bursts.
+- A player's link pasted into a chat shows its preview image.
+- `https://YOUR-ADDRESS/api/docs` answers 404, and `http://SERVER:3001` does not answer.
+- `PUBLIC_DEMO=false` takes the site offline. Then turn it back on.
+- A free uptime monitor checks `/api/health` every 5 minutes and emails you.
 
-## What this guide does not cover
+## Trying it on your PC
 
-Custom domains, billing alerts and budgets (set a budget alert before making the service public),
-and the AI layer's secrets. The deployment itself is left to you because it needs your account.
+Put this in `deploy/.env`. The ports then open to your PC only:
+
+```sh
+SITE_URL=http://localhost
+AI_ENABLED=false
+DATA_SCOPE=fixture
+SCOUTLENS_DATA_DIR=../data
+HTTP_PORT=127.0.0.1:80
+HTTPS_PORT=127.0.0.1:443
+```
+
+Build the made-up data with `pnpm data:build --scope=fixture`, start the stack as in step 4, and open http://localhost. Use `DATA_SCOPE=pl1516` for the real database. Stop it with `docker compose -f deploy/compose.yml down`.
+
+A plain `pnpm build` does not pass `API_URL` to the web build, so use the Docker build for anything you deploy.
