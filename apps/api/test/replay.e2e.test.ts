@@ -377,3 +377,114 @@ describe('replay limits', () => {
     expect(s.messages.some((m) => m.event === 'end')).toBe(false);
   });
 });
+
+describe('replay refusals with real timers', () => {
+  // Real timers matter here: Nest sends the stream's headers from a setTimeout(0), which the faked
+  // tests above never fire before the handler has finished, so they cannot see an early 200.
+  const path = `/matches/${MATCH}/replay?speed=1`;
+  let app: INestApplication;
+  let registry: StreamRegistry;
+  const open: Stream[] = [];
+  const stream = (url: string, on = app): Stream => {
+    const s = new Stream(portOf(on), url);
+    open.push(s);
+    return s;
+  };
+  const answered = (s: Stream) => until(() => s.status !== 0, 'headers');
+  const refusal = async (s: Stream): Promise<string> => {
+    await until(() => s.ended, 'the refusal body');
+    return (JSON.parse(s.body) as { message: string }).message;
+  };
+
+  beforeAll(async () => {
+    app = await createTestApp({ REPLAY_MAX_STREAMS_PER_IP: '1' });
+    await app.listen(0, '127.0.0.1');
+    registry = app.get(StreamRegistry);
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+  afterEach(async () => {
+    open.splice(0).forEach((s) => s.abort());
+    await until(() => registry.count() === 0, 'streams to close');
+  });
+
+  it('answers 404 for an unknown match', async () => {
+    const s = stream('/matches/123/replay');
+    await answered(s);
+    expect(s.status).toBe(404);
+    expect(s.headers['content-type']).toMatch(/application\/json/);
+    expect(await refusal(s)).toBe('No match with id 123.');
+  });
+
+  it('answers 429 over the per-IP cap, and frees the slot when the open stream closes', async () => {
+    const first = stream(path);
+    await until(() => first.frames.length > 0, 'the first frame');
+
+    const second = stream(path);
+    await answered(second);
+    expect(second.status).toBe(429);
+    expect(await refusal(second)).toBe('At most 1 replays can run at once from one address.');
+
+    first.abort();
+    await until(() => registry.count() === 0, 'slot to free');
+    const third = stream(path);
+    await answered(third);
+    expect(third.status).toBe(200);
+  });
+
+  it('answers 404 when REPLAY_ENABLED is false', async () => {
+    const off = await createTestApp({ REPLAY_ENABLED: 'false' });
+    try {
+      await off.listen(0, '127.0.0.1');
+      const s = stream(path, off);
+      await answered(s);
+      expect(s.status).toBe(404);
+      expect(await refusal(s)).toBe('Replay is switched off on this deployment.');
+    } finally {
+      await off.close();
+    }
+  });
+
+  it('gives the slot back after a request that fails validation', async () => {
+    const bad = stream(`/matches/${MATCH}/replay?speed=7`);
+    await answered(bad);
+    expect(bad.status).toBe(400);
+    await until(() => registry.count() === 0, 'slot to free');
+
+    const good = stream(path);
+    await answered(good);
+    expect(good.status).toBe(200);
+  });
+
+  it('holds no slot and arms no timer when the client leaves while the match loads', async () => {
+    const replay = app.get(ReplayService);
+    let gone = false;
+    app
+      .getHttpServer()
+      .once('request', (_req: http.IncomingMessage, res: http.ServerResponse) =>
+        res.once('close', () => (gone = true)),
+      );
+    let finishLoad!: () => void;
+    const held = new Promise<void>((resolve) => (finishLoad = resolve));
+    const load = replay.load.bind(replay);
+    const spy = vi.spyOn(replay, 'load').mockImplementation(async (matchId) => {
+      await held;
+      return load(matchId);
+    });
+    try {
+      const s = stream(path);
+      await until(() => spy.mock.calls.length === 1, 'the load to start');
+      s.abort();
+      await until(() => gone, 'the server to see the client leave');
+      finishLoad();
+      await spy.mock.results[0]!.value;
+      await new Promise((r) => setTimeout(r, 50));
+      expect(registry.count('replay')).toBe(0);
+      expect(replay.activeTimers).toBe(0);
+    } finally {
+      finishLoad();
+      spy.mockRestore();
+    }
+  });
+});

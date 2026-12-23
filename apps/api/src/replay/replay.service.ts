@@ -1,10 +1,11 @@
 /**
- * Replay data access: loads one match's events and builds its frames.
+ * Replay data access: loads one match, then builds its frames.
  *
  * Design position: the database is read once per connection and the frames are built in memory,
  * so a replay holds no database connection while it plays (a 90-minute stream at 1x would
  * otherwise pin one for 90 minutes). The clock timers it creates are counted so a leaked timer
- * is observable, which is what the abort test asserts on.
+ * is observable, which is what the abort test asserts on. Loading is apart from building because
+ * the load can refuse a match, and a refusal has to happen before the stream opens (ReplayGuard).
  */
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { DuckDbService } from '../data/duckdb.service';
@@ -12,9 +13,12 @@ import { CountingScheduler } from './clock';
 import type { ReplayFrame } from './replay.schemas';
 import { buildFrames, type TimelineEvent, type TimelineSub } from './timeline';
 
-export interface ReplayRequest {
-  matchId: number;
-  from: number;
+/** Everything the frames are built from: the database is not read again after this. */
+export interface ReplayMatch {
+  homeTeamId: number;
+  awayTeamId: number;
+  events: TimelineEvent[];
+  subs: TimelineSub[];
 }
 
 @Injectable()
@@ -28,13 +32,13 @@ export class ReplayService {
     return this.scheduler.active;
   }
 
-  frames(req: ReplayRequest): Promise<ReplayFrame[]> {
+  load(matchId: number): Promise<ReplayMatch> {
     return this.duck.withConnection(async (db) => {
       const [match] = await db.all<{ home_team_id: number; away_team_id: number }>(
         'SELECT home_team_id, away_team_id FROM matches WHERE match_id = ?',
-        [req.matchId],
+        [matchId],
       );
-      if (!match) throw new NotFoundException(`No match with id ${req.matchId}.`);
+      if (!match) throw new NotFoundException(`No match with id ${matchId}.`);
 
       const events = await db.all<TimelineEvent>(
         `SELECT e.idx::INTEGER AS idx, e.period::INTEGER AS period, e.minute::INTEGER AS minute,
@@ -51,23 +55,21 @@ export class ReplayService {
          LEFT JOIN events kp ON kp.event_id = s.key_pass_id
          WHERE e.match_id = ?
          ORDER BY e.idx`,
-        [req.matchId],
+        [matchId],
       );
       if (events.length === 0)
-        throw new NotFoundException(`Match ${req.matchId} has no events to replay.`);
+        throw new NotFoundException(`Match ${matchId} has no events to replay.`);
 
       const subs = await db.all<TimelineSub>(
         'SELECT team_id, t_ms::DOUBLE AS t_ms, minute::INTEGER AS minute, player_off, player_on FROM substitutions WHERE match_id = ?',
-        [req.matchId],
+        [matchId],
       );
 
-      return buildFrames({
-        homeTeamId: match.home_team_id,
-        awayTeamId: match.away_team_id,
-        events,
-        subs,
-        from: req.from,
-      });
+      return { homeTeamId: match.home_team_id, awayTeamId: match.away_team_id, events, subs };
     });
+  }
+
+  frames(match: ReplayMatch, from: number): ReplayFrame[] {
+    return buildFrames({ ...match, from });
   }
 }
