@@ -182,7 +182,9 @@ async function home(page, base, capture) {
     return (performance.timeOrigin + (first?.startTime ?? 0)) / 1000;
   });
   const from = Math.max(splash - SPLASH_S, painted, capture.frames[0].t);
-  if (splash - from < 1.2) throw new Error('The splash was not captured from its start.');
+  // Only the film needs it: the cold warm-up paints late enough to fail this.
+  if (!capture.warmUp && splash - from < 1.2)
+    throw new Error('The splash was not captured from its start.');
   // Kane's season takes about 11.5 s; far less or far more means the counter was misread.
   const played = counter - splash;
   if (played < 4 || played > 16)
@@ -312,7 +314,7 @@ async function visit(context, take, base, record) {
     });
     const capture = record
       ? await screencast(context, page)
-      : { frames: [{ t: 0 }], start: async () => {}, stop: async () => {} };
+      : { warmUp: true, frames: [{ t: 0 }], start: async () => {}, stop: async () => {} };
     const shots = await take.run(page, base, capture);
     if (!record) return [];
     if (errors.length) throw new Error(`The page logged errors:\n${errors.join('\n')}`);
