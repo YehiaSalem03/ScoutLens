@@ -105,6 +105,17 @@ for (const scheme of THEMES) {
       }
     });
 
+    test('The tour card, on Home and on the profile', async ({ page }) => {
+      await page.goto('/?tour=1&minMinutes=0');
+      const card = page.locator('[data-variant="corner"]');
+      await expect(card).toHaveAccessibleName('Points are only half the story');
+      await expectNoViolations(page);
+      await card.getByRole('button', { name: 'Next' }).click();
+      await expect(card).toHaveAccessibleName('Ranked against the right players');
+      await expect(page.getByTestId('card-radar')).toHaveAttribute('data-state', 'ready');
+      await expectNoViolations(page);
+    });
+
     test('Teams', async ({ page }) => {
       await page.goto('/teams');
       await expect(page.getByTestId('team-row').first()).toBeVisible();

@@ -642,3 +642,38 @@ table {
         center / 100% 100% no-repeat;
   }
 }
+
+/*
+ * The tour (components/tour): the outline round the stop being talked about, and, while the card is
+ * open, enough room under the page for everything to scroll clear of it.
+ */
+@media screen {
+  [data-tour-here] {
+    outline: 2px solid var(--handle);
+    outline-offset: 4px;
+  }
+  /* The pitch's section clips what hangs outside it, and a phone's profile header has no margin. */
+  [data-tour='pitch'][data-tour-here] {
+    outline-offset: -4px;
+  }
+  .sl-corner[data-state='open'] {
+    animation: sl-dock-in var(--dur-2) var(--ease-out);
+  }
+  html:has([data-variant='corner']) {
+    scroll-padding-bottom: calc(var(--tour-clearance, 18rem) + 1.5rem);
+  }
+  html:has([data-variant='corner']) #content ~ footer {
+    padding-bottom: calc(var(--tour-clearance, 18rem) + 1.5rem);
+  }
+}
+@media screen and (max-width: 47.99rem) {
+  [data-tour='player'][data-tour-here] {
+    outline-offset: -2px;
+  }
+}
+/* Beside the docked Scout Desk (24rem), not over it. */
+@media screen and (min-width: 80rem) {
+  body:has([data-variant='dock'][data-state='open']) [data-variant='corner'] {
+    right: 24.75rem;
+  }
+}

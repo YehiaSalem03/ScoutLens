@@ -51,6 +51,8 @@ export default defineConfig({
         LOG_LEVEL: 'warn',
         // e2e fires many requests from one IP in a minute; this is not a throttling test.
         RATE_LIMIT_DEFAULT_PER_MIN: '100000',
+        // Nor of the replay cap, which parallel workers would hit; the API's own e2e covers it.
+        REPLAY_MAX_STREAMS_PER_IP: '100',
       },
     },
     {

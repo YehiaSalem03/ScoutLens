@@ -86,6 +86,27 @@ describe('HomeBoard', () => {
     { team_id: 5, name: 'Aston Villa', pts: 17, xpts: 29.4, points_left: 12.4 },
   ] as LeagueTable['rows'];
 
+  it.each([
+    ['beside the story link', leagueStory(rows)],
+    ['under the fallback text', null],
+  ])('places the tour button %s', (_, story) => {
+    render(
+      <HomeBoard
+        compName={null}
+        story={story}
+        spotlight={[]}
+        match={null}
+        counts={{ players: null, teams: null, matches: null }}
+        tour={<button type="button">Tour</button>}
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Tour' });
+    expect(button.closest('[data-tour="headline"]')).not.toBeNull();
+    expect(button.parentElement).toHaveTextContent(
+      story ? 'See how Leicester City did it' : 'Tour',
+    );
+  });
+
   it('opens on the league story, the spotlight and the start-here path', () => {
     render(
       <HomeBoard

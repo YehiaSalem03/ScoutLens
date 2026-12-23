@@ -5,6 +5,8 @@ import { pickClassicMatch } from '@/components/home/classic-match';
 import { ResultsTable } from '@/components/home/ResultsTable';
 import { SearchBar } from '@/components/home/SearchBar';
 import { pickSpotlight } from '@/components/home/spotlight-picks';
+import { buildTourStops } from '@/components/tour/stops';
+import { TourInvite } from '@/components/tour/TourInvite';
 import { HalfwayDivider } from '@/components/ui/HalfwayDivider';
 import { leagueStory } from '@/components/team/league-story';
 import {
@@ -77,15 +79,25 @@ export default async function HomePage({
   const compName = table
     ? [table.competition_name, table.season_name].filter(Boolean).join(' ') || null
     : null;
+  const story = table ? leagueStory(table.rows) : null;
+  const tourStops = buildTourStops({
+    comp,
+    hero: hero !== null,
+    story,
+    spotlight,
+    rows: page?.items ?? [],
+    hasStudy: !!caseStudy?.study,
+  });
   return (
     <div>
       <HomeBoard
         compName={compName}
         comp={comp}
-        story={table ? leagueStory(table.rows) : null}
+        story={story}
         spotlight={spotlight}
         match={pickClassicMatch(matches)}
         hero={hero}
+        tour={<TourInvite stops={tourStops} />}
         caseStudy={caseStudy?.study ? <CaseStudyBand study={caseStudy.study} /> : null}
         counts={{
           players: meta?.age_coverage.players ?? null,

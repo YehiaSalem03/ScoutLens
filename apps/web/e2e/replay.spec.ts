@@ -74,20 +74,30 @@ test.describe('Match replay', () => {
     const id = /\/matches\/(\d+)/.exec(href ?? '')?.[1];
     const stream = await page.evaluate(async (url) => {
       const res = await fetch(url);
-      const reader = res.body!.getReader();
-      const arrivals: number[] = [];
-      while (arrivals.length < 4) {
-        const { done } = await reader.read();
+      const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+      // One read can carry several frames, so note when each frame arrived, not each read.
+      const frames: { t_ms: number; at: number }[] = [];
+      let text = '';
+      // The match opens with a few frames at 0:00; stop at the first one after the clock moves.
+      while (!frames.some((f) => f.t_ms > 0)) {
+        const { done, value } = await reader.read();
         if (done) break;
-        arrivals.push(performance.now());
+        const at = performance.now();
+        const messages = (text + value).split('\n\n');
+        text = messages.pop()!;
+        for (const message of messages) {
+          const data = /^data: (.*)$/m.exec(message)?.[1];
+          if (data) frames.push({ t_ms: JSON.parse(data).t_ms, at });
+        }
       }
       await reader.cancel();
-      return { encoding: res.headers.get('content-encoding'), arrivals };
+      return { encoding: res.headers.get('content-encoding'), frames };
     }, `/api/matches/${id}/replay?from=0&speed=20`);
     expect(stream.encoding).toBeNull();
-    expect(stream.arrivals).toHaveLength(4);
-    // Held back, they would all arrive together.
-    expect(stream.arrivals.at(-1)! - stream.arrivals[0]!).toBeGreaterThan(100);
+    const next = stream.frames.findIndex((f) => f.t_ms > 0);
+    expect(next).toBeGreaterThan(0);
+    // The API waits 750 ms between these two. Held back, they would arrive together.
+    expect(stream.frames[next]!.at - stream.frames[next - 1]!.at).toBeGreaterThan(100);
   });
 
   test('shows the full-time stats and links every line-up name to a profile', async ({ page }) => {

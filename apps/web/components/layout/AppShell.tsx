@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ChatPanelLoader } from '@/components/ai/ChatPanelLoader';
+import { TourHost } from '@/components/tour/TourHost';
 import type { Meta } from '@/lib/api';
 import { strings } from '@/lib/strings';
 import { ShellProvider } from './ShellProvider';
@@ -26,6 +27,8 @@ export function AppShell({ meta, children }: { meta: Meta | null; children: Reac
       </a>
       <ShellProvider>
         <TopBar meta={meta} />
+        {/* Before the pages, so Tab goes from the tour card into the page. */}
+        <TourHost />
         <div className="flex flex-1">
           <div className="flex min-w-0 flex-1 flex-col">
             {!meta && (

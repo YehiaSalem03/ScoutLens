@@ -38,6 +38,7 @@ export function HomeBoard({
   counts,
   hero = null,
   caseStudy = null,
+  tour = null,
 }: {
   compName: string | null;
   comp?: string | undefined;
@@ -49,6 +50,8 @@ export function HomeBoard({
   hero?: HeroData | null;
   /** The case study band, drawn by the server; null when there are no results to show. */
   caseStudy?: ReactNode;
+  /** The button that opens the tour, beside the story's link. */
+  tour?: ReactNode;
 }) {
   const H = strings.home;
   const team = story?.over.row;
@@ -139,7 +142,7 @@ export function HomeBoard({
           className="hero-scrim pointer-events-none absolute inset-0 z-[1] hidden lg:block"
         />
         <div className="pointer-events-none relative z-10 px-4 pt-8 lg:flex-1 md:px-12 md:pt-16">
-          <div className="min-w-0 max-w-xl space-y-5">
+          <div data-tour="headline" className="min-w-0 max-w-xl space-y-5">
             <h1
               id="home-finding"
               // The rolling digits read one character at a time; the label gives the sentence whole.
@@ -161,21 +164,28 @@ export function HomeBoard({
                 </p>
                 <div className="pointer-events-auto space-y-5">
                   <StoryBars team={team.name} pts={team.pts} xpts={team.xpts} />
-                  <Link
-                    href={teamHref(team.team_id, comp ? { comp } : {})}
-                    className={buttonClass('primary', 'md')}
-                  >
-                    {H.story.open(team.name)}
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Link
+                      href={teamHref(team.team_id, comp ? { comp } : {})}
+                      className={buttonClass('primary', 'md')}
+                    >
+                      {H.story.open(team.name)}
+                    </Link>
+                    {tour}
+                  </div>
                 </div>
               </>
             ) : (
-              <p className="max-w-prose text-lg leading-snug text-chalk">{H.fallbackBody}</p>
+              <>
+                <p className="max-w-prose text-lg leading-snug text-chalk">{H.fallbackBody}</p>
+                <div className="pointer-events-auto empty:hidden">{tour}</div>
+              </>
             )}
           </div>
         </div>
         <div
           data-testid="hero-pitch"
+          data-tour="pitch"
           data-hero={hero ? 'live' : 'empty'}
           className={`relative mt-6 h-[55svh] lg:absolute lg:left-[max(42%,40rem)] lg:right-0 lg:top-0 lg:mt-0 lg:h-auto ${hasStrip ? 'lg:bottom-24' : 'lg:bottom-0'}`}
         >

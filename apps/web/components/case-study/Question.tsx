@@ -12,7 +12,7 @@ export function Question({ study }: { study: CaseStudy }) {
   const S = caseStudyStrings;
   const { matches, freeze_date } = study;
   return (
-    <header data-part="question" className="space-y-5 pt-8 md:pt-14">
+    <header data-part="question" data-tour="case" className="space-y-5 pt-8 md:pt-14">
       {/* The page's motif, shown only where the question fills the screen (app/globals.css). */}
       <span data-part="backdrop" aria-hidden="true" />
       <h1 className="text-3xl leading-tight tracking-tight md:text-5xl">{S.title}</h1>
