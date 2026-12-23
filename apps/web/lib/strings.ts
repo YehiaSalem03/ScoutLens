@@ -112,9 +112,14 @@ export const strings = {
     actionFailed: 'That did not work. Try again.',
   },
   og: {
-    alt: 'ScoutLens: a red and a blue magnet on a pitch, with the line-up of a football recruitment board',
+    alt: 'ScoutLens: its magnifying glass over the centre circle of a floodlit football pitch',
     /** The tab title and the link-preview title of a page about one thing: "Riyad Mahrez · ScoutLens". */
     title: (subject: string) => `${subject} · ScoutLens`,
+    home: {
+      imageAlt: 'Link preview for ScoutLens: a league headline and a top scorer’s shots on a pitch',
+      scorer: (name: string, goals: number, npxg: number) =>
+        `${name}: ${goals} non-penalty ${goals === 1 ? 'goal' : 'goals'} from ${npxg.toFixed(1)} npxG`,
+    },
     player: {
       imageAlt: (name: string) =>
         `Link preview for ${name}: a percentile radar and the headline finding`,

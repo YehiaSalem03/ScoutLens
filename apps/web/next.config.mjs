@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3001';
 
+const PREVIEW_ASSETS = ['./app/og-fonts/*.ttf', './public/statsbomb-logo.png', './public/og.png'];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
@@ -20,11 +22,11 @@ const nextConfig = {
   // The link-preview images read their fonts and logo from disk at request time, which the file
   // tracer cannot see; list them so the standalone output carries them.
   outputFileTracingIncludes: {
-    '/**/opengraph-image': [
-      './app/og-fonts/*.ttf',
-      './public/statsbomb-logo.png',
-      './public/og.png',
-    ],
+    '/**/opengraph-image': PREVIEW_ASSETS,
+    // Home's image sits in a route group, so Next serves it as `/opengraph-image-<hash>`, which
+    // the pattern above does not match. The tracer happens to find these files by itself today;
+    // this keeps them listed if it stops.
+    '/opengraph-image*': PREVIEW_ASSETS,
   },
   poweredByHeader: false,
   // `next dev` otherwise writes apps/web/AGENTS.md and upgrade notes into the working tree.

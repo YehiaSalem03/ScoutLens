@@ -20,6 +20,7 @@ export const OG_COLORS = {
   ink: '#10201a',
   night0: '#0b1411',
   night1: '#101c18',
+  marker: '#f2c94c',
 } as const;
 
 /** The css custom property each colour is copied from, for the drift test. */
@@ -38,6 +39,7 @@ export const OG_TOKENS: Record<keyof typeof OG_COLORS, string> = {
   ink: '--magnet-ink',
   night0: '--night-0',
   night1: '--night-1',
+  marker: '--marker',
 };
 
 export const OG_FONT = 'Archivo';

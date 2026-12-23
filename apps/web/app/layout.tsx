@@ -23,7 +23,8 @@ export const metadata: Metadata = {
     type: 'website',
     images: [{ url: '/og.png', width: 1200, height: 630, alt: strings.og.alt }],
   },
-  twitter: { card: 'summary_large_image', images: ['/og.png'] },
+  // No images here: X then takes each page's openGraph image, drawn ones included.
+  twitter: { card: 'summary_large_image' },
 };
 
 /**
