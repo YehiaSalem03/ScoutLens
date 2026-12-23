@@ -47,6 +47,7 @@ export function CommandPalette({
       initialFocus={inputRef}
     >
       <PaletteBody
+        open={open}
         inputRef={inputRef}
         initialText={initialText}
         onClose={() => onOpenChange(false)}
@@ -57,11 +58,13 @@ export function CommandPalette({
 }
 
 function PaletteBody({
+  open,
   inputRef,
   onClose,
   onShowShortcuts,
   initialText,
 }: {
+  open: boolean;
   inputRef: React.RefObject<HTMLInputElement | null>;
   initialText: string;
   onClose: () => void;
@@ -108,6 +111,15 @@ function PaletteBody({
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
 
   useEffect(() => setActive(0), [query, flat.length]);
+
+  // Enter pressed before there was anything to open: the first result of that search is opened.
+  const enterWaiting = useRef(false);
+  useEffect(() => {
+    if (!enterWaiting.current) return;
+    if (open && sources.playerStatus === 'loading') return;
+    enterWaiting.current = false;
+    if (open && sources.playerStatus === 'done' && flat[0]) choose(flat[0]);
+  });
   // Typing carries on after any text the palette started with.
   useEffect(() => {
     const input = inputRef.current;
@@ -129,6 +141,7 @@ function PaletteBody({
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLElement>) {
+    if (e.key.startsWith('Arrow')) enterWaiting.current = false;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setActive((a) => Math.min(a + 1, Math.max(0, flat.length - 1)));
@@ -138,6 +151,9 @@ function PaletteBody({
     } else if (e.key === 'Enter' && flat[active]) {
       e.preventDefault();
       choose(flat[active]);
+    } else if (e.key === 'Enter' && sources.playerStatus === 'loading') {
+      e.preventDefault();
+      enterWaiting.current = true;
     }
   }
 
@@ -172,7 +188,10 @@ function PaletteBody({
           aria-activedescendant={flat[active] ? `${listId}-${active}` : undefined}
           value={text}
           placeholder={S.placeholder}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            enterWaiting.current = false;
+            setText(e.target.value);
+          }}
           className="w-full bg-transparent py-3 text-base text-chalk placeholder:text-chalk-2 focus-visible:outline-none"
         />
       </div>
@@ -180,7 +199,7 @@ function PaletteBody({
         id={listId}
         role="listbox"
         aria-label={S.resultsLabel}
-        className="max-h-80 overflow-y-auto py-1"
+        className="max-h-[min(26rem,55svh)] overflow-y-auto py-1"
       >
         {groups.map((g) => (
           <div key={g.group} role="group" aria-label={S.groups[g.group]}>
@@ -199,15 +218,24 @@ function PaletteBody({
                   onMouseEnter={() => setActive(i)}
                   onClick={() => choose(item)}
                   className={cn(
-                    'flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-base',
+                    // On a phone the hint goes under the label, and the row is a full touch target.
+                    'flex min-h-11 cursor-pointer flex-col items-start justify-center gap-x-3 px-3 py-2 text-base',
+                    'sm:min-h-0 sm:flex-row sm:items-center sm:justify-between',
                     i === active && 'bg-slate-2',
                   )}
                 >
-                  <span className="shrink-0 whitespace-nowrap font-medium text-chalk">
+                  <span className="max-w-full break-words font-medium text-chalk sm:shrink-0 sm:truncate">
                     {item.label}
                   </span>
                   {item.hint ? (
-                    <span className="truncate text-sm text-chalk-2">{item.hint}</span>
+                    <span
+                      className={cn(
+                        'max-w-full break-words text-sm text-chalk-2 sm:min-w-0 sm:truncate',
+                        item.keyHint && 'hidden sm:block',
+                      )}
+                    >
+                      {item.hint}
+                    </span>
                   ) : null}
                 </div>
               );

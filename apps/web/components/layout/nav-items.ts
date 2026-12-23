@@ -27,7 +27,14 @@ export interface NavItem {
 }
 
 export const NAV: readonly NavItem[] = [
-  { href: '/', label: strings.nav.home, Icon: Users, keys: 'g p', also: ['/players'] },
+  {
+    href: '/',
+    label: strings.nav.home,
+    Icon: Users,
+    keys: 'g p',
+    also: ['/players'],
+    keywords: ['home'],
+  },
   { href: '/teams', label: strings.nav.teams, Icon: Shield, keys: 'g t' },
   { href: '/matches', label: strings.nav.matches, Icon: CalendarDays, keys: 'g m' },
   { href: '/compare', label: strings.nav.compare, Icon: ArrowLeftRight, keys: 'g c' },

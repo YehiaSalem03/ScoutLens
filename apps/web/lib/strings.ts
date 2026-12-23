@@ -54,7 +54,7 @@ export const strings = {
     title: 'Search ScoutLens',
     label: 'Search players, teams, matches and pages',
     placeholder: 'Search players, teams and matches',
-    hint: 'Type at least 2 letters to find players. Enter opens the highlighted result.',
+    hint: 'Type at least 2 letters to find players.',
     loading: 'Searching',
     none: (q: string) => `Nothing matches "${q}".`,
     failed: 'Players could not be searched. Try again.',

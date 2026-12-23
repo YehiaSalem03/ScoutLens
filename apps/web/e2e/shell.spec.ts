@@ -143,6 +143,33 @@ test.describe('phone shell (390 px)', () => {
   });
 });
 
+test.describe('search on a phone (375 px)', () => {
+  test.use({ viewport: { width: 375, height: 740 } });
+
+  test('a match row shows its score, and naming both teams finds it', async ({ page }) => {
+    await page.goto('/matches');
+    const team = (await page.getByLabel('Team').locator('option').nth(1).textContent()) ?? '';
+    const search = page.getByRole('banner').getByRole('button', { name: 'Search' });
+    await (await hydrated(search)).click();
+    const dialog = page.getByRole('dialog', { name: 'Search ScoutLens' });
+    const box = dialog.getByRole('combobox');
+    await box.fill(team);
+    const row = dialog.getByRole('group', { name: 'Matches' }).getByRole('option').first();
+    const score = row.getByText(/\d+-\d+ · \d{1,2} \w{3} \d{4}/);
+    await expect(score).toBeVisible();
+    const inside = (await dialog.boundingBox())!;
+    const at = (await score.boundingBox())!;
+    expect(at.x).toBeGreaterThanOrEqual(inside.x);
+    expect(at.x + at.width).toBeLessThanOrEqual(inside.x + inside.width);
+    expect(await score.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+
+    const label = (await row.locator('span').first().innerText()).trim();
+    const [home, away] = label.split(' v ');
+    await box.fill(`${away} v ${home}`);
+    await expect(dialog.getByRole('option', { name: new RegExp(label) }).first()).toBeVisible();
+  });
+});
+
 test.describe('overlays loaded on first use', () => {
   /** Every script asked for from here on: what an overlay fetches the first time it is used. */
   const SCRIPTS = '**/_next/static/**/*.js';
