@@ -46,3 +46,6 @@ data/ml/mlruns/
 data/ml/.cache/
 data/ml/.mypy_cache/
 data/ml/.ruff_cache/
+
+# Demo clip recordings (scripts/record-clip.mjs): drawn from real data, never committed.
+/clips/

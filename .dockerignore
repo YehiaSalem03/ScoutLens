@@ -27,3 +27,4 @@ data/llm_logs
 data/ml/mlruns
 data/ml/.cache
 ScoutLens_Claude_Code_Planning_Prompt.md
+clips
