@@ -33,15 +33,27 @@ export interface Board {
   radius: number;
 }
 
-const SEASON: Record<Orientation, Board> = {
-  horizontal: { width: 120, height: 80, radius: 4.5 },
-  // 5.2 of 80 units is a magnet of 44px on a 343px board.
-  vertical: { width: 80, height: 120, radius: 5.2 },
+/**
+ * The season board is pinned under the top bar on a laptop, so it is wide and low. `hitRadius` is
+ * the outer edge of a hit's ring: flat it must stay within 3.45 so the ring of a player eight
+ * points above the hit line does not touch it.
+ */
+const SEASON: Record<Orientation, Board & { hitRadius: number }> = {
+  horizontal: { width: 120, height: 58, radius: 3.4, hitRadius: 3.45 },
+  vertical: { width: 80, height: 112, radius: 4.4, hitRadius: 5 },
 };
 /** Room between the board's edge and the centre of a magnet at standing 0 or 100. */
-const SEASON_PAD = 8;
-const TICK_GAP = 0.6;
-const TICK_LENGTH = 3;
+const SEASON_PAD = 6;
+/** The cut mark: how far it runs from the edge of the player's column, and its label's gap. */
+const TICK_LENGTH = 2.2;
+const TICK_LABEL_GAP = 0.4;
+/** Board text in units: 12px or more on the narrowest screen each drawing is shown on. */
+export const SEASON_FONT: Record<Orientation, number> = { horizontal: 2.1, vertical: 3.1 };
+
+/** Where a piece of board text is anchored; `y` is its baseline. */
+export interface TextSpot extends Point {
+  anchor: 'start' | 'middle' | 'end';
+}
 
 /** Where a standing of 0-100 falls on the season board: a y lying flat, an x upright. */
 export function standingAt(orientation: Orientation, value: number): number {
@@ -62,8 +74,9 @@ export interface SeasonMagnet {
   /** False when the player had no rank or no percentile and rests at the bottom of the scale. */
   ranked: boolean;
   scored: boolean;
-  /** Where the last pick's place fell for this position, marked beside the starting place. */
+  /** Where the last pick's place fell for this position, marked from the starting place's edge. */
   cut: Segment | null;
+  cutLabel: TextSpot | null;
 }
 
 export interface SeasonBoard extends Board {
@@ -71,6 +84,8 @@ export interface SeasonBoard extends Board {
   centre: Point & { radius: number };
   /** The hit line, across the second half only. */
   hitLine: Segment;
+  hitLabel: TextSpot;
+  hitRadius: number;
   /** In the order of `study.players`. */
   magnets: SeasonMagnet[];
 }
@@ -96,8 +111,18 @@ export function seasonBoard(study: CaseStudy, orientation: Orientation): SeasonB
     const is = player.after.percentile;
     const before = at(depth, was ?? 0);
     const cut = cutStanding(player.pool_size, study.picks_per_group);
-    const beside = board.radius + TICK_GAP;
     const line = cut === null ? 0 : standingAt(orientation, cut);
+    const edge = (flat ? before.x : before.y) + board.radius;
+    const end = edge + TICK_LENGTH;
+    // Upright, the word sits right of its mark unless the board ends there.
+    const roomRight = line < board.width - 5 * SEASON_FONT.vertical;
+    const cutLabel: TextSpot = flat
+      ? { x: end + TICK_LABEL_GAP, y: line + SEASON_FONT.horizontal * 0.35, anchor: 'start' }
+      : {
+          x: line + (roomRight ? 1 : -1) * 0.8,
+          y: end + 1.4,
+          anchor: roomRight ? 'start' : 'end',
+        };
     return {
       player_id: player.player_id,
       key: player.key,
@@ -109,8 +134,9 @@ export function seasonBoard(study: CaseStudy, orientation: Orientation): SeasonB
         cut === null
           ? null
           : flat
-            ? { x1: before.x + beside, y1: line, x2: before.x + beside + TICK_LENGTH, y2: line }
-            : { x1: line, y1: before.y + beside, x2: line, y2: before.y + beside + TICK_LENGTH },
+            ? { x1: edge, y1: line, x2: end, y2: line }
+            : { x1: line, y1: edge, x2: line, y2: end },
+      cutLabel: cut === null ? null : cutLabel,
     };
   });
 
@@ -124,7 +150,77 @@ export function seasonBoard(study: CaseStudy, orientation: Orientation): SeasonB
     hitLine: flat
       ? { x1: half, y1: hit, x2: board.width, y2: hit }
       : { x1: hit, y1: half, x2: hit, y2: board.height },
+    hitLabel: flat
+      ? { x: board.width - 1, y: hit - 0.9, anchor: 'end' }
+      : { x: hit + 1, y: board.height - 2, anchor: 'start' },
     magnets,
+  };
+}
+
+/* The biggest fall: one line down half a pitch, with words beside each end. */
+
+const FALL = { width: 80, height: 74, radius: 4, x: 20, pad: 8 };
+export const FALL_FONT = 3.4;
+const FALL_LINE = 4.2;
+/** A two-line label's height. */
+const FALL_BLOCK = 2 * FALL_LINE;
+
+export interface FallBoard extends Board {
+  from: Point;
+  to: Point;
+  hitLine: Segment;
+  /** The baselines of each label's two lines, clear of the hit line and of each other. */
+  fromLabel: { x: number; y: [number, number] };
+  toLabel: { x: number; y: [number, number] };
+}
+
+/** `from` and `to` are 0-100 heights; magnets too close to tell apart are pulled apart. */
+export function fallBoard(from: number, to: number, hitPercentile: number): FallBoard {
+  const { width, height, radius, x, pad } = FALL;
+  const at = (value: number) =>
+    pad + (1 - Math.max(0, Math.min(100, value)) / 100) * (height - 2 * pad);
+  const line = at(hitPercentile);
+  const apart = 2 * radius + 1.5;
+  let top = at(from);
+  let bottom = at(to);
+  if (bottom - top < apart) {
+    // A hit stays where it is and the start moves up, so neither magnet changes side of the line.
+    if (to >= hitPercentile) top = bottom - apart;
+    else bottom = top + apart;
+    const back = Math.max(radius + 1 - top, 0) + Math.min(height - radius - 1 - bottom, 0);
+    top += back;
+    bottom += back;
+  }
+
+  const clearOfLine = (centre: number) => {
+    const y = centre - FALL_BLOCK / 2;
+    if (y > line + 0.8 || y + FALL_BLOCK < line - 0.8) return y;
+    return centre <= line ? line - 0.8 - FALL_BLOCK : line + 0.8;
+  };
+  let first = clearOfLine(top);
+  let second = clearOfLine(bottom);
+  const room = FALL_BLOCK + 0.5;
+  if (second - first < room) {
+    // Whichever can move without crossing the hit line does.
+    if (second + FALL_BLOCK <= line) first = second - room;
+    else second = first + room;
+  }
+  first = Math.max(1, first);
+  second = Math.max(first + room, Math.min(height - 1 - FALL_BLOCK, second));
+  const lines = (y: number): { x: number; y: [number, number] } => ({
+    x: x + radius + 4,
+    y: [y + FALL_FONT, y + FALL_FONT + FALL_LINE],
+  });
+
+  return {
+    width,
+    height,
+    radius,
+    from: { x, y: top },
+    to: { x, y: bottom },
+    hitLine: { x1: 0, y1: line, x2: width, y2: line },
+    fromLabel: lines(first),
+    toLabel: lines(second),
   };
 }
 

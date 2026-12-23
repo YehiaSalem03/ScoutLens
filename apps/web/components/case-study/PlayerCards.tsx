@@ -23,7 +23,7 @@ function PlayerCard({ player, study }: { player: CaseStudyPlayer; study: CaseStu
       className="flex h-full flex-col gap-3 rounded-board border-2 border-line bg-slate p-4 md:p-5"
     >
       <header>
-        <h3 id={id} className="text-xl font-bold text-chalk">
+        <h3 id={id} className="text-lg font-bold text-chalk">
           {player.player_name}
         </h3>
         <p className="text-sm text-chalk-2">
@@ -36,7 +36,7 @@ function PlayerCard({ player, study }: { player: CaseStudyPlayer; study: CaseStu
       </p>
       {player.also_picked_by.length > 0 && (
         <p className="text-sm text-chalk-2">
-          {C.also(player.also_picked_by.map((r) => caseStudyStrings.rules[r]))}
+          {C.also(player.also_picked_by.map((r) => caseStudyStrings.rulesInline[r]))}
         </p>
       )}
       {player.key_metrics.length > 0 && (
@@ -45,7 +45,12 @@ function PlayerCard({ player, study }: { player: CaseStudyPlayer; study: CaseStu
             {C.measures(player.position_group)}
           </h4>
           {player.key_metrics.map((m) => (
-            <PercentileBar key={m.metric_id} label={m.label} percentile={m.percentile} />
+            <PercentileBar
+              key={m.metric_id}
+              label={m.label}
+              percentile={m.percentile}
+              tone="weak"
+            />
           ))}
         </div>
       )}

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Orientation } from '@/components/pitch/coords';
 import { makeCaseStudy } from '@/test/case-study';
 import {
+  FALL_FONT,
+  fallBoard,
   pickBoard,
   seasonBoard,
   standingAt,
@@ -110,4 +112,48 @@ it('says which magnets of the flat board left their exact height', () => {
   expect(alone.magnets[0]!.nudged).toBe(false);
   expect(pickBoard(crowd, ['CB', 'ST'], 67, 'horizontal').magnets.some((m) => m.nudged)).toBe(true);
   expect(pickBoard(crowd, ['CB', 'ST'], 67, 'vertical').magnets.some((m) => m.nudged)).toBe(false);
+});
+
+describe.each(ORIENTATIONS)('season board marks, %s', (o) => {
+  const board = seasonBoard(study, o);
+
+  it('keeps a ring clear of the hit line from eight points above it', () => {
+    const above = Math.abs(standingAt(o, 67 + 8) - standingAt(o, 67));
+    // Half the line's own width, as drawn: 0.4 flat, 0.6 upright.
+    expect(above - (o === 'horizontal' ? 0.2 : 0.3)).toBeGreaterThanOrEqual(board.hitRadius);
+  });
+
+  it('starts each cut mark at the edge of its own column, with a place for its words', () => {
+    for (const m of board.magnets) {
+      const from = o === 'horizontal' ? m.cut!.x1 - m.before.x : m.cut!.y1 - m.before.y;
+      expect(from).toBeCloseTo(board.radius);
+      expect(m.cutLabel!.x).toBeLessThan(board.width);
+    }
+  });
+});
+
+describe('the fall', () => {
+  it.each([
+    [90, 5],
+    [70, 66],
+    [69, 68],
+    [100, 0],
+    [2, 1],
+    [99, 98],
+  ])('from %s to %s keeps magnets and words apart and off the line', (from, to) => {
+    const board = fallBoard(from, to, 67);
+    expect(board.to.y - board.from.y).toBeGreaterThanOrEqual(2 * board.radius);
+    for (const y of [board.from.y, board.to.y]) {
+      expect(y).toBeGreaterThanOrEqual(board.radius);
+      expect(y).toBeLessThanOrEqual(board.height - board.radius);
+    }
+    const box = (label: typeof board.fromLabel) => [label.y[0] - FALL_FONT, label.y[1] + 1];
+    for (const label of [board.fromLabel, board.toLabel]) {
+      const [top, bottom] = box(label);
+      expect(top! >= board.hitLine.y1 || bottom! <= board.hitLine.y1 + 0.3).toBe(true);
+      expect(top).toBeGreaterThanOrEqual(0);
+      expect(label.y[1]).toBeLessThanOrEqual(board.height);
+    }
+    expect(box(board.toLabel)[0]).toBeGreaterThanOrEqual(board.fromLabel.y[1]);
+  });
 });

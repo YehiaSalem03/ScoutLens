@@ -7,7 +7,7 @@ import { caseStudyStrings } from '@/lib/strings-case-study';
 import { Method } from './Method';
 import { PlayerCards } from './PlayerCards';
 import { Question } from './Question';
-import { SeasonBoard } from './SeasonBoard';
+import { SeasonBoard, SeasonResults } from './SeasonBoard';
 import { WholePicture } from './WholePicture';
 import { Wrong } from './Wrong';
 
@@ -21,11 +21,12 @@ export function CaseStudyView({ study }: { study: CaseStudy }) {
             <h2 id="case-players" className="text-2xl md:text-3xl">
               {caseStudyStrings.board.heading(study.players.length)}
             </h2>
-            {/* The board and the cards share one wrapper, so the board can be pinned beside them. */}
+            {/* The board and the cards share one wrapper, so the board can be pinned under them. */}
             <div data-part="stage" className="space-y-6">
               <SeasonBoard study={study} />
               <PlayerCards study={study} />
             </div>
+            <SeasonResults study={study} />
           </section>
         </div>
       </div>

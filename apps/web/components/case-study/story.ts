@@ -203,6 +203,20 @@ export function hitsOnlyBy(
   return countedOf(study, rule).filter((p) => p.hit === true && !theirs.has(p.player_id));
 }
 
+/** ScoutLens beside goals plus assists: the counts the two lead sentences are written from. */
+export function headToHead(study: CaseStudy) {
+  const ours = mainRate(study, 'scoutlens');
+  const theirs = mainRate(study, 'goals_assists');
+  return {
+    picks: countedOf(study, 'scoutlens').length,
+    hits: ours?.hits ?? countedOf(study, 'scoutlens').filter((p) => p.hit === true).length,
+    theirHits: theirs?.hits ?? null,
+    shared: listOverlap(study, 'scoutlens', 'goals_assists').shared,
+    missed: misses(study).length,
+    theirsOnly: hitsOnlyBy(study).length,
+  };
+}
+
 /** Named players who were hits and were not picked. */
 export const missedPlayers = (players: readonly CaseStudyPlayer[]): CaseStudyPlayer[] =>
   landingOrder(players).filter((p) => p.label === 'missed');

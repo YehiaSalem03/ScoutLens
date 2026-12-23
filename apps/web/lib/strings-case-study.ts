@@ -45,6 +45,14 @@ const RULES = {
   random: 'Random',
   first_half_vaep: 'First-half VAEP (for reference)',
 } as const;
+/** The same lists named inside a sentence. */
+const RULES_INLINE = {
+  scoutlens: 'ScoutLens',
+  goals_assists: 'goals plus assists',
+  most_minutes: 'most minutes',
+  random: 'random picks',
+  first_half_vaep: 'first-half VAEP',
+} as const;
 type Position = keyof typeof POOLS;
 
 const CHECKS = {
@@ -116,6 +124,7 @@ export const caseStudyStrings = {
     'A scouting tool frozen at the halfway point of a season, then scored on the half it had not seen, misses included.',
 
   rules: RULES,
+  rulesInline: RULES_INLINE,
   pools: POOLS,
   checks: CHECKS,
 
@@ -128,12 +137,13 @@ export const caseStudyStrings = {
     bestTop: 'best at the top',
     bestRight: 'best to the right',
     hitLine: 'Hit line',
+    playAgain: 'Play again',
     legendPicked: 'ScoutLens pick',
     legendPlain: 'Not picked',
-    legendHit: 'Filled with a yellow ring: hit',
-    legendMiss: 'Hollow: miss',
+    legendHit: 'Filled with a yellow ring: above the line',
+    legendMiss: 'Hollow: below the line',
     legendLine: (percentile: number) => `Yellow line: the ${ordinal(percentile)} percentile`,
-    legendCut: (n: number) => `Short mark: where the last of the top ${n} stood`,
+    cutLabel: (n: number) => `Top ${n}`,
     joins:
       'The line joins two results and does not show the weeks between. Depth on the board is the role, not a position played.',
     summary: (players: readonly string[]) =>
@@ -143,10 +153,11 @@ export const caseStudyStrings = {
       rank === null
         ? 'Not ranked before the freeze.'
         : `${ordinal(rank)} of ${pool} ${position ? POOLS[position] : 'players'} before the freeze.`,
+    // Not "hit" or "miss": some of these players were on nobody's list.
     after: (percentile: number | null, hit: boolean | null) =>
       percentile === null
-        ? 'Barely played after it, so a miss.'
-        : `Second-half percentile ${exact(percentile)} after it: ${hit ? 'a hit' : 'a miss'}.`,
+        ? 'Second half: barely played.'
+        : `Second half: percentile ${exact(percentile)}, ${hit ? 'above' : 'below'} the line.`,
   },
 
   cards: {
@@ -168,6 +179,29 @@ export const caseStudyStrings = {
 
   whole: {
     heading: (n: number) => `All ${n} picks, hits and misses`,
+    /** `theirs` is null when there is no goals-plus-assists list to set beside ScoutLens. */
+    lead: (hits: number, picks: number, theirs: number | null, shared: number): string => {
+      const ours =
+        hits === 0
+          ? `None of the ${picks} were hits.`
+          : hits === picks
+            ? `All ${picks} were hits.`
+            : `${hits} of ${picks} ${hits === 1 ? 'was a hit' : 'were hits'}.`;
+      if (theirs === null) return ours;
+      const count =
+        theirs !== hits
+          ? `had ${theirs === 0 ? 'none' : theirs}`
+          : hits === 0
+            ? 'had none either'
+            : `also had ${theirs}`;
+      const overlap =
+        shared === 0
+          ? 'the two lists share no players'
+          : shared === picks
+            ? 'the two lists name the same players'
+            : `the two lists share ${shared * 2 < picks ? 'only ' : ''}${shared} ${shared === 1 ? 'player' : 'players'}`;
+      return `${ours} Goals plus assists ${count}, and ${overlap}.`;
+    },
     board: 'Where each pick finished',
     switch: 'List to show',
     boardNote:
@@ -198,6 +232,7 @@ export const caseStudyStrings = {
     noShots: 'Without shots',
     noShotsNote: 'The same picks, scored with the value of shots left out.',
     of: (hits: number, picks: number) => `${exact(hits)} of ${picks}`,
+    onAverage: 'on average',
     interval: (rule: string, rate: number, lo: number | null, hi: number | null) =>
       lo === null || hi === null
         ? `${rule}: ${percent(rate)}`
@@ -210,7 +245,7 @@ export const caseStudyStrings = {
     key: 'Dot: hit rate. Line: 95% interval. For random, the line is a range of luck, not an interval.',
     scale: ['0%', '50%', '100%'],
     aheadNotProven: (lists: readonly string[]) =>
-      `ScoutLens is ahead of ${listNames(lists.map((l) => l.toLowerCase()))}, but not by enough to rule out luck.`,
+      `ScoutLens is ahead of ${listNames(lists)}, but not by enough to rule out luck.`,
     allChecks: 'Show every check',
     checksCaption: 'Hits in every sensitivity check: main scoring, then without shots',
     checkColumn: 'Check',
@@ -231,6 +266,21 @@ export const caseStudyStrings = {
 
   wrong: {
     heading: 'Where ScoutLens was wrong',
+    /** `theirs` counts the hits goals plus assists had that ScoutLens did not. */
+    lead: (missed: number, picks: number, theirs: number): string => {
+      const ours =
+        missed === 0
+          ? `None of its ${picks} picks missed`
+          : missed === picks
+            ? `All ${picks} of its picks missed`
+            : `${missed} of its ${picks} picks missed`;
+      const other =
+        theirs === 0
+          ? 'no hit it did not'
+          : `${theirs} ${theirs === 1 ? 'hit' : 'hits'} it did not`;
+      const joint = missed === 0 && theirs > 0 ? 'but' : 'and';
+      return `${ours}, ${joint} goals plus assists had ${other}.`;
+    },
     missedHeading: (n: number) => (n > 1 ? 'The players it missed' : 'The player it missed'),
     noneMissed: 'ScoutLens missed none of the players this study asked about.',
     scoreHeading: 'ScoutLens score on the day',
@@ -246,10 +296,11 @@ export const caseStudyStrings = {
     noFall: 'No ScoutLens pick who played went down.',
     fall: (name: string, rank: number, to: number) =>
       `${name} was ${ordinal(rank)} in position on the day and reached second-half percentile ${exact(to)}.`,
-    fallFrom: 'On the day',
-    fallTo: 'After',
-    worstHeading: 'The worst position',
-    positionsNote: 'Hits by position, worst first.',
+    /** The two lines beside each end of the fall. */
+    fallFrom: (rank: number): [string, string] => [`${ordinal(rank)} in position`, 'on the day'],
+    fallTo: (to: number): [string, string] => [`Percentile ${exact(to)}`, 'in the second half'],
+    positionsHeading: 'Hits by position, worst first',
+    nobody: 'Nobody.',
     positionRow: (hits: number, picks: number) => `${hits} of ${picks}`,
     missesHeading: 'Every miss, by name',
     noMisses: 'Every pick was a hit.',

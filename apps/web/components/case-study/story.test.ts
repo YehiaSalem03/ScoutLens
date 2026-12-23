@@ -9,6 +9,7 @@ import {
   closingTally,
   cutStanding,
   gapToLastPick,
+  headToHead,
   hitsOnlyBy,
   landingOrder,
   listOverlap,
@@ -177,5 +178,52 @@ describe('the picks', () => {
     const unplaced = { ...study, picks: study.picks.map((p) => ({ ...p, percentile: null })) };
     expect(biggestFall(unplaced)).toBeNull();
     expect(boardEntries(unplaced)).toEqual([]);
+  });
+});
+
+describe('the lead sentences', () => {
+  const { whole, wrong } = caseStudyStrings;
+
+  it('counts ScoutLens beside goals plus assists', () => {
+    expect(headToHead(study)).toEqual({
+      picks: 15,
+      hits: mainRate(study, 'scoutlens')!.hits,
+      theirHits: mainRate(study, 'goals_assists')!.hits,
+      shared: 10,
+      missed: 4,
+      theirsOnly: 1,
+    });
+    expect(headToHead(empty)).toMatchObject({ picks: 0, missed: 0, theirsOnly: 0 });
+  });
+
+  it('reads well for equal, unequal, none and one', () => {
+    expect(whole.lead(13, 25, 13, 3)).toBe(
+      '13 of 25 were hits. Goals plus assists also had 13, and the two lists share only 3 players.',
+    );
+    expect(whole.lead(1, 25, 14, 1)).toBe(
+      '1 of 25 was a hit. Goals plus assists had 14, and the two lists share only 1 player.',
+    );
+    expect(whole.lead(0, 15, 0, 0)).toBe(
+      'None of the 15 were hits. Goals plus assists had none either, and the two lists share no players.',
+    );
+    expect(whole.lead(15, 15, 0, 15)).toBe(
+      'All 15 were hits. Goals plus assists had none, and the two lists name the same players.',
+    );
+    expect(whole.lead(9, 15, 8, 10)).toContain('share 10 players');
+    expect(whole.lead(9, 15, null, 0)).toBe('9 of 15 were hits.');
+  });
+
+  it('says what was missed and what the other list had', () => {
+    expect(wrong.lead(12, 25, 12)).toBe(
+      '12 of its 25 picks missed, and goals plus assists had 12 hits it did not.',
+    );
+    expect(wrong.lead(1, 15, 1)).toBe(
+      '1 of its 15 picks missed, and goals plus assists had 1 hit it did not.',
+    );
+    expect(wrong.lead(0, 15, 0)).toBe(
+      'None of its 15 picks missed, and goals plus assists had no hit it did not.',
+    );
+    expect(wrong.lead(0, 15, 2)).toContain('missed, but goals plus assists had 2 hits');
+    expect(wrong.lead(15, 15, 0)).toMatch(/^All 15 of its picks missed/);
   });
 });

@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeCaseStudy, makeCaseStudyResult, noCaseStudy } from '@/test/case-study';
-import { landingOrder, shortAnswer } from '@/components/case-study/story';
+import { headToHead, landingOrder, shortAnswer } from '@/components/case-study/story';
 import { answerText, caseStudyStrings } from '@/lib/strings-case-study';
 import CaseStudyRoute from './page';
 
@@ -48,7 +48,7 @@ describe('case study page', () => {
     for (const orientation of ['horizontal', 'vertical']) {
       const svg = container.querySelector(`svg[data-orientation="${orientation}"]`)!;
       expect(svg.getAttribute('aria-label')).toContain(study.players[1]!.player_name);
-      for (const part of ['magnet', 'trail', 'start-ring', 'cut'])
+      for (const part of ['magnet', 'trail', 'start-ring', 'cut', 'cut-label', 'stamp'])
         expect(svg.querySelectorAll(`[data-part="${part}"][data-player]`)).toHaveLength(3);
       // A ring only for the players who were hits.
       expect(svg.querySelectorAll('[data-part="ring"]')).toHaveLength(2);
@@ -56,10 +56,43 @@ describe('case study page', () => {
       expect(svg.querySelector('[data-part="hit-line"]')).toBeInTheDocument();
     }
     const results = [...container.querySelectorAll('[data-part="result"]')];
-    expect(results.map((r) => r.querySelector('[data-part="stamp"]')!.textContent)).toEqual(
+    expect(results.map((r) => r.querySelector('[data-part="result-stamp"]')!.textContent)).toEqual(
       landingOrder(study.players).map((p) => S.stamps[p.label]),
     );
     expect(container.querySelector('[data-part="closing"]')).toHaveTextContent(S.closing(3, 2, 1));
+  });
+
+  it('says above or below the line, never hit or miss, of the named players', async () => {
+    const { container } = await show();
+    const board = container.querySelector('[data-part="stage"]')!.parentElement!;
+    const said = [...board.querySelectorAll('svg[data-orientation]')].map((svg) =>
+      svg.getAttribute('aria-label'),
+    );
+    for (const text of [...said, board.textContent]) {
+      expect(text).toContain('below the line.');
+      expect(text).not.toMatch(/a hit|a miss/);
+    }
+    for (const stamp of board.querySelectorAll('svg [data-part="stamp"]')) {
+      const player = study.players.find((p) => p.key === stamp.getAttribute('data-player'))!;
+      expect(stamp.textContent).toBe(S.stamps[player.label]);
+    }
+  });
+
+  it('opens parts four and five with their counts and lists names by position', async () => {
+    const { container } = await show();
+    const counts = headToHead(study);
+    expect([...container.querySelectorAll('[data-part="lead"]')].map((p) => p.textContent)).toEqual(
+      [
+        S.whole.lead(counts.hits, counts.picks, counts.theirHits, counts.shared),
+        S.wrong.lead(counts.missed, counts.picks, counts.theirsOnly),
+      ],
+    );
+    const lists = container.querySelector<HTMLElement>('[data-part="name-lists"]')!;
+    expect(within(lists).getAllByText(S.cards.fullSeason)).toHaveLength(1);
+    expect(lists.querySelectorAll('[data-part="position"]')).toHaveLength(10);
+    expect(lists.querySelectorAll('[data-swatch="miss"]')).toHaveLength(counts.missed);
+    expect(lists.querySelectorAll('[data-swatch="theirs"]')).toHaveLength(counts.theirsOnly);
+    expect(container.querySelectorAll('[data-part="score-line"]')).toHaveLength(1);
   });
 
   it('gives each player a card with a profile link beside the full-season note', async () => {

@@ -93,19 +93,22 @@ function RateChart({
           <li
             key={rate.rule}
             data-rule={rate.rule}
-            className="grid grid-cols-[6.5rem_minmax(0,1fr)_4.5rem] items-center gap-x-3"
+            className="grid grid-cols-[6.5rem_minmax(0,1fr)_5rem] items-center gap-x-3"
           >
             <span className="text-sm leading-tight text-chalk">
               {caseStudyStrings.rules[rate.rule]}
             </span>
             <Track rate={rate} mark={mark} />
-            <span className="num text-right text-sm text-chalk">{R.of(rate.hits, rate.picks)}</span>
+            <span className="num text-right text-sm leading-tight text-chalk">
+              {R.of(rate.hits, rate.picks)}
+              {rate.rule === 'random' && <span className="block text-chalk-2"> {R.onAverage}</span>}
+            </span>
           </li>
         ))}
       </ul>
       <div
         aria-hidden="true"
-        className="grid grid-cols-[6.5rem_minmax(0,1fr)_4.5rem] gap-x-3 text-sm text-chalk-2"
+        className="grid grid-cols-[6.5rem_minmax(0,1fr)_5rem] gap-x-3 text-sm text-chalk-2"
       >
         <span className="col-start-2 flex justify-between">
           {R.scale.map((s) => (
@@ -182,10 +185,10 @@ function Checks({ study }: { study: CaseStudy }) {
 
 export function Rates({ study }: { study: CaseStudy }) {
   const ranking = study.whole_ranking;
-  const ahead = study.verdict.ahead_not_proven.map((rule) => caseStudyStrings.rules[rule]);
+  const ahead = study.verdict.ahead_not_proven.map((rule) => caseStudyStrings.rulesInline[rule]);
   return (
     <div className="space-y-5">
-      <h3 className="text-xl font-semibold text-chalk">{R.heading}</h3>
+      <h3 className="text-lg font-semibold text-chalk">{R.heading}</h3>
       <div className="grid gap-x-10 gap-y-6 lg:grid-cols-2">
         <RateChart study={study} view="vaep" title={R.main} note={R.mainNote} />
         <RateChart study={study} view="vaep_no_shots" title={R.noShots} note={R.noShotsNote} />

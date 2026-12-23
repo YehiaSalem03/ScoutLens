@@ -31,7 +31,7 @@ export function Method({ study }: { study: CaseStudy }) {
       </ol>
       <div className="grid gap-8 md:grid-cols-[2fr_1fr]">
         <div>
-          <h3 className="text-xl font-semibold text-chalk">{M.limitsHeading}</h3>
+          <h3 className="text-lg font-semibold text-chalk">{M.limitsHeading}</h3>
           <ul className="mt-2 max-w-prose list-disc space-y-1 pl-5 text-base text-chalk-2">
             {M.limits(picks).map((limit) => (
               <li key={limit}>{limit}</li>
@@ -39,7 +39,7 @@ export function Method({ study }: { study: CaseStudy }) {
           </ul>
         </div>
         <div>
-          <h3 className="text-xl font-semibold text-chalk">{M.linksHeading}</h3>
+          <h3 className="text-lg font-semibold text-chalk">{M.linksHeading}</h3>
           <ul className="mt-2">
             {(Object.keys(CASE_STUDY_FILES) as (keyof typeof CASE_STUDY_FILES)[]).map((key) => (
               <li key={key}>
