@@ -37,6 +37,7 @@ export function HomeBoard({
   match,
   counts,
   hero = null,
+  caseStudy = null,
 }: {
   compName: string | null;
   comp?: string | undefined;
@@ -46,6 +47,8 @@ export function HomeBoard({
   counts: HomeCounts;
   /** The live pitch's data; the hero reads it, null when the shot or pass cards are missing. */
   hero?: HeroData | null;
+  /** The case study band, drawn by the server; null when there are no results to show. */
+  caseStudy?: ReactNode;
 }) {
   const H = strings.home;
   const team = story?.over.row;
@@ -197,6 +200,7 @@ export function HomeBoard({
       </section>
 
       <div className="mx-auto max-w-7xl">
+        {caseStudy}
         {spotlight.length > 0 && (
           <div className="py-8">
             <Spotlight players={spotlight} comp={comp} />

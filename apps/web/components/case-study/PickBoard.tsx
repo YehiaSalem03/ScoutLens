@@ -191,7 +191,12 @@ function Magnet({
               : 'border-magnet-blue',
         )}
       >
-        <span aria-hidden="true">{initialsOf(magnet.name)}</span>
+        {/* Drawn by CSS: as text, the initials would be a visible label that the name lacks. */}
+        <span
+          aria-hidden="true"
+          data-initials={initialsOf(magnet.name)}
+          className="before:content-[attr(data-initials)]"
+        />
       </button>
       {open && (
         <div

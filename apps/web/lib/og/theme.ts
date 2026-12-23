@@ -16,6 +16,10 @@ export const OG_COLORS = {
   red: '#e95a57',
   blue: '#4d8ff5',
   yellow: '#be941c',
+  neutral: '#a8b6ae',
+  ink: '#10201a',
+  night0: '#0b1411',
+  night1: '#101c18',
 } as const;
 
 /** The css custom property each colour is copied from, for the drift test. */
@@ -30,6 +34,10 @@ export const OG_TOKENS: Record<keyof typeof OG_COLORS, string> = {
   red: '--magnet-red',
   blue: '--magnet-blue',
   yellow: '--magnet-yellow',
+  neutral: '--magnet-neutral',
+  ink: '--magnet-ink',
+  night0: '--night-0',
+  night1: '--night-1',
 };
 
 export const OG_FONT = 'Archivo';

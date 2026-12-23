@@ -57,7 +57,7 @@ export function NavLinks({
           );
           if (top) {
             return (
-              <li key={item.href} className={cn('flex', item.wideOnly && '@max-[83.99rem]:hidden')}>
+              <li key={item.href} className={cn('flex', item.wideOnly && '@max-[84.99rem]:hidden')}>
                 {link}
               </li>
             );

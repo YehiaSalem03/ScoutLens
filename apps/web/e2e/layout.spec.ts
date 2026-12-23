@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { CASE_STUDY_PATH } from '../lib/repo-url';
 
 /**
  * A6: an off-screen element used to stretch every page ~3,500 px below its content (document
@@ -23,6 +24,8 @@ for (const path of [
   '/shortlist',
   '/squad-lab',
   '/matches',
+  // Its pinned story is long on purpose, but all of it is in the body, so the same rule holds.
+  CASE_STUDY_PATH,
 ]) {
   test(`${path} has no scrollable empty space below the content`, async ({ page }) => {
     await page.goto(path);

@@ -460,6 +460,11 @@ table {
  * chart is not split across two pages.
  */
 @media print {
+  /* Bars, dots and hit magnets are drawn as backgrounds, which browsers leave off paper. */
+  [data-part='case-study'] {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   [data-part='checks']::details-content {
     content-visibility: visible;
     block-size: auto;

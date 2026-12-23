@@ -29,11 +29,12 @@ import { Wordmark } from './Wordmark';
  * What shows is decided by the bar's own width (container queries on the header), not the window's:
  * the window includes the scrollbar and the bar does not, and a viewport breakpoint cannot know
  * either. Each step below is the smallest bar width at which that step's contents fit with room
- * to spare; `e2e/topbar.spec.ts` sweeps the widths with a classic scrollbar to keep it so.
+ * to spare; `e2e/topbar.spec.ts` sweeps the widths with a classic scrollbar to keep it so. The
+ * steps measure the bar inside its padding, which is 48px narrower than the bar from `md`.
  *   - below 21rem: the word "ScoutLens" gives way to the glass mark
  *   - from NAV: the screens, the competition switcher and the theme toggle replace the menu button
- *   - from WIDE: the search shortcut label and the How it works link
- *   - from WIDEST: the AI status
+ *   - from WIDE: the word on the search button and the Case study and How it works links
+ *   - from WIDEST: the Ctrl K hint and the AI status
  */
 export function TopBar({ meta }: { meta: Meta | null }) {
   const { openSearch } = useShell();
@@ -67,8 +68,8 @@ export function TopBar({ meta }: { meta: Meta | null }) {
           aria-haspopup="dialog"
           className="text-chalk-2 whitespace-nowrap"
         >
-          <span className="sr-only @min-[84rem]:not-sr-only">{strings.shell.searchButton}</span>
-          <span className="hidden @min-[84rem]:inline-flex">
+          <span className="sr-only @min-[85rem]:not-sr-only">{strings.shell.searchButton}</span>
+          <span className="hidden @min-[92rem]:inline-flex">
             <Kbd aria-hidden="true" className="whitespace-nowrap">
               {mod} K
             </Kbd>

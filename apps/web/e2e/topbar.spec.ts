@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { CASE_STUDY_PATH } from '../lib/repo-url';
 
 /**
  * The top bar decides what to show from its own width, not the window's. The window includes the
@@ -39,7 +40,8 @@ const sideways = (page: Page) =>
 for (const width of [375, 768, 1440]) {
   test.describe(`at ${width} px`, () => {
     test.use({ viewport: { width, height: 900 } });
-    for (const path of ['/', '/teams', '/matches', '/compare', '/shortlist', '/squad-lab']) {
+    const paths = ['/', '/teams', '/matches', '/compare', '/shortlist', '/squad-lab'];
+    for (const path of [...paths, CASE_STUDY_PATH]) {
       test(`${path} has no sideways scroll`, async ({ page }) => {
         await page.goto(path);
         await page.waitForLoadState('networkidle');
@@ -90,6 +92,7 @@ test('shows the screens in the bar when they fit and in the menu when they do no
   await page.goto('/teams');
   const nav = page.getByRole('navigation', { name: 'Primary' });
   await expect(nav.getByRole('link', { name: 'How it works' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Case study' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open menu' })).toBeHidden();
 
   await page.setViewportSize({ width: 1100, height: 900 });

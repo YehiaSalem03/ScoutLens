@@ -25,6 +25,7 @@ export const strings = {
     squadLab: 'Squad lab',
     matches: 'Matches',
     howItWorks: 'How it works',
+    caseStudy: 'Case study',
   },
   shell: {
     skipToContent: 'Skip to content',

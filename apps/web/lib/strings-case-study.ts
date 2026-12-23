@@ -123,6 +123,14 @@ export const caseStudyStrings = {
   description:
     'A scouting tool frozen at the halfway point of a season, then scored on the half it had not seen, misses included.',
 
+  /** The band on Home. */
+  band: {
+    open: 'Read the case study',
+    previewAlt: 'The finished board of the case study, with its question and answer',
+    board: (players: readonly string[]) =>
+      `The finished board of the case study. ${players.join(' ')}`,
+  },
+
   rules: RULES,
   rulesInline: RULES_INLINE,
   pools: POOLS,

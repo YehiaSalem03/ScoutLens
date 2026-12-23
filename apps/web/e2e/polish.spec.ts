@@ -3,6 +3,7 @@
  * and the keyboard. Contrast and roles are in a11y.spec.ts, empty scroll height in layout.spec.ts.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { CASE_STUDY_PATH } from '../lib/repo-url';
 import { hydrated } from './hydration';
 
 interface Screen {
@@ -81,6 +82,11 @@ async function screens(page: Page): Promise<Screen[]> {
       name: 'how it works',
       path: '/how-it-works',
       primary: (p) => p.getByRole('heading', { level: 1 }),
+    },
+    {
+      name: 'case study',
+      path: CASE_STUDY_PATH,
+      primary: (p) => p.locator('#content [data-part="pick"] button').first(),
     },
     {
       name: '404',
@@ -212,7 +218,7 @@ test.describe('Keyboard only', () => {
     // A team other than the player's own, so he can come in.
     const team = entry.team_name.includes('Alpha') ? 902 : 901;
     await page.goto(`/squad-lab?team=${team}`);
-    await expect(page.getByTestId('slot-GK1')).toBeVisible();
+    await expect(page.locator('#content').getByTestId('slot-GK1')).toBeVisible();
     await tabTo(page, page.getByTestId('tray-drag-handle').first());
     const select = page.getByLabel(`Assign ${entry.name} to slot`);
     await tabTo(page, select);

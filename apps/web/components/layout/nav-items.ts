@@ -4,10 +4,12 @@ import {
   CalendarDays,
   BookOpenCheck,
   FlaskConical,
+  History,
   Shield,
   Users,
   type LucideIcon,
 } from 'lucide-react';
+import { CASE_STUDY_PATH } from '@/lib/repo-url';
 import { strings } from '@/lib/strings';
 
 export interface NavItem {
@@ -31,6 +33,15 @@ export const NAV: readonly NavItem[] = [
   { href: '/compare', label: strings.nav.compare, Icon: ArrowLeftRight, keys: 'g c' },
   { href: '/shortlist', label: strings.nav.shortlist, Icon: Bookmark, keys: 'g s' },
   { href: '/squad-lab', label: strings.nav.squadLab, Icon: FlaskConical, keys: 'g l' },
+  {
+    href: CASE_STUDY_PATH,
+    label: strings.nav.caseStudy,
+    Icon: History,
+    keys: 'g f',
+    // The page's own question; written out so its copy does not ship on every route.
+    keywords: ['would scoutlens have found them?', 'case study'],
+    wideOnly: true,
+  },
   {
     href: '/how-it-works',
     label: strings.nav.howItWorks,

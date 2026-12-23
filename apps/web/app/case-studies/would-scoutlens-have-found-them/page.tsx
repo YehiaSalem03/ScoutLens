@@ -5,15 +5,16 @@ import { buttonClass } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { fetchCaseStudy, type CaseStudyResult } from '@/lib/api';
+import { previewMetadata } from '@/lib/og/metadata';
 import { strings } from '@/lib/strings';
 import { caseStudyStrings } from '@/lib/strings-case-study';
 
 const S = caseStudyStrings;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = previewMetadata({
   title: strings.og.title(S.title),
   description: S.description,
-};
+});
 
 /**
  * "Would ScoutLens have found them?" (server). No `loading.tsx` beside it, so the heading is in the

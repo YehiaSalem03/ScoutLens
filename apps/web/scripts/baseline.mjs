@@ -2,7 +2,7 @@
  * Lighthouse (performance + accessibility, mobile and desktop) and axe (light + dark) on key screens.
  *   node baseline.mjs <out.json> [flags]      web on :3000 (or LIVE_URL) against the real API
  *     --serve                 start the built API and web app on :3201/:3200 and stop them after
- *     --only home,profile     of home, profile, team, replay, compare
+ *     --only home,profile     of home, profile, team, replay, compare, case-study
  *     --preset mobile|desktop|both            default both
  *     --runs N                per screen and preset, default 3
  *     --skip-axe
@@ -39,7 +39,8 @@ const { chromium } = require('@playwright/test');
 const { AxeBuilder } = require('@axe-core/playwright');
 
 const USAGE =
-  'Usage: node baseline.mjs <out.json> [--serve] [--only home,profile,team,replay,compare] ' +
+  'Usage: node baseline.mjs <out.json> [--serve] ' +
+  '[--only home,profile,team,replay,compare,case-study] ' +
   '[--preset mobile|desktop|both] [--runs N] [--skip-axe] [--keep-raw]';
 const LIGHTHOUSE = '13.8.0';
 const RUN_MS = 180_000;
@@ -66,6 +67,7 @@ const ALL = {
   team: `/teams/${ids.team}`,
   compare: `/compare?ids=${ids.mahrez},${ids.ozil},${ids.vardy}`,
   replay: `/matches/${ids.match}/replay`,
+  'case-study': '/case-studies/would-scoutlens-have-found-them',
 };
 const names = flags.only ? flags.only.split(',') : Object.keys(ALL);
 const unknown = names.filter((n) => !(n in ALL));

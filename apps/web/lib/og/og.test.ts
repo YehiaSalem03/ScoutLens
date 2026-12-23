@@ -10,7 +10,10 @@ import { OG_COLORS, OG_SIZE, OG_TOKENS } from './theme';
 
 describe('preview colours', () => {
   const css = readFileSync(resolve(__dirname, '../../app/theme.css'), 'utf8');
-  const dark = css.slice(css.indexOf(':root.dark:not(.print)'));
+  // Every dark block: the colours and, further down, the night surface.
+  const dark = [...css.matchAll(/:root\.dark:not\(\.print\)\s*\{([^}]*)\}/g)]
+    .map((m) => m[1])
+    .join('\n');
 
   it('are the dark board tokens of theme.css', () => {
     for (const [key, token] of Object.entries(OG_TOKENS)) {

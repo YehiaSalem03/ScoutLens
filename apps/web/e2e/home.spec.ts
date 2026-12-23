@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { CASE_STUDY_PATH } from '../lib/repo-url';
 import { hydrated } from './hydration';
 
 test.describe('Home', () => {
@@ -9,6 +10,23 @@ test.describe('Home', () => {
     // React streams late content in hidden blocks (`<div hidden id="S:0">`) and swaps it in with a
     // script. A loading.tsx on this route would put the headline in one, and in a later paint.
     expect(html.slice(0, headline)).not.toMatch(/<div hidden[^>]* id="S:/);
+  });
+
+  test('follows the hero with the case study, ahead of the rest', async ({ page }) => {
+    await page.goto('/?minMinutes=0');
+    const band = page.locator('#content').getByTestId('home-case-study');
+    await expect(band.getByRole('heading', { level: 2 })).toHaveText(
+      'Would ScoutLens have found them?',
+    );
+    await expect(band.getByRole('img', { name: /finished board/ })).toBeVisible();
+    await expect(band.getByRole('link', { name: 'Read the case study' })).toHaveAttribute(
+      'href',
+      CASE_STUDY_PATH,
+    );
+    const top = async (testId: ReturnType<Page['locator']>) => (await testId.boundingBox())!.y;
+    const next = page.getByRole('heading', { name: 'Start here' });
+    expect(await top(page.getByTestId('hero-pitch'))).toBeLessThan(await top(band));
+    expect(await top(band)).toBeLessThan(await top(next));
   });
 
   test('compresses the page and its scripts', async ({ page }) => {

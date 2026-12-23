@@ -273,8 +273,19 @@ export const STILL_FONT = 4.25;
  */
 export function stillBoard(study: CaseStudy, hitLineWord: string) {
   const drawn = seasonBoard(study, 'horizontal');
+  // In the larger type the line's name can reach a magnet just above it; it then goes below.
+  const box = textBox(drawn.hitLabel, hitLineWord, STILL_FONT);
+  const covered = drawn.magnets.some(({ after }) =>
+    overlaps(box, {
+      x1: after.x - drawn.hitRadius,
+      y1: after.y - drawn.hitRadius,
+      x2: after.x + drawn.hitRadius,
+      y2: after.y + drawn.hitRadius,
+    }),
+  );
   const board: SeasonBoard = {
     ...drawn,
+    hitLabel: covered ? { ...drawn.hitLabel, y: drawn.hitLine.y1 + STILL_FONT } : drawn.hitLabel,
     magnets: drawn.magnets.map((m) => ({ ...m, cut: null, cutLabel: null })),
   };
   const names = study.players.map((p) => ({

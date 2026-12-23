@@ -1,3 +1,4 @@
+import { CaseStudyBand } from '@/components/home/CaseStudyBand';
 import { buildHero } from '@/components/home/hero/hero-data';
 import { HomeBoard } from '@/components/home/HomeBoard';
 import { pickClassicMatch } from '@/components/home/classic-match';
@@ -7,11 +8,13 @@ import { pickSpotlight } from '@/components/home/spotlight-picks';
 import { HalfwayDivider } from '@/components/ui/HalfwayDivider';
 import { leagueStory } from '@/components/team/league-story';
 import {
+  fetchCaseStudy,
   fetchLeagueTable,
   fetchMatches,
   fetchMeta,
   fetchPitchCard,
   fetchPlayerSearch,
+  type CaseStudyResult,
   type MatchSummary,
   type PlayerSearchPage,
 } from '@/lib/api';
@@ -26,9 +29,9 @@ const SPOTLIGHT_MIN_MINUTES = 900;
 /**
  * Home (server shell). Parses the URL, fetches page 1 for exactly that URL and hands it to the
  * client table: the first paint already has rows and the link is shareable. The board above the
- * search is built from the league table, the goals ranking and the match list, each fetched on its
- * own so one missing piece never blanks the page. If the API is down the page still renders and the
- * client table shows its own error state.
+ * search is built from the league table, the goals ranking, the match list and the case study, each
+ * fetched on its own so one missing piece never blanks the page. If the API is down the page still
+ * renders and the client table shows its own error state.
  */
 export default async function HomePage({
   searchParams,
@@ -37,7 +40,7 @@ export default async function HomePage({
 }) {
   const params = await homeParamsCache.parse(searchParams);
   const comp = params.comp ?? undefined;
-  const [page, meta, table, goals, matches] = await Promise.all([
+  const [page, meta, table, goals, matches, caseStudy] = await Promise.all([
     fetchPlayerSearch(toSearchParams(params)).catch((): PlayerSearchPage | null => null),
     fetchMeta().catch(() => null),
     fetchLeagueTable(comp).catch(() => null),
@@ -50,6 +53,7 @@ export default async function HomePage({
       pageSize: SPOTLIGHT_POOL,
     }).catch((): PlayerSearchPage | null => null),
     fetchMatches(comp).catch((): MatchSummary[] => []),
+    fetchCaseStudy().catch((): CaseStudyResult | null => null),
   ]);
   const spotlight = goals ? pickSpotlight(goals.items) : [];
   const top = spotlight[0];
@@ -82,6 +86,7 @@ export default async function HomePage({
         spotlight={spotlight}
         match={pickClassicMatch(matches)}
         hero={hero}
+        caseStudy={caseStudy?.study ? <CaseStudyBand study={caseStudy.study} /> : null}
         counts={{
           players: meta?.age_coverage.players ?? null,
           teams: table?.rows.length ?? null,

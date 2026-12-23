@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { CASE_STUDY_PATH } from '../lib/repo-url';
+import { hydrated } from './hydration';
 
 /**
  * Automated WCAG 2 A/AA checks on every screen, in both themes. Automated checks cover
@@ -37,6 +39,15 @@ for (const scheme of THEMES) {
     test('Home', async ({ page }) => {
       await page.goto('/?minMinutes=0');
       await expect(page.getByTestId('player-row').first()).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test('Case study (with every check open and a pick shown)', async ({ page }) => {
+      await page.goto(CASE_STUDY_PATH);
+      const pick = page.locator('#content [data-part="pick"] button').first();
+      await hydrated(pick);
+      await page.getByText('Show every check').click();
+      await pick.focus();
       await expectNoViolations(page);
     });
 

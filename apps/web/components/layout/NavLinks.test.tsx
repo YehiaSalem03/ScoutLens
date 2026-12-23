@@ -1,6 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import { domMax, LazyMotion } from 'motion/react';
 import { describe, expect, it, vi } from 'vitest';
+import { CASE_STUDY_PATH } from '@/lib/repo-url';
+import { caseStudyStrings } from '@/lib/strings-case-study';
+import { NAV } from './nav-items';
 import { NavLinks } from './NavLinks';
 
 const path = vi.hoisted(() => ({ current: '/teams' }));
@@ -31,6 +34,18 @@ describe('NavLinks', () => {
     renderNav();
     expect(screen.getByRole('link', { name: 'Players' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getAllByTestId('nav-bar')).toHaveLength(1);
+  });
+
+  it('links the case study, whose search words are the page question', () => {
+    path.current = CASE_STUDY_PATH;
+    renderNav();
+    expect(screen.getByRole('link', { name: caseStudyStrings.navLabel })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    const item = NAV.find((n) => n.href === CASE_STUDY_PATH)!;
+    expect(item.keywords).toContain(caseStudyStrings.title.toLowerCase());
+    expect(new Set(NAV.map((n) => n.keys)).size).toBe(NAV.length);
   });
 
   it('marks the current item in the phone sheet without the bar', () => {
