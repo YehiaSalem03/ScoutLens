@@ -6,9 +6,11 @@
  *     --shot=home|goal|case   record one part only (no clip.mp4)
  *     --fps=60|30         frames a second; 60 unless the machine cannot hold it
  *     --out=<dir>         default <repo>/clips
+ *     --sound             make the sound again for the last full recording, without recording
  * Needs ffmpeg with libx264 on PATH or in FFMPEG_PATH.
  *
- * Writes clip.mp4, one MP4 per shot, contact-sheet.png and timing.json.
+ * Writes clip.mp4 with sound effects, clip-silent.mp4, one silent MP4 per shot, contact-sheet.png
+ * and timing.json, which holds the cue sheet.
  *
  * Design position: every cut is taken from a signal the app itself gives (the splash event, the
  * counter going quiet, the goal flash, the reveal's state), never from a guessed delay, and a run
@@ -38,6 +40,7 @@ import {
   sampleFrames,
   smoothness,
 } from './lib/clip.mjs';
+import { mix, placeCues, wav } from './lib/clip-sound.mjs';
 import { withServers } from './lib/serve.mjs';
 
 const webDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -55,6 +58,17 @@ const GOAL_BEFORE_S = 4.5;
 const GOAL_AFTER_S = 2.5;
 const QUESTION_S = 2.5;
 const CLOSING_S = 2;
+/** From the splash's own timeline (SplashOverlay.tsx), which ends 1.65 s after it starts. */
+const SPLASH_CUES = [
+  { at: 0.15, sound: 'chalk' },
+  { at: 0.78, sound: 'magnet' },
+  { at: 0.87, sound: 'magnet' },
+  { at: 1.15, sound: 'whoosh' },
+  { at: 1.65, sound: 'magnet' },
+];
+const SPLASH_LENGTH_S = 1.65;
+/** The magnet spring (lib/motion.ts) first touches its place this long after a mark appears. */
+const DROP_S = 0.13;
 
 const { values: flags } = parseArgs({
   options: {
@@ -62,6 +76,7 @@ const { values: flags } = parseArgs({
     shot: { type: 'string' },
     fps: { type: 'string', default: '60' },
     out: { type: 'string', default: join(root, 'clips') },
+    sound: { type: 'boolean', default: false },
   },
 });
 const FPS = Number(flags.fps);
@@ -73,14 +88,29 @@ if (flags.serve && process.env.LIVE_URL)
 function watch() {
   localStorage.setItem('scoutlens-theme', 'dark');
   const now = () => (performance.timeOrigin + performance.now()) / 1000;
-  const seen = (window.__clip = { raf: [], placeholders: [] });
+  const seen = (window.__clip = { raf: [], placeholders: [], cues: [] });
+  const cue = (sound) => seen.cues.push({ t: now(), sound });
   window.addEventListener('scoutlens:splash-done', () => (seen.splash = now()));
   // Kept cheap: this runs inside the page being filmed, and a forced layout there is a stall.
   new MutationObserver((records) => {
     for (const { type, attributeName, target, addedNodes } of records) {
       if (type === 'childList') {
-        for (const node of addedNodes)
-          if (node.getAttribute?.('data-testid') === 'goal-moment') seen.goal ??= now();
+        for (const node of addedNodes) {
+          if (node.nodeType !== 1) continue;
+          if (node.getAttribute('data-testid') === 'goal-moment') {
+            seen.goal ??= now();
+            cue('goal');
+          } else if (node.tagName === 'path' && node.hasAttribute('pathLength')) {
+            // The replay draws a new line each time the ball is struck.
+            if (node.closest('[data-testid="live-pitch"]')) cue('kick');
+          } else if (node.tagName === 'g' && node.parentNode?.id === 'marks') {
+            // Home's marks: a shot is one circle, a goal has a second for its ring. The goals'
+            // buttons are drawn again in a layer of their own, which is not counted.
+            const marks = [...node.children];
+            if (marks.length && marks.every((m) => m.tagName === 'circle'))
+              cue(marks.length === 2 ? 'pluck' : 'tick');
+          }
+        }
       } else if (attributeName === 'data-reveal-state') {
         const state = target.getAttribute(attributeName);
         if (state) seen[`reveal_${state}`] ??= now();
@@ -189,8 +219,15 @@ async function home(page, base, capture) {
   const played = counter - splash;
   if (played < 4 || played > 16)
     throw new Error(`Home's counter rested after ${played.toFixed(1)} s, not about 11.5 s.`);
+  const began = splash - SPLASH_LENGTH_S;
   return [
-    { name: '1-splash', from, to: splash },
+    {
+      name: '1-splash',
+      from,
+      // Its last magnet lands on the cut, so the sound runs on into the next shot.
+      to: splash,
+      cues: SPLASH_CUES.map(({ at, sound }) => ({ t: Math.min(began + at, splash - 0.01), sound })),
+    },
     { name: '2-live-pitch', from: splash, to: counter + PITCH_HOLD_S, speed: PITCH_SPEED },
   ];
 }
@@ -260,6 +297,19 @@ async function caseStudy(page, base, capture) {
     await page.mouse.wheel(0, 120);
     await page.waitForTimeout(60);
   }
+  // The reveal says itself when each part moves. Both drawings run, so only one is read, and what
+  // merely holds a part in place has no delay.
+  const parts = await stage.evaluate((el) =>
+    el
+      .getAnimations({ subtree: true })
+      .filter(({ effect }) => !effect.target.closest('svg[data-orientation="vertical"]'))
+      .map(({ effect }) => ({
+        part: effect.target.dataset.part,
+        delay: effect.getTiming().delay / 1000,
+        length: effect.getTiming().duration / 1000,
+      }))
+      .filter(({ delay }) => delay > 0),
+  );
   await signal(page, 'the reveal finishing', () => window.__clip.reveal_done !== undefined);
   const { reveal_playing: playing, reveal_done: done } = await signals(page);
   await signal(
@@ -277,9 +327,26 @@ async function caseStudy(page, base, capture) {
     });
   });
   if (!inFrame) throw new Error('The final board and its closing line are not both in frame.');
+  // A magnet lands as its trail finishes drawing; its gold ring would miss the players who fell short.
+  const sounds = { sweep: ['switch', 'whoosh'], trail: ['magnet'], closing: ['close'] };
   return [
-    { name: '4-question', from: held, to: held + QUESTION_S },
-    { name: '5-reveal', from: playing, to: done + CLOSING_S },
+    {
+      name: '4-question',
+      from: held,
+      to: held + QUESTION_S,
+      cues: [{ t: held, sound: 'low' }],
+    },
+    {
+      name: '5-reveal',
+      from: playing,
+      to: done + CLOSING_S,
+      cues: parts.flatMap(({ part, delay, length }) =>
+        (sounds[part] ?? []).map((sound) => ({
+          t: playing + delay + (part === 'trail' ? length : 0),
+          sound,
+        })),
+      ),
+    },
   ];
 }
 
@@ -318,9 +385,14 @@ async function visit(context, take, base, record) {
     const shots = await take.run(page, base, capture);
     if (!record) return [];
     if (errors.length) throw new Error(`The page logged errors:\n${errors.join('\n')}`);
-    const { raf, placeholders } = await signals(page);
+    const { raf, placeholders, cues } = await signals(page);
+    let goals = 0;
+    const heard = cues.map(({ t, sound }) => {
+      if (sound === 'pluck') return { t: t + DROP_S, sound, step: goals++ };
+      return { t: sound === 'tick' ? t + DROP_S : t, sound };
+    });
     return shots.map((shot) => {
-      const span = { fps: FPS, speed: 1, ...shot };
+      const span = { fps: FPS, speed: 1, ...shot, cues: [...heard, ...(shot.cues ?? [])] };
       const shown = placeholders.find((p) => p.t >= shot.from && p.t <= shot.to);
       if (shown) throw new Error(`Shot "${shot.name}" showed ${shown.what}.`);
       const picked = sampleFrames(capture.frames, span);
@@ -442,6 +514,32 @@ function ffmpegRun(ffmpeg, args, what) {
   if (result.status !== 0) throw new Error(`ffmpeg could not make ${what}.`);
 }
 
+/** Every sound the clip should have; one missing means a signal in the app has changed. */
+const EXPECTED = 'chalk magnet whoosh tick pluck kick goal low switch close'.split(' ');
+
+/** Puts the sound under clip-silent.mp4, whose picture is copied untouched, as clip.mp4. */
+function addSound(ffmpeg, dir, cues, seconds) {
+  const missing = EXPECTED.filter((sound) => !cues.some((cue) => cue.sound === sound));
+  if (missing.length) throw new Error(`The recording gave no cue for: ${missing.join(', ')}.`);
+  const track = join(dir, 'clip.wav');
+  writeFileSync(track, wav(mix(cues, seconds)));
+  try {
+    ffmpegRun(
+      ffmpeg,
+      [
+        ...['-i', join(dir, 'clip-silent.mp4'), '-i', track, '-map', '0:v', '-map', '1:a'],
+        // Louder, to sit near other clips on the web, with the few peaks held back cleanly.
+        ...['-af', 'volume=7dB,alimiter=limit=0.7:attack=2:release=60:level=disabled'],
+        ...['-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-ac', '2'],
+        ...['-movflags', '+faststart', join(dir, 'clip.mp4')],
+      ],
+      'clip.mp4',
+    );
+  } finally {
+    rmSync(track, { force: true });
+  }
+}
+
 const takes = TAKES.filter((t) => !flags.shot || t.name === flags.shot);
 if (!takes.length) throw new Error('--shot is home, goal or case.');
 
@@ -449,6 +547,8 @@ const outDir = resolve(flags.out);
 const SHOT_FILES = ['1-splash', '2-live-pitch', '3-goal', '4-question', '5-reveal'];
 const OUTPUTS = [
   'clip.mp4',
+  'clip-silent.mp4',
+  'clip.wav',
   'contact-sheet.png',
   'timing.json',
   'shots.txt',
@@ -458,7 +558,8 @@ assertIgnored(outDir, OUTPUTS);
 const ffmpeg = findFfmpeg();
 mkdirSync(outDir, { recursive: true });
 // An earlier run's files must not pass for this one's.
-if (!flags.shot) for (const name of OUTPUTS) rmSync(join(outDir, name), { force: true });
+if (!flags.shot && !flags.sound)
+  for (const name of OUTPUTS) rmSync(join(outDir, name), { force: true });
 
 async function run(base) {
   const strip = await strips();
@@ -476,14 +577,14 @@ async function run(base) {
     );
   if (flags.shot) return console.log(`Wrote ${shots.length} shot(s) to ${outDir}`);
 
-  const clip = join(outDir, 'clip.mp4');
+  const clip = join(outDir, 'clip-silent.mp4');
   const list = join(outDir, 'shots.txt');
   writeFileSync(list, shots.map((s) => `file 'shot-${s.name}.mp4'\n`).join(''));
   try {
     ffmpegRun(
       ffmpeg,
       ['-f', 'concat', '-i', list, '-c', 'copy', '-movflags', '+faststart', clip],
-      'clip.mp4',
+      'clip-silent.mp4',
     );
   } finally {
     rmSync(list, { force: true });
@@ -497,7 +598,9 @@ async function run(base) {
     'the contact sheet',
   );
   let at = 0;
+  const cues = [];
   const timing = shots.map((s) => {
+    cues.push(...placeCues(s.cues, s, at));
     const length = s.picked.length / FPS;
     const entry = { shot: s.name, at_s: at, length_s: length, speed: s.speed, ...s.measured };
     at += length;
@@ -505,10 +608,16 @@ async function run(base) {
   });
   writeFileSync(
     join(outDir, 'timing.json'),
-    JSON.stringify({ fps: FPS, length_s: seconds, shots: timing }, null, 2),
+    JSON.stringify({ fps: FPS, length_s: seconds, shots: timing, cues }, null, 2),
   );
-  console.log(`Wrote ${clip} (${seconds.toFixed(1)} s at ${FPS} fps)`);
+  addSound(ffmpeg, outDir, cues, seconds);
+  console.log(`Wrote ${join(outDir, 'clip.mp4')} (${seconds.toFixed(1)} s at ${FPS} fps)`);
 }
 
-if (flags.serve) await withServers(({ web }) => run(web));
+if (flags.sound) {
+  const { cues, length_s } = JSON.parse(readFileSync(join(outDir, 'timing.json'), 'utf8'));
+  if (!cues) throw new Error('timing.json has no cue sheet: record the clip once first.');
+  addSound(ffmpeg, outDir, cues, length_s);
+  console.log(`Wrote ${join(outDir, 'clip.mp4')} with its sound made again`);
+} else if (flags.serve) await withServers(({ web }) => run(web));
 else await run(process.env.LIVE_URL ?? 'http://localhost:3000');
