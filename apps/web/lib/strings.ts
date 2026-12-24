@@ -4,6 +4,7 @@
  * build a sentence by concatenation.
  */
 import { ordinal } from '@scoutlens/shared';
+import { signed } from './number-text';
 
 /** "58th minute"; a shot in the first minute (minute 0) is the "first minute", not the 0th. */
 const minuteText = (minute: number) => (minute < 1 ? 'first minute' : `${ordinal(minute)} minute`);
@@ -11,7 +12,7 @@ const minuteText = (minute: number) => (minute < 1 ? 'first minute' : `${ordinal
 /** Shown to the owner running the app locally; the public demo keeps the neutral reason. */
 const DEV_AI_HINT =
   process.env.NODE_ENV === 'development'
-    ? ' To switch it on, add GROQ_API_KEY to apps/api/.env and restart the API.'
+    ? ' To switch it on, add GEMINI_API_KEY or GROQ_API_KEY to apps/api/.env and restart the API.'
     : '';
 
 export const strings = {
@@ -229,7 +230,7 @@ export const strings = {
       player: {
         title: 'Open a player',
         body: (name: string) =>
-          `${name} scored the most non-penalty goals. Every figure shows its percentile and, for short spells, a range.`,
+          `${name} scored the most non-penalty goals. Every figure shows its percentile and most show a likely range.`,
         cta: 'Open the profile',
       },
       compare: {
@@ -248,7 +249,7 @@ export const strings = {
         question: (team: string) => `Did ${team} over or under perform their chances?`,
         cta: 'Show the answer',
         pending: 'Looking it up',
-        failed: 'The analyst could not be reached. Your question was not answered; try again.',
+        failed: 'Scout Desk could not be reached. Your question was not answered; try again.',
         openDesk: 'Continue in Scout Desk',
         answerLabel: 'Answer',
       },
@@ -294,7 +295,7 @@ export const strings = {
     ageUnknownExcluded: (n: number) => `Unknown age excluded: ${n}`,
     errorTitle: 'Could not load players',
     errorBody: 'The search did not go through. Try again.',
-    retry: 'Retry',
+    retry: 'Try again',
     emptyTitle: 'No players found',
     empty: (parts: { position?: string; minMinutes: number; query?: string }) => {
       const who = parts.position ?? 'players';
@@ -427,14 +428,15 @@ export const strings = {
     open: 'Ask Scout Desk',
     close: 'Close',
     title: 'Scout Desk',
-    subtitle: 'Ask about players, teams and squad swaps. Answers use only the loaded data.',
+    subtitle:
+      'Ask about players, teams and squad swaps. Figures come only from the loaded data; general football knowledge is labelled.',
     inputLabel: 'Your question',
     placeholder: 'Who are the best young strikers?',
     send: 'Send',
     sending: 'Looking it up',
     stop: 'Stop',
     stopped: 'Stopped. Ask again whenever you are ready.',
-    stepsLabel: 'What the analyst is looking up',
+    stepsLabel: 'What Scout Desk is looking up',
     stepNoResult: 'no result',
     /** One live line per tool call; shows what is being read, never a figure. */
     stepLabels: {
@@ -457,7 +459,7 @@ export const strings = {
     clear: 'New chat',
     you: 'You',
     analyst: 'Scout Desk',
-    failed: 'The analyst could not be reached. Your question was not answered; try again.',
+    failed: 'Scout Desk could not be reached. Your question was not answered; try again.',
     maxLength: 'Questions are limited to 500 characters.',
     privacy: 'Questions are sent to an outside AI service, so leave out personal details.',
     personaLabel: 'Ask as',
@@ -519,7 +521,7 @@ export const strings = {
   card: {
     errorTitle: 'This card failed to render',
     errorBody: 'The rest of the page is unaffected.',
-    retry: 'Retry',
+    retry: 'Try again',
     noData: 'No data for this card.',
     unsupported: (type: string) => `The ${type} visual is not available on this screen yet.`,
     loading: 'Loading card',
@@ -559,7 +561,7 @@ export const strings = {
       progressive: boolean;
       xt: number | null;
     }) =>
-      `${p.minute}' pass, ${p.outcome.toLowerCase()}${p.progressive ? ', progressive' : ''}${p.xt === null ? '' : `, xT ${p.xt >= 0 ? '+' : ''}${p.xt.toFixed(3)}`}`,
+      `${p.minute}' pass, ${p.outcome.toLowerCase()}${p.progressive ? ', progressive' : ''}${p.xt === null ? '' : `, xT ${signed(p.xt, 3)}`}`,
     defensiveTooltip: (p: { minute: number; kind: string; outcome: string | null }) =>
       `${p.minute}' ${p.kind}${p.outcome ? `, ${p.outcome.toLowerCase()}` : ''}`,
     binTooltip: (touches: number) => `${touches} ${touches === 1 ? 'touch' : 'touches'}`,
@@ -665,14 +667,14 @@ export const strings = {
       tag: 'Estimate',
     },
     vaep: {
-      perNinety: (v: number) => `${v >= 0 ? '+' : '-'}${Math.abs(v).toFixed(2)} per 90`,
+      perNinety: (v: number) => `${signed(v, 2)} per 90`,
       split: (off: number, def: number) =>
-        `${off >= 0 ? '+' : '-'}${Math.abs(off).toFixed(2)} from chances, ${def >= 0 ? '+' : '-'}${Math.abs(def).toFixed(2)} from preventing them`,
+        `${signed(off, 2)} from chances, ${signed(def, 2)} from preventing them`,
       empty: 'No action values for this player in this season.',
       topEmpty: 'No action values for this player in this season.',
       minute: (m: number) => `${m}'`,
       against: (o: string) => `v ${o}`,
-      value: (v: number) => `${v >= 0 ? '+' : '-'}${Math.abs(v).toFixed(2)}`,
+      value: (v: number) => signed(v, 2),
       watchLink: 'Watch',
       watchHidden: 'this action in the replay',
     },
@@ -698,7 +700,7 @@ export const strings = {
     cardFailedTitle: 'This card could not be built',
     cardFailedBody: 'The rest of the profile is unaffected.',
     cardMissing: 'The server did not return this card.',
-    cardRetry: 'Retry',
+    cardRetry: 'Try again',
     pitchTabsLabel: 'Pitch views',
     pitchTabs: {
       shots: 'Shots',
@@ -763,10 +765,10 @@ export const strings = {
     },
     ask: {
       title: 'Ask about this player',
-      intro: 'Answers use only the loaded data, and every figure is checked.',
+      intro: 'Figures come only from the loaded data, and every one is checked.',
       startersLabel: 'Starter questions',
       pending: 'Looking it up',
-      failed: 'The analyst could not be reached. Your question was not answered; try again.',
+      failed: 'Scout Desk could not be reached. Your question was not answered; try again.',
       openDesk: 'Continue in Scout Desk',
       answerLabel: 'Answer',
     },
@@ -790,7 +792,7 @@ export const strings = {
     errorTitle: 'The comparison could not be loaded',
     errorBody:
       'A player in the list may not exist or may have no minutes in the selected competition-season.',
-    retry: 'Retry',
+    retry: 'Try again',
     cardTitles: {
       radar_overlay: 'Radar comparison',
       metric_table: 'Metric comparison',
@@ -895,7 +897,7 @@ export const strings = {
     otherCompsUnavailable: 'Not available',
     errorTitle: 'Similar players could not be loaded',
     errorBody: 'This did not load. Try again.',
-    retry: 'Retry',
+    retry: 'Try again',
     unavailableTitle: 'No similarity profile for this player',
     poolLine: (pool: number, shown: number, dims: number) =>
       `${shown} of ${pool} candidates shown, compared on ${dims} metrics`,
@@ -953,7 +955,6 @@ export const strings = {
           : 'In line with expected',
     xi: {
       label: (team: string) => `${team}: the players with the most minutes in each position`,
-      formationLabel: (formation: string) => `Formation ${formation}`,
       caption: (formation: string, matches: number) =>
         `The most-used formation (${formation}), with the player who played most minutes in each position, over ${matches} ${matches === 1 ? 'match' : 'matches'}.`,
       captionFixed:
@@ -1087,7 +1088,7 @@ export const strings = {
       loading: 'Loading set-piece shots and players',
       errorTitle: 'The set-piece shots and players did not load',
       errorBody: 'The totals above are unaffected. Try again.',
-      retry: 'Retry',
+      retry: 'Try again',
     },
     pressing: {
       zoneTitle: 'Where a high turnover is won',
@@ -1153,10 +1154,11 @@ export const strings = {
     style: {
       field_tilt:
         'Share of final-third passes made by this team. Above 50% means it attacks more than it defends.',
-      directness: 'How fast the team goes forward. Higher means longer, more direct passing.',
+      directness:
+        'How much of the ball’s movement goes straight towards goal. Higher means a more direct route.',
       ppda: 'Passes the opponent makes before this team tries to win the ball. Lower means harder pressing.',
       npxg_per_shot:
-        "Average quality of the team's shots, from open play. Higher means better chances.",
+        "Average quality of the team's shots, penalties left out. Higher means better chances.",
       xt_for: "How much danger the team's passes and runs create. Higher means more threat.",
       high_turnovers:
         "Times a match the team won the ball in open play within 40 m of the opponent's goal.",
@@ -1165,7 +1167,7 @@ export const strings = {
     cardFailedTitle: 'This card could not be built',
     cardFailedBody: 'The other cards are unaffected.',
     cardMissing: 'The server did not return this card.',
-    cardRetry: 'Retry',
+    cardRetry: 'Try again',
     headline: {
       unit: 'pts',
       summary: (pts: number, xpts: number, rank: number | null, of: number) =>
@@ -1177,16 +1179,15 @@ export const strings = {
       rank: (rank: number, of: number) => `${ordinal(rank)} of ${of}`,
     },
     waterfall: {
-      label: (title: string, total: number) =>
-        `${title}: ${total >= 0 ? '+' : '-'}${Math.abs(total).toFixed(1)} goals in total`,
+      label: (title: string, total: number) => `${title}: ${signed(total)} goals in total`,
       tableNote: 'Each bar adds to the one before; the last bar is the actual goal difference.',
       colStep: 'Step',
       colChange: 'Change (goals)',
       colRunning: 'Running total',
       point: (label: string, value: number, end: number, total: boolean) =>
         total
-          ? `${label}: ${value >= 0 ? '+' : '-'}${Math.abs(value).toFixed(1)} goals`
-          : `${label}: ${value >= 0 ? '+' : '-'}${Math.abs(value).toFixed(1)} goals, running total ${end >= 0 ? '+' : '-'}${Math.abs(end).toFixed(1)}`,
+          ? `${label}: ${signed(value)} goals`
+          : `${label}: ${signed(value)} goals, running total ${signed(end)}`,
     },
     xpts: {
       caption: 'Expected points by match',
@@ -1200,7 +1201,7 @@ export const strings = {
       dropoff: 'Sharp drop in expected points at this match',
       dropoffMark: 'drop',
       windowLine: (window: string, ptsVsExp: number) =>
-        `${window ? `${window[0]?.toUpperCase()}${window.slice(1)}: ` : ''}${ptsVsExp >= 0 ? '+' : '-'}${Math.abs(ptsVsExp).toFixed(1)} pts vs expected (positive = over-performance)`,
+        `${window ? `${window[0]?.toUpperCase()}${window.slice(1)}: ` : ''}${signed(ptsVsExp)} pts vs expected (positive = over-performance)`,
     },
     weak: {
       explain:
@@ -1273,7 +1274,7 @@ export const strings = {
     heroNoData: 'The season figures could not be loaded; the cards below may still work.',
     investigate: {
       title: 'Investigate',
-      body: 'Ask where the season changed and watch the analyst query the match data step by step. It scans the match-by-match series, checks the stretch it flags, then answers; every figure in the answer comes from those results.',
+      body: 'Ask where the season changed and watch Scout Desk query the match data step by step. It scans the match-by-match series, checks the stretch it flags, then answers; every figure in the answer comes from those results.',
       questionLabel: 'What should it look into? (optional)',
       questionPlaceholder: 'Where did the season change?',
       start: 'Investigate',
@@ -1357,7 +1358,7 @@ export const strings = {
     models: {
       title: 'The models',
       intro:
-        'Eight models sit behind the numbers. Each is measured the same way: tested on matches it never saw, with a 95% interval from resampling whole matches, and compared with a simpler model on the same resamples. Where a model did not beat a simpler one, that is stated, and the simpler one ships.',
+        'Eight models were built and tested. Six feed the numbers in the app; the finishing model and the neural network did not earn a place. Similar players and roles are tested by whether they find the same player, or the same groups, again. The others are scored on matches they never saw, with a 95% interval, against a simpler model on the same matches. Expected threat (xT) is a grid counted from the season, not a trained model, so it has no card here.',
       finding:
         'Several benchmarks ended with the simpler model shipping, and that is on record as well.',
       cardLink: 'Model card on GitHub',
@@ -1375,6 +1376,7 @@ export const strings = {
       higherBetter: 'Higher is better.',
       tableLabel: (name: string) => `${name}: results with 95% intervals`,
       colModel: 'Model',
+      roleCount: (n: number) => `${n} roles`,
       colValue: 'Result [95% interval]',
       colRange: 'Range',
       curveLabel: (name: string) => `Learning curve of ${name}`,
@@ -1396,7 +1398,7 @@ export const strings = {
           title: 'Shrinkage (empirical Bayes)',
           what: 'Pulls a player’s noisy rate toward their position’s average, by how much play there is, and gives a range instead of a single number.',
           verdict:
-            'Shrunk values predict a player’s other matches better for every metric, and the Squad lab range now covers what it states.',
+            'Shrunk values predict a player’s other matches better for all 43 metrics that use them, and the Squad lab range now covers what it states. Metrics that did not improve keep their raw value.',
         },
         finishing: {
           title: 'Finishing skill (hierarchical)',
@@ -1565,7 +1567,7 @@ export const strings = {
     pickTeam: 'Choose a team',
     noTeamTitle: 'Choose a team to start',
     noTeamBody: 'The squad lab needs a team: pick one above, or open it from a team page.',
-    teamUnknownTitle: 'That team has no lineup',
+    teamUnknownTitle: 'That team has no line-up',
     teamUnknownBody: 'The team or competition-season in the link is not in this database.',
     formationLabel: (formation: string) => `Formation ${formation}`,
     slotEmpty: 'No player',
@@ -1614,9 +1616,9 @@ export const strings = {
     slotNoPlayer: 'This slot has no current player in the data, so there is nobody to replace.',
     loading: 'Working out the estimate',
     errorTitle: 'The estimate could not be made',
-    lineupErrorTitle: 'The lineup could not be loaded',
+    lineupErrorTitle: 'The line-up could not be loaded',
     errorBody: 'This did not load. Try again.',
-    retry: 'Retry',
+    retry: 'Try again',
     unavailableTitle: 'No estimate for this swap',
     perMatch: (value: string) => `${value} xG for per match`,
     seasonGoals: (value: string, matches: number) => `${value} goals over ${matches} matches`,
@@ -1630,7 +1632,7 @@ export const strings = {
   shortlist: {
     title: 'Shortlist',
     intro: 'Players you are tracking. Everything here is saved in this browser only.',
-    empty: 'Your shortlist is empty.',
+    empty: 'Your shortlist is empty',
     emptyAction: 'Find players',
     boardLabel: 'Shortlist board',
     columns: {
@@ -1824,7 +1826,7 @@ export const strings = {
       unavailable: 'Full-time stats are not available for this match.',
       sideLabel: (home: string, away: string) => `Full-time stats, ${home} against ${away}`,
       na: 'n/a',
-      possessionNote: 'Possession is each side’s share of all passes, not time on the ball.',
+      possessionNote: 'Share of passes is each side’s share of all passes, not time on the ball.',
       cardsLabel: 'Cards',
       yellow: (n: number) => `${n} yellow ${n === 1 ? 'card' : 'cards'}`,
       red: (n: number) => `${n} red ${n === 1 ? 'card' : 'cards'}`,
@@ -1962,7 +1964,7 @@ export const strings = {
         xa: 'xA',
         xt: 'xT added',
         aerials: 'Aerials',
-        counterpressures: 'Counterpresses',
+        counterpressures: 'Counterpressures',
         rating: 'Rating',
       },
       aerialsValue: (won: number, lost: number) => `${won}-${lost}`,
@@ -2002,7 +2004,7 @@ export const strings = {
         touches: 'Touches',
         defensive: 'Tackles and interceptions',
         aerials: 'Aerials',
-        counterpressures: 'Counterpresses',
+        counterpressures: 'Counterpressures',
         xt: 'xT',
         cards: 'Cards',
         rating: 'Rating',

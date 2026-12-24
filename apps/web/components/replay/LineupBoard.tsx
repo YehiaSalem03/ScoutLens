@@ -78,7 +78,7 @@ function TeamBoard({
         {formation && (
           <span
             data-testid="prematch-formation"
-            className="num ms-auto rounded-token bg-slate-2 px-2 py-0.5 text-sm font-semibold text-chalk-2"
+            className="num ms-auto whitespace-nowrap rounded-token bg-slate-2 px-2 py-0.5 text-sm font-semibold text-chalk-2"
           >
             {P.formation(formation)}
           </span>
@@ -87,7 +87,7 @@ function TeamBoard({
       {placed.length === 0 ? (
         <p className="text-base text-chalk-2">{P.noLineup}</p>
       ) : (
-        <div className="relative mx-auto aspect-[68/100] w-full max-w-80 rounded-board bg-slate-2">
+        <div className="relative mx-auto aspect-[68/100] w-full max-w-[22rem] rounded-board sm:max-w-80 bg-slate-2">
           <PitchLines />
           {placed.map(({ player, x, y }) => {
             const name = displayName(player);
@@ -96,7 +96,7 @@ function TeamBoard({
               <Link
                 key={player.player_id}
                 href={playerHref(player.player_id, comp)}
-                className="group absolute flex w-16 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
+                className="group absolute flex w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
                 style={{ left: `${x}%`, top: `${y}%` }}
               >
                 <MagnetDrop delay={dropDelay.get(player.player_id) ?? dropBase}>
@@ -104,7 +104,7 @@ function TeamBoard({
                 </MagnetDrop>
                 <span
                   aria-hidden="true"
-                  className="break-words text-center text-sm font-medium leading-tight text-chalk group-hover:underline [-webkit-text-stroke:6px_var(--slate-2)] [paint-order:stroke_fill]"
+                  className="text-center text-sm font-medium leading-tight text-chalk max-sm:tracking-tight sm:break-words group-hover:underline [-webkit-text-stroke:6px_var(--slate-2)] [paint-order:stroke_fill]"
                 >
                   {shortName(player)}
                 </span>

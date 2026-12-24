@@ -111,7 +111,7 @@ describe('XiBoard', () => {
     ]);
   });
 
-  it('names the formation on the plate when the slots carry a position', () => {
+  it('names the formation in the caption when the slots carry a position', () => {
     const withPositions = {
       ...lineup,
       slots: lineup.slots.map((s, i) => ({
@@ -120,7 +120,7 @@ describe('XiBoard', () => {
       })),
     } as SquadLineup;
     render(<XiBoard lineup={withPositions} comp="2_27" />);
-    expect(screen.getByTestId('xi-formation')).toHaveTextContent('Formation 4-3-3');
+    expect(screen.getByText(/The most-used formation \(4-3-3\)/)).toBeInTheDocument();
   });
 
   it('says the shape is standard when the source recorded no positions', () => {
@@ -129,7 +129,7 @@ describe('XiBoard', () => {
       slots: lineup.slots.map((s) => ({ ...s, position: null })),
     } as SquadLineup;
     render(<XiBoard lineup={legacy} comp="2_27" />);
-    expect(screen.queryByTestId('xi-formation')).not.toBeInTheDocument();
+    expect(screen.queryByText(/The most-used formation/)).not.toBeInTheDocument();
     expect(screen.getByText(/did not record this team's formation/)).toBeInTheDocument();
   });
 

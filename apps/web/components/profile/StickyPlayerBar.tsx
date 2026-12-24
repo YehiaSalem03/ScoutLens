@@ -73,7 +73,7 @@ export function StickyPlayerBar({
             <span className="font-semibold text-chalk">{name}</span>
             <span className="text-chalk-2"> · {team ?? '–'}</span>
           </p>
-          <Badge className="hidden sm:inline-flex">{position}</Badge>
+          <Badge className="max-sm:hidden">{position}</Badge>
           <p className="hidden text-sm text-chalk-2 md:block">
             {strings.profile.stickyFacts(age, minutes)}
           </p>

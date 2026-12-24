@@ -80,8 +80,8 @@ Contribution = np_goals + xa per 90. Each interval is built from the odd matches
 | Interval | Stated level | Share of even-half values inside | Median half-width (per 90) |
 |---|---|---|---|
 | Old: raw rate, plus or minus |h1 - h2| / 2 | about 68% | 37% | 0.04 |
-| New: posterior of the rate itself (what the panel shows) | 80% | 29% | 0.04 |
-| Posterior predictive (adds the even half's own sampling noise) | 80% | 82% | 0.13 |
+| Posterior of the rate itself (not shown in the Squad lab) | 80% | 29% | 0.04 |
+| New: posterior predictive, with the even half's own sampling noise (what the panel shows) | 80% | 82% | 0.13 |
 
 ## Figures
 

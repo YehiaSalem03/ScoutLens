@@ -312,7 +312,7 @@ test.describe('Player profile', () => {
     await expect(page.getByRole('tab', { name: 'Overview' })).toBeVisible();
 
     fail = false;
-    await failed.getByRole('button', { name: 'Retry' }).click();
+    await failed.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByTestId('card-shot_map')).toHaveAttribute('data-state', 'ready');
   });
 

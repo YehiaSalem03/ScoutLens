@@ -57,5 +57,16 @@ describe('game state card on the profile', () => {
       expect(within(slot).getByText(name)).toBeInTheDocument();
     expect(within(slot).getByText('Non-penalty shots (per 90)')).toBeInTheDocument();
     expect(within(slot).getByText(/Small sample: losing \(60 min\)/)).toBeInTheDocument();
+    const [, minutes, shots] = within(slot).getAllByRole('row');
+    expect(
+      within(minutes!)
+        .getAllByRole('cell')
+        .map((c) => c.textContent),
+    ).toEqual(['Minutes in state', '500', '900', '60']);
+    expect(
+      within(shots!)
+        .getAllByRole('cell')
+        .map((c) => c.textContent),
+    ).toEqual(['Non-penalty shots (per 90)', '1.20', '2.00', '–']);
   });
 });

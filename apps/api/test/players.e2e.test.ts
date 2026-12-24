@@ -153,7 +153,7 @@ describe('GET /players/:id/dashboard', () => {
     const dash = (await http().get(`/players/${GK}/dashboard`).expect(200)).body as Dashboard;
     const card = dash.charts.find((c) => c.id === 'aerials')!;
     expect(card.has_data).toBe(false);
-    expect(card.empty_reason).toMatch(/not ranked for the GK group/);
+    expect(card.empty_reason).toMatch(/not ranked for goalkeepers/);
   });
 
   it('puts each raw defending count beside its possession-adjusted twin', async () => {
@@ -248,7 +248,7 @@ describe('GET /players/:id/dashboard', () => {
     const dash = (await http().get(`/players/${GK}/dashboard`).expect(200)).body as Dashboard;
     const card = dash.charts.find((c) => c.id === 'crossing')!;
     expect(card.has_data).toBe(false);
-    expect(card.empty_reason).toMatch(/not ranked for the GK group/);
+    expect(card.empty_reason).toMatch(/not ranked for goalkeepers/);
   });
 
   it('draws the form trend over the team matches and says why there is no comparison with 2 matches', async () => {

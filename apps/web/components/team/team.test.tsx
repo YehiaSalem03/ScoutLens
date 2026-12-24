@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import type { Card, Dashboard } from '@scoutlens/shared';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, onTestFinished } from 'vitest';
 import * as api from '@/lib/api';
 import { searchHref, teamHref, parseTab, parseWindow } from '@/lib/team-params';
 import { ActionsPanel, parseActions } from './ActionsPanel';
@@ -136,7 +136,7 @@ describe('Waterfall', () => {
     ).toBeInTheDocument();
     const table = screen.getByRole('table');
     expect(within(table).getAllByRole('row')).toHaveLength(6);
-    expect(within(table).getByRole('row', { name: /Own goals/ })).toHaveTextContent('+0.0');
+    expect(within(table).getByRole('row', { name: /Own goals/ })).toHaveTextContent('Own goals0.0');
   });
 
   it('shows the signed change and running total in a tooltip on keyboard focus', async () => {
@@ -193,6 +193,33 @@ describe('Waterfall', () => {
         else delete (proto as unknown as Record<string, unknown>)[n];
       });
     }
+  });
+
+  it('turns the steps on their side in a narrow box, each bar starting where the last ended', async () => {
+    // Below the fold, so nothing is drawing itself in.
+    const measured = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockReturnValue(DOMRect.fromRect({ y: 5000, width: 310, height: 200 }));
+    onTestFinished(() => measured.mockRestore());
+    const user = userEvent.setup();
+    const { container } = render(<Waterfall title="Bridge" rows={parseWaterfall(bridge)} />);
+    expect(screen.getAllByRole('img')).toHaveLength(1);
+    expect(screen.getByRole('img')).toHaveAttribute('viewBox', '0 0 310 250');
+    const bars = [...container.querySelectorAll<SVGRectElement>('rect[data-mark]')];
+    expect(bars).toHaveLength(5);
+    const at = (bar: SVGRectElement, a: string) => Number(bar.getAttribute(a));
+    const edges = bars.map((b) => [at(b, 'x'), at(b, 'x') + at(b, 'width')] as const);
+    BRIDGE_ROWS.slice(1, -1).forEach((row, i) => {
+      // A gain starts at the previous bar's end, to its right; a loss ends there.
+      const start = edges[i + 1]![row.value >= 0 ? 0 : 1];
+      const previous = edges[i]![BRIDGE_ROWS[i]!.value >= 0 ? 1 : 0];
+      expect(start).toBeCloseTo(previous, 0);
+    });
+    expect(screen.getAllByTestId('waterfall-info')).toHaveLength(4);
+    await user.tab();
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      'xG difference: +1.5 goals, running total +1.5',
+    );
   });
 
   it('draws every bar fully, at its exact geometry, when nothing animates', () => {
@@ -680,7 +707,7 @@ describe('TeamCards', () => {
     expect(screen.getByRole('img', { name: /in total/ })).toBeInTheDocument();
     const failed = screen.getByTestId('card-xpts_by_match');
     expect(failed).toHaveAttribute('data-state', 'failed');
-    await userEvent.click(within(failed).getByRole('button', { name: 'Retry' }));
+    await userEvent.click(within(failed).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
     expect(spy).toHaveBeenCalledWith(1, '2_27', 'last_5');
   });
@@ -691,7 +718,7 @@ describe('TeamCards', () => {
     await waitFor(() =>
       expect(screen.getByTestId('card-gd_bridge')).toHaveAttribute('data-state', 'failed'),
     );
-    expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(2);
   });
 
   it('shows only the cards of the insights tab there', async () => {

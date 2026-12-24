@@ -110,7 +110,7 @@ describe('CardErrorBoundary', () => {
       </>,
     );
     expect(screen.getByRole('alert')).toHaveTextContent('This card failed to render');
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(screen.getByText('sibling')).toBeInTheDocument();
     spy.mockRestore();
   });

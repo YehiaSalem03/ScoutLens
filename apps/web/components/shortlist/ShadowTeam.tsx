@@ -11,6 +11,7 @@ import {
   type Announcements,
   type DragEndEvent,
 } from '@dnd-kit/core';
+import { shortName } from '@scoutlens/shared';
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useState } from 'react';
@@ -21,7 +22,7 @@ import { GripMagnet } from '@/components/ui/GripMagnet';
 import { Select } from '@/components/ui/Input';
 import { MagnetToken, initialsOf } from '@/components/ui/MagnetToken';
 import { cn } from '@/components/ui/cn';
-import { Pitch } from '@/components/squad-lab/Pitch';
+import { Pitch, SlotLabel } from '@/components/squad-lab/Pitch';
 import { positionLabel, slotName } from '@/lib/format';
 import { scenarioHref } from '@/lib/squad-lab-params';
 import {
@@ -46,9 +47,6 @@ import {
   type ShadowSlot,
 } from './shadow-formations';
 
-/** Keeps a name readable where it crosses pitch lines (the same halo the squad lab uses). */
-const HALO = '[-webkit-text-stroke:6px_var(--slate-2)] [paint-order:stroke_fill]';
-
 function PitchSlot({
   slot,
   ranked,
@@ -72,12 +70,14 @@ function PitchSlot({
       data-testid={`shadow-slot-${slot.slot_id}`}
       style={{ left: `${slot.x}%`, top: `${slot.y}%` }}
       className={cn(
-        'absolute flex w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 rounded-ctl p-1 outline-none',
+        'absolute flex w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 rounded-ctl py-1 outline-none sm:w-24 sm:px-1',
         'focus-visible:ring-2 focus-visible:ring-magnet-blue focus-visible:ring-offset-2 focus-visible:ring-offset-slate-2',
         (isOver || selected) && 'ring-2 ring-chalk ring-offset-2 ring-offset-slate-2',
       )}
     >
-      <span className="sr-only">{slotName(slot.slot_id)}</span>
+      <span className="sr-only">
+        {slotName(slot.slot_id)} {first ? first.name : T.slotEmpty}
+      </span>
       <span className="relative">
         {first ? (
           <MagnetToken name="" initials={initialsOf(first.name)} tone="red" size="md" />
@@ -93,14 +93,10 @@ function PitchSlot({
           </span>
         )}
       </span>
-      <span
-        className={cn(
-          '-my-1 line-clamp-2 break-words rounded-ctl bg-slate-2 p-1 text-center text-sm font-medium leading-tight',
-          HALO,
-        )}
-      >
-        {first ? first.name : T.slotEmpty}
-      </span>
+      <SlotLabel
+        full={first ? first.name : T.slotEmpty}
+        short={first ? shortName({ name: first.name }) : T.slotEmpty}
+      />
     </button>
   );
 }

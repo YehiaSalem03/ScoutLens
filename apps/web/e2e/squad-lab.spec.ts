@@ -6,6 +6,32 @@ import { expect, test, type Page } from '@playwright/test';
  */
 const part = (page: Page, id: string) => page.locator('#content').getByTestId(id);
 
+/** No two visible name labels share any of the screen. */
+async function expectNamesApart(page: Page, selector: string) {
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator(selector).first()).toBeVisible();
+  const { count, clashes } = await page.locator(selector).evaluateAll((labels) => {
+    const boxes = labels
+      .map((l) => ({ name: (l as HTMLElement).innerText, box: l.getBoundingClientRect() }))
+      .filter((l) => l.box.width > 0);
+    const clashes = boxes.flatMap((a, i) =>
+      boxes
+        .slice(i + 1)
+        .filter(
+          (b) =>
+            a.box.left < b.box.right &&
+            b.box.left < a.box.right &&
+            a.box.top < b.box.bottom &&
+            b.box.top < a.box.bottom,
+        )
+        .map((b) => `${a.name} / ${b.name}`),
+    );
+    return { count: boxes.length, clashes };
+  });
+  expect(count).toBeGreaterThanOrEqual(6);
+  expect(clashes).toEqual([]);
+}
+
 /** Adds the first search result to the shortlist (fixture data) and returns its name. */
 async function addFirstPlayer(page: Page): Promise<string> {
   await page.goto('/?minMinutes=0');
@@ -183,5 +209,59 @@ test.describe('Squad lab', () => {
     } finally {
       await context.close();
     }
+  });
+
+  test('long surnames on a phone never run into each other on the pitch', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    // Invented names: the back four, then midfield, each line from left to right.
+    const names: Record<string, string> = {
+      FB1: 'Alby Winterbottom',
+      CB1: 'Bram Thistlewaite',
+      CB2: 'Cato Ashby-Carrington',
+      FB2: 'Dion Featherstone',
+      DM_CM1: 'Emil Featherstone',
+      DM_CM2: 'Finn Winterbottom',
+    };
+    await page.route('**/api/teams/*/lineup**', async (route) => {
+      const response = await route.fetch();
+      const lineup = (await response.json()) as {
+        slots: { slot_id: string; player: Record<string, unknown> | null }[];
+      };
+      const someone = lineup.slots.find((s) => s.player)?.player;
+      lineup.slots.forEach((slot, i) => {
+        const name = names[slot.slot_id];
+        if (name) slot.player = { ...someone, player_id: 7000 + i, name, nickname: null };
+      });
+      await route.fulfill({ response, json: lineup });
+    });
+
+    // Picking the team, rather than linking to it, has the browser fetch the line-up.
+    await page.goto('/squad-lab');
+    await page.getByLabel('Team', { exact: true }).selectOption({ label: 'Synthetic FC Alpha' });
+    await expect(part(page, 'slot-CB2')).toHaveAccessibleName(
+      'Centre-back 2 Cato Ashby-Carrington',
+    );
+    await expectNamesApart(page, '#content [data-slot-label]');
+
+    // The team page draws its eleven on the server, so the long names are written into its labels.
+    await page.goto('/teams/901');
+    const board = page.locator('#content').getByTestId('xi-board');
+    await expect(board).toBeVisible();
+    await board.evaluate(
+      (el, surnames) => {
+        const places = [...el.querySelectorAll<HTMLElement>('[data-slot-label]')].map((label) => ({
+          label,
+          x: parseFloat(label.parentElement!.style.left),
+          y: parseFloat(label.parentElement!.style.top),
+        }));
+        // Outfield lines behind the attack: below the top 45% and above the goalkeeper.
+        places
+          .filter((p) => p.y > 45 && p.y < 85)
+          .sort((a, b) => b.y - a.y || a.x - b.x)
+          .forEach((p, i) => (p.label.textContent = surnames[i % surnames.length]!));
+      },
+      Object.values(names).map((n) => n.split(' ').at(-1)!),
+    );
+    await expectNamesApart(page, '#content [data-testid="xi-board"] [data-slot-label]');
   });
 });

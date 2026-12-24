@@ -77,7 +77,7 @@ describe('ResultsTable', () => {
     vi.spyOn(api, 'fetchPlayerSearch').mockRejectedValue(new api.ApiError('down', 503));
     wrap(<ResultsTable dataVersion="v1" initialPage={null} />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load players');
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
   it('sorts by a column through the URL', async () => {

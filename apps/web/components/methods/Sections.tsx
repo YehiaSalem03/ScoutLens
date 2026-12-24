@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * The seven sections of the How it works page. They are client components only because the
+ * The eight sections of the How it works page. They are client components only because the
  * shared DataTable takes cell functions, which cannot cross from a server component; none of
  * them fetches, except the reliability table, which loads on the page.
  */
@@ -469,7 +469,7 @@ export function SpeedSection({ perf }: { perf: Methods['performance'] }) {
           <Figure label={T.failed} value={String(perf.api.non_2xx)} />
           <Figure label={T.accessibility} value={String(perf.lighthouse.accessibility)} />
           <Figure label={T.bestPractices} value={String(perf.lighthouse.best_practices)} />
-          <Figure label={T.seo} value={String(perf.lighthouse.seo)} />
+          <Figure label={T.seo} value={perf.lighthouse.seo.join(' to ')} />
         </dl>
         <p className="max-w-prose text-base text-chalk-2">
           {T.scoreNote(perf.lighthouse.pages.join(', '))} {perf.note}

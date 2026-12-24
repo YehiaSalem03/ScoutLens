@@ -107,7 +107,7 @@ These figures describe the two versions side by side. They are **not like for li
 
 | Model | Figure | Frozen | Full season |
 |---|---|---|---|
-| xT | Moves the grid was fitted on | 323,467 | 645,570 |
+| xT | Moves the grid was fitted on | 323,467 | 645,568 |
 | Priors | Error removed, fitted on odd matches and tested on even | 27.7% [24.2%, 30.1%] | 26.2% [23.9%, 28.1%] |
 | Priors | 80% ranges that held the even-match value | 81.0% | 82.1% |
 | Similarity | Same player found in the top 5, 225 minutes per half | 54.9% of 307 | 67.0% of 332 |

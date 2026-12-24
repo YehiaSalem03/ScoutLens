@@ -202,7 +202,7 @@ describe('ProfileCards', () => {
     expect(radar).toHaveAttribute('data-state', 'failed');
     // Neighbours are untouched.
     expect(screen.getByTestId('card-key_metrics_table')).toHaveAttribute('data-state', 'ready');
-    await user.click(within(radar).getByRole('button', { name: 'Retry' }));
+    await user.click(within(radar).getByRole('button', { name: 'Try again' }));
     await waitFor(() =>
       expect(screen.getByTestId('card-radar')).toHaveAttribute('data-state', 'ready'),
     );
@@ -259,7 +259,7 @@ describe('ProfileCards', () => {
     const panel = await screen.findByRole('tabpanel', { name: 'Shots' });
     await waitFor(() => expect(within(panel).getByRole('alert')).toBeInTheDocument());
     expect(screen.getByRole('tab', { name: 'Overview' })).toBeInTheDocument();
-    await user.click(within(panel).getByRole('button', { name: 'Retry' }));
+    await user.click(within(panel).getByRole('button', { name: 'Try again' }));
     await waitFor(() =>
       expect(
         within(screen.getByRole('tabpanel', { name: 'Shots' })).getByRole('status'),

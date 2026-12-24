@@ -77,10 +77,13 @@ export function ShotMap({
   rows,
   orientation = 'horizontal',
   crop = 'attacking',
+  keyClasses = Object.keys(SHOT_STYLE) as ShotClass[],
 }: {
   rows: readonly Record<string, unknown>[];
   orientation?: Orientation;
   crop?: Crop;
+  /** The outcomes the key lists, for a map that can only hold some of them. */
+  keyClasses?: readonly ShotClass[];
 }) {
   const shots = readShots(rows);
   const { tip, markProps, svgProps } = useMarks();
@@ -99,7 +102,7 @@ export function ShotMap({
         <Marks shots={shots} markProps={markProps} />
       </Pitch>
       <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-chalk-2">
-        {(Object.keys(SHOT_STYLE) as ShotClass[]).map((cls) => (
+        {keyClasses.map((cls) => (
           <span key={cls}>
             <span aria-hidden="true" style={{ color: SHOT_STYLE[cls].color }}>
               {SHAPE_GLYPH[SHOT_STYLE[cls].shape]}

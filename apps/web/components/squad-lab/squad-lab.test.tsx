@@ -186,7 +186,7 @@ describe('EstimatePanel', () => {
   it('offers a retry on error', async () => {
     const retry = vi.fn();
     render(<EstimatePanel state={{ kind: 'error', retry }} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalledOnce();
   });
 });

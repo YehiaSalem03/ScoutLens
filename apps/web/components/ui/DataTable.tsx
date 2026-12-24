@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { strings } from '@/lib/strings';
+import { useScrollRegion } from '@/lib/use-scroll-region';
 import { cn } from './cn';
 import { Term, TermLabel } from './Term';
 
@@ -71,13 +72,15 @@ export function DataTable<T>({
     });
   }, [rows, columns, sort]);
 
+  const scrollRegion = useScrollRegion(caption);
+
   const toggle = (key: string) =>
     setSort((cur) =>
       cur?.key === key ? { key, dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' },
     );
 
   return (
-    <div className={cn('overflow-auto', maxHeightClass, className)}>
+    <div {...scrollRegion} className={cn('overflow-auto', maxHeightClass, className)}>
       <table data-testid={testId} className="w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="sticky top-0 z-10 bg-slate text-sm text-chalk-2">

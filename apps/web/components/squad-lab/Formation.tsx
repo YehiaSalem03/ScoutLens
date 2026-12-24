@@ -1,6 +1,7 @@
 'use client';
 
 import { useDroppable } from '@dnd-kit/core';
+import { shortName } from '@scoutlens/shared';
 import { m } from 'motion/react';
 import { MagnetToken, initialsOf } from '@/components/ui/MagnetToken';
 import { cn } from '@/components/ui/cn';
@@ -9,10 +10,7 @@ import { displayName, slotName } from '@/lib/format';
 import { spring } from '@/lib/motion';
 import { strings } from '@/lib/strings';
 import { Term } from '@/components/ui/Term';
-import { Pitch } from './Pitch';
-
-/** Keeps a name readable where it crosses pitch lines: a stroke in the pitch colour under the fill, on a pitch-coloured plate so a line never touches the letters. The padding keeps the clamp from clipping the stroke. */
-const HALO = '[-webkit-text-stroke:6px_var(--slate-2)] [paint-order:stroke_fill]';
+import { Pitch, SlotLabel } from './Pitch';
 
 function Slot({
   slot,
@@ -42,13 +40,17 @@ function Slot({
       data-testid={`slot-${slot.slot_id}`}
       style={{ left: `${slot.x}%`, top: `${slot.y}%` }}
       className={cn(
-        'absolute flex w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 rounded-ctl p-1 outline-none',
+        'absolute flex w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 rounded-ctl py-1 outline-none sm:w-24 sm:px-1',
         'focus-visible:ring-2 focus-visible:ring-magnet-blue focus-visible:ring-offset-2 focus-visible:ring-offset-slate-2',
         selected && 'ring-2 ring-chalk ring-offset-2 ring-offset-slate-2',
         isOver && 'sl-drop-target',
       )}
     >
-      <span className="sr-only">{slotCode}</span>
+      <span className="sr-only">
+        {[slotCode, name ?? T.slotEmpty, incomingName && T.slotAssigned(incomingName)]
+          .filter(Boolean)
+          .join(' ')}
+      </span>
       <span className="relative">
         {slot.player && name ? (
           <MagnetToken name="" initials={initialsOf(name)} tone="red" size="md" />
@@ -70,24 +72,17 @@ function Slot({
           </m.span>
         )}
       </span>
-      <span
-        className={cn(
-          '-my-1 line-clamp-2 break-words rounded-ctl bg-slate-2 p-1 text-center text-sm font-medium leading-tight',
-          HALO,
-        )}
-      >
-        {name ?? T.slotEmpty}
-      </span>
+      <SlotLabel
+        full={name ?? T.slotEmpty}
+        short={slot.player ? shortName(slot.player) : T.slotEmpty}
+      />
       {incomingName && (
-        <span
-          className={cn(
-            '-my-1 line-clamp-2 break-words rounded-ctl bg-slate-2 p-1 text-center text-sm font-medium leading-tight text-magnet-blue',
-            HALO,
-          )}
-          data-testid={`incoming-${slot.slot_id}`}
-        >
-          {T.slotAssigned(incomingName)}
-        </span>
+        <SlotLabel
+          full={T.slotAssigned(incomingName)}
+          short={T.slotAssigned(shortName({ name: incomingName }))}
+          className="text-magnet-blue"
+          testId={`incoming-${slot.slot_id}`}
+        />
       )}
     </button>
   );

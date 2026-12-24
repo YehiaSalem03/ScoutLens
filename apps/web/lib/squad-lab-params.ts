@@ -156,10 +156,4 @@ export function buildWhatIfBody(args: {
   };
 }
 
-/** Signed to one decimal-place style: +0.1, 0.0, -0.5. */
-export function signed(value: number, digits: number): string {
-  const text = Math.abs(value).toFixed(digits);
-  if (value > 0) return `+${text}`;
-  if (value < 0) return `-${text}`;
-  return text;
-}
+export { signed } from './number-text';

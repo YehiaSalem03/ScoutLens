@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ReportPayload } from '@/lib/api';
 import { makeCard } from '@/test/factories';
+import { strings } from '@/lib/strings';
 import { ReportView } from './ReportView';
 
 vi.mock('next/link', () => ({
@@ -263,6 +264,12 @@ describe('ReportView', () => {
     expect(lines()[0]).toHaveTextContent('30 shots on target faced, 1 goal conceded');
     expect(lines()[0]).toHaveTextContent('+0.18');
     expect(screen.getByRole('heading', { name: 'Shots on target faced' })).toBeInTheDocument();
+    // Only what can be on target is in the key.
+    const key = screen.getByText(strings.pitch.sizeNote).parentElement!;
+    expect(key).toHaveTextContent(strings.pitch.legendShots.goal);
+    expect(key).toHaveTextContent(strings.pitch.legendShots.on_target);
+    expect(key).not.toHaveTextContent(strings.pitch.legendShots.blocked);
+    expect(key).not.toHaveTextContent(strings.pitch.legendShots.off_target);
   });
 
   it('leaves shots from beyond halfway off the map and says so', () => {
@@ -277,6 +284,10 @@ describe('ReportView', () => {
     const map = (rows: Record<string, unknown>[]) =>
       payload({ cards: [metrics([row()]), makeCard({ id: 'shot_map', type: 'shot_map', rows })] });
     const { rerender } = render(<ReportView report={map([shot('a', 110), shot('b', 60)])} />);
+    // A shot map of a player's own shots keeps the whole key.
+    expect(screen.getByText(strings.pitch.sizeNote).parentElement).toHaveTextContent(
+      strings.pitch.legendShots.off_target,
+    );
     expect(screen.queryByText(/beyond halfway/)).not.toBeInTheDocument();
     rerender(<ReportView report={map([shot('a', 110), shot('b', 59.9)])} />);
     expect(screen.getByText('1 shot from beyond halfway left off.')).toBeInTheDocument();

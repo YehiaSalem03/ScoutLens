@@ -71,6 +71,10 @@ describe('fixture A build', () => {
       // Two matches, two sides each; one competition-season, two teams.
       team_match: 4,
       team_season: 2,
+      // The 10 shots, and 2 teams x 2 sides x 7 types.
+      shot_origin: 10,
+      team_set_piece: 28,
+      team_set_piece_taker: 2,
     });
     expect(counts['events']).toBe(357);
     for (const t of ['player_season', 'player_season_metric', 'heatmap_bins'])

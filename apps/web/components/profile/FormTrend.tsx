@@ -35,6 +35,9 @@ export function readTrend(card: Card): { name: string; points: TrendPoint[] } {
   };
 }
 
+/** The API's window labels are written for the middle of a sentence ("last 5 matches"). */
+const startOfLine = (label: string) => label.charAt(0).toUpperCase() + label.slice(1);
+
 export function FormTrendVisual({ card }: { card: Card }) {
   const { name, points } = readTrend(card);
   const t = strings.profile.formTrend;
@@ -44,7 +47,7 @@ export function FormTrendVisual({ card }: { card: Card }) {
         <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
           {card.kpis.map((k) => (
             <div key={String(k.id)}>
-              <dt className="text-sm text-chalk-2">{String(k.label)}</dt>
+              <dt className="text-sm text-chalk-2">{startOfLine(String(k.label))}</dt>
               <dd className="tabular-nums">
                 {typeof k.value === 'number' ? t.value(k.value) : strings.profile.notAvailable}
                 {typeof k.unit === 'string' ? ` ${k.unit}` : ''}

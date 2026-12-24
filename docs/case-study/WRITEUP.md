@@ -28,7 +28,7 @@ The rules were written down before any result was seen, and the pass mark has no
 |---|---|---|---|
 | **ScoutLens** | **13** | **52%** | 29% to 73% |
 | Goals plus assists | 13 | 52% | 30% to 75% |
-| Most minutes | 7 | 28% | 14% to 46% |
+| Most minutes | 7 | 28% | 14% to 45% |
 | Random | 6.8 on average | 27% | 12% to 44% |
 
 - **Against random:** a random list does this well 0.5% of the time.

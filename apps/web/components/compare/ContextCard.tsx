@@ -2,6 +2,7 @@ import { metricById, type Card } from '@scoutlens/shared';
 import { MagnetToken } from '@/components/ui/MagnetToken';
 import { Term } from '@/components/ui/Term';
 import { strings } from '@/lib/strings';
+import { useScrollRegion } from '@/lib/use-scroll-region';
 import { MAGNET_TONES } from './tones';
 
 type State = 'winning' | 'drawing' | 'losing';
@@ -119,9 +120,10 @@ export function luckHeavyNote(card: Card): string | null {
 function StateTable({ p }: { p: PlayerContextView }) {
   const C = strings.compare.context;
   const ids = Object.keys(p.state.winning);
+  const scrollRegion = useScrollRegion(C.stateTitle);
   if (ids.length === 0) return null;
   return (
-    <div className="overflow-x-auto">
+    <div {...scrollRegion} className="overflow-x-auto">
       <table className="num w-full text-left text-sm">
         <caption className="pb-1 text-left text-sm text-chalk-2">
           {C.stateTitle}. {C.stateNote}

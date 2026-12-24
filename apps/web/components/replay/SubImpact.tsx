@@ -1,5 +1,6 @@
 import type { SubImpact as Sub } from '@/lib/api';
 import { strings } from '@/lib/strings';
+import { useScrollRegion } from '@/lib/use-scroll-region';
 import { Term } from '@/components/ui/Term';
 import { ReplayAsk } from './ReplayAsk';
 
@@ -19,6 +20,7 @@ export function SubImpactPanel({
   names: ReadonlyMap<number, string>;
   teamNames: Record<'home' | 'away', string>;
 }) {
+  const scrollRegion = useScrollRegion(R.subTitle);
   return (
     <section aria-labelledby="sub-title" className="space-y-2">
       <div>
@@ -33,7 +35,7 @@ export function SubImpactPanel({
       {subs.length === 0 ? (
         <p className="text-sm text-chalk-2">{R.subNone}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div {...scrollRegion} className="overflow-x-auto">
           <table data-testid="sub-impact" className="w-full text-left text-sm tabular-nums">
             <caption className="sr-only">{R.subTitle}</caption>
             <thead className="text-sm text-chalk-2">

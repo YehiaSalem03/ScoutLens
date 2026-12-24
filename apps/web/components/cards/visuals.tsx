@@ -16,6 +16,7 @@ import { DataTable, type Column } from '@/components/ui/DataTable';
 import { PercentileBar, PercentileLegend } from '@/components/ui/PercentileBar';
 import { Stat, StatGrid } from '@/components/ui/Stat';
 import { formatPer90 } from '@/lib/format';
+import { fixed } from '@/lib/number-text';
 
 export function KpiVisual({ card }: { card: Card }) {
   return (
@@ -51,11 +52,23 @@ function readColumns(card: Card): ColumnSpec[] {
   return Object.keys(card.rows[0] ?? {}).map((key) => ({ key, label: key }));
 }
 
+/**
+ * A table cell as text. The game state card mixes counts of minutes and per-90 figures in one
+ * column, so its numbers are set by the row: whole minutes, two decimals for everything else.
+ */
+function tableCell(card: Card, row: Record<string, unknown>, key: string): string {
+  const value = row[key];
+  if (value === null || value === undefined) return '–';
+  if (card.id === 'game_state' && typeof value === 'number')
+    return fixed(value, row.metric_id === 'minutes' ? 0 : 2);
+  return String(value);
+}
+
 export function TableVisual({ card }: { card: Card }) {
   const columns: Column<Record<string, unknown>>[] = readColumns(card).map((c) => ({
     key: c.key,
     header: c.label,
-    cell: (row) => (row[c.key] === null || row[c.key] === undefined ? '–' : String(row[c.key])),
+    cell: (row) => tableCell(card, row, c.key),
   }));
   return (
     <DataTable

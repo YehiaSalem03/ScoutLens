@@ -326,6 +326,6 @@ describe('SimilarView states', () => {
     vi.spyOn(api, 'fetchSimilar').mockRejectedValue(new api.ApiError('down', 500));
     wrap(<SimilarView {...props} initialResult={null} />);
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });

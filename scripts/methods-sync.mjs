@@ -245,10 +245,14 @@ export function buildModels(read = readReport) {
         // from its own model and baseline so no two rows share a label.
         ...t.scores.paired
           .filter((d) => d.metric === 'log_loss')
-          .map((d) => diff(`Scoring: ${ACTION_NAMES[d.model]} minus ${ACTION_NAMES[d.baseline]}`, d)),
+          .map((d) =>
+            diff(`Scoring: ${ACTION_NAMES[d.model]} minus ${ACTION_NAMES[d.baseline]}`, d),
+          ),
         ...t.concedes.paired
           .filter((d) => d.metric === 'log_loss')
-          .map((d) => diff(`Conceding: ${ACTION_NAMES[d.model]} minus ${ACTION_NAMES[d.baseline]}`, d)),
+          .map((d) =>
+            diff(`Conceding: ${ACTION_NAMES[d.model]} minus ${ACTION_NAMES[d.baseline]}`, d),
+          ),
       ],
       curve: {
         xLabel: 'Training matches',
@@ -485,21 +489,35 @@ function readExisting() {
 /** Typed in by hand from docs/perf.md; update both together. */
 const PERFORMANCE = {
   source: 'docs/perf.md',
-  measured: '2026-12-08',
+  measured: '2026-12-24',
   note: 'A local run against the real Premier League 2015/16 data, not a hosting-plan figure.',
   api: {
-    warm_p50_ms: [2, 4],
-    cold_p99_ms: [12, 44],
+    warm_p50_ms: [3, 4],
+    cold_p99_ms: [104, 192],
     non_2xx: 0,
   },
   lighthouse: {
     accessibility: 100,
     best_practices: 100,
-    seo: 100,
-    pages: ['Home', 'Profile', 'Compare', 'Team', 'Squad lab', 'Shortlist', 'Replay'],
+    seo: [91, 100],
+    pages: [
+      'Home',
+      'Player',
+      'Report',
+      'Similar',
+      'Compare',
+      'Teams',
+      'Team',
+      'Matches',
+      'Replay',
+      'Squad lab',
+      'Shortlist',
+      'How it works',
+      'Case study',
+    ],
   },
   known: [
-    'Cumulative layout shift is 0.14 to 0.15 on the team page, because its cards load after the page does.',
+    'The SEO score is 91 on the player, report and team pages because their description arrives after the page head.',
   ],
 };
 

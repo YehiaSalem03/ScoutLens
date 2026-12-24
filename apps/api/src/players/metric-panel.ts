@@ -6,7 +6,13 @@
  * card is where it is seen. Rows are only the metrics ranked for the player's position group: a
  * metric outside the group has no percentile to draw, and showing it bare would read as a gap.
  */
-import { metricById, panelMetricIds, TUNABLES, type MetricPanel } from '@scoutlens/shared';
+import {
+  metricById,
+  panelMetricIds,
+  TUNABLES,
+  type MetricPanel,
+  type PositionGroupId,
+} from '@scoutlens/shared';
 import { CardBuilder } from '../cards/card';
 import type { PlayerCtx, PlayerMetricRow } from './context';
 import { estimateNote, metricTableRow, type MetricTableRow } from './key-metrics-table';
@@ -116,6 +122,16 @@ export function panelTitle(panel: MetricPanel): string {
   return PANELS[panel].title;
 }
 
+/** Each position group as the plural a sentence uses. */
+const GROUP_PLURALS: Record<PositionGroupId, string> = {
+  GK: 'goalkeepers',
+  CB: 'centre-backs',
+  FB: 'full-backs',
+  DM_CM: 'midfielders',
+  AM_W: 'attacking midfielders and wingers',
+  ST: 'strikers',
+};
+
 /** The card for one panel. `id` is the panel id, so the web can place it like any other card. */
 export async function buildMetricPanel(panel: MetricPanel, ctx: PlayerCtx): Promise<CardBuilder> {
   const copy = PANELS[panel];
@@ -133,7 +149,7 @@ export async function buildMetricPanel(panel: MetricPanel, ctx: PlayerCtx): Prom
   if (ids.length === 0) {
     return new CardBuilder({
       ...base,
-      emptyReason: `These metrics are not ranked for the ${group} group.`,
+      emptyReason: `These metrics are not ranked for ${GROUP_PLURALS[group]}.`,
     });
   }
   const byId = new Map((await ctx.metrics()).map((r) => [r.metric_id, r]));

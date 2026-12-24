@@ -1,7 +1,7 @@
 # Performance and accessibility
 
-Measured on 2026-12-08 against the real `pl1516` database (644 player-seasons, 20 teams, 380
-matches). Nothing here is a free-tier number: it is a local run, so treat it as the cost of the
+Measured on 2026-12-08 against the real `pl1516` database (644 players in the lineups,
+561 player-seasons, 20 teams, 380 matches). Nothing here is a free-tier number: it is a local run, so treat it as the cost of the
 code, not of a hosting plan. Re-run it on the deploy target before quoting a figure for that target
 (PLAN section 13 asks for the free-tier p95).
 
@@ -81,10 +81,13 @@ Known and left alone:
 - **Cumulative layout shift 0.14 to 0.15 on the team page** (score 0.76 to 0.79, an agentic-browsing
   audit). The cards are fetched client-side and a skeleton is replaced by taller content. Fixing it
   means reserving per-card heights, which touches every card; it is not a minimal change.
+  Fixed later: it was 0.003 on 23 December.
 - Lighthouse performance (as opposed to the audits above) was not scored; the tool used here
   excludes it.
 - The doubled apostrophe in some names ("N''Golo Kante") is a source-data trap recorded in the
   phase 4a notes; it is visible in the UI until the pipeline normalises names.
+  Fixed later for players who have a known name, which the screens show with one apostrophe
+  ("N'Golo Kanté"). Two players in the lineups have no known name and still have the doubled one.
 
 ## Lighthouse performance, main against the redesign (2026-12-22)
 
@@ -271,3 +274,72 @@ The player, team and compare pages gained least because they draw the same chart
    Keep `/` at or under 330 KB and every other route at or under 365 KB of first-load JavaScript
    (gzip). In Lighthouse look at every run, not only the median: one LCP far above the others means the
    heading missed the first paint. Save `out.json` outside the repository.
+
+## Final check (2026-12-24)
+
+Lighthouse 13.8, production build, real `pl1516` data, `AI_ENABLED=0`, one page at a time through the
+queue on the same laptop. The machine-speed index was 2748 to 3033, so the machine was at normal speed.
+
+Mobile preset, 5 runs each, every run listed. Accessibility is 100 on every run.
+
+| Page | Performance | LCP | TBT (ms) | CLS | Downloaded |
+|---|---|---|---|---|---|
+| Home `/` | **99** (97, 99, 99, 98, 99) | 1.05 s, worst 1.41 | **145** (172, 130, 147, 145, 111) | worst 0.003 | 607 KB |
+| Player | **99** (99, 100, 99, 99, 97) | 0.88 s, worst 1.39 | **121** (121, 59, 126, 118, 197) | worst 0 | 621 KB |
+| Team | **98** (98, 98, 98, 98, 99) | 0.85 s, worst 1.30 | **163** (170, 163, 165, 160, 131) | worst 0.007 | 616 KB |
+| Replay | **99** (99, 100, 100, 98, 99) | 0.84 s, worst 0.85 | **119** (131, 77, 56, 157, 119) | worst 0 | 575 KB |
+| Compare | **98** (97, 99, 98, 99, 98) | 1.05 s, worst 1.55 | **150** (175, 79, 156, 132, 150) | worst 0 | 630 KB |
+| Case study | **100** (100, 100, 99, 99, 100) | 0.81 s, worst 1.25 | **86** (63, 86, 101, 100, 84) | worst 0 | 550 KB |
+
+On the desktop preset, 3 runs each, Home, Player and Team score 100 on performance and accessibility
+in every run. Layout shift on the team page is 0.003.
+
+One run on each of 13 pages (Home, player, report, similar, compare, teams, team, matches, replay,
+squad lab, shortlist, how it works, case study) for the other categories: accessibility and best
+practices are 100 on all. SEO is 100 on ten and 91 on three (player, player report, team). Those pages
+write their description from the data, and Next sends it after the head to a normal browser. Bing,
+LinkedIn and WhatsApp get it in the head (checked). Not changed.
+
+| Route | First-load JavaScript (gzip) |
+|---|---|
+| `/` | 325.1 KB |
+| `/compare` | 361.8 KB |
+| `/teams/[id]` | 359.5 KB |
+| `/players/[id]` | 359.1 KB |
+| `/matches/[id]/replay` | 338.7 KB |
+| `/how-it-works` | 333.2 KB |
+| `/squad-lab` | 329.1 KB |
+| `/shortlist` | 305.2 KB |
+| `/players/[id]/report` | 298.6 KB |
+| `/case-studies/would-scoutlens-have-found-them` | 295.1 KB |
+| `/teams` | 287.7 KB |
+| `/players/[id]/similar` | 274.2 KB |
+| `/matches` | 265.4 KB |
+
+Every route is inside its budget (330 KB for `/`, 365 KB for the rest).
+
+### API latency
+
+Measured with a Node script in place of autocannon, with the same connections and request counts, and
+warm runs of 5 s. Latency in milliseconds.
+
+Warm: the eight endpoints of the 8 December table had a p50 of 2.6 to 4.1 and a p99 of 6.1 to 7.9. The
+new `/case-study` had a p50 of 6.7 and a p99 of 15.5.
+
+Cold (every request a cache miss):
+
+| Endpoint | req/s | p50 | p90 | p97.5 | p99 | max |
+|---|---|---|---|---|---|---|
+| `/players/:id/dashboard` | 34 | 106 | 161 | 185 | 192 | 207 |
+| `/players/:id/pitch/shots` | 94 | 39 | 59 | 71 | 104 | 117 |
+| `/players/:id/similar` | 84 | 42 | 69 | 102 | 113 | 210 |
+| `/teams/:id/dashboard` | 62 | 43 | 98 | 110 | 117 | 117 |
+
+No request failed. Search was not measured cold this time.
+
+First requests are slower than on 8 December (dashboard p50 25 then, 106 now). The dashboard now runs
+16 queries, none above 17 ms. Which additions cost what was not measured.
+
+The shot map had a p50 of 118 ms (p99 214) earlier in this check, because it looked for each shot among
+all events. It now looks among the shots only, with the same rows for all 550 players and 47
+goalkeepers.

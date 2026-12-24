@@ -352,7 +352,7 @@ test.describe('Set pieces card', () => {
     const slot = await open(page, 'fail');
     const alert = slot.getByRole('alert');
     await expect(alert).toContainText('did not load', { timeout: 20_000 });
-    await expect(alert.getByRole('button', { name: 'Retry' })).toBeVisible();
+    await expect(alert.getByRole('button', { name: 'Try again' })).toBeVisible();
     await expect(slot.getByTestId('set-piece-summary-for')).toContainText('1 goal from 1.1 xG');
     await expect(slot.getByTestId('set-piece-types-for')).toContainText('All set pieces');
   });
@@ -406,4 +406,22 @@ test.describe('Set pieces card', () => {
       ).toEqual([]);
     });
   }
+
+  test('draws the bridge without a sideways scroll on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/teams/901');
+    const bridge = cardSlot(page, 'gd_bridge');
+    await expect(bridge.getByRole('img', { name: /in total/ })).toHaveAttribute(
+      'viewBox',
+      /^0 0 (320|[0-2]\d\d) /,
+    );
+    const scrolling = await bridge.evaluate((card) =>
+      [card, ...card.querySelectorAll<HTMLElement>('*')]
+        // The hidden table's box is 1px wide on purpose.
+        .filter((el) => el instanceof HTMLElement && !el.closest('.sr-only'))
+        .filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth)
+        .map((el) => `${el.tagName}.${el.className}`),
+    );
+    expect(scrolling).toEqual([]);
+  });
 });

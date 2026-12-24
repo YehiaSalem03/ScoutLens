@@ -737,7 +737,9 @@ describe('ReplayView', () => {
     expect(within(table).getByRole('button', { name: 'Ann, rating 7.3' })).toBeInTheDocument();
     expect(within(table).getByText('1 yellow')).toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: /Aerials/ })).toBeInTheDocument();
-    expect(within(table).getByRole('columnheader', { name: /Counterpresses/ })).toBeInTheDocument();
+    expect(
+      within(table).getByRole('columnheader', { name: /Counterpressures/ }),
+    ).toBeInTheDocument();
     expect(within(table).getByText('3-1')).toBeInTheDocument();
   });
 

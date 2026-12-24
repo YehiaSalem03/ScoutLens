@@ -73,6 +73,8 @@ export function CalibrationChart({ series }: { series: readonly CalibrationSerie
     .domain([0, max])
     .range([H - M.bottom, M.top]);
   const ticks = ticksFor(max);
+  // The diagonal's own label sits under an empty stretch of it: the last two groups lie far apart.
+  const labelAt = Math.min(0.25, max * 0.65);
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   const box = { minX: 0, minY: 0, width: W, height: H };
   let markIndex = 0;
@@ -137,9 +139,9 @@ export function CalibrationChart({ series }: { series: readonly CalibrationSerie
               strokeDasharray="4 4"
             />
             <text
-              x={x(max) - 6}
-              y={y(max) + 16}
-              textAnchor="end"
+              data-testid="perfect-label"
+              x={x(labelAt) + 8}
+              y={y(labelAt) + 14}
               fontSize={12}
               fill={CHART_NEUTRAL.axis}
             >

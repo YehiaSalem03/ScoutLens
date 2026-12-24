@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { AiBadge } from '@/components/ai/AiBadge';
+import { limitMessage } from '@/components/ai/api-message';
 import { CHAT_TOGGLE_EVENT } from '@/components/ai/chat-events';
 import { FactText } from '@/components/ai/FactText';
 import { Button } from '@/components/ui/Button';
@@ -16,18 +17,18 @@ import { strings } from '@/lib/strings';
 export function HomeAsk({ question, persona }: { question: string; persona: ChatPersona }) {
   const [answer, setAnswer] = useState<ChatResponse | null>(null);
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const A = strings.home.entries.ask;
 
   async function ask(): Promise<void> {
     if (pending) return;
     setAnswer(null);
-    setFailed(false);
+    setFailure(null);
     setPending(true);
     try {
       setAnswer(await postChat([{ role: 'user', content: question }], undefined, persona));
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailure(limitMessage(e) ?? A.failed);
     } finally {
       setPending(false);
     }
@@ -47,9 +48,9 @@ export function HomeAsk({ question, persona }: { question: string; persona: Chat
             <Skeleton className="h-4 w-4/5" />
           </div>
         )}
-        {failed && (
+        {failure && (
           <p role="alert" className="text-base text-warn">
-            {A.failed}
+            {failure}
           </p>
         )}
         {answer && (

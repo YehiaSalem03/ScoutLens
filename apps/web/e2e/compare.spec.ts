@@ -136,7 +136,7 @@ test.describe('Compare', () => {
     await addPlayer(page, b);
     await expect(page.locator('main').getByRole('alert')).toContainText('could not be loaded');
     fail = false;
-    await page.getByRole('button', { name: 'Retry' }).click();
+    await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByTestId('card-metric_table')).toHaveAttribute('data-state', 'ready');
   });
 });

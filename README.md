@@ -42,8 +42,8 @@ Data: [StatsBomb Open Data](https://github.com/statsbomb/open-data)
 **If you build for the web**
 
 - One zod schema set generates the API contract and the typed client. CI fails if they drift.
-- Home scored 99 for mobile performance (median of 7 local runs), live pitch included
-  ([how](docs/perf.md)).
+- Home scored 99 for mobile performance, live pitch included, and the case study page 100
+  (medians of 5 local runs, [how](docs/perf.md)).
 - About players, teams and figures, the AI may only phrase facts the code computed. A number it
   cannot trace is rejected ([how](#the-ai-layer-and-how-it-is-checked)).
 
@@ -197,7 +197,8 @@ tests hold each to within 1e-5 of Python on 500 synthetic shots. The other model
 `pnpm --filter evals run --fixtures` replays 72 questions (66 answered, 6 adversarial ones refused before
 any model call). **These cassettes are scripted, not recordings of a live model**, so the validator and
 tool-selection figures below test the grounding pipeline and the tool policy, not model quality. A live
-run (`--live`, needs `GROQ_API_KEY`) is a separate workflow ([`.github/workflows/evals-live.yml`](.github/workflows/evals-live.yml)).
+run (`--live`) takes a Gemini or a Groq key from the environment. The separate GitHub workflow
+([`.github/workflows/evals-live.yml`](.github/workflows/evals-live.yml)) needs `GROQ_API_KEY`.
 
 | Metric                       | Result          | Gate                                                              |
 | ---------------------------- | --------------- | ----------------------------------------------------------------- |
@@ -210,10 +211,11 @@ run (`--live`, needs `GROQ_API_KEY`) is a separate workflow ([`.github/workflows
 
 ### Performance and accessibility
 
-Measured locally on the real 2015/16 data. The heaviest cold endpoints (player dashboard, team
-dashboard, similar) answer in under 50 ms at p97.5, and warm ones in 7 to 10 ms. On Lighthouse's mobile
-preset the median scores were 99 for Home, 100 for a player, 97 for a team, 99 for compare and 100 for
-a replay, with accessibility 100 on every run. Method, every run and the fixes made:
+Measured locally on the real 2015/16 data on 24 December 2026. First requests (nothing cached) to the
+player dashboard, team dashboard, shot map and similar players answer in under 200 ms at p99, and
+repeat requests in about 3 ms at the median. On Lighthouse's mobile preset the median scores were 99 for
+Home, 99 for a player, 98 for a team, 98 for compare, 99 for a replay and 100 for the case study page,
+with accessibility 100 on every run. Method, every run and the fixes made:
 [`docs/perf.md`](docs/perf.md).
 
 ## The AI layer, and how it is checked

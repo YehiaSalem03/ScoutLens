@@ -89,8 +89,8 @@ def build_card(summary: dict[str, Any]) -> str:
                 "header": ["Interval", "Stated level", "Share of even-half values inside", "Median half-width (per 90)"],
                 "rows": [
                     ["Old: raw rate, plus or minus |h1 - h2| / 2", "about 68%", f"{100 * sl['split_half_coverage']:.0f}%", f"{sl['split_half_median_halfwidth']:.2f}"],
-                    ["New: posterior of the rate itself (what the panel shows)", f"{100 * sl['level']:.0f}%", f"{100 * sl['posterior_rate_coverage']:.0f}%", f"{sl['posterior_rate_median_halfwidth']:.2f}"],
-                    ["Posterior predictive (adds the even half's own sampling noise)", f"{100 * sl['level']:.0f}%", f"{100 * sl['predictive_coverage']:.0f}%", f"{sl['predictive_median_halfwidth']:.2f}"],
+                    ["Posterior of the rate itself (not shown in the Squad lab)", f"{100 * sl['level']:.0f}%", f"{100 * sl['posterior_rate_coverage']:.0f}%", f"{sl['posterior_rate_median_halfwidth']:.2f}"],
+                    ["New: posterior predictive, with the even half's own sampling noise (what the panel shows)", f"{100 * sl['level']:.0f}%", f"{100 * sl['predictive_coverage']:.0f}%", f"{sl['predictive_median_halfwidth']:.2f}"],
                 ],
             }
         )

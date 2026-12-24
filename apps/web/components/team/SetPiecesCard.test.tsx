@@ -197,7 +197,7 @@ describe('Set pieces card', () => {
     expect(alert).toHaveTextContent('The set-piece shots and players did not load');
     expect(screen.getByTestId('set-piece-summary-for')).toHaveTextContent('1 goal from 1.2 xG');
     expect(screen.getByTestId('set-piece-types-for')).toBeInTheDocument();
-    await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
+    await userEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.getByTestId('set-piece-map-for')).toBeInTheDocument());
     expect(spy).toHaveBeenCalledTimes(2);
   });

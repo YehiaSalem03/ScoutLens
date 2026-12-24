@@ -21,7 +21,7 @@ export async function buildShotsFaced(db: Db, playerId: number, compSeason: stri
   const cap = TUNABLES.player.pitchMaxRows.value;
   const rows = await db.all<Record<string, unknown> & { total: number }>(
     `SELECT event_id::VARCHAR AS event_id, match_id::INTEGER AS match_id, minute,
-            (SELECT e.idx FROM events e WHERE e.event_id = shots.event_id)::INTEGER AS idx,
+            (SELECT e.idx FROM events e WHERE e.event_id = shots.event_id AND e.type = 'Shot')::INTEGER AS idx,
             x, y, xg, xgot, xg_why, outcome, is_goal, is_penalty, body_part, shot_type,
             (count(*) OVER ())::INTEGER AS total
      FROM shots

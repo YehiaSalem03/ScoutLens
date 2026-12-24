@@ -393,7 +393,7 @@ export const METRICS_CATALOG: readonly MetricDef[] = [
     'Goalkeeper actions',
     'per90',
     'neutral',
-    'The standardised events do not keep the goalkeeper event subtype, so volume alone says nothing about quality.',
+    'Saves, claims, punches and the other goalkeeper events counted together, so volume alone says nothing about quality.',
     ['GK'],
   ),
   // Panel metrics: appended after the core set, so no existing order (vector, display) moves.

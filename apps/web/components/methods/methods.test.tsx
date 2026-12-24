@@ -183,6 +183,7 @@ describe('static sections', () => {
     render(<SpeedSection perf={methods.performance} />);
     expect(screen.getByText(M.speed.intro(methods.performance.measured))).toBeInTheDocument();
     expect(screen.getByText(M.speed.accessibility)).toBeInTheDocument();
+    expect(screen.getByText('91 to 100')).toBeInTheDocument();
   });
 
   it('links every decision record', async () => {

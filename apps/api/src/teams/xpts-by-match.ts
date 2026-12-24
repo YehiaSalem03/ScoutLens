@@ -105,7 +105,7 @@ export async function buildXptsByMatch(
     labels: rows.map((r) => `#${r.number}`),
     rows,
     kpis,
-    insight: `${window.label}: ${now.pts} points from chances worth ${now.xpts.toFixed(1)}.`,
+    insight: `${window.label.charAt(0).toUpperCase()}${window.label.slice(1)}: ${now.pts} points from chances worth ${now.xpts.toFixed(1)}.`,
     meta: {
       columns: [
         { key: 'number', label: '#' },

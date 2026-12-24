@@ -7,6 +7,7 @@ import type { LeagueTable as League } from '@/lib/api';
 import { TermHint } from '@/components/ui/TermHint';
 import { strings } from '@/lib/strings';
 import { teamHref } from '@/lib/team-params';
+import { useScrollRegion } from '@/lib/use-scroll-region';
 import { DivergingBar } from './DivergingBar';
 import { signed } from './read';
 
@@ -36,8 +37,9 @@ export function PtsVsExpected({ value, digits = 1 }: { value: number; digits?: n
 export function LeagueTable({ table }: { table: League }) {
   const C = strings.teams.columns;
   const max = Math.max(0, ...table.rows.map((r) => Math.abs(r.points_left)));
+  const scrollRegion = useScrollRegion(strings.teams.leagueTitle);
   return (
-    <div className="overflow-x-auto">
+    <div {...scrollRegion} className="overflow-x-auto">
       <table data-testid="league-table" className="w-full text-left text-base tabular-nums">
         <caption className="sr-only">{strings.teams.leagueTitle}</caption>
         <thead className="text-sm text-chalk-2">
@@ -121,10 +123,13 @@ function LeagueRow({
       <td className="py-2 pr-3 text-right">{r.xpts.toFixed(1)}</td>
       <td className="w-20 whitespace-nowrap py-2 pr-2 text-right">
         <PtsVsExpected value={-r.points_left} />
-      </td>
-      <td className="w-40 py-2 pr-3 max-sm:w-24">
-        <DivergingBar value={-r.points_left} max={max} />
         <span className="sr-only">{strings.teams.divergeLabel(-r.points_left)}</span>
+      </td>
+      {/* Phones have no room for the bar: the cell stays for the header's span, empty and flat. */}
+      <td className="w-40 py-2 pr-3 max-sm:w-0 max-sm:p-0">
+        <div className="max-sm:hidden">
+          <DivergingBar value={-r.points_left} max={max} />
+        </div>
       </td>
       <td className="py-2 pr-3 text-right max-sm:hidden">{signed(r.gd, 0)}</td>
       <td className="py-2 pr-3 text-right max-sm:hidden">{signed(r.xgd)}</td>

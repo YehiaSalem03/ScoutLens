@@ -176,7 +176,7 @@ def build_card(s: dict[str, Any]) -> str:
         ],
         "limitations": [
             "Compared with Bayes-xG by model class, not by number: it fits the same structure by MCMC on its own data and feature set; its published figures were not reproduced here.",
-            "One season: about 8,000 shots over 400 players is little data for a skill that is, in the literature, small. The honest result may be 'indistinguishable from xG'.",
+            f"One season: {s['n_shots']:,} shots over {s['n_players']} players is little data for a skill that is, in the literature, small. The honest result may be 'indistinguishable from xG'.",
             "The player effect is one number per player, not per shot type, so a header specialist and a long-range shooter are pooled.",
             "xG is itself fitted on the same season; its errors are absorbed by the position offsets and player effects.",
         ],

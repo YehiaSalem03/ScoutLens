@@ -8,6 +8,8 @@ import { strings } from '@/lib/strings';
 const HALF_PITCH_LIMIT = 60;
 const MIN_OPACITY = 0.1;
 const MAX_OPACITY = 0.95;
+/** A shot on target is a goal or a save: the faced map's key has nothing else to explain. */
+const FACED_KEY = ['goal', 'on_target'] as const;
 
 /** The touch heatmap with no fade-in, so a quick print never catches it half drawn. */
 function TouchMap({ card }: { card: Card }) {
@@ -43,11 +45,12 @@ function TouchMap({ card }: { card: Card }) {
  */
 export function ReportMap({ card }: { card: Card }) {
   if (card.id === 'heatmap') return <TouchMap card={card} />;
+  const keyClasses = card.id === 'shots_faced' ? FACED_KEY : undefined;
   const beyond = card.rows.filter((r) => typeof r.x === 'number' && r.x < HALF_PITCH_LIMIT);
   if (beyond.length === card.rows.length) {
     return (
       <div className="mx-auto max-w-52">
-        <ShotMap rows={card.rows} orientation="vertical" crop="full" />
+        <ShotMap rows={card.rows} orientation="vertical" crop="full" keyClasses={keyClasses} />
       </div>
     );
   }
@@ -57,6 +60,7 @@ export function ReportMap({ card }: { card: Card }) {
         rows={card.rows.filter((r) => !beyond.includes(r))}
         orientation="vertical"
         crop="attacking"
+        keyClasses={keyClasses}
       />
       {beyond.length > 0 && (
         <p className="text-sm text-chalk-2">

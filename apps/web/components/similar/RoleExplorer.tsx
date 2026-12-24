@@ -84,7 +84,7 @@ export function RoleExplorer({
                     {strings.similar.explorerSize(role.size)}
                   </span>
                   {own && (
-                    <span className="ml-2 rounded-token border border-line-strong px-2 text-sm font-normal">
+                    <span className="ml-2 inline-block whitespace-nowrap rounded-token border border-line-strong px-2 text-sm font-normal">
                       {strings.similar.explorerThis}
                     </span>
                   )}

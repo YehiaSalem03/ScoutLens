@@ -424,7 +424,7 @@ describe('CompareView', () => {
     const failed = screen.getByTestId('card-shot_maps');
     expect(failed).toHaveAttribute('data-state', 'failed');
     expect(screen.getByTestId('card-metric_table')).toHaveAttribute('data-state', 'ready');
-    await userEvent.click(within(failed).getByRole('button', { name: 'Retry' }));
+    await userEvent.click(within(failed).getByRole('button', { name: 'Try again' }));
     await waitFor(() =>
       expect(screen.getByTestId('card-shot_maps')).toHaveAttribute('data-state', 'ready'),
     );

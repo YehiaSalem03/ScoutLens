@@ -8,14 +8,13 @@ import { strings } from '@/lib/strings';
 import { MAX_FOLLOW, playerHref, type PlayerRow } from './follow-model';
 import { formatMinutes } from './replay-model';
 import { ReplayAsk } from './ReplayAsk';
+import { signed } from '@/lib/number-text';
 
 const P = strings.replay.players;
 
 /** A rating part with its sign, so a deduction never reads as an addition. */
 const signedPart = (part: { label: string; value: number }): string =>
-  part.label === 'Starting point'
-    ? part.value.toFixed(2)
-    : `${part.value >= 0 ? '+' : '-'}${Math.abs(part.value).toFixed(2)}`;
+  part.label === 'Starting point' ? part.value.toFixed(2) : signed(part.value, 2);
 
 const fixed = (v: number | null, digits = 2): string => (v === null ? '–' : v.toFixed(digits));
 

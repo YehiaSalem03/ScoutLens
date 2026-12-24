@@ -8,5 +8,7 @@ export default defineConfig({
     environment: 'node',
     globalSetup: ['test/global-setup.ts'],
     testTimeout: 20_000,
+    // The squad-lab setup takes 6-8 s of the default 10 s and timed out on a busy PC.
+    hookTimeout: 20_000,
   },
 });

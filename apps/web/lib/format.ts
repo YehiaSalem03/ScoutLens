@@ -4,7 +4,10 @@
  * a screen doing its own formatting.
  */
 import { POSITION_GROUPS, type PositionGroupId } from '@scoutlens/shared';
+import { fixed, signed } from './number-text';
 import { strings } from './strings';
+
+export { signed };
 
 const DASH = '–';
 
@@ -39,12 +42,7 @@ export function displayName(p: { name: string; nickname?: string | null }): stri
 
 /** A per-90 figure with its unit once: rates carry `%`, counts read "3.87 per 90". */
 export function formatPer90(value: number, unit: string): string {
-  return unit === '%' ? `${value.toFixed(1)}%` : `${value.toFixed(2)} per 90`;
-}
-
-/** One decimal with an explicit sign, so a direction is never carried by colour alone. */
-export function signed(n: number, digits = 1): string {
-  return `${n >= 0 ? '+' : '-'}${Math.abs(n).toFixed(digits)}`;
+  return unit === '%' ? `${fixed(value, 1)}%` : `${fixed(value, 2)} per 90`;
 }
 
 interface CompInfo {

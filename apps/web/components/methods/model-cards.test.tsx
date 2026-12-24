@@ -28,7 +28,44 @@ describe('number formatting', () => {
   });
 });
 
+describe('learning curve ticks', () => {
+  it('take as many decimals as they need to differ', () => {
+    const { container } = render(
+      <LearningCurve
+        name="Test model"
+        direction="lower"
+        curve={{
+          xLabel: 'Matches',
+          yLabel: 'Log loss',
+          series: [
+            {
+              name: 'Model',
+              points: [
+                { x: 100, mean: 0.0436, sd: 0.0006 },
+                { x: 200, mean: 0.0432, sd: 0.0002 },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+    const ticks = [...container.querySelectorAll('svg text[text-anchor="end"]')].map(
+      (t) => t.textContent ?? '',
+    );
+    expect(ticks.length).toBeGreaterThan(2);
+    expect(new Set(ticks).size).toBe(ticks.length);
+    expect(ticks).toContain('0.0435');
+  });
+});
+
 describe('ModelsSection', () => {
+  it('names the roles rows by position, not by code', () => {
+    render(<ModelsSection models={methods.models.filter((m) => m.id === 'roles')} />);
+    const card = screen.getByTestId('model-roles');
+    expect(within(card).getByRole('cell', { name: 'Midfielder, 3 roles' })).toBeInTheDocument();
+    expect(within(card).queryByText(/DM_CM|k = /)).not.toBeInTheDocument();
+  });
+
   it('has a card for every model with a results table, a link to its model card and plain facts', () => {
     render(<ModelsSection models={methods.models} />);
     expect(screen.getByRole('heading', { level: 2, name: M.title })).toBeInTheDocument();

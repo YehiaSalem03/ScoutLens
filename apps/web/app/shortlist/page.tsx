@@ -1,6 +1,7 @@
 import { pickSpotlight } from '@/components/home/spotlight-picks';
 import { ShortlistView } from '@/components/shortlist/ShortlistView';
 import { fetchPlayerSearch, type PlayerSearchPage } from '@/lib/api';
+import { displayName } from '@/lib/format';
 import type { NewEntry } from '@/lib/storage/shortlist-store';
 
 /** The same pool Home draws its spotlight from: enough rows that the top three scorers are in it. */
@@ -23,7 +24,7 @@ export default async function ShortlistPage() {
     ? pickSpotlight(page.items).map(({ row }) => ({
         player_id: row.player_id,
         comp_season: row.comp_season,
-        name: row.name,
+        name: displayName(row),
         team_name: row.team_name,
         position_group: row.position_group,
         minutes: row.minutes,

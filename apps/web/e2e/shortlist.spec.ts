@@ -74,7 +74,7 @@ test.describe('Shortlist', () => {
     });
     await page.goto('/shortlist');
     await expect(page.getByTestId('storage-banner')).toContainText('kept in memory only');
-    await expect(page.getByText('Your shortlist is empty.')).toBeVisible();
+    await expect(page.getByText('Your shortlist is empty')).toBeVisible();
   });
 
   test('shows the banner as soon as a change cannot be saved', async ({ page }) => {

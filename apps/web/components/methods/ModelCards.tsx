@@ -13,6 +13,7 @@ import { useRef } from 'react';
 import { BoardSection } from '@/components/ui/BoardSection';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { CHART_NEUTRAL, seriesColor } from '@/lib/chart-theme';
+import { positionLabel } from '@/lib/format';
 import { REPO_URL } from '@/lib/repo-url';
 import { strings } from '@/lib/strings';
 import { DrawnLine, useSeen } from './DrawnLine';
@@ -72,12 +73,25 @@ function IntervalBar({ row, domain }: { row: Row; domain: readonly [number, numb
   );
 }
 
+/** The roles report names a row by position code and cluster count ("DM_CM, k = 3"). */
+function rowName(name: string): string {
+  const roles = /^([A-Z_]+), k = (\d+)$/.exec(name);
+  return roles ? `${positionLabel(roles[1])}, ${M.roleCount(Number(roles[2]))}` : name;
+}
+
+/** The fewest decimals, from `min` up, at which every tick prints as itself, so no two match. */
+function tickDigits(ticks: readonly number[], min: number): number {
+  let digits = min;
+  while (digits < 8 && ticks.some((t) => Math.abs(Number(t.toFixed(digits)) - t) > 1e-9)) digits++;
+  return digits;
+}
+
 function ResultsTable({ model, name }: { model: ModelEntry; name: string }) {
   const values = model.rows.flatMap((r) => [r.lo ?? r.estimate, r.hi ?? r.estimate]);
   const pad = (Math.max(...values) - Math.min(...values)) * 0.05 || 0.01;
   const domain = [Math.min(...values) - pad, Math.max(...values) + pad] as const;
   const columns: Column<Row>[] = [
-    { key: 'model', header: M.colModel, cell: (r) => r.name },
+    { key: 'model', header: M.colModel, cell: (r) => rowName(r.name) },
     {
       key: 'value',
       header: model.metric.label,
@@ -126,7 +140,8 @@ export function LearningCurve({
     .domain([Math.min(...ys), Math.max(...ys)])
     .nice()
     .range([H - MARGIN.bottom, MARGIN.top]);
-  const digits = y.domain()[1]! - y.domain()[0]! < 0.1 ? 3 : 2;
+  const yTicks = y.ticks(4);
+  const digits = tickDigits(yTicks, y.domain()[1]! - y.domain()[0]! < 0.1 ? 3 : 2);
   return (
     <figure className="space-y-2">
       <svg
@@ -137,7 +152,7 @@ export function LearningCurve({
         className="mx-auto h-auto w-full max-w-xl"
       >
         <g aria-hidden="true">
-          {y.ticks(4).map((t) => (
+          {yTicks.map((t) => (
             <g key={t}>
               <line
                 x1={MARGIN.left}

@@ -269,7 +269,7 @@ function Lab({
     linkEntries.push({
       player_id: h.player_id,
       comp_season: h.comp_season,
-      name: h.name,
+      name: displayName(h),
       team_name: h.team_name,
       position_group: h.position_group,
       minutes: h.minutes,

@@ -32,7 +32,7 @@ const DROP_CAP = 0.66;
 
 /**
  * The team's most-used eleven as magnets on a pitch, from the lineup the squad lab uses, in the
- * formation the team used most (named on the plate). Each magnet links to the player. A team with
+ * formation the team used most (named in the caption). Each magnet links to the player. A team with
  * no recorded formation gets a standard shape and the caption says so. A slot the team did not
  * fill is left empty rather than invented.
  */
@@ -52,17 +52,9 @@ export function XiBoard({ lineup, comp }: { lineup: SquadLineup; comp: string })
       <div
         role="group"
         aria-label={T.label(lineup.name)}
-        className="relative mx-auto aspect-[68/100] w-full max-w-72 rounded-board bg-slate-2"
+        className="relative mx-auto aspect-[68/100] w-full max-w-[22rem] rounded-board sm:max-w-72 bg-slate-2"
       >
         <PitchLines />
-        {recorded && (
-          <span
-            data-testid="xi-formation"
-            className="num absolute bottom-2 start-2 rounded-token bg-slate px-2 py-1 text-sm font-semibold text-chalk"
-          >
-            {T.formationLabel(lineup.formation)}
-          </span>
-        )}
         {placed.map(({ slot, player }) => {
           const name = displayName(player);
           return (
@@ -84,7 +76,8 @@ export function XiBoard({ lineup, comp }: { lineup: SquadLineup; comp: string })
               </span>
               <span
                 aria-hidden="true"
-                className="text-center text-sm font-medium leading-tight [-webkit-text-stroke:6px_var(--slate-2)] [paint-order:stroke_fill]"
+                data-slot-label=""
+                className="text-center text-sm font-medium leading-tight max-sm:tracking-tight [-webkit-text-stroke:6px_var(--slate-2)] [paint-order:stroke_fill]"
                 // The halo (a stroke in the pitch colour painted under the fill) keeps the name readable over pitch lines in both themes.
               >
                 {shortName(player)}
@@ -93,7 +86,7 @@ export function XiBoard({ lineup, comp }: { lineup: SquadLineup; comp: string })
           );
         })}
       </div>
-      <figcaption className="mx-auto max-w-72 text-center text-sm text-chalk-2">
+      <figcaption className="mx-auto max-w-[22rem] text-center text-sm text-chalk-2 sm:max-w-72">
         {recorded ? T.caption(lineup.formation, lineup.matches) : T.captionFixed}
       </figcaption>
     </figure>

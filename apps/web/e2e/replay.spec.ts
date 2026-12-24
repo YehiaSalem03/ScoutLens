@@ -179,7 +179,7 @@ test.describe('Match replay', () => {
     // At full time the table switches to the API figures, with the two newer columns.
     const table = page.getByTestId('player-stats');
     await expect(table.getByRole('columnheader', { name: /Aerials/ })).toBeVisible();
-    await expect(table.getByRole('columnheader', { name: /Counterpresses/ })).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: /Counterpressures/ })).toBeVisible();
   });
 
   test('a stream that cannot start says so and can be retried', async ({ page }) => {

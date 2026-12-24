@@ -6,6 +6,7 @@ import { m } from 'motion/react';
 import { Fill } from '@/components/motion/Fill';
 import { dur, spring } from '@/lib/motion';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
+import { fixed } from '@/lib/number-text';
 import { seriesColor } from '@/lib/chart-theme';
 import { strings } from '@/lib/strings';
 import { CATEGORY_ORDER, categoryOf, type MetricCategory } from './metric-categories';
@@ -97,7 +98,7 @@ export function readMetricTable(
 
 function figure(row: MetricTableRow, value: number | null): string {
   if (value === null) return strings.profile.notAvailable;
-  return row.kind === 'rate' ? `${value.toFixed(1)}${row.unit || '%'}` : value.toFixed(2);
+  return row.kind === 'rate' ? `${fixed(value, 1)}${row.unit || '%'}` : fixed(value, 2);
 }
 
 /** How many rows each player leads, for the player cards and the hero takeaway. */

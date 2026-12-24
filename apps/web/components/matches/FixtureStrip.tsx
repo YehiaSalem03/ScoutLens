@@ -53,7 +53,8 @@ export function FixtureStrip({
         <span className="sr-only">
           {T.stripLabel(match.home.name, match.home_score, match.away_score, match.away.name, day)}
         </span>
-        <span aria-hidden="true" className="w-28 shrink-0 text-sm text-chalk-2">
+        {/* On phones the pill sits in the corner: this row is as tall as it, so the names start below. */}
+        <span aria-hidden="true" className="w-28 shrink-0 text-sm text-chalk-2 max-sm:min-h-7.5">
           {day}
         </span>
         <span aria-hidden="true" className="flex min-w-0 flex-1 items-center gap-3">

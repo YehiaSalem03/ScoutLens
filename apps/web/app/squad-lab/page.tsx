@@ -7,6 +7,7 @@ import {
   fetchPlayerSearch,
   type SquadLineup,
 } from '@/lib/api';
+import { displayName } from '@/lib/format';
 import { squadLabParamsCache } from '@/lib/squad-lab-params';
 import { ShareButton } from '@/components/ui/ShareButton';
 import { strings } from '@/lib/strings';
@@ -45,7 +46,7 @@ async function exampleSwap(
     entry: {
       player_id: pick.player_id,
       comp_season: pick.comp_season,
-      name: pick.name,
+      name: displayName(pick),
       team_name: pick.team_name,
       position_group: pick.position_group,
       minutes: pick.minutes,

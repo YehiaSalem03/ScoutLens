@@ -55,7 +55,7 @@ const seed = () => act(() => shortlistStore.update((d) => addEntry(addEntry(d, a
 describe('ShortlistView', () => {
   it('shows an empty state with a way forward', () => {
     renderShortlist(<ShortlistView />);
-    expect(screen.getByText('Your shortlist is empty.')).toBeInTheDocument();
+    expect(screen.getByText('Your shortlist is empty')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Find players' })).toHaveAttribute('href', '/');
   });
 

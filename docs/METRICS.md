@@ -27,9 +27,12 @@ here (Phase 2c); team metrics follow under "Team metrics" (Phase 2d).
 - **Per-90** = total x 90 / minutes, published only when total minutes >= 900 (league) or
   270 (tournament); otherwise `per90` is NULL and the total is still stored.
   Test: `season.test.ts` (eligibility), `metrics.test.ts` (scaling, player 1 plays 45 minutes).
-- **Rate metrics** (pass completion, dribble success, tackle success) store the percentage
-  (0-100) in `total`, `per90` is NULL. They rank only with minutes eligibility and at least the
-  attempts in `metrics.minRateAttempts` (200 passes, 20 dribbles, 20 tackles).
+- **Rate metrics** (pass completion, pass completion under pressure, dribble success, tackle
+  success, aerial win rate, share of pressures that are counterpresses, cross accuracy and the team's
+  share of passes while on the pitch) store the percentage (0-100) in `total`, `per90` is NULL. They
+  rank only with minutes eligibility and at least the attempts in `metrics.minRateAttempts` (200
+  passes, 40 pressured passes, 20 dribbles, 20 tackles, 20 aerials, 50 pressures, 30 crosses). The
+  team's share of passes is measured in minutes, so in effect only the minutes bar applies to it.
 - **Percentile** = (below + 0.5 x ties) / n x 100 within comp_season x position group, where
   ties include the player. NULL if the player has no value (under the minutes bar), the metric
   is not ranked for the group, or the pool has fewer than 20 players. `pool_size` is the number
@@ -37,7 +40,8 @@ here (Phase 2c); team metrics follow under "Team metrics" (Phase 2d).
   **Polarity is applied**: for `lower_better` metrics the ranking is reversed, so a high
   percentile always means good; `neutral` metrics rank by raw value and are never highlighted.
   Test: `percentile.test.ts` (5-player pool with ties, lower-is-better, small pool, minutes bar).
-- **Vector** (`player_vector.z`): z-score of each per-90 metric ranked for the group, pooled
+- **Vector** (`player_vector.z`): z-score of each per-90 metric ranked for the group (except
+  panel metrics and those marked "not in the similarity vector"), pooled
   over every loaded comp_season of that group, population sd; a zero-variance dimension is 0.
   Only minutes-eligible players get a vector. Dimension order = `vectorMetricIds(group, availability)`
   in the catalog (catalog order, per-90 metrics for the group, model-dependent ones dropped when
@@ -86,7 +90,7 @@ positions in 2d, key-metrics table in 3c), are the `groups` and `keyFor` fields 
 
 | Group | Key metrics |
 |---|---|
-| GK | pass completion, progressive passes |
+| GK | pass completion, progressive passes, goals prevented |
 | CB | progressive passes, pass completion, tackle success, interceptions |
 | FB | xA, progressive passes, progressive carries, tackles won, interceptions |
 | DM_CM | progressive passes, pass completion, xT added, tackles won, interceptions |
@@ -118,7 +122,7 @@ metric; a test fails if a catalog metric has no row). Event names are the standa
 | xT added (`xt_added`) | higher | sum of `events.xt_added` over the player's `Pass` and `Carry` events | Failed passes add 0 (2b); NULL when no xT grid applied. |
 | VAEP (`vaep`) | higher | sum of `action_value.vaep` over the player's actions | Possession value (Decroos et al. 2019, written in `data/ml/ml/vaep`): the rise in the team's chance of scoring minus the rise in its chance of conceding within the next ten actions, from two gradient-boosted models cross-fitted by match so every action is rated out of fold (`data/ml/reports/vaep/model_card.md`). NULL when the VAEP models were not applied. Not in the similarity vector. |
 | VAEP from passes, carries, take-ons, shots, defending (`vaep_pass`, `vaep_carry`, `vaep_dribble`, `vaep_shot`, `vaep_defend`) | higher | the same sum over one action group | Groups: passes (open play, crosses, corners, free kicks, throw-ins, goal kicks), carries, take-ons, shots (penalties included), defending (tackles, interceptions, clearances, blocks, recoveries, lost aerial duels). Keeper actions, fouls and bad touches are in `vaep` only. Not in the similarity vector. |
-| Tackles won (`tackles_won`) | higher | `Duel` with outcome `Won`, `Success In Play` or `Success Out` | See the tackle note. |
+| Tackles won (`tackles_won`) | higher | `Duel` with outcome `Won`, `Success In Play` or `Success Out` | See "Known limits". |
 | Tackle success (`tackle_win_pct`) | higher | 100 x tackles won / tackles (`Duel` with `duel_type = 'Tackle'`) | Tackles changed from "`Duel` with any outcome" to `duel_type`; identical on StatsBomb data, which gives no outcome to an aerial. |
 | Interceptions (`interceptions`) | higher | `Interception` with a successful outcome (same three) | Lost interceptions are not counted. |
 | Blocks (`blocks`) | higher | `Block` | |
@@ -131,7 +135,7 @@ metric; a test fails if a catalog metric has no row). Event names are the standa
 | Miscontrols (`miscontrols`) | lower | `Miscontrol` | |
 | Dribbled past (`dribbled_past`) | lower | `Dribbled Past` | |
 | Goals prevented (`gk_goals_prevented`) | higher | sum of `shots.xgot` minus goals over the non-penalty on-target shots the keeper faced; the keeper is `shots.gk_id`, read from the shot's freeze frame | Shots with no freeze frame (under 1%) cannot be attributed and are left out. Does not separate keeper from defence. Not in the similarity vector. Per 90 of the keeper's minutes. |
-| Goalkeeper actions (`gk_actions`) | neutral | `Goal Keeper` events | See the goalkeeper note. |
+| Goalkeeper actions (`gk_actions`) | neutral | `Goal Keeper` events | All event subtypes are counted together, so volume alone says nothing about quality. |
 | Aerial duels won (`aerials_won`) | higher | events with `aerial_won` (the winner's `Pass`, `Clearance`, `Miscontrol` or `Shot`) | Panel metric, see below. |
 | Aerial duels lost (`aerials_lost`) | neutral | `Duel` with `duel_type = 'Aerial Lost'` | Volume mixes how often a player goes up with how often they lose; the rate is the judgement. Panel metric. |
 | Aerial win rate (`aerial_win_pct`) | higher | 100 x aerials won / (won + lost); the denominator is the support count `aerial_duels` | Needs 20 aerial duels to rank. No duels: NULL. Panel metric. |
@@ -241,9 +245,10 @@ Carries are always completed. Backward moves have a negative gain and never coun
 Tests: `progressive.test.ts` (15 cases including the exactly-30-yard and exactly-10-yard
 non-progressive boundaries, the throw-in rule, a diagonal, missing coordinates).
 
-**Throw-in rule.** The standardised events do not keep the pass subtype, so a throw-in is
-approximated as the first `Pass` of a possession whose `play_pattern` is `From Throw In`
-(the pattern applies to the whole possession, so later passes in it still count).
+**Throw-in rule.** The progressive rule does not read the pass subtype (`events.pass_type`,
+under "Source fields kept for later metrics"). It takes a throw-in to be the first `Pass` of a
+possession whose `play_pattern` is `From Throw In` (the pattern applies to the whole possession,
+so later passes in it still count).
 
 **Stored flag.** `events.is_progressive` is filled for every Pass and Carry from the same
 _ev rule as the season metric (TRUE or FALSE; NULL for other types), so the profile pitch map and

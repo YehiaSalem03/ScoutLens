@@ -127,7 +127,7 @@ export const methodsSchema = z.object({
     lighthouse: z.object({
       accessibility: z.number(),
       best_practices: z.number(),
-      seo: z.number(),
+      seo: z.tuple([z.number(), z.number()]),
       pages: z.array(z.string()),
     }),
     known: z.array(z.string()),

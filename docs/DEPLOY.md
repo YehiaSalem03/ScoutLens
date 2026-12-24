@@ -57,7 +57,7 @@ pnpm data:check --scope=pl1516
 node -e "console.log(require('fs').statSync('data/build/scoutlens.duckdb').size)"
 ```
 
-It is about 219 MB. Without `case-study.json` in `data/build`, the build leaves the case study empty.
+It is about 218 MB. Without `case-study.json` in `data/build`, the build leaves the case study empty.
 
 ## Option A: a server (Oracle, or any Linux machine)
 
@@ -215,7 +215,7 @@ pnpm --filter evals eval --live --only h2h --rpm 10
 | AI questions per visitor | 30 in 24 hours, over chat, Investigate, Ask why and describe a player | `AI_QUESTIONS_PER_DAY_PER_IP` |
 | Chat | 6 a minute per visitor | Fixed |
 | Gemini requests | Stops at 80% of 500 a day per key | `LLM_GEMINI_RPD` |
-| Groq requests | Stops at 80% of 100 a day | `LLM_GROQ_RPD` |
+| Groq requests | Stops at 80% of 100 a day, as `deploy/.env.example` sets it (the code's default is 1,000) | `LLM_GROQ_RPD` |
 
 Visitor limits are kept in memory, so a restart clears them. The AI's daily count and spending are kept in the `ledger` volume.
 
