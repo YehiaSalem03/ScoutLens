@@ -48,12 +48,20 @@ export interface GoalsCheck {
   npxg: number | null;
 }
 
+/** Both sides of goals prevented: goals conceded, and what the shots on target were worth. */
+export interface ShotsFaced {
+  goals: number;
+  xgot: number;
+}
+
 export interface ReportMetrics {
   mode: ReportMode;
   rows: ReportRow[];
   pool_size: number;
   goals: GoalsCheck;
   facts: { np_goals: number | null; assists: number | null };
+  /** Null for an outfield player, or a goalkeeper with no such shots. */
+  faced: ShotsFaced | null;
 }
 
 /** One metric of the player as stored: the season row, the estimate and the reliability, joined. */
@@ -100,6 +108,7 @@ export function buildReportMetrics(
   minutes: number,
   stats: readonly MetricStat[],
   samples: ReadonlyMap<string, number>,
+  faced: ShotsFaced | null = null,
 ): ReportMetrics {
   const mode = reportMode(minutes);
   const byId = new Map(stats.map((s) => [s.metric_id, s]));
@@ -157,6 +166,7 @@ export function buildReportMetrics(
       group === 'GK'
         ? { np_goals: null, assists: null }
         : { np_goals: total('np_goals'), assists: total('assists') },
+    faced,
   };
 }
 
@@ -187,17 +197,21 @@ export async function readReportMetrics(
     [playerId, compSeason],
   );
   const samples = new Map(attempts.map((a) => [a.metric_id, a.n]));
+  let faced: ShotsFaced | null = null;
   if (group === 'GK') {
     // The same shots the pipeline sums goals prevented over.
-    const [faced] = await db.all<{ n: number }>(
-      `SELECT count(*)::INTEGER AS n FROM shots
+    const [sums] = await db.all<{ n: number } & ShotsFaced>(
+      `SELECT count(*)::INTEGER AS n, (count(*) FILTER (WHERE is_goal))::INTEGER AS goals,
+              sum(xgot) AS xgot
+       FROM shots
        WHERE gk_id = ? AND NOT is_penalty AND xgot IS NOT NULL
          AND match_id IN (SELECT match_id FROM matches WHERE comp_season = ?)`,
       [playerId, compSeason],
     );
-    samples.set('gk_goals_prevented', faced?.n ?? 0);
+    samples.set('gk_goals_prevented', sums?.n ?? 0);
+    if (sums && sums.n > 0) faced = { goals: sums.goals, xgot: sums.xgot };
   }
-  return buildReportMetrics(group, minutes, stats, samples);
+  return buildReportMetrics(group, minutes, stats, samples, faced);
 }
 
 export function reportMetricsCard(

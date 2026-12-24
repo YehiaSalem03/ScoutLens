@@ -10,7 +10,7 @@
 import { ordinal, TUNABLES } from '@scoutlens/shared';
 import type { PlayerHeader } from './players.schemas';
 import { REPORT_PHRASES } from './report.catalog';
-import { reportMode, type ReportMetrics, type ReportRow } from './report.metrics';
+import { reportMode, type ReportMetrics, type ReportRow, type ShotsFaced } from './report.metrics';
 
 const POSITION_NAMES: Record<string, string> = {
   GK: 'goalkeeper',
@@ -65,11 +65,28 @@ function isSupported(row: ReportRow, side: Side): boolean {
   return side === 'strength' ? row.percentile_lo >= 50 : row.percentile_hi <= 50;
 }
 
+/**
+ * Goals prevented as the comparison behind it, "concedes fewer than expected: 32 goals from 42.2
+ * expected". Null when the two numbers do not say the same as the rank, so the plain phrase is used.
+ */
+function concededPhrase(faced: ShotsFaced | null, side: Side): string | null {
+  if (!faced) return null;
+  const { goals, xgot } = faced;
+  if (side === 'strength' ? goals >= xgot : goals <= xgot) return null;
+  const than = side === 'strength' ? 'fewer' : 'more';
+  return `concedes ${than} than expected: ${counted(goals, 'goal')} from ${xgot.toFixed(1)} expected`;
+}
+
 /** The best supported figures on one side, one per theme. */
-function findings(rows: readonly ReportRow[], side: Side, limit: number): Finding[] {
+function findings(metrics: ReportMetrics, side: Side, limit: number): Finding[] {
   const P = TUNABLES.player;
-  const candidates = rows.flatMap((row): Finding[] => {
-    const phrase = REPORT_PHRASES[row.metric_id]?.[side];
+  const candidates = metrics.rows.flatMap((row): Finding[] => {
+    // An estimated season reads as one sentence after a colon, with no room for the comparison.
+    const compared =
+      row.metric_id === 'gk_goals_prevented' && metrics.mode === 'ranked'
+        ? concededPhrase(metrics.faced, side)
+        : null;
+    const phrase = compared ?? REPORT_PHRASES[row.metric_id]?.[side];
     if (!phrase || row.percentile === null) return [];
     const named =
       side === 'strength'
@@ -115,15 +132,15 @@ function named(items: readonly Finding[], early: boolean): string {
     .join(' ');
 }
 
-/** Percentile ranks that may be read as a level: goals prevented is mostly luck within a season. */
+/** The figures the certainty line counts. Goals prevented has its own small-sample note instead. */
 const figuresOf = (rows: readonly ReportRow[]): ReportRow[] =>
   rows.filter((r) => r.percentile !== null && r.metric_id !== 'gk_goals_prevented');
 
 /** The figure furthest to one side, for a season where nothing is far enough to name. */
 function extreme(rows: readonly ReportRow[], side: Side): ReportRow | undefined {
   const sign = side === 'strength' ? -1 : 1;
-  return figuresOf(rows)
-    .filter((r) => REPORT_PHRASES[r.metric_id]?.[side])
+  return rows
+    .filter((r) => r.percentile !== null && REPORT_PHRASES[r.metric_id]?.[side])
     .sort((a, b) => sign * ((a.percentile as number) - (b.percentile as number)))[0];
 }
 
@@ -236,9 +253,9 @@ function judgement(header: SummaryHeader, metrics: ReportMetrics | null): [strin
   }
   const early = metrics.mode === 'estimated';
   const count = TUNABLES.player.highlightCount.value;
-  const strengths = findings(metrics.rows, 'strength', count);
+  const strengths = findings(metrics, 'strength', count);
   const warning = goalsWarning(header, metrics);
-  const weaknesses = findings(metrics.rows, 'weakness', warning ? count - 1 : count);
+  const weaknesses = findings(metrics, 'weakness', warning ? count - 1 : count);
 
   const noisy = figures.filter((r) => r.noisy).length;
   const nothing = (side: Side, lead: string): string => {
@@ -271,14 +288,14 @@ export function buildSummaryPoints(
   metrics: ReportMetrics | null,
 ): SummaryPoint[] {
   const [standsOut, worry, certainty] = judgement(header, metrics);
-  const luck =
+  const smallSample =
     header.position_group === 'GK'
-      ? ' Goals prevented is shown, but one season cannot separate it from luck.'
+      ? ' Goals prevented leaves out penalties and own goals, and comes from one season, which is a small sample.'
       : '';
   return [
     { id: 'type', text: typeText(header, metrics?.facts ?? null) },
     { id: 'stands_out', text: standsOut },
     { id: 'worry', text: worry },
-    { id: 'certainty', text: `${certainty}${luck}` },
+    { id: 'certainty', text: `${certainty}${smallSample}` },
   ];
 }

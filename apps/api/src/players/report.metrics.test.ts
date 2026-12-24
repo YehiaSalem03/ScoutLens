@@ -191,13 +191,20 @@ describe('readReportMetrics', () => {
        ('b', 2, 1, 'passes_attempted', 90, 500)`,
     );
     // Counted: on target, not a penalty, this season, this keeper.
-    const shot = (n: number, match: number, keeper: number, penalty: boolean, xgot: string) =>
-      `('00000000-0000-0000-0000-${String(n).padStart(12, '0')}', ${match}, ${keeper}, ${penalty}, ${xgot})`;
+    const shot = (
+      n: number,
+      match: number,
+      keeper: number,
+      penalty: boolean,
+      xgot: string,
+      goal = false,
+    ) =>
+      `('00000000-0000-0000-0000-${String(n).padStart(12, '0')}', ${match}, ${keeper}, ${penalty}, ${xgot}, ${goal})`;
     await conn.run(
-      `INSERT INTO shots (event_id, match_id, gk_id, is_penalty, xgot) VALUES ${[
+      `INSERT INTO shots (event_id, match_id, gk_id, is_penalty, xgot, is_goal) VALUES ${[
         shot(1, 1, 1, false, '0.3'),
-        shot(2, 1, 1, false, '0.6'),
-        shot(3, 1, 1, true, '0.8'),
+        shot(2, 1, 1, false, '0.6', true),
+        shot(3, 1, 1, true, '0.8', true),
         shot(4, 1, 1, false, 'NULL'),
         shot(5, 2, 1, false, '0.2'),
         shot(6, 1, 2, false, '0.2'),
@@ -230,5 +237,8 @@ describe('readReportMetrics', () => {
       noisy: false,
     });
     expect(data.pool_size).toBe(30);
+    expect(data.faced?.goals).toBe(1);
+    expect(data.faced?.xgot).toBeCloseTo(0.9);
+    expect((await readReportMetrics(db, 1, 'a', 'CB', 1000)).faced).toBeNull();
   });
 });

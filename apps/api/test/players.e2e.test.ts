@@ -365,7 +365,7 @@ describe('GET /players/:id/report', () => {
       .rows.find((r) => r['metric_id'] === 'gk_goals_prevented')!;
     expect(prevented['sample']).toBe(faced.meta['total_rows']);
     expect(gk.facts).toEqual({ np_goals: null, assists: null });
-    expect(gk.summary.points[3].text).toMatch(/cannot separate it from luck\.$/);
+    expect(gk.summary.points[3].text).toMatch(/one season, which is a small sample\.$/);
   });
 
   it('answers 404 for an unknown player', async () => {

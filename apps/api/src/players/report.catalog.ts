@@ -2,9 +2,9 @@
  * What the printed report shows for each position group, and the words it uses.
  *
  * Design position: the report is one page, so each group gets a chosen list, not every metric the
- * catalog ranks. Luck-heavy rates stay on the profile. A phrase is null where the figure must never
- * be praised or blamed: crossing volume is a style, and one season cannot separate goals prevented
- * from luck.
+ * catalog ranks. Luck-heavy rates stay on the profile. A phrase is null where the figure must not be
+ * read that way: crossing little is a style. Goals prevented can be named either way, always with a
+ * note that one season is a small sample.
  */
 import type { PositionGroupId } from '@scoutlens/shared';
 
@@ -88,7 +88,11 @@ export const REPORT_PHRASES: Readonly<Record<string, ReportPhrases>> = {
     'presses at once when the ball is lost',
     'rarely presses when the ball is lost',
   ),
-  gk_goals_prevented: phrases('saving', null, null),
+  gk_goals_prevented: phrases(
+    'saving',
+    'prevents more goals than most goalkeepers',
+    'prevents fewer goals than most goalkeepers',
+  ),
 };
 
 /** The table rows of each group, in the order they are printed. */

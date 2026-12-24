@@ -44,6 +44,7 @@ const figures = (rows: ReportRow[], over: Partial<ReportMetrics> = {}): ReportMe
   pool_size: 40,
   goals: NO_GOALS,
   facts: { np_goals: 6, assists: 19 },
+  faced: null,
   ...over,
 });
 
@@ -124,19 +125,65 @@ describe('buildSummaryPoints', () => {
     expect(unknown.worry).toContain('(10th percentile, less certain)');
   });
 
-  it('never blames crossing and never praises or blames goals prevented', () => {
-    const p = points(
-      figures([
-        at('crosses', 5, 1, 10),
-        at('gk_goals_prevented', 99, null, null),
-        at('xa', 60, 50, 70),
-      ]),
-    );
+  it('never blames crossing', () => {
+    const p = points(figures([at('crosses', 5, 1, 10), at('xa', 60, 50, 70)]));
     expect(p.standsOut).toBe(
       'Nothing ranks in the top quarter. The highest is xa (60th, likely 50 to 70).',
     );
     expect(p.worry).toBe(
       'Nothing here ranks in the bottom quarter. The lowest is xa (60th, likely 50 to 70).',
+    );
+  });
+
+  it('names goals prevented either way, with its range and the small-sample note', () => {
+    const keeper = (
+      percentile: number,
+      lo: number,
+      hi: number,
+      goals: number,
+      over: Partial<ReportMetrics> = {},
+    ) =>
+      points(
+        figures(
+          [
+            at('gk_goals_prevented', percentile, lo, hi, {
+              label: 'Goals prevented',
+              family: 'saving',
+              noisy: true,
+              reliable: false,
+            }),
+            at('pass_completion_pct', 50, 40, 60, { family: 'passing' }),
+          ],
+          { faced: { goals, xgot: 42.21 }, ...over },
+        ),
+        player({ position_group: 'GK' }),
+      );
+    const wide = keeper(98, 44, 93, 32);
+    expect(wide.standsOut).toBe(
+      'Concedes fewer than expected: 32 goals from 42.2 expected (98th percentile, likely 44 to 93, less certain).',
+    );
+    expect(wide.certainty).toBe(
+      'Fair. 2,000 minutes is enough for a published rank, but 1 point named above is less certain. Goals prevented leaves out penalties and own goals, and comes from one season, which is a small sample.',
+    );
+    expect(keeper(70, 40, 90, 40).standsOut).toBe(
+      'Nothing ranks in the top quarter. The highest is goals prevented (70th, likely 40 to 90).',
+    );
+    const low = keeper(13, 22, 63, 48);
+    expect(low.worry).toBe(
+      'Concedes more than expected: 48 goals from 42.2 expected (13th percentile, likely 22 to 63, less certain).',
+    );
+    expect(low.certainty).toContain(
+      '1 point named above is less certain. Goals prevented leaves out',
+    );
+    expect(keeper(40, 20, 60, 42).worry).toBe(
+      'Nothing here ranks in the bottom quarter. The lowest is goals prevented (40th, likely 20 to 60).',
+    );
+    // The rank and the goals disagree, the numbers are missing, or the season is only an estimate.
+    const plain = 'Prevents more goals than most goalkeepers (98th percentile';
+    expect(keeper(98, 60, 99, 43).standsOut).toContain(plain);
+    expect(keeper(98, 60, 99, 32, { faced: null }).standsOut).toContain(plain);
+    expect(keeper(98, 60, 99, 32, { mode: 'estimated' }).standsOut).toContain(
+      'Early signs only: prevents more goals than most goalkeepers (98th',
     );
   });
 
@@ -241,7 +288,7 @@ describe('buildSummaryPoints', () => {
       player({ position_group: 'GK' }),
     );
     expect(gk.certainty).toBe(
-      'Good. 2,000 minutes is enough for the one figure to be steady. Goals prevented is shown, but one season cannot separate it from luck.',
+      'Good. 2,000 minutes is enough for the one figure to be steady. Goals prevented leaves out penalties and own goals, and comes from one season, which is a small sample.',
     );
   });
 
