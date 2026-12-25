@@ -80,6 +80,77 @@ ScoutLens is ahead of goals plus assists in 3 of the 12 comparisons, level in 2 
 
 What I take from it: a plain average rewards all-rounders. One or two ordinary numbers were enough to push Vardy and Kanté off the list. That is a reason to look at the profile behind a score, not to change the rule now and claim a win.
 
+## Added later
+
+Two things were added at the author's request after every result above was known: a second measure and a combined shortlist. Neither changes the answer. The answer is still no, decided by VAEP alone, on the same picks. The rules of both are under "Changes" in [PROTOCOL.md](PROTOCOL.md), written before the final run.
+
+This test used ScoutLens's original ratings. We have since changed how centre-backs and midfielders are rated.
+
+### With danger stopped
+
+VAEP barely sees defending, so we later added a second measure that credits danger stopped. On that one, ScoutLens had 11 hits and goals plus assists had 9.
+
+It is VAEP plus the danger a player stopped by winning the ball or blocking the attack, less the danger that got past a player who was dribbled past, per 90 minutes after New Year. The picks, the peers and the hit line are the same as in the main test.
+
+| Method | Hits out of 25 | Hit rate | 95% interval | Random does as well |
+|---|---|---|---|---|
+| ScoutLens | 11 | 44% | 23% to 64% | 4.4% |
+| Goals plus assists | 9 | 36% | 19% to 52% | 20.5% |
+| Most minutes | 8 | 32% | 19% to 47% | 35.5% |
+| Random | 6.8 on average | 27% | 12% to 44% | |
+
+ScoutLens minus goals plus assists is 8 points, with an interval from -15 to +32.
+
+Every sensitivity check, in hits:
+
+| Check | ScoutLens | Goals plus assists | Most minutes | Random |
+|---|---|---|---|---|
+| Main test, 25 picks | 11 | 9 | 8 | 6.8 |
+| Only players with 900+ minutes | 11 | 8 | 8 | 7.7 |
+| Top 3 per position, 15 picks | 7 | 5 | 5 | 4.1 |
+| Stricter hit line, 75th percentile | 8 | 5 | 7 | 5.3 |
+| Looser hit line, 50th percentile | 12 | 13 | 13 | 10.5 |
+| Leaving out those who barely played | 11 of 22 | 9 of 25 | 8 of 25 | 7.1 of 22 |
+
+What to hold against it:
+
+- It was added after the results were known, and we had seen what it gave.
+- The lead is two hits, which could be luck.
+- It favours defenders in weaker teams, who have more danger to stop.
+- Counting loose balls, and weighing both parts equally, are our judgement. In a trial without loose balls, ScoutLens had 11 hits and goals plus assists had 10.
+
+For the three players, the second half on this measure was percentile 68.5 for Mahrez, over the hit line, 51.5 for Vardy, under it, and 68.9 for Kanté, over it. The picks do not change, so Kanté is still not on the ScoutLens shortlist.
+
+### Combined shortlist
+
+Taking turns between ScoutLens and goals plus assists gives 25 names. 15 had a strong second half, including Mahrez and Vardy. Random picks average about 7, and do as well as 15 about 3 times in 10,000. The list does not have Kanté.
+
+In each position it takes ScoutLens's 1st pick, then the 1st pick of goals plus assists, then each one's 2nd, and so on until there are five, skipping a name already on it. It is not a baseline.
+
+| Method | Hits out of 25 | Hit rate | 95% interval |
+|---|---|---|---|
+| Combined shortlist | 15 | 60% | 40% to 78% |
+| ScoutLens | 13 | 52% | 29% to 73% |
+| Goals plus assists | 13 | 52% | 30% to 75% |
+
+Every sensitivity check. Each cell shows hits by the main measure, then without shots, then with danger stopped.
+
+| Check | Combined shortlist | ScoutLens | Goals plus assists |
+|---|---|---|---|
+| Main test, 25 picks | 15 / 13 / 11 | 13 / 10 / 11 | 13 / 15 / 9 |
+| Only players with 900+ minutes | 13 / 14 / 9 | 12 / 12 / 11 | 14 / 14 / 8 |
+| Top 3 per position, 15 picks | 11 / 9 / 7 | 9 / 6 / 7 | 9 / 10 / 5 |
+| Stricter hit line, 75th percentile | 15 / 11 / 7 | 13 / 9 / 8 | 12 / 12 / 5 |
+| Looser hit line, 50th percentile | 17 / 19 / 13 | 15 / 17 / 12 | 17 / 16 / 13 |
+| Leaving out those who barely played | 15 / 13 / 11 of 23 | 13 / 10 / 11 of 22 | 13 / 15 / 9 of 25 |
+
+What to hold against it:
+
+- It was added after the results were known. ScoutLens alone had 13.
+- We tried other ways to combine them. Averaging the two scores gave about 11, and taking turns the other way round gave 16. ScoutLens goes first because it is the tool being tested, not because of the score.
+- Two more hits than either list alone could be luck. In tests on first-half matches only, taking turns averaged 12.9 hits against 12.6 for ScoutLens alone.
+- Without the value of shots, goals plus assists did better on its own: 15 against 13.
+
 *Data: StatsBomb Open Data, Premier League 2015/16. The full rules are in [PROTOCOL.md](PROTOCOL.md), and [RUN.md](RUN.md) shows how to repeat the test.*
 
 ## Short version for LinkedIn

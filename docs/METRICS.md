@@ -97,6 +97,107 @@ positions in 2d, key-metrics table in 3c), are the `groups` and `keyFor` fields 
 | AM_W | npxG, xA, key passes, dribbles completed, progressive carries |
 | ST | non-penalty goals, non-penalty shots, npxG, xA, touches in the box |
 
+## Position ratings
+
+Centre-backs, holding midfielders (6) and box-to-box or playmaking midfielders (8) each have a rating of their own, from 0 to 100. Other positions have none. The weights are in `packages/shared/src/ratings.ts` and nowhere else. The pipeline builds the ratings after the player metrics and before the team metrics (`data/pipeline/src/transforms/rating`), with tests in `rating.test.ts` over hand-worked figures.
+
+The key metrics above are unchanged. Similar players, player types, the type test and the case study still use them.
+
+### Who is rated
+
+A player needs the minutes bar of the season percentiles (900 in a league, 270 in a tournament) and a main position group of CB or DM_CM. Everyone else has no rating.
+
+### The two midfield groups
+
+Position names cannot separate a 6 from an 8, so the split uses how a midfielder plays, never how well. Four season measures per player, from all their located actions except `Ball Receipt*`:
+
+| Measure (`midfield_style`) | Definition |
+|---|---|
+| `height` | Average x of those actions. |
+| `defend_share` | Share of them that are a Duel, Interception, Ball Recovery, Block, Clearance, Pressure, Foul Committed or Dribbled Past. |
+| `create_share` | (key passes + passes into the box + shots + touches in the box) / actions. The overlap between these is intended. |
+| `final_third_share` | Passes into the final third / completed passes. |
+
+- **Fit.** k-means with two groups over the rated DM_CM players, each measure standardised with the pool's mean and sample standard deviation, 40 seeded restarts (`data/ml/ml/midfield`). The group whose centre defends more is the 6. The means, spreads and centres are committed as `data/ml/exports/midfield/midfield.json` with a content id, and `data:build` only applies them.
+- **Refit.** `node scripts/ml.mjs midfield --parquet ../build/parquet` after a `data:build`, then build again.
+- **Between roles.** When the distance to the nearer centre is at least 0.75 of the distance to the other, the player is between roles. They count in the pool of the nearer group only, and are also given a score and rank in the other.
+- **Why two groups and not three.** A third group would have had under 20 players, the smallest pool a percentile is worked out for.
+
+### The score
+
+- **Percentile.** Each stat is ranked inside the rating group's own pool with the formula of the season percentiles, and high is always good. A player between roles is placed in the second pool without being counted for anyone else in it.
+- **Missing stats.** A success rate with too few attempts is left out, and the other weights of its part share its place. A pool with under 20 values gives no percentile. A player with a whole part missing has no score.
+- **Score.** A part is the weighted average of its percentiles. The centre-back score is 0.8 x Defending + 0.2 x On the ball. A midfield rating has one part.
+- **Rank.** By score, then minutes, then the lower player id.
+
+### The weights and their reasons
+
+The weights are football judgement. They were fixed before the real build and were not fitted to any result.
+
+| Rating | Stat | Weight | Reason |
+|---|---|---|---|
+| CB: Defending (80%) | `interceptions` | 4 | Reading a pass and cutting it out is central to the job. |
+| CB: Defending (80%) | `aerials_won` | 3 | Centre-backs deal with most of the high balls into their area. |
+| CB: Defending (80%) | `aerial_win_pct` | 3 | Winning the header matters as much as how often one comes. |
+| CB: Defending (80%) | `tackles_won` | 3 | Takes the ball off an attacker directly. |
+| CB: Defending (80%) | `clearances` | 2 | Removes danger, though a team under pressure makes more of them. |
+| CB: Defending (80%) | `blocks` | 2 | Stops shots and passes on their way to goal. |
+| CB: Defending (80%) | `dribbled_past` | 2 | Being beaten by a dribble leaves the goal exposed. |
+| CB: Defending (80%) | `tackle_win_pct` | 1 | Counts least because centre-backs make too few tackles for a steady rate. |
+| CB: On the ball (20%) | `progressive_passes` | 4 | Passing forward is how a centre-back starts attacks. |
+| CB: On the ball (20%) | `progressive_carries` | 1 | Running the ball forward helps, but is a smaller part. |
+| 6 | `tackles_won` | 4 | Winning the ball in front of the defence is the core job. |
+| 6 | `interceptions` | 4 | Cutting out passes protects the defence. |
+| 6 | `ball_recoveries` | 4 | Picking up loose balls keeps attacks from restarting. |
+| 6 | `dribbled_past` | 2 | Being beaten by a dribble opens the way to the defence. |
+| 6 | `progressive_passes` | 2 | Moves the ball on once it has been won. |
+| 6 | `aerials_won` | 1 | High balls in midfield count, but are a smaller part. |
+| 6 | `pass_completion_pct` | 1 | Keeping the ball matters, but depends a lot on the team. |
+| 8 | `progressive_passes` | 4 | Passing forward is the core of the job. |
+| 8 | `xt_added` | 4 | Measures how much passes and carries move play into danger. |
+| 8 | `xa` | 3 | Shows the quality of the chances set up for others. |
+| 8 | `key_passes` | 2 | Shows how often a pass leads to a shot. |
+| 8 | `progressive_carries` | 2 | Running the ball forward breaks lines. |
+| 8 | `npxg` | 2 | An 8 is expected to get into positions to score. |
+| 8 | `tackles_won` | 2 | An 8 also has to win the ball back. |
+| 8 | `ball_recoveries` | 2 | Picking up loose balls is part of covering both boxes. |
+
+`dribbled_past` counts the other way round: fewer is better.
+
+Other choices:
+
+- **Pass accuracy does not rate a centre-back.** Across the 62 rated centre-backs its correlation with the team's possession is 0.81, so it mostly describes the team.
+- **No possession-adjusted stats.** In a trial they over-corrected and favoured defenders in big teams.
+- **Clearances count as good here**, although the app calls them neutral elsewhere, because a team under pressure makes more of them. That is why their weight is low.
+- **Tackle success weighs least.** Its odd and even match correlation is 0.31, because centre-backs make few tackles.
+- **Defending and On the ball are shown apart.** They are almost unrelated (correlation -0.02).
+
+### Where the ratings are used
+
+- **Position strength** for CB and DM_CM is the minutes-weighted mean of each player's own rating. A player with no rating carries no weight. Other groups keep the mean of the key metrics.
+- **The frozen build** of the case study skips ratings, so its tables are unchanged.
+- **Data version.** A `ratings_id` (weights and centres) is part of `data_version`.
+- **Tables.** `player_rating` (one row per player and group), `player_rating_metric` (weight and percentile of each stat) and `midfield_style`.
+
+### What was checked
+
+Premier League 2015/16. Three checks were fixed before the real build, and all passed. `data/ml/reports/ratings/checks.md` has the details, and `python -m ml.midfield.checks` (from `data/ml`) repeats them.
+
+| Check | Needed | Result |
+|---|---|---|
+| Players in each midfield group | at least 20 | 36 and 31 |
+| Same group in two random halves of the season | at least 80% | 88% |
+| Centre-back score against team possession | under 0.30 | 0.19 (0.63 with the key metrics) |
+
+### Limits
+
+- **Not shown to pick better players.** The ratings are meant as a fairer comparison. In a trial of the case study's January test with them, ScoutLens had about 12 hits of 25, against 13 with the key metrics.
+- **The season's ending was known** when the weights were chosen.
+- **Positioning cannot be seen.** A defender who is in the right place and never has to act gets no credit.
+- **The centre-back rating is less steady** than before, because defending is noisier than passing.
+- **All-round midfielders can drop**, because each is compared first with one group and its stats.
+- **One league and one season.** The centres were fitted on it and would be applied unchanged to another.
+
 ## Metric definitions
 
 Each metric has a hand-computed test in `metrics.test.ts` (`EXPECT` table, one row per catalog
@@ -310,7 +411,7 @@ columns are NULL (not 0) when the model was not applied.
 | GD bridge | xGD, then + finishing (GF - OGF - xGF), then + goalkeeping and opposition finishing (xGA - (GA - OGA)), then + net own goals (OGF - OGA), equals GD. Computed from the `team_season` row by `gdBridge`; the xG terms cancel in pairs so it closes identically. | Closes up to float noise below 1e-9. | `bridge.test.ts` (hand case and 500-case seeded property test), `team-metrics.test.ts`, `data:check` |
 | High turnovers | Open-play possessions the team started within 40 m of the opponent's goal (`TUNABLES.team.highTurnoverMetres`; x >= 120 - 40 x 1.0936 = 76.26 yards in the team's frame), and how many of them ended in a shot by the team (`high_turnover_shots`). A possession belongs to `events.possession_team_id` (StatsBomb's `possession_team`), and where it starts is its first event by that team with a location. Open play is the `Regular Play` and `From Counter` play patterns (`highTurnoverPlayPatterns`); every other pattern starts from a restart or the keeper. Season totals; the league rank is per match played, 1 = most. | Shoot-out events excluded. A possession that starts on the line but was won further back (a recovery at x 70 carried to x 80) is not one: only the start counts. | `high-turnovers.test.ts` (a hand-counted match with a pressure by the other team inside the possession, the line edge, a throw-in, a missing location and the tunable) |
 | League ranks | `rank()` within the comp_season: 1 = highest value, except xG against and PPDA where 1 = lowest (best defence, most intense press). Ties share a rank. NULL when the value is NULL. | | `team-metrics.test.ts` (ranks) |
-| Position strength | Per team and position group: the minutes-weighted mean of each player's mean key-metric percentile (percentiles are polarity-adjusted, so high = good). Weights are minutes for that team. Players with no percentile (below the minutes or pool bar) carry no weight. | `minutes` counts only weighted players. Under `minGroupMinutes` (450) the score is NULL and the row is kept so a screen can say why. Groups with no key metric get no row. | `team-metrics.test.ts` (weighting, bar at 449 and 450) |
+| Position strength | Per team and position group: the minutes-weighted mean of each player's score. For CB and DM_CM the score is the player's own [position rating](#position-ratings); for every other group, and in a build without ratings, it is the player's mean key-metric percentile (polarity-adjusted, so high = good). Weights are minutes for that team. Players with no score carry no weight. | `minutes` counts only weighted players. Under `minGroupMinutes` (450) the score is NULL and the row is kept so a screen can say why. Groups with no key metric get no row. | `team-metrics.test.ts` (weighting, bar at 449 and 450) |
 
 Team-level limits: PPDA and field tilt are match-level in the actor's frame and ignore score
 state; xPts ignores the correlation between a team's own shots (a chain of rebounds is not
