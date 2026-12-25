@@ -86,6 +86,26 @@ export function matchNames<T>(
   return [];
 }
 
+/**
+ * The id of a competition-season as a model may write it: the id itself, or words such as "Premier
+ * League 2015/16". Anything else is an error that lists what is loaded, because a season that is
+ * not there must not be answered from another one.
+ */
+export async function seasonId(db: Db, comp: string): Promise<string> {
+  const seasons = await db.all<{ comp_season: string; name: string; season_name: string }>(
+    'SELECT comp_season, name, season_name FROM competitions ORDER BY comp_season',
+  );
+  if (seasons.some((s) => s.comp_season === comp)) return comp;
+  const asked = comp.toLowerCase();
+  const year = /\b(?:19|20)\d\d\b/.exec(asked)?.[0];
+  const sameYear = seasons.filter((s) => year !== undefined && s.season_name.startsWith(year));
+  const named = sameYear.filter((s) => asked.includes(s.name.toLowerCase()));
+  const found = named.length > 0 ? named : sameYear;
+  if (found.length === 1 && found[0]) return found[0].comp_season;
+  const loaded = seasons.map((s) => `${s.name} ${s.season_name}`).join(', ');
+  throw new ToolInputError(`No season "${comp}" in the data. Loaded: ${loaded}. Leave comp out.`);
+}
+
 /** The competition-season a tool works in when the caller names none: the fullest one. */
 export async function resolveComp(db: Db, comp?: string): Promise<string> {
   if (comp) {

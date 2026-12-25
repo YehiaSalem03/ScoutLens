@@ -79,6 +79,11 @@ const MINUTE_MS = 60_000;
 const DEFAULT_COOLDOWN_MS = 60_000;
 
 export interface CompleteRequest {
+  /**
+   * Most time to spend on this request over all models, in ms. A caller sets it when it has a faster
+   * way to answer; models found overloaded are then passed over for a few minutes.
+   */
+  budgetMs?: number;
   kind: LlmKind;
   role: LlmRole;
   messages: LlmMessage[];
@@ -255,6 +260,17 @@ export function toOpenAiMessage(
   return { role: m.role, content: m.content };
 }
 
+/** Below this much time left, starting another request only wastes one of the day's. */
+const MIN_ATTEMPT_MS = 1_000;
+/** How long an overloaded model is passed over. Google's demand spikes last minutes, not seconds. */
+const BUSY_MODEL_MS = 3 * MINUTE_MS;
+
+/** A timeout, a dropped connection or a 5xx, as opposed to a request the provider refused. */
+function isOverload(err: unknown): boolean {
+  const { status } = err as { status?: number };
+  return status === undefined || status >= 500;
+}
+
 export class LlmClient {
   private readonly breakers = new Map<string, CircuitBreaker>();
   private readonly transports = new Map<string, LlmTransport>();
@@ -262,6 +278,12 @@ export class LlmClient {
   private readonly rests = new Map<string, Rest>();
   /** Lane id -> epoch ms of its requests in the last minute (per-key RPM pacing). */
   private readonly sent = new Map<string, number[]>();
+  /**
+   * `provider:model` -> until when it counts as overloaded. Being slow or refusing with a 5xx is the
+   * model's state, not a key's, so every key of it is passed over. Only requests with a time budget
+   * look at this: they have something else to fall back on.
+   */
+  private readonly busy = new Map<string, number>();
   /** `provider:model` -> where the next request starts in the key list. */
   private readonly cursor = new Map<string, number>();
   private readonly sleep: (ms: number) => Promise<void>;
@@ -429,17 +451,27 @@ export class LlmClient {
     const estimate = this.estimateTokens(req);
     const waitMax = TUNABLES.ai.rateLimitWaitMaxMs.value;
     let waitedForPacing = 0;
+    const deadline = req.budgetMs === undefined ? null : this.now() + req.budgetMs;
+    const outOfTime = () => deadline !== null && deadline - this.now() < MIN_ATTEMPT_MS;
 
     for (;;) {
       const failures: Array<{ provider: ProviderId; lane: string; message: string }> = [];
       let skippedBudget = false;
       let skippedCircuit = false;
       let soonest: number | null = null;
+      let skippedBusy = false;
 
       for (const [m, ref] of refs.entries()) {
+        const passOver = () =>
+          deadline !== null && (outOfTime() || (this.busy.get(modelKey(ref)) ?? 0) > this.now());
         // Read when the model is reached, so turns taken while waiting on another are seen.
         const lanes = this.lanesOf(ref);
         for (const [i, lane] of lanes.entries()) {
+          // Asked again for each key: the one before may have shown the model to be overloaded.
+          if (passOver()) {
+            skippedBusy = true;
+            break;
+          }
           const breaker = this.breakers.get(lane.id) as CircuitBreaker;
           try {
             ledger.checkBudget(lane.slot, lane.model, estimate);
@@ -468,7 +500,12 @@ export class LlmClient {
             const canHandOver =
               lanes.slice(i + 1).some((next) => this.usable(next)) ||
               refs.slice(m + 1).some((r) => this.lanesOf(r).some((next) => this.usable(next)));
-            const result = await this.callProvider(lane, req, canHandOver ? 0 : undefined);
+            const result = await this.callProvider(
+              lane,
+              req,
+              canHandOver || deadline !== null ? 0 : undefined,
+              deadline,
+            );
             breaker.onSuccess();
             return result;
           } catch (e) {
@@ -477,7 +514,11 @@ export class LlmClient {
             if ((e as { status?: number }).status === 429) {
               breaker.release();
               this.rest(lane, e);
-            } else breaker.onFailure();
+            } else {
+              breaker.onFailure();
+              if (deadline !== null && isOverload(e))
+                this.busy.set(modelKey(ref), this.now() + BUSY_MODEL_MS);
+            }
             const message = (e as Error).message;
             failures.push({ provider: lane.provider.id, lane: lane.id, message });
             this.deps.logger?.warn(`LLM lane ${lane.id} failed: ${message}`);
@@ -490,6 +531,7 @@ export class LlmClient {
           failures.map((f) => ({ provider: f.provider, message: f.message })),
         );
       }
+      if (skippedBusy) throw new LlmUnavailableError('The AI models are busy.', 'rate_limited');
       // Every usable lane is inside its per-minute window: a short wait beats refusing the user.
       if (soonest !== null) {
         if (waitedForPacing + soonest <= waitMax) {
@@ -559,6 +601,7 @@ export class LlmClient {
     lane: Lane,
     req: CompleteRequest,
     rateLimitWaitMaxMs?: number,
+    deadline: number | null = null,
   ): Promise<LlmResult> {
     const { provider, model } = lane;
     const profile = modelProfile(provider.id, model);
@@ -567,7 +610,10 @@ export class LlmClient {
       messages: req.messages,
       maxOutputTokens: req.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
       tokenParam: profile.tokenParam,
-      timeoutMs: this.deps.config.timeoutMs,
+      timeoutMs:
+        deadline === null
+          ? this.deps.config.timeoutMs
+          : Math.min(this.deps.config.timeoutMs, deadline - this.now()),
       ...(profile.reasoningEffort ? { reasoningEffort: profile.reasoningEffort } : {}),
       ...(req.temperature !== undefined ? { temperature: req.temperature } : {}),
       ...(req.tools?.length ? { tools: req.tools } : {}),
@@ -586,7 +632,8 @@ export class LlmClient {
         return transport.complete({ ...request });
       },
       {
-        maxRetries: this.deps.config.maxRetries,
+        // On a time budget another model is a better use of it than the same one again.
+        maxRetries: deadline === null ? this.deps.config.maxRetries : 0,
         sleep: this.sleep,
         ...(rateLimitWaitMaxMs !== undefined ? { rateLimitWaitMaxMs } : {}),
         adapt: (err) => adaptRequest(err, request, fixed),

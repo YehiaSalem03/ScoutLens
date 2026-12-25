@@ -65,6 +65,8 @@ function citeFigure(f: Figure, registry: FactRegistry, handle: string): string {
 
   const display = formatFigure(f.value);
   const id = register(f.value, display, f.unit, f.label);
+  if (f.unit === 'rank') return `${ordinal(f.value)} [${id}]`;
+  if (f.unit === 'place') return `${ordinal(f.value)} [${id}] in this list, not in the league`;
   const main = `${display}${f.unit === '%' ? '%' : ''} [${id}]${UNIT_WORDS[f.unit] ?? ''}`;
   const notes: string[] = [];
   if (f.percentile !== undefined) {
@@ -76,13 +78,53 @@ function citeFigure(f: Figure, registry: FactRegistry, handle: string): string {
   return notes.length > 0 ? `${main} (${notes.join('; ')})` : main;
 }
 
+/** Field-name parts that are not plain words. */
+const KEY_WORDS: Record<string, string> = {
+  np: 'non-penalty',
+  npxg: 'non-penalty xG',
+  xg: 'xG',
+  xa: 'xA',
+  xt: 'xT',
+  xpts: 'xPts',
+  vaep: 'VAEP',
+  ppda: 'PPDA',
+  sca: 'shot-creating actions',
+  pct: 'rate',
+};
+
+const POSITION_WORDS: Record<string, string> = {
+  GK: 'goalkeeper',
+  CB: 'centre-back',
+  FB: 'full-back',
+  DM_CM: 'central midfielder',
+  AM_W: 'attacking midfielder or winger',
+  ST: 'striker',
+};
+
+/** `np_goals` as "non-penalty goals": a model repeats the words it is shown. */
+export function keyWords(key: string): string {
+  if (!/^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/.test(key)) return key;
+  return key
+    .split('_')
+    .map((part) => KEY_WORDS[part] ?? part)
+    .join(' ');
+}
+
+function inWords(value: unknown, registry: FactRegistry, handle: string): unknown {
+  if (isFigure(value)) return citeFigure(value, registry, handle);
+  if (typeof value === 'string') return POSITION_WORDS[value] ?? value;
+  if (Array.isArray(value)) return value.map((v) => inWords(v, registry, handle));
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([k, v]) => [keyWords(k), inWords(v, registry, handle)]),
+  );
+}
+
 /** A tool's rows as the model reads them, such as `0.51 [f12] (91st percentile [f13], elite)`. */
 export function annotate(
   outcome: Pick<DataOutcome, 'data'>,
   registry: FactRegistry,
   handle = 'data',
 ): string {
-  return JSON.stringify(outcome.data, (_key, value: unknown) =>
-    isFigure(value) ? citeFigure(value, registry, handle) : value,
-  );
+  return JSON.stringify(inWords(outcome.data, registry, handle));
 }

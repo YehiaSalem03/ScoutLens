@@ -11,7 +11,7 @@
  *
  * Other choices:
  * - A turn cut off by the output limit is asked again, never shown.
- * - When no strong model can write, the light one writes through the same checks.
+ * - When no strong model can write within the time budget, the light one writes through the same checks.
  * - History is capped and every user message is stripped and length-capped: the client resends the
  *   conversation, so it is untrusted input.
  * - The table under an answer and the follow-up buttons are built by rule, at no model cost.
@@ -132,6 +132,8 @@ export interface LoopMode {
   onWriting?: () => void;
   /** Text when no model's words can be shown; default is built from the tool rows. */
   summarise?: (results: readonly ToolResult[]) => string;
+  /** True when nobody is waiting: a strong model may take as long as it needs. */
+  patient?: boolean;
   /** False for answers that carry no follow-up buttons. */
   followUps?: boolean;
 }
@@ -196,6 +198,8 @@ const cancelled = () => new Stop('provider', 'The request was cancelled.');
 class Turn {
   readonly state = new AgentState();
   calls = 0;
+  /** Time spent waiting for the strong models, over this turn's drafts. */
+  private writingMs = 0;
 
   constructor(
     readonly input: ChatLoopInput,
@@ -213,7 +217,7 @@ class Turn {
     role: LlmRole,
     of: 'tools' | 'answer',
     messages: LlmMessage[],
-    tools?: ReturnType<typeof toolSpecs>,
+    { tools, budgetMs }: { tools?: ReturnType<typeof toolSpecs>; budgetMs?: number } = {},
   ): Promise<LlmResult> {
     let asked = messages;
     for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -226,6 +230,7 @@ class Turn {
           role,
           messages: asked,
           ...(tools ? { tools } : {}),
+          ...(budgetMs !== undefined ? { budgetMs } : {}),
           maxOutputTokens:
             of === 'answer'
               ? CHAT_LIMITS.writeMaxOutputTokens.value
@@ -247,15 +252,29 @@ class Turn {
     throw new Stop('output', 'The AI answer was cut off, so the computed summary is shown.');
   }
 
-  /** The strong models write; when none can, the light one does, through the same checks. */
+  /** How long the strong models may take over the next draft. */
+  private writeBudget(): number {
+    const left = CHAT_LIMITS.writeTotalMs.value - this.writingMs;
+    return Math.max(CHAT_LIMITS.writeMinMs.value, Math.min(CHAT_LIMITS.writeBudgetMs.value, left));
+  }
+
+  /** The strong models write; when none can in time, the light one does, through the same checks. */
   async write(messages: LlmMessage[]): Promise<string> {
     let result: LlmResult;
+    const started = Date.now();
     try {
-      result = await this.call('write', 'answer', messages);
+      result = await this.call(
+        'write',
+        'answer',
+        messages,
+        this.input.mode?.patient ? {} : { budgetMs: this.writeBudget() },
+      );
     } catch (e) {
       if (!(e instanceof LlmError)) throw e;
       this.input.logger?.warn(`no strong model could write: ${e.reason}`);
       result = await this.call('lookup', 'answer', messages);
+    } finally {
+      this.writingMs += Date.now() - started;
     }
     const text = extractAnswer(result.content);
     if (!text)
@@ -433,7 +452,7 @@ async function lookUp(
   for (let round = 0; round < rounds; round += 1) {
     let result: LlmResult;
     try {
-      result = await turn.call('lookup', 'tools', messages, tools);
+      result = await turn.call('lookup', 'tools', messages, { tools });
     } catch (e) {
       // With results in hand the writer can still answer from them.
       if (e instanceof LlmError && turn.state.queried) break;
@@ -493,7 +512,9 @@ async function lookUpMore(
     content: `The writer still needs: ${sanitiseUserText(need)}. Call the tools for it, or reply DONE.`,
   });
   try {
-    const result = await turn.call('lookup', 'tools', messages, toolSpecs(offered));
+    const result = await turn.call('lookup', 'tools', messages, {
+      tools: toolSpecs(offered),
+    });
     if (result.toolCalls.length > 0) messages.push(...(await turn.runCalls(result, offered)));
   } catch (e) {
     if (!(e instanceof LlmError)) throw e;

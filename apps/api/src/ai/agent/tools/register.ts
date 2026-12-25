@@ -17,6 +17,9 @@ import type { ToolOutcome } from '../agent-state';
 import { figure, type DataOutcome } from '../data/figures';
 import type { ToolResult } from '../results';
 
+/** Points of a season-long line a model is shown, besides its high, low and end. */
+const LINE_POINTS = 8;
+
 const LABEL_KEYS = ['label', 'name', 'metric', 'metric_label', 'title', 'key'] as const;
 const SKIPPED_NUMBER = /(^|_)(id|x|y|idx|index|minute|rank_of|of)$/i;
 const SKIPPED_TEXT = /(^|_)(id|unit|kind|polarity|colour|color|type)$/i;
@@ -115,11 +118,40 @@ function cardData(outcome: ToolOutcome): Record<string, unknown> {
     return out;
   };
 
+  /** A line over the season: its high, its low, its end and an even spread of the rest. */
+  const line = (card: Card, name: string, points: readonly unknown[]) => {
+    const known = points.flatMap((p, i) => {
+      const value = (p as { value?: unknown } | null)?.value;
+      return typeof value === 'number' && Number.isFinite(value) ? [{ i, value }] : [];
+    });
+    const byValue = [...known].sort((a, b) => a.value - b.value);
+    const step = Math.max(1, Math.ceil(known.length / LINE_POINTS));
+    const keep = new Set([
+      byValue[0]?.i,
+      byValue.at(-1)?.i,
+      known.at(-1)?.i,
+      ...known.filter((_, at) => at % step === 0).map((p) => p.i),
+    ]);
+    return known
+      .filter((p) => keep.has(p.i))
+      .map((p) => {
+        // "M14" is how a chart axis writes it.
+        const at = readable(card.labels[p.i] ?? `point ${p.i + 1}`).replace(/^M(\d+)$/, 'match $1');
+        const mark = p.i === byValue.at(-1)?.i ? 'high' : p.i === byValue[0]?.i ? 'low' : null;
+        return {
+          at,
+          ...(mark ? { mark } : {}),
+          value: figureOf(p.value, `${name}, ${at}`, ''),
+        };
+      });
+  };
+
   const series = (card: Card) =>
     card.series.slice(0, rowCap).flatMap((s, i) => {
+      const name = typeof s['name'] === 'string' ? s['name'] : `series ${i + 1}`;
+      if (Array.isArray(s['points'])) return [{ name, points: line(card, name, s['points']) }];
       const values = s['values'];
       if (!Array.isArray(values)) return [];
-      const name = typeof s['name'] === 'string' ? s['name'] : `series ${i + 1}`;
       const points = values.slice(0, rowCap).flatMap((v: unknown, j) => {
         if (typeof v !== 'number' || !Number.isFinite(v)) return [];
         const at = readable(card.labels[j] ?? `point ${j + 1}`);
@@ -133,6 +165,7 @@ function cardData(outcome: ToolOutcome): Record<string, unknown> {
     .filter((c) => c.has_data && !NON_NARRATABLE_TYPES.has(c.type) && (!wanted || wanted.has(c.id)))
     .map((card) => ({
       card: card.title,
+      ...(card.subtitle ? { shows: card.subtitle } : {}),
       ...(card.kpis.length > 0
         ? { kpis: card.kpis.slice(0, rowCap).map((r) => row(r, card.title)) }
         : {}),

@@ -18,7 +18,15 @@ import type { Db } from '../../../data/duckdb.service';
 import { similarQuerySchema } from '../../../similarity/similarity.schemas';
 import type { SimilarityService } from '../../../similarity/similarity.service';
 import { ToolInputError } from '../tools/types';
-import { Entities, figure, inSentence, sampleNote, shownName, type DataOutcome } from './figures';
+import {
+  ageFigure,
+  Entities,
+  figure,
+  inSentence,
+  sampleNote,
+  shownName,
+  type DataOutcome,
+} from './figures';
 import { findPlayer, findTeam, readPlayers, resolveComp, type PlayerRow } from './resolve';
 
 /** Season totals the catalog does not list: every goal, and finishing against xG. */
@@ -216,6 +224,10 @@ export async function rankPlayers(
   if (target) entities.player(target.player_id, shownName(target));
 
   const names = readers.map((r) => r.label).join(', ');
+  // First in a narrowed list is not first in the league, so it is not called a rank.
+  const narrowed = Object.entries(args).some(
+    ([key, v]) => v !== undefined && !['metrics', 'order_by', 'limit', 'comp'].includes(key),
+  );
   const rows = sorted.slice(0, limit).map((p, i) => {
     const name = entities.player(p.player_id, shownName(p));
     const sample = sampleNote(p.minutes);
@@ -238,12 +250,16 @@ export async function rankPlayers(
         totals[r.id] = figure(m?.total, `${name} ${r.label} in the season`, 'season total');
     }
     return {
-      rank: figure(i + 1, `${name} place on ${names}, rank of ${sorted.length}`, 'rank'),
+      rank: figure(
+        i + 1,
+        `${name} place on ${names}, ${narrowed ? 'place' : 'rank'} of ${sorted.length}`,
+        narrowed ? 'place' : 'rank',
+      ),
       name,
       team: entities.team(p.team_id, p.team),
       position: p.position_group,
       role: p.role,
-      age: figure(p.age, `${name} age at the season start`, 'years'),
+      age: ageFigure(p.age, name),
       minutes: figure(p.minutes, `${name} minutes`, 'minutes'),
       ...(sample ? { sample } : {}),
       ...(target

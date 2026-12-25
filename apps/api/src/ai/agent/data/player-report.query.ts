@@ -9,7 +9,15 @@
 import { TUNABLES, metricById } from '@scoutlens/shared';
 import type { Db } from '../../../data/duckdb.service';
 import { similarQuerySchema } from '../../../similarity/similarity.schemas';
-import { Entities, figure, inSentence, sampleNote, shownName, type DataOutcome } from './figures';
+import {
+  ageFigure,
+  Entities,
+  figure,
+  inSentence,
+  sampleNote,
+  shownName,
+  type DataOutcome,
+} from './figures';
 import type { Similar } from './rank-players.query';
 import { findPlayer, type PlayerRow } from './resolve';
 
@@ -145,7 +153,7 @@ export async function playerReport(
       team: entities.team(p.team_id, p.team),
       position: group,
       role: p.role,
-      age: figure(p.age, `${name} age at the season start`, 'years'),
+      age: ageFigure(p.age, name),
       minutes: figure(p.minutes, `${name} minutes`, 'minutes'),
       matches: figure(p.matches, `${name} matches`, 'matches'),
       ...(sample ? { sample } : {}),
@@ -237,7 +245,7 @@ async function readSimilar(
     return {
       name,
       team: entities.team(r.team_id, r.team_name),
-      age: figure(r.age_at_start, `${name} age at the season start`, 'years'),
+      age: ageFigure(r.age_at_start, name),
       minutes: figure(r.minutes, `${name} minutes`, 'minutes'),
       similarity: figure(r.score, `${name} similarity to ${shownName(p)}`),
     };

@@ -93,7 +93,8 @@ const NOUNS: ReadonlyArray<[noun: RegExp, label: RegExp]> = [
   [/^xA$/i, /\bxA\b|expected assists/i],
 ];
 /** Past one of these the noun belongs to something else: "0.11 xG per shot". */
-const STOP = /^(?:per|from|of|in|and|to|at|for|on|with|but|while|than|as|by|against|is|are|was)$/i;
+const STOP =
+  /^(?:per|from|of|in|and|to|at|for|on|with|but|while|than|as|by|over|across|among|after|before|out|within|through|despite|alongside|against|is|are|was)$/i;
 
 export function wrongMeasure(line: string, end: number, fact: Fact): MeaningProblem | null {
   const label = `${fact.evidence.field} ${fact.unit ?? ''}`;

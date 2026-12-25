@@ -386,3 +386,71 @@ describe('a refused or spent lane', () => {
     expect(lines.some((l) => l.includes('"slot":"gemini#2"'))).toBe(true);
   });
 });
+
+describe('a request with a time budget', () => {
+  const write = (client: LlmClient, budgetMs?: number) =>
+    client.complete({
+      kind: 'chat',
+      role: 'write',
+      messages: msgs,
+      ...(budgetMs === undefined ? {} : { budgetMs }),
+    });
+  const overloaded = () => Object.assign(new Error('high demand'), { status: 503 });
+
+  it('gives each request only the time that is left', async () => {
+    const seen: Array<[string, number]> = [];
+    const run: Run = async (req) => {
+      seen.push([req.model, req.timeoutMs]);
+      return ok('x');
+    };
+    const { client } = setup({ [KEYS.a]: run });
+    await write(client, 2_000);
+    expect(seen).toEqual([[HELIUM.model, 2_000]]);
+  });
+
+  it('leaves an overloaded model after one key and passes over it for a few minutes', async () => {
+    const models: string[] = [];
+    const run: Run = async (req) => {
+      models.push(req.model);
+      if (req.model === HELIUM.model && models.length < 4) throw overloaded();
+      return ok('x');
+    };
+    const { client, advance } = setup({ [KEYS.a]: run, [KEYS.b]: run, [KEYS.c]: run });
+    await write(client, 20_000);
+    expect(models).toEqual([HELIUM.model, LITE.model]);
+    await write(client, 20_000);
+    expect(models).toEqual([HELIUM.model, LITE.model, LITE.model]);
+    advance(4 * 60_000);
+    await write(client, 20_000);
+    expect(models.at(-1)).toBe(HELIUM.model);
+  });
+
+  it('stops when the time is gone, so the caller can use its faster way', async () => {
+    let advance = (_ms: number) => {};
+    const s = setup({
+      [KEYS.a]: async () => {
+        advance(20_000);
+        throw new Error('Request timed out.');
+      },
+    });
+    advance = s.advance;
+    await expect(write(s.client, 20_000)).rejects.toThrow(/timed out/);
+    expect(s.calls).toEqual([KEYS.a]);
+  });
+
+  it('does not make a request without a budget skip the model', async () => {
+    let fail = true;
+    const models: string[] = [];
+    const run: Run = async (req) => {
+      models.push(req.model);
+      if (fail) throw overloaded();
+      return ok('x');
+    };
+    const { client } = setup({ [KEYS.a]: run, [KEYS.b]: run, [KEYS.c]: run, [KEYS.groq]: run });
+    await expect(write(client, 20_000)).rejects.toThrow();
+    fail = false;
+    models.length = 0;
+    await write(client);
+    expect(models).toEqual([HELIUM.model]);
+  });
+});

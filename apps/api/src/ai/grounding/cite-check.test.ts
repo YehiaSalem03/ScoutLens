@@ -60,6 +60,19 @@ describe('parseAnswer', () => {
   });
 });
 
+describe('parseAnswer on a light model', () => {
+  it('reads an unlabelled closing question as the follow-up, and drops a stray tool call', () => {
+    const blocks = parseAnswer(
+      'get_card(id=7)\n**A verdict.**\n- Watch: Against: care.\nWho plays like Testman?',
+    );
+    expect(blocks.map((b) => [b.type, b.text])).toEqual([
+      ['verdict', 'A verdict.'],
+      ['caution', 'Against: care.'],
+      ['next', 'Who plays like Testman?'],
+    ]);
+  });
+});
+
 describe('checkAnswer', () => {
   it('passes an answer whose figures, words and names all hold up', () => {
     expect(
@@ -201,5 +214,16 @@ describe('checkAnswer', () => {
     const answer =
       '**Testford are direct.**\n- They play the most direct football in the league (1st [f1]).';
     expect(checkAnswer(answer, own, entities, names, '')).toEqual([]);
+  });
+
+  it('reads match ranges and "after" clauses as they are meant', () => {
+    expect(
+      codes('Matches 11-15, 21-25 and 31-35 were the best runs of a 38-match season.'),
+    ).toEqual([]);
+    expect(codes('He scored 0.51 [f1] per 90 over 3378 [f9] minutes.')).toEqual([]);
+  });
+
+  it('refuses field names in the prose', () => {
+    expect(codes('He has 0.51 [f1] np_goals per 90.')).toContain('format');
   });
 });

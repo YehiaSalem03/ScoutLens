@@ -65,6 +65,15 @@ export function inSentence(label: string): string {
   return /^[A-Z][a-z-]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label;
 }
 
+/** An age as people give it, in whole years; it stays on the birthday side of the rounding. */
+export function ageFigure(age: number | null | undefined, name: string): Figure | null {
+  return figure(
+    age === null || age === undefined ? null : Math.floor(age),
+    `${name} age at the season start`,
+    'years',
+  );
+}
+
 /** The warning on a player's figures below the per-90 minutes bar. */
 export function sampleNote(minutes: number, bar = TUNABLES.metrics.minMinutesLeague.value) {
   return minutes < bar ? 'small sample: treat as a rough guide' : undefined;

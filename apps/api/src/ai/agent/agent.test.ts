@@ -735,6 +735,13 @@ describe('follow-ups', () => {
     expect(out).not.toContain('How is Alex Example playing?');
   });
 
+  it('do not offer the comparison the writer already asked for', () => {
+    const next = 'How does Blake Sample compare with Alex Example in the air?';
+    expect(buildFollowUps({ cited, asked: 'x', next })).not.toContain(
+      'Compare Alex Example with Blake Sample.',
+    );
+  });
+
   it('are empty when the answer cited no name, and skip one the screen would refuse', () => {
     expect(buildFollowUps({ cited: [], asked: 'x' })).toEqual([]);
     expect(buildFollowUps({ cited: [{ kind: 'player', name: 'Odds Bet' }], asked: 'x' })).toEqual(

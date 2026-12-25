@@ -242,6 +242,11 @@ async function matchDetail(
       return {
         name,
         team: sideName(b.team_id),
+        goals: figure(
+          scorers.filter((g) => g.player_id === b.player_id).length,
+          `${name} goals, ${against}`,
+          'goals',
+        ),
         vaep: figure(b.value, `${name} VAEP, ${against}`, 'VAEP'),
       };
     }),

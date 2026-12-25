@@ -55,11 +55,14 @@ export function parseAnswer(text: string): RawBlock[] {
   const blocks: RawBlock[] = [];
   for (const line of splitCites(text).normalize('NFC').split(/\r?\n/)) {
     if (!line.trim()) continue;
+    // A light model sometimes writes the tool call it would like to make.
+    if (/^\s*[a-z]+(?:_[a-z]+)+\(.*\)\s*$/.test(line)) continue;
     const bullet = BULLET.test(line);
     const body = line
       .replace(BULLET, '')
       .replace(/^\s*#+\s*/, '')
       .replace(/\*\*|__/g, '')
+      .replace(/^\s*(?:watch|against)\s*:\s*(?=(?:watch|against)\s*:)/i, '')
       .trim();
     if (!body) continue;
     const last = blocks.at(-1);
@@ -76,6 +79,12 @@ export function parseAnswer(text: string): RawBlock[] {
     else if (bullet) type = 'point';
     else type = blocks.length === 0 ? 'verdict' : 'para';
     blocks.push({ type, text: next ? body.slice(next[0].length) : body, source: line });
+  }
+  // The follow-up question, when its label was forgotten.
+  const end = blocks.at(-1);
+  if (end?.type === 'para' && blocks.length > 2 && /\?$/.test(end.text)) {
+    end.type = 'next';
+    end.source = `Next: ${end.source.trim()}`;
   }
   return blocks;
 }
@@ -114,7 +123,8 @@ const NOT_FIGURES: RegExp[] = [
   /\b20[12]\d(?:\s*[/–-]\s*(?:20)?\d\d)?\b(?!\s*(?:\[|%|minutes|passes|touches|actions))/g,
   /\b(?:false|number|no\.|shirt)\s*\d{1,2}\b/gi,
   /\b(?:1st|2nd) half\b|\b(?:6|18)-yard\b|\b1[- ]?v[- ]?1\b/gi,
-  /\bmatch(?:es)?\s+\d{1,2}\s*(?:-|–|to)\s*\d{1,2}\b/gi,
+  /\bmatch(?:es)?\s+\d{1,2}\s*(?:-|–|to)\s*\d{1,2}(?:(?:,\s*and|,|\s+and)\s+\d{1,2}\s*(?:-|–|to)\s*\d{1,2})*\b/gi,
+  /\b\d{1,2}-(?:match|game)\b|\bmatch\s+\d{1,2}\b/gi,
 ];
 
 const AGE_IN_QUESTION =
@@ -362,6 +372,8 @@ export function checkAnswer(
       );
     }
 
+    const field = /\b[a-z]+(?:_[a-z0-9]+)+\b/.exec(line);
+    if (field) add('format', `Write "${field[0]}" in ordinary words.`, field[0]);
     const spelled = spelledNumber(line);
     if (spelled) add(spelled.code, spelled.message, spelled.excerpt);
 

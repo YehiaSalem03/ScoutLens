@@ -40,7 +40,7 @@ describe('annotate', () => {
     expect(out.rows[0].pass).toBe('87.78% [f1] (small sample)');
     expect(out.rows[1].drivers).toBe('-3.6 [f2]');
     expect(out.rows[2].strength).toBe('22nd percentile [f3] (weak)');
-    expect(out.match_id).toBe(7);
+    expect(out['match id']).toBe(7);
     expect(registry.get('f1')?.lowSample).toBe(true);
     expect(registry.kindOf('f2')).toBe('cause');
     expect(registry.get('f3')?.band).toBe('below_average');
@@ -61,5 +61,15 @@ describe('annotate', () => {
 
   it('separates citations written together', () => {
     expect(splitCites('a [f1, f2; f3] b')).toBe('a [f1][f2][f3] b');
+  });
+
+  it('puts field names and position codes in words', () => {
+    const { out } = read({ np_goals: 'x', aerial_win_pct: 'x', npxg: 'x', position: 'DM_CM' });
+    expect(out).toEqual({
+      'non-penalty goals': 'x',
+      'aerial win rate': 'x',
+      'non-penalty xG': 'x',
+      position: 'central midfielder',
+    });
   });
 });

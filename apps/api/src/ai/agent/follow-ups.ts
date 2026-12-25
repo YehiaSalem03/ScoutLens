@@ -106,6 +106,9 @@ export function buildFollowUps({
       break;
     const text = (kind === 'player' ? player : team)[key]?.(byKind[kind]);
     if (!text || done.has(key) || done.has(`${key}:${byKind[kind][0]}`)) continue;
+    // The writer's own question may already be the comparison.
+    if (key === 'compare' && next && byKind[kind].slice(0, 2).every((n) => next.includes(n)))
+      continue;
     // A name that happens to trip the cannot-answer screen would send a refused question.
     if (sameQuestion(text, asked) || out.some((q) => sameQuestion(q, text)) || screenQuestion(text))
       continue;

@@ -66,6 +66,19 @@ export const CHAT_LIMITS = {
     value: 2_500,
     provenance: `${DESIGN}a strong model's thinking and a 1,200 character answer fit.`,
   },
+  writeBudgetMs: {
+    value: 20_000,
+    provenance:
+      'Helium answered in 4 to 12 s when quiet and took 20 to 80 s when Google was overloaded (25 Dec 2026).',
+  },
+  writeTotalMs: {
+    value: 32_000,
+    provenance: `${DESIGN}a first draft and its retry together, before the light model takes over.`,
+  },
+  writeMinMs: {
+    value: 6_000,
+    provenance: `${DESIGN}a retry with less time than this would only be cut off.`,
+  },
   answerMaxChars: {
     value: 1_200,
     provenance: `${DESIGN}a verdict and four points read at a glance in the docked panel.`,

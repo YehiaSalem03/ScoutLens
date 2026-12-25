@@ -5,6 +5,7 @@
  * results differ from the chances comes from the same bridge the page draws (`gdBridge`), with the
  * direction put in words so a sign cannot be read the wrong way round.
  */
+import { blockMarks } from './block-marks';
 import { formationLabel } from '@scoutlens/shared';
 import type { Db, SqlValue } from '../../../data/duckdb.service';
 import type { TeamSeasonRow } from '../../../teams/context';
@@ -215,6 +216,7 @@ export async function teamReport(db: Db, args: TeamReportArgs): Promise<DataOutc
     tackles_won: await byMetric('tackles_won', 'tackles won', 'tackles'),
   };
 
+  const marks = blockMarks(blocks);
   return {
     title: `Report on ${team}`,
     data: {
@@ -299,8 +301,9 @@ export async function teamReport(db: Db, args: TeamReportArgs): Promise<DataOutc
           return [where, sums(r, where)];
         }),
       ),
-      season_in_blocks: blocks.map((r) => ({
+      season_in_blocks: blocks.map((r, i) => ({
         matches: `matches ${r.first}-${r.last}`,
+        ...(marks[i]?.length ? { stands_out: marks[i].join('; ') } : {}),
         ...sums(r, `matches ${r.first}-${r.last}`),
       })),
       key_players: keyPlayers,

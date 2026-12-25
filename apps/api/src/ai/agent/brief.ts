@@ -131,6 +131,13 @@ export function lookupBrief(): string {
   ].join('\n');
 }
 
+const WRITER_STYLE: readonly string[] = [
+  'Write short, plain sentences a coach could read aloud. Each bullet makes one point: say it in football words first, then give the figures as proof.',
+  'Two or three figures in a bullet at most. Choose the ones that decide the question; leave out minutes, similarity scores and places in a shortlist unless they matter to it.',
+  'Keep the opening sentence free of figures unless the question asks for one.',
+  'Say "1st" or "2nd in the league", never "rank 1". Turn field names into words: "is rarely dribbled past", not "elite dribbled past".',
+];
+
 const WRITER_RULES: readonly string[] = [
   'Write every number in digits, copied from the evidence, followed by its citation, such as 0.51 [f12]. Never compute, add, average or round further, and never spell a number out.',
   'Say whose figure it is: name the player or team in the same sentence, spelled as the evidence spells it. Name nobody the evidence and the question do not name.',
@@ -150,6 +157,13 @@ export function writerBrief(allowNeed: boolean): string {
     '- A point that supports it.',
     '- Watch: a caution, or "Against:" for the case against.',
     'Next: one question the user could ask',
+    'An example of the style, with made-up figures:',
+    '**Player A is the better finisher, but Player B gives you more all round.**',
+    '- Player A keeps getting into good positions: 0.55 [f3] xG per 90, elite for a striker (95th percentile [f4]).',
+    '- Watch: Player A adds little in build-up, completing only 61% [f9] of passes, which is weak.',
+    'Next: Who plays like Player A?',
+    'Style:',
+    ...WRITER_STYLE.map((s) => `- ${s}`),
     'Rules:',
     ...WRITER_RULES.map((r, i) => `${i + 1}. ${r}`),
     `At most four bullets and under ${CHAT_LIMITS.answerMaxChars.value} characters.`,

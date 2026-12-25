@@ -36,7 +36,7 @@ const PERSONA_DEFS: Record<Persona, PersonaDef> = {
     lookup:
       'The user is looking at a match or a short run of matches: reach for find_matches first.',
     framing:
-      'The user is looking at a single match or a short run of matches. Frame the answer around what happened in those matches, not season averages, and say how many matches it rests on.',
+      'The user is looking at a single match or a short run of matches. Frame the answer around what happened in those matches, not season averages, and when it rests on several matches, say how many.',
   },
   season: {
     lookup: 'The user is reviewing a whole season: reach for team_report and rank_teams first.',
