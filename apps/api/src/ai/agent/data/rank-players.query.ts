@@ -215,7 +215,8 @@ export async function rankPlayers(
   const limit = Math.min(args.limit ?? RANK_DEFAULT_LIMIT, RANK_MAX_LIMIT);
   if (target) entities.player(target.player_id, shownName(target));
 
-  const rows = sorted.slice(0, limit).map((p) => {
+  const names = readers.map((r) => r.label).join(', ');
+  const rows = sorted.slice(0, limit).map((p, i) => {
     const name = entities.player(p.player_id, shownName(p));
     const sample = sampleNote(p.minutes);
     const figures: Record<string, unknown> = {};
@@ -237,6 +238,7 @@ export async function rankPlayers(
         totals[r.id] = figure(m?.total, `${name} ${r.label} in the season`, 'season total');
     }
     return {
+      rank: figure(i + 1, `${name} place on ${names}, rank of ${sorted.length}`, 'rank'),
       name,
       team: entities.team(p.team_id, p.team),
       position: p.position_group,
@@ -257,7 +259,6 @@ export async function rankPlayers(
     };
   });
 
-  const names = readers.map((r) => r.label).join(', ');
   return {
     title: target
       ? `Players like ${shownName(target)}${names ? ` ranked on ${names}` : ''}`

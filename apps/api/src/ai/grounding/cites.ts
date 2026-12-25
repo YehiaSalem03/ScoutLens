@@ -1,0 +1,88 @@
+/**
+ * Citations: how the model sees a tool's figures.
+ *
+ * Design position: the model writes its own sentences and copies `[fN]` after each figure, so every
+ * figure it is given arrives already numbered, with its percentile as a second citable figure and
+ * its band in words. The band word is the only judgement the model is offered, and `checkAnswer`
+ * holds it to that.
+ */
+import { bandOf, ordinal, type Band, type FactKind } from '@scoutlens/shared';
+import { isFigure, type DataOutcome, type Figure } from '../agent/data/figures';
+import type { FactRegistry } from './facts';
+
+/** One word per band, each one the judgement lexicon accepts for that band. */
+export const BAND_WORDS: Record<Band, string> = {
+  excellent: 'elite',
+  good: 'strong',
+  average: 'average',
+  below_average: 'weak',
+  poor: 'weak',
+};
+
+/** Two decimals at most; large figures and counts are whole. */
+export function formatFigure(value: number): string {
+  if (Number.isInteger(value) || Math.abs(value) >= 100) return String(Math.round(value));
+  return String(Number(value.toFixed(2)));
+}
+
+/** `[f1, f2]` written as `[f1][f2]`. */
+export function splitCites(text: string): string {
+  return text.replace(/\[(f\d+(?:\s*[,;]\s*f\d+)+)\]/g, (_m, list: string) =>
+    list
+      .split(/\s*[,;]\s*/)
+      .map((id) => `[${id}]`)
+      .join(''),
+  );
+}
+
+/** The units a key name does not already say, kept so a rate is not read as a season total. */
+const UNIT_WORDS: Record<string, string> = {
+  'per 90': ' per 90',
+  'season total': ' in the season',
+};
+
+function citeFigure(f: Figure, registry: FactRegistry, handle: string): string {
+  const isPercentile = f.unit === 'percentile';
+  // A position's strength is itself a percentile, so it has a band too.
+  const band = f.band ?? (isPercentile ? bandOf(f.value) : null);
+  const kind: FactKind = f.driver ? 'cause' : 'number';
+  const register = (value: number, display: string, unit: string, field: string) =>
+    registry.register({
+      kind,
+      value,
+      display,
+      ...(unit ? { unit } : {}),
+      evidence: { toolHandle: handle, field },
+      ...(band ? { band } : {}),
+      ...(f.sample ? { lowSample: true } : {}),
+    }).id;
+
+  if (isPercentile) {
+    const whole = Math.round(f.value);
+    const id = register(f.value, String(whole), f.unit, f.label);
+    return `${ordinal(whole)} percentile [${id}]${band ? ` (${BAND_WORDS[band]})` : ''}`;
+  }
+
+  const display = formatFigure(f.value);
+  const id = register(f.value, display, f.unit, f.label);
+  const main = `${display}${f.unit === '%' ? '%' : ''} [${id}]${UNIT_WORDS[f.unit] ?? ''}`;
+  const notes: string[] = [];
+  if (f.percentile !== undefined) {
+    const whole = Math.round(f.percentile);
+    const rank = register(f.percentile, String(whole), 'percentile', `${f.label}, percentile`);
+    notes.push(`${ordinal(whole)} percentile [${rank}]${band ? `, ${BAND_WORDS[band]}` : ''}`);
+  }
+  if (f.sample) notes.push(f.sample);
+  return notes.length > 0 ? `${main} (${notes.join('; ')})` : main;
+}
+
+/** A tool's rows as the model reads them, such as `0.51 [f12] (91st percentile [f13], elite)`. */
+export function annotate(
+  outcome: Pick<DataOutcome, 'data'>,
+  registry: FactRegistry,
+  handle = 'data',
+): string {
+  return JSON.stringify(outcome.data, (_key, value: unknown) =>
+    isFigure(value) ? citeFigure(value, registry, handle) : value,
+  );
+}

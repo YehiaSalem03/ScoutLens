@@ -1,6 +1,7 @@
 # ADR 0006: Placeholder grounding plus the numeric corpus check
 
-Status: accepted (2026-12-07). Decision D9.
+Status: accepted (2026-12-07). Decision D9. Scout Desk answers moved to ADR 0012 (2026-12-25); card
+summaries and Ask why still follow this one.
 
 ## Context
 The skill checks that every number in model text appears in the figures it was given
