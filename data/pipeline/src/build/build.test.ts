@@ -12,7 +12,7 @@ import type { ScopePaths } from '../paths.ts';
 import { standardiseScope } from '../standardise/index.ts';
 import { readManifest, syncScope, writeManifest } from '../sync.ts';
 import { loadAppliedModels } from '../apply-models/index.ts';
-import { buildDuckDb, schemaStatements } from './build.ts';
+import { buildDuckDb, dataVersionOf, schemaStatements } from './build.ts';
 import { runChecks } from './check.ts';
 import { openDuck, rows } from './duck.ts';
 
@@ -139,6 +139,29 @@ describe('fixture A build', () => {
       manifest: await readManifest(paths.manifestPath),
     });
     expect(again.dataVersion).toBe(first[0]?.v);
+  });
+
+  it('versions a build with ratings apart from one without, and by its midfield split', async () => {
+    const { manifestPath } = scopePaths(resolveScope('fixture', 'a'), dataDir);
+    const manifest = await readManifest(manifestPath);
+    const midfield = {
+      midfield_id: 'midfield-test',
+      measures: [],
+      mean: [],
+      sd: [],
+      centroids: { MID6: [], MID8: [] },
+    };
+    const models = await loadAppliedModels();
+    const rated = await dataVersionOf({ manifest, models: { ...models, midfield } });
+    expect(await dataVersionOf({ manifest, models: { ...models, midfield }, ratings: false })).toBe(
+      await dataVersionOf({ manifest, models, ratings: false }),
+    );
+    expect(
+      await dataVersionOf({
+        manifest,
+        models: { ...models, midfield: { ...midfield, midfield_id: 'midfield-other' } },
+      }),
+    ).not.toBe(rated);
   });
 
   it('keeps UTF-8 names intact end to end', async () => {

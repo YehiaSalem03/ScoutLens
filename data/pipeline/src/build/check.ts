@@ -199,6 +199,33 @@ export async function checkSetPieces(conn: DuckDBConnection): Promise<CheckResul
   ];
 }
 
+/**
+ * Ranks sit inside their pool and are not shared, a player has one own group at most, and every stat
+ * belongs to a rating. Empty tables pass: the frozen build has none.
+ */
+export async function checkRatings(conn: DuckDBConnection): Promise<CheckResult> {
+  const [r] = await rows<{ off: string; ratings: string }>(
+    conn,
+    `SELECT (SELECT count(*) FROM player_rating)::VARCHAR AS ratings,
+       ((SELECT count(*) FROM player_rating
+          WHERE score < 0 OR score > 100 OR rank < 1 OR rank > pool_size)
+        + (SELECT count(*) FROM (
+             SELECT 1 FROM player_rating WHERE is_primary
+             GROUP BY comp_season, player_id HAVING count(*) > 1))
+        + (SELECT count(*) FROM (
+             SELECT 1 FROM player_rating WHERE is_primary
+             GROUP BY comp_season, rating_group, rank HAVING count(*) > 1))
+        + (SELECT count(*) FROM player_rating_metric m
+             ANTI JOIN player_rating p USING (comp_season, player_id, rating_group)))::VARCHAR AS off`,
+  );
+  const off = Number(r?.off);
+  return {
+    name: 'player ratings are consistent',
+    status: off === 0 ? 'pass' : 'fail',
+    detail: `rows=${r?.ratings ?? 0} differences=${off}`,
+  };
+}
+
 /** The stored picks and hits are what the stored main rates were worked out from. Empty tables pass. */
 export async function checkCaseStudy(conn: DuckDBConnection): Promise<CheckResult> {
   const [r] = await rows<{ studies: string; other: string; off: string }>(
@@ -370,6 +397,7 @@ export async function runChecks(
 
     results.push(...(await checkSetPieces(duck.conn)));
     results.push(await checkCaseStudy(duck.conn));
+    results.push(await checkRatings(duck.conn));
 
     // Only when the whole season is loaded: a partial scope would legitimately differ.
     const plRows = await rows<{ name: string; pts: number; matches: number }>(

@@ -297,6 +297,38 @@ describe('position_strength', () => {
     expect(cb?.['minutes']).toBe(0);
   });
 
+  it('scores a rated group on the primary rating and the others on their key metrics', async () => {
+    const duck = await newDb();
+    open.push(duck);
+    await addLeague(duck, [{ id: 1, home: 10, away: 20, homeScore: 0, awayScore: 0 }]);
+    for (const [id, group, minutes] of [
+      [1, 'ST', 900],
+      [2, 'ST', 900],
+      [3, 'ST', 500],
+    ] as const)
+      await addPlayer(duck, id, 10, group, minutes, () => 30);
+    const rating = (id: number, group: string, primary: boolean, score: number) =>
+      duck.conn.run(
+        `INSERT INTO player_rating VALUES ('1_1', ${id}, '${group}', ${primary}, FALSE, ${score}, NULL, NULL, 1, 30)`,
+      );
+    const strength = async (): Promise<Record<string, unknown> | undefined> => {
+      await applyTeamMetrics(duck.conn);
+      return (await q(duck, 'SELECT * FROM position_strength'))[0];
+    };
+    expect(await strength()).toMatchObject({ weighted_percentile: 30, minutes: 2300 });
+
+    // Two rated, one not: the unrated player carries no weight, and a second group is not read.
+    await duck.conn.run(`UPDATE player_season SET position_group = 'CB'`);
+    await rating(1, 'CB', true, 80);
+    await rating(2, 'CB', true, 40);
+    await rating(2, 'MID6', false, 99);
+    expect(await strength()).toMatchObject({
+      position_group: 'CB',
+      weighted_percentile: 60,
+      minutes: 1800,
+    });
+  });
+
   it('publishes NULL below the minutes bar and keeps the minutes', async () => {
     const duck = await newDb();
     open.push(duck);

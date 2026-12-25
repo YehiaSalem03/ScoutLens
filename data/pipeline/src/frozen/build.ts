@@ -192,6 +192,7 @@ export async function buildFrozen(options: FrozenBuildOptions): Promise<FrozenSt
     .update(JSON.stringify(settings))
     .digest('hex')
     .slice(0, 8)}`;
+  // No ratings: their weights and split were chosen on the full season, after the freeze date.
   // No age state: ages stay NULL. One thread, because two players who are level can swap percentiles when a sum
   // changes in its last bits, and a rerun must give the same picks.
   const database: BuildOptions = {
@@ -201,6 +202,7 @@ export async function buildFrozen(options: FrozenBuildOptions): Promise<FrozenSt
     playerConfig,
     settingsId,
     threads: 1,
+    ratings: false,
     log,
   };
   const buildWithCore = async (): ReturnType<typeof buildDuckDb> =>

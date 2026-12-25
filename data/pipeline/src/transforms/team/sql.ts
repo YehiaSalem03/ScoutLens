@@ -218,6 +218,10 @@ export function createKeyMetricSql(pairs: readonly (readonly [string, string])[]
  * metrics (polarity-adjusted upstream, so high = good); players with none (below the minutes
  * or pool bar) carry no weight. Weights are minutes for THIS team, so a player who moved
  * clubs counts for each in proportion to the time there.
+ *
+ * A group with position ratings (centre-backs and midfielders) is scored on each player's own
+ * rating instead, so a player with no rating carries no weight there. A build without ratings
+ * keeps the mean of the key metrics for every group.
  */
 export function insertPositionStrengthSql(cfg: TeamMetricConfig): string {
   return `INSERT INTO position_strength
@@ -229,11 +233,22 @@ WITH pl AS (
   LEFT JOIN player_season_metric psm ON psm.comp_season = ps.comp_season
     AND psm.player_id = ps.player_id AND psm.metric_id = k.metric_id
   GROUP BY ps.comp_season, ps.team_id, ps.position_group, ps.player_id, ps.minutes
+), rating AS (
+  SELECT comp_season, player_id, score FROM player_rating WHERE is_primary
+), rated_group AS (
+  SELECT DISTINCT pl.comp_season, pl.position_group
+  FROM pl JOIN rating r ON r.comp_season = pl.comp_season AND r.player_id = pl.player_id
+), scored AS (
+  SELECT pl.comp_season, pl.team_id, pl.position_group, pl.minutes,
+    CASE WHEN g.position_group IS NULL THEN pl.pct ELSE r.score END AS pct
+  FROM pl
+  LEFT JOIN rated_group g ON g.comp_season = pl.comp_season AND g.position_group = pl.position_group
+  LEFT JOIN rating r ON r.comp_season = pl.comp_season AND r.player_id = pl.player_id
 ), agg AS (
   SELECT comp_season, team_id, position_group,
     COALESCE(sum(minutes) FILTER (WHERE pct IS NOT NULL), 0) AS minutes,
     sum(pct * minutes) FILTER (WHERE pct IS NOT NULL) / NULLIF(sum(minutes) FILTER (WHERE pct IS NOT NULL), 0) AS wp
-  FROM pl GROUP BY comp_season, team_id, position_group
+  FROM scored GROUP BY comp_season, team_id, position_group
 )
 SELECT comp_season, team_id, position_group,
   CASE WHEN minutes >= ${cfg.minGroupMinutes} THEN wp END, minutes

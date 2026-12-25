@@ -8,8 +8,8 @@
  * without being added to the schema fails loudly instead of landing in the wrong column.
  * xG and xT are applied here, from the files data/ml exports, so the API never loads a
  * model. The player and team metric tables are then computed from the finished events,
- * shots and lineups (player first: position_strength reads the player percentiles), so the
- * API only ever reads precomputed rows.
+ * shots and lineups (player, then ratings, then team: the ratings rate the player figures and
+ * position_strength reads both), so the API only ever reads precomputed rows.
  */
 import { readFile, rename, rm, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -31,6 +31,7 @@ import type { RolesExport } from '../apply-models/roles.ts';
 import { applySimilarity, similarityIdOf } from '../apply-models/similarity.ts';
 import { applyPlayerMetrics } from '../transforms/player/index.ts';
 import { applyTeamMetrics } from '../transforms/team/index.ts';
+import { applyRatings, exportMidfieldStyle, ratingsIdOf } from '../transforms/rating/index.ts';
 import { openDuck, rows, sqlString } from './duck.ts';
 
 const SCHEMA_PATH = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'sql', 'schema.sql');
@@ -50,6 +51,8 @@ export interface BuildOptions {
    * exported next to the Parquet files on every build either way.
    */
   roles?: RolesExport;
+  /** FALSE leaves the rating tables empty, as the frozen build does. Absent = ratings are built. */
+  ratings?: boolean;
   /** Thresholds of the player transforms. Absent = the shared tunables. */
   playerConfig?: PlayerMetricConfig;
   /** DuckDB workers. Absent = all cores, where sums may differ in the last bits between two builds. */
@@ -96,7 +99,7 @@ const LOAD_ORDER = [
 
 /** The data_version a build with these inputs gets. */
 export async function dataVersionOf(
-  options: Pick<BuildOptions, 'manifest' | 'models' | 'roles' | 'settingsId'>,
+  options: Pick<BuildOptions, 'manifest' | 'models' | 'roles' | 'ratings' | 'settingsId'>,
   caseStudyId?: string,
 ): Promise<string> {
   return computeDataVersion({
@@ -109,6 +112,7 @@ export async function dataVersionOf(
     shrinkageId: options.models?.shrinkage?.model_id ?? NO_MODEL_ID,
     vaepId: options.models?.vaep.modelId ?? NO_MODEL_ID,
     similarityId: similarityIdOf(options.models?.similarity),
+    ratingsId: options.ratings === false ? 'none' : ratingsIdOf(options.models?.midfield),
     ...(options.settingsId ? { settingsId: options.settingsId } : {}),
     caseStudyId,
     tunablesHash: await tunablesHash(),
@@ -177,6 +181,18 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       options.playerConfig,
       options.models?.shrinkage,
     );
+    if (options.ratings === false) {
+      log('ratings: skipped');
+    } else {
+      const midfield = options.models?.midfield;
+      const r = await applyRatings(duck.conn, { midfield, config: options.playerConfig });
+      const styles = await exportMidfieldStyle(duck.conn, parquetDir);
+      log(
+        `ratings ${ratingsIdOf(midfield)}: ${r.ratings} rows, ${r.midfielders} midfielders rated, ${r.betweenRoles} between roles (${styles} midfield styles exported)`,
+      );
+      if (!midfield)
+        log('ratings: no midfield split, so no midfielder is rated. Run python -m ml midfield.');
+    }
     const team = await applyTeamMetrics(duck.conn);
     // Same test the player transform used to decide which metrics (and so vector dimensions) exist.
     const [avail] = await rows<{ xg: string; xt: string }>(
@@ -247,6 +263,9 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       'team_match',
       'team_season',
       'position_strength',
+      'player_rating',
+      'player_rating_metric',
+      'midfield_style',
       'shot_origin',
       'team_set_piece',
       'team_set_piece_taker',

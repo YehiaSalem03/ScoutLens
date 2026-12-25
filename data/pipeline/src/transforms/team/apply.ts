@@ -4,7 +4,7 @@
  *
  * Design position: a pure function of the loaded tables (idempotent: it clears its tables
  * first), run inside the build before the file is renamed into place. It must run AFTER
- * applyPlayerMetrics because position_strength reads player_season_metric. The exact
+ * applyPlayerMetrics and applyRatings because position_strength reads their figures. The exact
  * Poisson-binomial xPts is done in TypeScript (SQL has no convolution), everything else is
  * SQL. xG/xT-derived columns are NULL, not 0, when the model was not applied.
  */

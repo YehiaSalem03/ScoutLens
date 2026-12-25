@@ -15,7 +15,12 @@ import { newDb, q } from '../transforms/player/test-support.ts';
 import { applyTeamMetrics } from '../transforms/team/index.ts';
 import { addLeague, addTeamShots } from '../transforms/team/test-support.ts';
 import type { Duck } from './duck.ts';
-import { OPENFOOTBALL_CHECK_NAME, checkOpenFootball, checkSetPieces } from './check.ts';
+import {
+  OPENFOOTBALL_CHECK_NAME,
+  checkOpenFootball,
+  checkRatings,
+  checkSetPieces,
+} from './check.ts';
 
 /** Synthetic results in openfootball's layout and naming ("FC" suffixes on some clubs only). */
 const FILE = JSON.stringify({
@@ -263,5 +268,39 @@ describe('checkSetPieces', () => {
       `UPDATE team_set_piece SET restarts = 1 WHERE origin = 'corner' AND team_id = 10 AND side = 'for'`,
     );
     expect(status).toEqual(['pass', 'pass', 'pass', 'fail']);
+  });
+});
+
+describe('checkRatings', () => {
+  const rating = (player: number, group: string, primary: boolean, rank: number) =>
+    `('1_1', ${player}, '${group}', ${primary}, FALSE, 50, NULL, NULL, ${rank}, 2)`;
+
+  /** Two ranked centre-backs, one with its stat, then one planted error. */
+  const planted = async (sql: string): Promise<string> => {
+    const duck = await newDb();
+    await duck.conn.run(
+      `INSERT INTO player_rating VALUES ${rating(1, 'CB', true, 1)}, ${rating(2, 'CB', true, 2)}`,
+    );
+    await duck.conn.run(
+      `INSERT INTO player_rating_metric VALUES ('1_1', 1, 'CB', 'blocks', 2, 50)`,
+    );
+    await duck.conn.run(sql);
+    const { status } = await checkRatings(duck.conn);
+    duck.close();
+    return status;
+  };
+
+  it('passes on empty tables and on ratings that hold together', async () => {
+    expect(await planted('DELETE FROM player_rating_metric')).toBe('pass');
+    expect(await planted('SELECT 1')).toBe('pass');
+  });
+
+  it.each([
+    ['a rank outside its pool', 'UPDATE player_rating SET rank = 3 WHERE player_id = 2'],
+    ['a shared rank', 'UPDATE player_rating SET rank = 1'],
+    ['two own groups', `INSERT INTO player_rating VALUES ${rating(1, 'MID6', true, 1)}`],
+    ['a stat with no rating', 'DELETE FROM player_rating WHERE player_id = 1'],
+  ])('fails on %s', async (_name, sql) => {
+    expect(await planted(sql)).toBe('fail');
   });
 });

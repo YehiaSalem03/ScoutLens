@@ -206,6 +206,30 @@ CREATE TABLE position_strength (
   PRIMARY KEY (comp_season, team_id, position_group)
 );
 
+-- Position ratings (packages/shared/src/ratings.ts) of players with the season minutes the percentiles
+-- need. One row per player and rating group, two for a midfielder between roles, who is ranked in the
+-- other group without counting for anyone else there (is_primary FALSE, pool_size one more). defending
+-- and on_ball are NULL for midfielders.
+CREATE TABLE player_rating (
+  comp_season TEXT, player_id INT, rating_group TEXT, is_primary BOOLEAN, between_roles BOOLEAN,
+  score DOUBLE, defending DOUBLE NULL, on_ball DOUBLE NULL, rank INT, pool_size INT,
+  PRIMARY KEY (comp_season, player_id, rating_group)
+);
+
+-- The stats behind a rating. percentile is read in the rating group's pool with high always good, and is
+-- NULL for a stat that is left out (too few attempts, too small a pool or a model not applied).
+CREATE TABLE player_rating_metric (
+  comp_season TEXT, player_id INT, rating_group TEXT, metric_id TEXT, weight DOUBLE, percentile DOUBLE NULL,
+  PRIMARY KEY (comp_season, player_id, rating_group, metric_id)
+);
+
+-- How a midfielder plays, never how well: what the 6 and 8 split is read from. height is the average x of
+-- the player's actions, the shares are of those actions or of completed passes.
+CREATE TABLE midfield_style (
+  comp_season TEXT, player_id INT, height DOUBLE NULL, defend_share DOUBLE NULL, create_share DOUBLE NULL,
+  final_third_share DOUBLE NULL, PRIMARY KEY (comp_season, player_id)
+);
+
 -- Every event in the HOME team's frame: home events as recorded, away events flipped
 -- (120 - x, 80 - y). Use it for anything comparing the two teams on one pitch.
 CREATE VIEW events_home_frame AS

@@ -1,11 +1,13 @@
 /**
  * Loads the exported models the build applies (xG and xGOT for shots, xT and VAEP for events, the similarity
- * whitening for vectors).
+ * whitening for vectors, the midfield split for the ratings).
  *
  * Design position: with no folder given the committed exports are read. A build that names its own folder must find
  * every file there, because a silent skip would look like a finished build that lacks a model.
  */
 import { join } from 'node:path';
+import { loadMidfield } from '../transforms/rating/midfield.ts';
+import type { MidfieldExport } from '../transforms/rating/midfield.ts';
 import { loadRoles } from './roles.ts';
 import type { RolesExport } from './roles.ts';
 import { loadXgApplier } from './xg-apply.ts';
@@ -30,6 +32,8 @@ export interface AppliedModels {
   vaep: VaepApplier;
   /** Absent when the baseline similarity ships (no exported whitening). */
   similarity?: SimilarityExport;
+  /** The 6 and 8 split. Absent until it is fitted, and midfielders then get no rating. */
+  midfield?: MidfieldExport;
 }
 
 const folderOf = (root: string | undefined, model: string): string | undefined =>
@@ -53,10 +57,12 @@ export async function loadAppliedModels(root?: string): Promise<AppliedModels> {
     throw new Error(
       `no similarity export in ${join(root, 'similarity')}. Run the similarity export into that folder first.`,
     );
+  const midfield = await loadMidfield(folderOf(root, 'midfield'));
   return {
     ...(await loadCoreModels(root)),
     shrinkage: await loadShrinkagePriors(folderOf(root, 'shrinkage')),
     ...(similarity ? { similarity } : {}),
+    ...(midfield ? { midfield } : {}),
   };
 }
 

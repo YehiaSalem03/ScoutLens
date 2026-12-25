@@ -12,6 +12,7 @@ export * from './metrics-catalog';
 export * from './names';
 export * from './ordinal';
 export * from './positions';
+export * from './ratings';
 export * from './tunables';
 export * from './type-shortlist';
 export * from './windows';

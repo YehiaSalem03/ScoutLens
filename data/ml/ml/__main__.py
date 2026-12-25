@@ -8,6 +8,7 @@
     python -m ml nn train|evaluate|card|all   (needs torch: pip install -e .[dl])
     python -m ml xt --parquet ../build/parquet --scope pl1516
     python -m ml roles --parquet ../build/parquet --scope pl1516 [--report-only]
+    python -m ml midfield --parquet ../build/parquet   the 6 and 8 split, fitted on the pipeline's style measures
     python -m ml similarity evaluate|export|card|all
     python -m ml all     every model that can run without extra arguments (xG and xGOT)
     python -m ml gate    refit and compare with the committed models and reports
@@ -33,6 +34,7 @@ MODELS = {
     "nn": ("ml.nn.cli", "main"),
     "xt": ("ml.xt.run", "main"),
     "roles": ("ml.roles.run", "main"),
+    "midfield": ("ml.midfield.cli", "main"),
     "similarity": ("ml.similarity.cli", "main"),
     "frozen": ("ml.frozen.compare", "main"),
     "case-study": ("ml.casestudy.cli", "main"),
