@@ -21,7 +21,7 @@ import type { ToolResult } from '../results';
 const LINE_POINTS = 8;
 
 const LABEL_KEYS = ['label', 'name', 'metric', 'metric_label', 'title', 'key'] as const;
-const SKIPPED_NUMBER = /(^|_)(id|x|y|idx|index|minute|rank_of|of)$/i;
+const SKIPPED_NUMBER = /(^|_)(id|x|y|idx|index|minute|rank_of|of|start|end)$/i;
 const SKIPPED_TEXT = /(^|_)(id|unit|kind|polarity|colour|color|type)$/i;
 
 /**
@@ -83,16 +83,28 @@ function cardData(outcome: ToolOutcome): Record<string, unknown> {
   const rowCap = TUNABLES.ai.agentToolMaxRows.value;
   let figures = 0;
 
-  const figureOf = (value: number, label: string, unit: string, percentile?: unknown) => {
+  const figureOf = (
+    value: number,
+    label: string,
+    unit: string,
+    percentile?: unknown,
+    driver = false,
+  ) => {
     if (figures >= TUNABLES.ai.narrationMaxFacts.value) return null;
     figures += 1;
     const named = owner && !label.includes(owner) ? `${owner} ${label}` : label;
     return figure(value, named, unit, {
       percentile: typeof percentile === 'number' ? percentile : null,
+      driver,
     });
   };
 
-  const row = (record: Record<string, unknown>, fallback: string): Record<string, unknown> => {
+  const row = (
+    record: Record<string, unknown>,
+    fallback: string,
+    // The bars of the goal difference bridge are the reasons for its total.
+    bridge = false,
+  ): Record<string, unknown> => {
     const label = labelOf(record, fallback);
     const out: Record<string, unknown> = { label };
     for (const [key, value] of Object.entries(record)) {
@@ -107,13 +119,15 @@ function cardData(outcome: ToolOutcome): Record<string, unknown> {
       const unit =
         key === 'value' && typeof record['unit'] === 'string'
           ? record['unit'].trim()
-          : key.endsWith('percentile')
-            ? 'percentile'
-            : key.endsWith('_pct')
-              ? '%'
-              : '';
+          : key === 'value' && bridge
+            ? 'goals'
+            : key.endsWith('percentile')
+              ? 'percentile'
+              : key.endsWith('_pct')
+                ? '%'
+                : '';
       const name = key === 'value' ? label : `${label}, ${key.replace(/_/g, ' ')}`;
-      out[key] = figureOf(value, name, unit, key === 'value' ? record['percentile'] : null);
+      out[key] = figureOf(value, name, unit, key === 'value' ? record['percentile'] : null, bridge);
     }
     return out;
   };
@@ -173,7 +187,7 @@ function cardData(outcome: ToolOutcome): Record<string, unknown> {
         if (typeof only === 'string' && seen.has(same)) return [];
         seen.add(same);
         const label = labelOf(kpi, card.title);
-        return [typeof only === 'string' ? { ...kpi, label: `${only}, ${label}` } : kpi];
+        return [typeof only === 'string' ? { ...kpi, label: `${label} ${only}` } : kpi];
       });
       return { card, kpis };
     })
@@ -182,7 +196,11 @@ function cardData(outcome: ToolOutcome): Record<string, unknown> {
       ...(card.subtitle ? { shows: card.subtitle } : {}),
       ...(kpis.length > 0 ? { kpis: kpis.slice(0, rowCap).map((r) => row(r, card.title)) } : {}),
       ...(card.rows.length > 0
-        ? { rows: card.rows.slice(0, rowCap).map((r, i) => row(r, `row ${i + 1}`)) }
+        ? {
+            rows: card.rows
+              .slice(0, rowCap)
+              .map((r, i) => row(r, `row ${i + 1}`, card.id === 'gd_bridge')),
+          }
         : {}),
       ...(card.series.length > 0 ? { series: series(card) } : {}),
       ...(card.rows.length > rowCap
@@ -262,7 +280,12 @@ export function evidenceText(
         : {}),
       ...(cut ? { cut: 'some rows were left out to fit the size limit' } : {}),
     });
-    const body = annotate({ data }, registry, result.handle);
+    // The writer copies field names into its sentences, so they read as words.
+    const body = annotate({ data }, registry, result.handle).replace(
+      /"(\w*(?:goals|xg))_(for|against)":/g,
+      (_, what: string, side: string) =>
+        `"${what}_${side === 'against' ? 'conceded' : what.endsWith('goals') ? 'scored' : 'created'}":`,
+    );
     // Names come from the database, but none of them may close the data tag.
     const text = `${head.slice(0, -1)},"data":${body}}`.replace(/</g, '\\u003c');
     const list = text.length > maxChars ? longestList(data) : null;

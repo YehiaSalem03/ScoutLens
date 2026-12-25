@@ -6,7 +6,7 @@
  */
 import type { Db } from '../../../data/duckdb.service';
 import { gdBridge } from '../../../teams/gd-bridge';
-import { Entities, figure, type DataOutcome } from './figures';
+import { rankBand, SET_PIECE_WORDS, Entities, figure, type DataOutcome } from './figures';
 import { direction } from './team-report.query';
 import { resolveComp } from './resolve';
 
@@ -82,16 +82,16 @@ const MEASURES: Record<string, Measure> = {
     value: (r) => (r.xpts === null ? null : r.pts - r.xpts),
     note: 'plus = more points than the chances suggested',
   },
-  goals_for: { label: 'goals for', unit: 'goals', value: (r) => r.gf },
-  goals_against: { label: 'goals against', unit: 'goals', value: (r) => r.ga, lower: true },
+  goals_for: { label: 'goals scored', unit: 'goals', value: (r) => r.gf },
+  goals_against: { label: 'goals conceded', unit: 'goals', value: (r) => r.ga, lower: true },
   xg_for: {
-    label: 'xG for',
+    label: 'xG created',
     unit: 'xG',
     value: (r) => r.xg_for,
     stored: (r) => r.league_rank_xg_for,
   },
   xg_against: {
-    label: 'xG against',
+    label: 'xG conceded',
     unit: 'xG',
     value: (r) => r.xg_against,
     lower: true,
@@ -145,19 +145,22 @@ const MEASURES: Record<string, Measure> = {
     stored: (r) => r.league_rank_high_turnovers,
   },
   set_piece_xg_for: {
-    label: 'set piece xG for',
+    label: 'set piece xG created',
     unit: 'xG',
     value: (r) => r.sp_for_xg,
     stored: (r) => r.sp_for_rank,
   },
   set_piece_xg_against: {
-    label: 'set piece xG against',
+    label: 'set piece xG conceded',
     unit: 'xG',
     value: (r) => r.sp_against_xg,
     lower: true,
     stored: (r) => r.sp_against_rank,
   },
 };
+
+/** How a team plays, where 1st is not better than 10th. */
+const STYLE = new Set(['ppda', 'field_tilt', 'directness', 'high_turnovers']);
 
 export const TEAM_MEASURES = Object.keys(MEASURES) as [string, ...string[]];
 export const RANK_TEAMS_DEFAULT_LIMIT = 5;
@@ -219,27 +222,30 @@ export async function rankTeams(db: Db, args: RankTeamsArgs): Promise<DataOutcom
     const own = (v: number | null, label: string, unit: string) =>
       figure(v, `${team} ${label}`, unit);
     const side = args.measure.endsWith('against') ? 'against' : 'for';
+    const did = SET_PIECE_WORDS[side];
     return {
-      rank: own(rank, `${m.label}, league rank of ${ordered.length}`, 'rank'),
+      rank: figure(rank, `${team} ${m.label}, league rank of ${ordered.length}`, 'rank', {
+        band: STYLE.has(args.measure) ? null : rankBand(rank, ordered.length),
+      }),
       team,
       value: figure(value, `${team} ${m.label}`, m.unit, { driver: m.driver ?? false }),
       ...(m.driver ? { direction: direction(value) } : {}),
       ...(args.measure === 'xg_against' || args.measure === 'goals_against'
         ? {
-            goals_against: own(r.ga, 'goals against', 'goals'),
-            xg_against: own(r.xg_against, 'xG against', 'xG'),
+            goals_against: own(r.ga, 'goals conceded', 'goals'),
+            xg_against: own(r.xg_against, 'xG conceded', 'xG'),
           }
         : {}),
       ...(args.measure.startsWith('set_piece')
         ? {
             set_piece_goals: own(
               side === 'for' ? r.sp_for_goals : r.sp_against_goals,
-              `set piece goals ${side}`,
+              `set piece goals ${did.goals}`,
               'goals',
             ),
             set_piece_shots: own(
               side === 'for' ? r.sp_for_shots : r.sp_against_shots,
-              `set piece shots ${side}`,
+              `set piece shots ${did.shots}`,
               'shots',
             ),
           }

@@ -439,6 +439,8 @@ export const strings = {
     send: 'Send',
     sending: 'Looking it up',
     writing: 'Writing the answer',
+    /** Shown under the line above once a step has taken a while. */
+    slow: 'Sorry, this is taking longer than expected. The model is still thinking.',
     stop: 'Stop',
     stopped: 'Stopped. Ask again whenever you are ready.',
     stepsLabel: 'What Scout Desk is looking up',

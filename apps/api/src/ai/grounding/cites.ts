@@ -65,7 +65,8 @@ function citeFigure(f: Figure, registry: FactRegistry, handle: string): string {
 
   const display = formatFigure(f.value);
   const id = register(f.value, display, f.unit, f.label);
-  if (f.unit === 'rank' || f.unit === 'place') return `${ordinal(f.value)} [${id}]`;
+  if (f.unit === 'rank' || f.unit === 'place')
+    return `${ordinal(f.value)} [${id}]${f.band ? ` (${BAND_WORDS[f.band]})` : ''}`;
   const main = `${display}${f.unit === '%' ? '%' : ''} [${id}]${UNIT_WORDS[f.unit] ?? ''}`;
   const notes: string[] = [];
   if (f.percentile !== undefined) {

@@ -14,7 +14,8 @@ The model writes plain prose and copies `[fN]` after each figure. Pure functions
 - every number matches the citation that follows it, to the digits written;
 - a signed figure (a result driver, goals minus xG) is not read the wrong way round;
 - every player or team named came from the tools or the question;
-- a judgement word matches the band of a figure cited in the same bullet;
+- a judgement word matches the band of a figure cited in the same bullet (an adjective that does not,
+  in a sentence that is right without it, is taken out instead);
 - causal wording has a driver the data computed in the same bullet;
 - no betting, fee or certainty wording.
 
@@ -28,4 +29,5 @@ turned into the same `{fN}` template shape as before, so hover evidence is uncha
 - A right figure attached to the wrong player passes if both players' values match.
 - Figures spelled as words are not checked.
 - A surname that is also a word (Young, Field) is missed when it opens a sentence on its own.
-- Team league ranks carry no band, so an answer cannot call a ranked measure strong or weak.
+- Team league ranks of quality (xG, chance quality, set pieces, points) carry a band. Ranks of style
+  (pressing, directness, field tilt) do not, so an answer cannot call those strong or weak.

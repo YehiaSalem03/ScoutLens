@@ -225,9 +225,12 @@ export async function rankPlayers(
 
   const names = readers.map((r) => r.label).join(', ');
   // First in a narrowed list is not first in the league, so it is not called a rank.
-  const narrowed = Object.entries(args).some(
-    ([key, v]) => v !== undefined && !['metrics', 'order_by', 'limit', 'comp'].includes(key),
-  );
+  // The usual minutes, and a position no other could be measured in (goals prevented), do not.
+  const everyone = new Set(['metrics', 'order_by', 'limit', 'comp']);
+  if (minMinutes === TUNABLES.metrics.minMinutesLeague.value) everyone.add('min_minutes');
+  if (positions && readers.every((r) => r.def?.groups.every((g) => positions.includes(g))))
+    everyone.add('position');
+  const narrowed = Object.entries(args).some(([key, v]) => v !== undefined && !everyone.has(key));
   const rows = sorted.slice(0, limit).map((p, i) => {
     const name = entities.player(p.player_id, shownName(p));
     const sample = sampleNote(p.minutes);

@@ -14,6 +14,7 @@ import type { Violation } from '../grounding/validator';
 import { CHAT_LIMITS } from '../limits';
 import { sanitiseUserText } from '../narration/prompt';
 import type { ChatFocus } from './chat.schemas';
+import { DONE_MARKS } from './difficulty';
 import { GET_CARD_VIEWS } from './tools';
 
 /** The answer prefix that marks general football knowledge. The loop strips it and applies the general profile. */
@@ -123,7 +124,7 @@ export function lookupBrief(): string {
     'Call every tool the question needs, several at once when they are independent (a comparison is player_report once for each player). Never answer about players, teams or figures from memory.',
     'When a ScoutLens term or metric is asked about (field tilt, PPDA, xG, xPts, percentile...), call define_term.',
     'When asked who plays a role, call rank_players with that position and the metrics that show the role (a false nine: strikers by key passes and xA).',
-    'Once the results hold what the question needs, or nothing more can be fetched, reply with the single word DONE.',
+    `Once the results hold what the question needs, or nothing more can be fetched, reply with one of these and nothing else. ${DONE_MARKS.easy}: the answer only reads figures out of the results (a ranking by one measure, a total, a score, a date, an age, a formation), such as "who prevented the most goals", "which of those is the youngest" or "which teams press the most". ${DONE_MARKS.medium}: it sums up what the results say about one player, team, match or card, or sets two side by side, such as "how is Vardy playing", "where are Everton weakest", "compare Barkley and Sterling" or "explain this card". ${DONE_MARKS.hard}: it takes a reason, advice, a choice (which of them is better) or a replacement. When unsure, ${DONE_MARKS.hard}.`,
     GENERAL_RULE,
     DATA_LINE,
     'Data notes:',
@@ -135,11 +136,12 @@ export function lookupBrief(): string {
 const WRITER_STYLE: readonly string[] = [
   'Write short, plain sentences a coach could read aloud. Each bullet makes one point: say it in football words first, then give the figures as proof.',
   'Two or three figures in a bullet at most. Choose the ones that decide the question; leave out minutes, similarity scores and places in a shortlist unless they matter to it.',
-  'Asked which players or teams, give the first three or more, not only the leader. Asked what a role is and who plays it, say both.',
+  'Asked which players or teams, give the first three or more, not only the leader. Asked what a role is and who plays it, say both: a football idea or role needs no evidence, so explain it in your own words.',
   'A Watch line is a real drawback of what you recommend, one that would matter to the person asking. Never call a figure rated strong or elite a drawback. With no drawback in the evidence, leave the line out.',
-  'Asked for a judgement no single figure settles (underrated, best value, how to set up), make the call and say which figures you judged it by.',
-  'Give the result of a match as a score: 3 [f1]-0 [f2].',
+  'Asked for a judgement no single figure settles (underrated, best value, how to set up), make the call, name the player or team, and say which figures you judged it by. Never answer that it cannot be judged.',
+  'Give the result of a match as a score: 3 [f1]-0 [f2]. Asked how a team did, name its opponents and the scores.',
   'Keep the opening sentence free of figures unless the question asks for one.',
+  'Say what a figure counts, such as 8.4 goals prevented, not 8.4 in the season. The reader sees only your answer: never mention the evidence, a list or a query.',
   'Say "1st" or "2nd in the league", never "rank 1". Turn field names into words: "is rarely dribbled past", not "elite dribbled past".',
 ];
 

@@ -235,10 +235,11 @@ a request and token budget with a USD ledger. The chat also answers general foot
 false nine is); those are labelled as not from the data and may name no player, team or statistic.
 Decisions are in [`docs/adr/`](docs/adr).
 
-Scout Desk, the chat panel, looks things up with one model and writes with another. The writer puts a
-citation after each figure, and the server checks the figures, names and judgement words before anything
-is shown ([ADR 0012](docs/adr/0012-cite-and-verify.md)). The panel docks beside the page on a wide
-screen and is a sheet on a phone:
+Scout Desk, the chat panel, looks things up with a light model and writes with a strong one, or with the
+light one when the answer only reads figures out. The writer puts a citation after each figure, and the
+server checks the figures, names and judgement words before anything is shown
+([ADR 0012](docs/adr/0012-cite-and-verify.md)). The panel docks beside the page on a wide screen and is
+a sheet on a phone:
 
 - A verdict first, then the points, with any caution marked "Watch" or "Against".
 - Hover or focus a figure to see what it is; a player or team name links to its page.

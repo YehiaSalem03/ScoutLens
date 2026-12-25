@@ -76,7 +76,7 @@ export class AgentService {
       }),
     );
     const response = toResponse(result);
-    if (found && result.source === 'ai') this.saved.save(found, body, result.model, response);
+    if (found && result.source === 'ai') this.saved.save(found, body, result, response);
     // Asking a lighter answer's question again failed: the checked one still stands.
     else if (found?.hit)
       return { response: servedResponse(found.hit), cause: result.fallbackCause };

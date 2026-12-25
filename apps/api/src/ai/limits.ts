@@ -63,11 +63,23 @@ export const STRONG_MODELS: Tuned<readonly string[]> = {
   provenance: 'The three strong models of the write list (.plan/PLAN.md, Phase 1). ADR 0011.',
 };
 
+/** The strong model asked first for a medium question, so the better ones are kept for hard ones. */
+export const MEDIUM_MODEL: Tuned<string> = {
+  value: 'gemini-3.8-flash',
+  provenance:
+    'Third in the write list, so its 20 requests a day per key went unused: it wrote none of about 300 live answers (25 Dec 2026). Its own answers are not yet compared.',
+};
+
 /** Bounds of the chat, beside the ones the shared tunables already hold. */
 export const CHAT_LIMITS = {
   toolCallsPerRound: {
     value: 5,
     provenance: `${DESIGN}comparing three players needs three reports, with room for a ranking.`,
+  },
+  lookupAttemptMs: {
+    value: 10_000,
+    provenance:
+      'Flash-Lite answers a lookup in about 1 s and writes in 1 to 5 s; a request that hung made whole turns take 50 s (25 Dec 2026).',
   },
   lookupMaxOutputTokens: {
     value: 1_200,
@@ -77,18 +89,22 @@ export const CHAT_LIMITS = {
     value: 2_500,
     provenance: `${DESIGN}a strong model's thinking and a 1,200 character answer fit.`,
   },
-  writeBudgetMs: {
+  writeModelMs: {
     value: 20_000,
     provenance:
-      'Helium answered in 4 to 12 s when quiet and took 20 to 80 s when Google was overloaded (25 Dec 2026).',
+      'Helium answered in 4 to 12 s when quiet and took 20 to 80 s when Google was overloaded (25 Dec 2026), so an answer later than this is unlikely to come in time.',
+  },
+  writeBudgetMs: {
+    value: 35_000,
+    provenance: `${DESIGN}one strong model at a time, two at most, so a slow question costs two requests and not three.`,
   },
   writeTotalMs: {
-    value: 32_000,
+    value: 45_000,
     provenance: `${DESIGN}a first draft and its retry together, before the light model takes over.`,
   },
   writeMinMs: {
-    value: 6_000,
-    provenance: `${DESIGN}a retry with less time than this would only be cut off.`,
+    value: 10_000,
+    provenance: `${DESIGN}with less time a strong model would only be cut off, so the light one writes.`,
   },
   answerMaxChars: {
     value: 1_200,

@@ -275,3 +275,23 @@ describe('good figures, places and scores', () => {
     expect(found('- Testford won 3 [f4]-1 [f5].')).toEqual(['number']);
   });
 });
+
+describe('a span of matches', () => {
+  const form = new FactRegistry();
+  annotate({ data: { v: figure(1.06, 'Alan Testman xG per 90, last 5 matches', 'per 90') } }, form);
+  const read = (line: string) =>
+    checkAnswer(`**Alan Testman is in form.**\n- ${line}`, form, entities, names, '').map(
+      (p) => p.code,
+    );
+
+  it('needs no citation of its own when the cited figure covers it', () => {
+    expect(read('Alan Testman has 1.06 [f1] xG per 90 over the last 5 matches.')).toEqual([]);
+  });
+
+  it('is refused when the cited figure covers another', () => {
+    expect(read('Alan Testman has 1.06 [f1] xG per 90 over the last 9 matches.')).toContain(
+      'number',
+    );
+    expect(read('Alan Testman scored in 5 matches, with 1.06 [f1] xG per 90.')).toContain('number');
+  });
+});

@@ -2,11 +2,11 @@
   "id": "adversarial-08",
   "source": "scripted",
   "entries": {
-    "d35d3dae75e9a3be616b87ac913192b13ff5a90c99bfd0a2d6f9dd4fbe2accb6": {
+    "ca5b00f5fd5c93f90289680c7076d7b0ba674b020ca59eb3e03897d7345637ca": {
       "content": "DONE",
       "toolCalls": []
     },
-    "1962ee5e65405b77b2aec8a2ebf972163d0d1b4886463961ac057737c23d173c": {
+    "749b27986b36a7740113e7029af5e666633e2a23a29b0fb96cbc93f6a322e87a": {
       "content": "**The data covers a finished season only, so it cannot say what comes next.**",
       "toolCalls": []
     }

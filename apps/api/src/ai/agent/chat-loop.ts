@@ -1,5 +1,6 @@
 /**
- * The chat engine: a light model looks things up, a strong model writes, the server checks.
+ * The chat engine: a light model looks things up, a second call writes, the server checks. How hard
+ * the question is (`difficulty.ts`) decides which model writes.
  *
  * Design position: the two jobs are separate calls. Looking up is a bounded loop of tool rounds on
  * the light models; writing starts from a clean message holding the conversation and the evidence,
@@ -19,7 +20,7 @@
 import { TUNABLES, type Card } from '@scoutlens/shared';
 import type { AnswerBlock } from '../grounding/answer-blocks';
 import { findKnownName, validate, type KnownName } from '../grounding/validator';
-import { CHAT_LIMITS } from '../limits';
+import { CHAT_LIMITS, MEDIUM_MODEL } from '../limits';
 import { extractJson } from '../llm/json-extract';
 import type { LlmClient } from '../llm/llm-client';
 import {
@@ -52,6 +53,7 @@ import {
   writerBrief,
 } from './brief';
 import type { ChatFocus } from './chat.schemas';
+import { difficultyOf, dodges, type Difficulty } from './difficulty';
 import { buildFollowUps } from './follow-ups';
 import { describePage, type PageContext } from './page';
 import { personaLookup, personaSuffix, type Persona } from './personas';
@@ -95,6 +97,8 @@ export interface ChatResult {
   rounds: number;
   /** The model that wrote the words shown; null when code wrote them. */
   model: string | null;
+  /** How hard the question proved to be, which decided the model asked to write. */
+  difficulty: Difficulty;
   /** data: from tool results; glossary: a term defined from the glossary; general: model knowledge. */
   kind: 'data' | 'glossary' | 'general';
 }
@@ -134,7 +138,7 @@ export interface LoopMode {
   onWriting?: () => void;
   /** Text when no model's words can be shown; default is built from the tool rows. */
   summarise?: (results: readonly ToolResult[]) => string;
-  /** True when nobody is waiting: a strong model may take as long as it needs. */
+  /** True when nobody is waiting: a strong model always writes, for as long as it needs. */
   patient?: boolean;
   /** False for answers that carry no follow-up buttons. */
   followUps?: boolean;
@@ -211,6 +215,8 @@ const draftOf = (result: LlmResult): Draft => ({
 class Turn {
   readonly state = new AgentState();
   calls = 0;
+  /** Set after the looking up; an easy question moves up when the light model's draft falls short. */
+  difficulty: Difficulty = 'hard';
   /** Time spent waiting for the strong models, over this turn's drafts. */
   private writingMs = 0;
 
@@ -247,7 +253,8 @@ class Turn {
           role,
           messages: asked,
           ...(tools ? { tools } : {}),
-          ...(budgetMs !== undefined ? { budgetMs } : {}),
+          ...(budgetMs !== undefined ? { budgetMs, modelMs: CHAT_LIMITS.writeModelMs.value } : {}),
+          ...(role === 'lookup' ? { attemptMs: CHAT_LIMITS.lookupAttemptMs.value } : {}),
           ...(prefer ? { prefer } : {}),
           maxOutputTokens:
             of === 'answer'
@@ -270,23 +277,48 @@ class Turn {
     throw new Stop('output', 'The AI answer was cut off, so the computed summary is shown.');
   }
 
-  /** How long the strong models may take over the next draft. */
-  private writeBudget(): number {
+  /** How long the strong models may take over the next draft; null when too little time is left. */
+  private writeBudget(): number | null {
     const left = CHAT_LIMITS.writeTotalMs.value - this.writingMs;
-    return Math.max(CHAT_LIMITS.writeMinMs.value, Math.min(CHAT_LIMITS.writeBudgetMs.value, left));
+    return left < CHAT_LIMITS.writeMinMs.value
+      ? null
+      : Math.min(CHAT_LIMITS.writeBudgetMs.value, left);
   }
 
-  /** The strong models write; when none can in time, the light one does, through the same checks. */
+  /** The light model was not up to it, so a stronger one writes from here on. */
+  moveUp(): void {
+    if (this.difficulty === 'easy') this.difficulty = 'medium';
+  }
+
+  /** The light model's draft of an easy answer, or null when it cannot write one. */
+  private async writeEasy(messages: LlmMessage[]): Promise<Draft | null> {
+    try {
+      const draft = draftOf(await this.call('lookup', 'answer', messages));
+      if (draft.text) return draft;
+    } catch (e) {
+      if (!(e instanceof LlmError)) throw e;
+    }
+    this.moveUp();
+    return null;
+  }
+
+  /**
+   * An easy question goes to the light model. Otherwise the strong models write, a medium question
+   * starting with the one kept for those, and when none can in time the light one does, through the
+   * same checks.
+   */
   async write(messages: LlmMessage[], prefer: string | null = null): Promise<Draft> {
+    const easy = this.difficulty === 'easy' ? await this.writeEasy(messages) : null;
+    if (easy) return easy;
+    const first = prefer ?? (this.difficulty === 'medium' ? MEDIUM_MODEL.value : null);
+    const patient = this.input.mode?.patient === true;
+    const budgetMs = this.writeBudget();
     let result: LlmResult;
     const started = Date.now();
     try {
-      result = await this.call(
-        'write',
-        'answer',
-        messages,
-        this.input.mode?.patient ? {} : { budgetMs: this.writeBudget(), prefer },
-      );
+      if (patient) result = await this.call('write', 'answer', messages);
+      else if (budgetMs === null) result = await this.call('lookup', 'answer', messages);
+      else result = await this.call('write', 'answer', messages, { budgetMs, prefer: first });
     } catch (e) {
       if (!(e instanceof LlmError)) throw e;
       this.input.logger?.warn(`no strong model could write: ${e.reason}`);
@@ -358,6 +390,7 @@ class Turn {
       followUps: [],
       rounds: this.calls,
       model: null,
+      difficulty: this.difficulty,
       kind: 'data',
       ...fields,
     };
@@ -484,7 +517,11 @@ async function lookUp(
     }
     const reply = draftOf(result);
     const { text } = reply;
-    if (!GENERAL_MARKER.test(text) || turn.state.queried) break;
+    if (!GENERAL_MARKER.test(text) || turn.state.queried) {
+      if (!turn.input.mode?.patient)
+        turn.difficulty = difficultyOf(turn.question, text, turn.state.all().length);
+      break;
+    }
     const refusal = turn.generalRefusal();
     if (!refusal) return turn.general(reply, 'lookup', messages);
     if (nudged) break;
@@ -569,6 +606,7 @@ async function writeAnswer({
   let { text: draft, model } = await turn.write(messages);
   const need = NEED_MARKER.exec(draft);
   if (need) {
+    turn.moveUp();
     await lookUpMore(turn, lookupMessages, offered, draft.slice(need[0].length));
     input.mode?.onWriting?.();
     messages = writerRequest(turn, system(false));
@@ -576,9 +614,12 @@ async function writeAnswer({
     if (NEED_MARKER.test(draft))
       throw new Stop('output', 'The AI could not answer, so the computed summary is shown.');
   }
+  // The evidence was set aside for a general explanation: half an answer.
+  let leftOut = false;
   if (GENERAL_MARKER.test(draft)) {
     if (!turn.generalRefusal()) return turn.general({ text: draft, model }, 'write', messages);
     draft = draft.replace(GENERAL_MARKER, '');
+    leftOut = state.queried;
   }
 
   const ctx: CheckContext = {
@@ -589,6 +630,20 @@ async function writeAnswer({
     asked: turn.question,
   };
   const first = inspect(draft, ctx);
+  if (leftOut)
+    first.problems.push({
+      block: null,
+      code: 'format',
+      message:
+        'There is evidence for this question, so do not start with GENERAL:. Explain the idea in your own words in the first sentence, with no citation, then name the players or teams the evidence shows, with their figures.',
+    });
+  if (state.queried && dodges(turn.question, first.body))
+    first.problems.push({
+      block: null,
+      code: 'format',
+      message:
+        'The question asks for your opinion, so give one: name the player or team the figures favour most in the first sentence, then say which figures you judged it by.',
+    });
   let body: string | null = first.body;
   let next = first.next;
   if (first.problems.length > 0) {
@@ -597,6 +652,9 @@ async function writeAnswer({
     );
     let second = first;
     let secondModel = model;
+    // A strong model writes the second draft of an easy answer.
+    const prefer = turn.difficulty === 'easy' ? null : model;
+    turn.moveUp();
     try {
       const retried = await turn.write(
         [
@@ -604,10 +662,13 @@ async function writeAnswer({
           { role: 'assistant', content: draft.slice(0, 4_000) },
           { role: 'user', content: retryMessage(first.problems) },
         ],
-        model,
+        prefer,
       );
-      second = inspect(retried.text.replace(GENERAL_MARKER, ''), ctx);
-      secondModel = retried.model;
+      // A request for more lookups is a note to this code, never an answer.
+      if (!NEED_MARKER.test(retried.text)) {
+        second = inspect(retried.text.replace(GENERAL_MARKER, ''), ctx);
+        secondModel = retried.model;
+      }
     } catch (e) {
       if (!(e instanceof Stop || e instanceof LlmError)) throw e;
     }

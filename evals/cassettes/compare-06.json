@@ -2,7 +2,7 @@
   "id": "compare-06",
   "source": "scripted",
   "entries": {
-    "e2b43d1f12812c0e68e842518dd90d699bfa92eceb27e5a9339f45fc3bdba1ed": {
+    "400e13aa2c0e4c77a181ee7787e6b879e1f1fb477c961186f2e2c7f9c13f6735": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "4084a3c2ba33dfe0df08ed514a739ca1a8b45cb5b50e58076562c3fc768f3b03": {
+    "c7600ed5e22f9c8b7bf771879c283e2e1b11d7e05a6dd98c8a5bb4a6cccfdaf5": {
       "content": null,
       "toolCalls": [
         {
@@ -22,11 +22,11 @@
         }
       ]
     },
-    "e471056d41560560130073c52800c3149f3556a5f6279d764d71255ee8f6de95": {
+    "7aa53154209c26f825509d73f55ed8abec22f4e55dec331f43f8571b9e3db4b2": {
       "content": "DONE",
       "toolCalls": []
     },
-    "f6d178f598ed55dda0ab75932ca41836cecf62bdaa0e36545cddfdfcce0d76c3": {
+    "8b19d7e84691569f540a1b5b5ee5a9ad23044a82b495375bc7e69341bba38fdb": {
       "content": "**Bjørn Synthetic901x2 is compared in the table shown below.**",
       "toolCalls": []
     }

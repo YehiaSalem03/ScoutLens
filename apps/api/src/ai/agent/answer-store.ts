@@ -21,6 +21,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import { markNoModelNeeded } from '../../common/rate-limits';
 import { APP_CONFIG } from '../../config/config.module';
+import type { ChatResult } from './chat-loop';
 import type { Env } from '../../config/env';
 import { DataVersionService } from '../../data/data-version.service';
 import { CHAT_LIMITS, STRONG_MODELS } from '../limits';
@@ -45,7 +46,7 @@ const sha = (parts: unknown): string =>
  * shape change in a way that makes an earlier answer one we would no longer give.
  */
 export const ANSWER_VERSION = sha([
-  1,
+  2,
   lookupBrief(),
   writerBrief(true),
   ...PERSONAS.map((p) => [personaLookup(p), personaSuffix(p)]),
@@ -277,14 +278,20 @@ export class SavedAnswers {
     return { id, version, hit, serve };
   }
 
-  save(found: Found, body: ChatRequestDto, model: string | null, response: ChatResponse): void {
+  save(
+    found: Found,
+    body: ChatRequestDto,
+    { model, difficulty }: Pick<ChatResult, 'model' | 'difficulty'>,
+    response: ChatResponse,
+  ): void {
     this.store.put(found.version, {
       id: found.id,
       question: body.messages[0]?.content ?? '',
       persona: body.persona ?? null,
       page: pageName(body),
       model,
-      light: isLight(model),
+      // An easy question is not asked again of a strong model.
+      light: isLight(model) && difficulty !== 'easy',
       saved_at: new Date().toISOString(),
       answer_version: ANSWER_VERSION,
       response,

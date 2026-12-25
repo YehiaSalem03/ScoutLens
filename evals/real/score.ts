@@ -21,6 +21,10 @@ export interface Answer {
   blocks: readonly string[];
   calls: number;
   strongCalls: number;
+  /** How hard the question proved to be. */
+  difficulty?: 'easy' | 'medium' | 'hard';
+  /** Each model request in order: its job, how long it took and who answered. */
+  steps?: string[];
 }
 
 /** Rows of each query a check holds, by the SQL text. */

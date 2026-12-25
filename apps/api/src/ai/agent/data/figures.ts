@@ -37,6 +37,19 @@ export interface FigureExtra {
   sample?: string | null | undefined;
   lower?: boolean;
   driver?: boolean;
+  /** For a figure judged by something other than a percentile. */
+  band?: Band | null;
+}
+
+/** Labels are worded as a sentence would say them, because the writer copies them. */
+export const SET_PIECE_WORDS = {
+  for: { xg: 'created', goals: 'scored', shots: 'taken' },
+  against: { xg: 'conceded', goals: 'conceded', shots: 'faced' },
+} as const;
+
+/** The band of a league rank where 1st is best; not for ranks of style, such as directness. */
+export function rankBand(rank: number | null | undefined, of: number): Band | null {
+  return typeof rank === 'number' && of > 1 ? bandOf((100 * (of - rank)) / (of - 1)) : null;
 }
 
 /** Null when there is no number, so a missing value never turns into a zero. */
@@ -54,6 +67,7 @@ export function figure(
     unit,
     label,
     ...(band ? { percentile: extra.percentile as number, band } : {}),
+    ...(!band && extra.band ? { band: extra.band } : {}),
     ...(extra.sample ? { sample: extra.sample } : {}),
     ...(band && extra.lower ? { lower: true } : {}),
     ...(extra.driver ? { driver: true } : {}),

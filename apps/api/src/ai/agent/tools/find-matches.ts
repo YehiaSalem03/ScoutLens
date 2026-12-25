@@ -19,7 +19,7 @@ const schema = z.strictObject({
 export const findMatchesTool = defineDataTool({
   name: 'find_matches',
   description:
-    'Matches of a team (against one opponent, or its last N) or one match: score, xG both ways, date and totals; for one or two matches also scorers and best performers.',
+    'Matches of a team (against one opponent, or its last N) or one match: score, xG both ways, date and totals; for one or two matches also scorers and best performers. One call covers both teams of a meeting.',
   schema,
   run: (args, deps) => deps.data.findMatches(args),
 });

@@ -164,6 +164,14 @@ function carries(written: string, value: number): boolean {
   return Math.abs(Math.abs(value) - Number(digits)) <= 0.5 * 10 ** -decimals + 1e-9;
 }
 
+/** "Last 5 matches" said as the label of a figure cited in the line says it: a span, not a figure. */
+function isCitedSpan(line: string, n: WrittenNumber, labels: readonly string[]): boolean {
+  const span = /\b(last|previous|first)\s+$/i.exec(line.slice(0, n.start))?.[1];
+  if (!span || !/^\s+matches\b/i.test(line.slice(n.end))) return false;
+  const words = `${span} ${n.written} matches`.toLowerCase();
+  return labels.some((label) => label.toLowerCase().includes(words));
+}
+
 /** Ties each number in one line to the citation that follows it. */
 export function bindNumbers(line: string, registry: FactRegistry, question = ''): BoundLine {
   const citations = [...line.matchAll(CITATION)].map((m) => ({
@@ -209,7 +217,11 @@ export function bindNumbers(line: string, registry: FactRegistry, question = '')
     }
     from = group.end;
   }
-  return { numbers, citations };
+  const labels = citations.flatMap((c) => registry.get(c.id)?.evidence.field ?? []);
+  return {
+    numbers: numbers.filter((n) => n.factId !== null || !isCitedSpan(line, n, labels)),
+    citations,
+  };
 }
 
 export interface NameReading {

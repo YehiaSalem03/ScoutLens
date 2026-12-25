@@ -11,7 +11,15 @@ import type { Db, SqlValue } from '../../../data/duckdb.service';
 import type { TeamSeasonRow } from '../../../teams/context';
 import { gdBridge } from '../../../teams/gd-bridge';
 import { ToolInputError } from '../tools/types';
-import { Entities, figure, shownName, type DataOutcome, type Figure } from './figures';
+import {
+  rankBand,
+  SET_PIECE_WORDS,
+  Entities,
+  figure,
+  shownName,
+  type DataOutcome,
+  type Figure,
+} from './figures';
 import { findTeam } from './resolve';
 
 export interface TeamReportArgs {
@@ -93,9 +101,13 @@ export async function teamReport(db: Db, args: TeamReportArgs): Promise<DataOutc
     label: string,
     unit = '',
     note?: string,
+    /** A rank of quality, where 1st is best, not one of style. */
+    quality = false,
   ) => ({
     value: own(value, label, unit),
-    league_rank: own(rank, `${label}, league rank of ${league}`, 'rank'),
+    league_rank: figure(rank, `${team} ${label}, league rank of ${league}`, 'rank', {
+      band: quality ? rankBand(rank, league) : null,
+    }),
     ...(note ? { note } : {}),
   });
 
@@ -171,10 +183,10 @@ export async function teamReport(db: Db, args: TeamReportArgs): Promise<DataOutc
   const sums = (r: SumRow, where: string) => ({
     points: own(r.pts, `points, ${where}`, 'points'),
     expected_points: own(r.xpts, `expected points, ${where}`, 'points'),
-    goals_for: own(r.gf, `goals for, ${where}`, 'goals'),
-    goals_against: own(r.ga, `goals against, ${where}`, 'goals'),
-    xg_for: own(r.xg_for, `xG for, ${where}`, 'xG'),
-    xg_against: own(r.xg_against, `xG against, ${where}`, 'xG'),
+    goals_for: own(r.gf, `goals scored, ${where}`, 'goals'),
+    goals_against: own(r.ga, `goals conceded, ${where}`, 'goals'),
+    xg_for: own(r.xg_for, `xG created, ${where}`, 'xG'),
+    xg_against: own(r.xg_against, `xG conceded, ${where}`, 'xG'),
   });
 
   const leaders = async (sql: string, values: SqlValue[], label: string, unit: string) => {
@@ -225,22 +237,37 @@ export async function teamReport(db: Db, args: TeamReportArgs): Promise<DataOutc
         league_position: own(place?.rank, `league position of ${league}`, 'rank'),
         matches: own(s.matches, 'matches', 'matches'),
         points: own(s.pts, 'points', 'points'),
-        expected_points: ranked(s.xpts, s.league_rank_xpts, 'expected points', 'points'),
+        expected_points: ranked(
+          s.xpts,
+          s.league_rank_xpts,
+          'expected points',
+          'points',
+          undefined,
+          true,
+        ),
         points_minus_expected: own(
           s.xpts === null ? null : s.pts - s.xpts,
           'points minus expected points',
           'points',
         ),
-        goals_for: own(s.gf, 'goals for', 'goals'),
-        goals_against: own(s.ga, 'goals against', 'goals'),
+        goals_for: own(s.gf, 'goals scored', 'goals'),
+        goals_against: own(s.ga, 'goals conceded', 'goals'),
         goal_difference: own(s.gf - s.ga, 'goal difference', 'goals'),
-        xg_for: ranked(s.xg_for, s.league_rank_xg_for, 'xG for', 'xG', 'rank 1 = most created'),
+        xg_for: ranked(
+          s.xg_for,
+          s.league_rank_xg_for,
+          'xG created',
+          'xG',
+          'rank 1 = most created',
+          true,
+        ),
         xg_against: ranked(
           s.xg_against,
           s.league_rank_xg_against,
-          'xG against',
+          'xG conceded',
           'xG',
           'rank 1 = fewest conceded',
+          true,
         ),
       },
       ...(drivers ? { drivers } : {}),
@@ -266,7 +293,14 @@ export async function teamReport(db: Db, args: TeamReportArgs): Promise<DataOutc
           'ratio',
           'rank 1 = most direct',
         ),
-        xg_per_shot: ranked(s.npxg_per_shot, s.league_rank_npxg_per_shot, 'xG per shot', 'xG'),
+        xg_per_shot: ranked(
+          s.npxg_per_shot,
+          s.league_rank_npxg_per_shot,
+          'xG per shot',
+          'xG',
+          undefined,
+          true,
+        ),
         high_turnovers: ranked(
           s.matches > 0 ? s.high_turnovers / s.matches : null,
           s.league_rank_high_turnovers,
@@ -287,10 +321,15 @@ export async function teamReport(db: Db, args: TeamReportArgs): Promise<DataOutc
         setPieces.map((r) => [
           r.side,
           {
-            shots: own(r.shots, `set piece shots ${r.side}`, 'shots'),
-            goals: own(r.goals, `set piece goals ${r.side}`, 'goals'),
-            xg: own(r.xg, `set piece xG ${r.side}`, 'xG'),
-            league_rank: own(r.rank, `set piece xG ${r.side}, league rank of ${league}`, 'rank'),
+            shots: own(r.shots, `set piece shots ${SET_PIECE_WORDS[r.side].shots}`, 'shots'),
+            goals: own(r.goals, `set piece goals ${SET_PIECE_WORDS[r.side].goals}`, 'goals'),
+            xg: own(r.xg, `set piece xG ${SET_PIECE_WORDS[r.side].xg}`, 'xG'),
+            league_rank: figure(
+              r.rank,
+              `${team} set piece xG ${SET_PIECE_WORDS[r.side].xg}, league rank of ${league}`,
+              'rank',
+              { band: rankBand(r.rank, league) },
+            ),
             note: r.side === 'for' ? 'rank 1 = most dangerous' : 'rank 1 = concedes least',
           },
         ]),

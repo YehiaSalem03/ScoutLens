@@ -669,4 +669,29 @@ describe('ChatPanel waiting', () => {
     expect(live).toHaveTextContent('Looking it up');
     expect(live).toHaveTextContent('Checking matches');
   });
+
+  it('says sorry when a step takes long, until something new happens', async () => {
+    let emit: OnEvent = () => undefined;
+    streamChat.mockImplementation(
+      (_h: unknown, _c: unknown, _p: unknown, _f: unknown, onEvent: OnEvent) => {
+        emit = onEvent;
+        onEvent({ type: 'start' });
+        return new Promise<void>(() => undefined);
+      },
+    );
+    await openAndAsk();
+    const live = await screen.findByTestId('chat-live');
+    vi.useFakeTimers();
+    try {
+      act(() => emit({ type: 'writing' }));
+      act(() => vi.advanceTimersByTime(7_000));
+      expect(live).not.toHaveTextContent('taking longer');
+      act(() => vi.advanceTimersByTime(1_000));
+      expect(live).toHaveTextContent('taking longer than expected');
+      act(() => emit(stepEvent(1, 'find_matches')));
+      expect(live).not.toHaveTextContent('taking longer');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

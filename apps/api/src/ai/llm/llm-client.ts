@@ -79,12 +79,15 @@ const MINUTE_MS = 60_000;
 const DEFAULT_COOLDOWN_MS = 60_000;
 
 export interface CompleteRequest {
+  /** One key may take this long before the next is asked. For a request a light model answers fast. */
+  attemptMs?: number;
   /**
-   * Most time to spend on this request over all models, in ms, for a person who is waiting. The
-   * models then overlap: the next one starts when the last is slow, and the first answer is used.
-   * Models found overloaded are passed over for a few minutes.
+   * Most time to spend on this request over all models, in ms, for a person who is waiting.
+   * Models found slow or overloaded are passed over for a short while.
    */
   budgetMs?: number;
+  /** With a budget: how long one model may take before it is stopped and the next is asked. */
+  modelMs?: number;
   /** With a budget: the model to ask first, such as the one that has just answered in time. */
   prefer?: string;
   kind: LlmKind;
@@ -102,8 +105,6 @@ export interface LlmClientDeps {
   ledger: UsageLedger;
   transportFactory?: TransportFactory;
   sleep?: (ms: number) => Promise<void>;
-  /** The wait before a slow model is joined by the next; apart from `sleep` so tests can hold it. */
-  overlap?: (ms: number) => Promise<void>;
   now?: () => number;
   logger?: LlmLogger;
 }
@@ -115,6 +116,14 @@ export interface Availability {
 }
 
 const DEFAULT_MAX_OUTPUT_TOKENS = 1024;
+/** Stands for the reply to a request that timed out. */
+const UNANSWERED: TransportResponse = {
+  content: null,
+  toolCalls: [],
+  usage: null,
+  finishReason: null,
+  model: '',
+};
 
 /**
  * Google's OpenAI endpoint wraps its error body in an array, which the SDK reads as no body at all
@@ -267,21 +276,12 @@ export function toOpenAiMessage(
 
 /** Below this much time left, starting another request only wastes one of the day's. */
 const MIN_ATTEMPT_MS = 1_000;
-/** How long an overloaded model is passed over. Google's demand spikes last minutes, not seconds. */
-const BUSY_MODEL_MS = 2 * MINUTE_MS;
-/**
- * How long a model has the request to itself. On 25 Dec 2026 Helium took 3 to 50 s and Hydrogen 3
- * to 15 s by the minute, so asking them one after the other used up the time a person will wait.
- */
-const OVERLAP_MS = 5_000;
+/** How long a model that hangs or refuses is passed over: long enough to spare the next few requests. */
+const BUSY_MODEL_MS = 30_000;
+/** With less time than this left, the next model would be cut off and its request wasted. */
+const MIN_MODEL_MS = 8_000;
 /** Refusals ("high demand") from different keys before a model counts as overloaded. */
 const REFUSALS_TO_REST = 2;
-
-/** A timeout, a dropped connection or a 5xx, as opposed to a request the provider refused. */
-function isOverload(err: unknown): boolean {
-  const { status } = err as { status?: number };
-  return status === undefined || status >= 500;
-}
 
 /** One error for several models: what the providers said when any was asked, else the first reason. */
 function joined(errors: readonly unknown[]): unknown {
@@ -484,54 +484,32 @@ export class LlmClient {
     if (req.budgetMs === undefined) return this.inTurn(req, refs, null);
     const first = refs.filter((r) => r.model === req.prefer);
     const others = refs.filter((r) => r.model !== req.prefer);
-    return this.overlapping(req, [...first, ...others], this.now() + req.budgetMs);
+    return this.oneByOne(req, [...first, ...others], this.now() + req.budgetMs);
   }
 
-  /** Each model on its own, the next joining when the last fails or is slow. First answer wins. */
-  private overlapping(
+  /**
+   * One model at a time: a slow one is stopped before the next is asked, because each request
+   * comes out of a small daily allowance.
+   */
+  private async oneByOne(
     req: CompleteRequest,
     refs: readonly ModelRef[],
     deadline: number,
   ): Promise<LlmResult> {
-    const wait =
-      this.deps.overlap ??
-      ((ms: number) =>
-        new Promise<void>((r) => {
-          setTimeout(r, ms).unref();
-        }));
-    return new Promise((resolve, reject) => {
-      const errors: unknown[] = [];
-      let started = 0;
-      let running = 0;
-      let settled = false;
-      const start = () => {
-        const ref = refs[started];
-        if (settled || !ref) return;
-        started += 1;
-        running += 1;
-        const mine = started;
-        const isLatest = () => mine === started;
-        this.inTurn(req, [ref], deadline).then(
-          (result) => {
-            settled = true;
-            resolve(result);
-          },
-          (e: unknown) => {
-            errors.push(e);
-            running -= 1;
-            if (isLatest()) start();
-            if (running === 0 && !settled) {
-              settled = true;
-              reject(joined(errors));
-            }
-          },
+    const errors: unknown[] = [];
+    for (const ref of refs) {
+      if (errors.length > 0 && deadline - this.now() < MIN_MODEL_MS) break;
+      try {
+        return await this.inTurn(
+          req,
+          [ref],
+          Math.min(deadline, this.now() + (req.modelMs ?? Infinity)),
         );
-        void wait(OVERLAP_MS).then(() => {
-          if (isLatest()) start();
-        });
-      };
-      start();
-    });
+      } catch (e) {
+        errors.push(e);
+      }
+    }
+    throw joined(errors);
   }
 
   /** The models in order, each over its keys in turn. */
@@ -598,6 +576,8 @@ export class LlmClient {
               req,
               canHandOver || deadline !== null ? 0 : undefined,
               deadline,
+              // Another key is a better use of the time than this one again.
+              deadline !== null || (req.attemptMs !== undefined && canHandOver),
             );
             breaker.onSuccess();
             return result;
@@ -608,12 +588,16 @@ export class LlmClient {
               breaker.release();
               this.rest(lane, e);
             } else {
-              breaker.onFailure();
-              if (deadline !== null && isOverload(e)) {
-                // A refusal comes back at once, so another key is worth asking; a timeout is not.
+              const status = (e as { status?: number }).status;
+              // Slow or full is not broken. With a budget the next model steps in, so neither may
+              // open the circuit, which would keep a strong model out for minutes.
+              if (deadline !== null && (status === undefined || status >= 500)) breaker.release();
+              else breaker.onFailure();
+              // One request that never came back, or two keys refused, means the model is
+              // overloaded for now. Another key would only spend another request on it.
+              if (deadline !== null && (status === undefined || status >= 500)) {
                 refusals += 1;
-                const refused = (e as { status?: number }).status !== undefined;
-                if (!refused || refusals >= REFUSALS_TO_REST)
+                if (status === undefined || refusals >= REFUSALS_TO_REST)
                   this.busy.set(modelKey(ref), this.now() + BUSY_MODEL_MS);
               }
             }
@@ -701,6 +685,7 @@ export class LlmClient {
     req: CompleteRequest,
     rateLimitWaitMaxMs?: number,
     deadline: number | null = null,
+    once = false,
   ): Promise<LlmResult> {
     const { provider, model } = lane;
     const profile = modelProfile(provider.id, model);
@@ -709,10 +694,11 @@ export class LlmClient {
       messages: req.messages,
       maxOutputTokens: req.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
       tokenParam: profile.tokenParam,
-      timeoutMs:
-        deadline === null
-          ? this.deps.config.timeoutMs
-          : Math.min(this.deps.config.timeoutMs, deadline - this.now()),
+      timeoutMs: Math.min(
+        this.deps.config.timeoutMs,
+        req.attemptMs ?? Infinity,
+        deadline === null ? Infinity : deadline - this.now(),
+      ),
       ...(profile.reasoningEffort ? { reasoningEffort: profile.reasoningEffort } : {}),
       ...(req.temperature !== undefined ? { temperature: req.temperature } : {}),
       ...(req.tools?.length ? { tools: req.tools } : {}),
@@ -728,11 +714,15 @@ export class LlmClient {
       () => {
         // Every request that leaves counts against the lane's per-minute window, retries included.
         this.sent.set(lane.id, [...(this.sent.get(lane.id) ?? []), this.now()]);
-        return transport.complete({ ...request });
+        return transport.complete({ ...request }).catch((e: unknown) => {
+          // The provider counts a request we stopped waiting for, so the day's allowance must too.
+          if ((e as { status?: number }).status === undefined)
+            this.meter(lane, req, request, UNANSWERED);
+          throw e;
+        });
       },
       {
-        // On a time budget another model is a better use of it than the same one again.
-        maxRetries: deadline === null ? this.deps.config.maxRetries : 0,
+        maxRetries: once ? 0 : this.deps.config.maxRetries,
         sleep: this.sleep,
         ...(rateLimitWaitMaxMs !== undefined ? { rateLimitWaitMaxMs } : {}),
         adapt: (err) => adaptRequest(err, request, fixed),

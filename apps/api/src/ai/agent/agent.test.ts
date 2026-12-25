@@ -78,6 +78,7 @@ interface Reply {
   finish?: string;
 }
 interface Request {
+  prefer?: string;
   kind: string;
   role: string;
   messages: Array<{ role: string; content: string | null }>;
@@ -461,6 +462,83 @@ describe('runChat', () => {
     const r = await runChat(input(llm, QUESTION));
     expect(r).toMatchObject({ source: 'deterministic', fallbackCause: 'output' });
     expect(r.text).toContain('Alex Example (Alpha FC) has played 2000 minutes.');
+  });
+
+  it('asks again when the evidence was left out for a general explanation', async () => {
+    const { llm, requests } = recordedLlm([
+      lookup('Alex Example'),
+      DONE,
+      { content: 'GENERAL: A false nine drops deep to link play.' },
+      { content: GOOD },
+    ]);
+    const r = await runChat(input(llm, QUESTION));
+    expect(r).toMatchObject({ source: 'ai', kind: 'data' });
+    expect(r.text).not.toContain('false nine');
+    expect(requests[3]?.messages.at(-1)?.content).toContain('There is evidence for this question');
+  });
+
+  it('gives an easy question to the light model', async () => {
+    const { llm, requests } = recordedLlm([
+      lookup('Alex Example'),
+      { content: 'DONE EASY' },
+      { content: GOOD },
+    ]);
+    const r = await runChat(input(llm, 'How many xG per 90 does Alex Example take?'));
+    expect(requests.map((q) => q.role)).toEqual(['lookup', 'lookup', 'lookup']);
+    expect(r).toMatchObject({ source: 'ai', difficulty: 'easy' });
+  });
+
+  it('moves an easy answer that fails the check up to a strong model', async () => {
+    const { llm, requests } = recordedLlm([
+      lookup('Alex Example'),
+      { content: 'DONE EASY' },
+      { content: `**Alex Example is an elite threat.**\n${BAD_POINT}` },
+      { content: GOOD },
+    ]);
+    const r = await runChat(input(llm, 'How many xG per 90 does Alex Example take?'));
+    expect(requests.map((q) => q.role)).toEqual(['lookup', 'lookup', 'lookup', 'write']);
+    expect(requests[3]?.prefer).toBe('gemini-3.8-flash');
+    expect(r).toMatchObject({ source: 'ai', difficulty: 'medium' });
+  });
+
+  it.each([
+    ['How is Alex Example playing?', 'gemini-3.8-flash', 'medium'],
+    ['Why is Alex Example playing well?', undefined, 'hard'],
+  ])('starts "%s" with the right strong model', async (question, prefer, difficulty) => {
+    const { llm, requests } = recordedLlm([
+      lookup('Alex Example'),
+      { content: 'DONE MEDIUM' },
+      { content: GOOD },
+    ]);
+    const r = await runChat(input(llm, question));
+    expect(requests.map((q) => q.role)).toEqual(['lookup', 'lookup', 'write']);
+    expect(requests[2]?.prefer).toBe(prefer);
+    expect(r).toMatchObject({ source: 'ai', difficulty });
+  });
+
+  it('asks only the strong models when nobody is waiting', async () => {
+    const { llm, requests } = recordedLlm([
+      lookup('Alex Example'),
+      { content: 'DONE EASY' },
+      { content: GOOD },
+    ]);
+    await runChat({
+      ...input(llm, 'How many xG per 90 does Alex Example take?'),
+      mode: { patient: true },
+    });
+    expect(requests.at(-1)?.role).toBe('write');
+  });
+
+  it('never shows a request for lookups as the answer', async () => {
+    const { llm } = recordedLlm([
+      lookup('Alex Example'),
+      DONE,
+      { content: 'GENERAL: A false nine drops deep to link play.' },
+      { content: 'NEED: a definition of a false nine' },
+    ]);
+    const r = await runChat(input(llm, QUESTION));
+    expect(r.text).not.toContain('NEED');
+    expect(r.source).toBe('deterministic');
   });
 
   it('gives the writer one more round of lookups when it asks for it', async () => {

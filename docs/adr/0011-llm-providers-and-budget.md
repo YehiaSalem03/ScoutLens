@@ -155,6 +155,27 @@ They replace `LLM_AGENT_PROVIDERS`, `LLM_NARRATE_PROVIDERS`, `LLM_MODEL_AGENT`,
 `LLM_GEMINI_MODEL_NARRATE`. The API refuses to start with one of those set and names its
 replacement.
 
+**Easy, medium and hard questions.** The model that looks things up ends by saying which kind the
+question was (`agent/difficulty.ts`):
+
+| Kind | What it takes | Written first by |
+|---|---|---|
+| easy | reading figures out | the lookup models |
+| medium | summing up one player, team, match or card, or setting two side by side | `gemini-3.8-flash`, then helium, hydrogen |
+| hard | a reason, advice or a choice, such as who is better | helium, then hydrogen, 3.8 Flash |
+
+The wording of the question and the number of lookups can move the rating up, never down, and
+anything unclear is hard. An easy answer that fails the check moves up to medium. 3.8 Flash was third
+in the write list and wrote none of about 300 live answers, so its 20 requests a day per key went
+unused while helium's ran out.
+
+**Slow models.** One writing model is asked at a time, to spare the small daily allowance. The first
+has 20 seconds, is then stopped, and the next has 15; after that the light model writes. After 8
+seconds the panel says it is taking longer than expected. A model that hung or refused is passed over
+for 30 seconds. An earlier version asked the next model beside a slow one, which was quicker but could
+spend three strong requests on one question. A request that timed out still counts against the day, as
+Google counts it.
+
 **Turns.** Each model takes the keys in strict turn (1, 2, 3, 1). The turn is taken when a request
 leaves and moves on from whichever key answered. A restart carries on from the ledger.
 

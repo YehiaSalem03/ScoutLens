@@ -54,7 +54,8 @@ function environment(): Record<string, string> {
       LLM_MODEL_LIMITS: [...STRONG_MODELS.value, 'gemini-3.5-flash-lite']
         .map((m) => `${m}=1000/1000`)
         .join(','),
-      LOG_LEVEL: 'silent',
+      // `EVAL_REAL_LOG=warn` shows why a model was passed over.
+      LOG_LEVEL: process.env['EVAL_REAL_LOG'] ?? 'silent',
     };
   }
   const file = join(API, '.env');
@@ -140,13 +141,20 @@ it('answers the real-data questions', async () => {
     if (match) matches.set(q.id, Number(match['match_id']));
   }
 
-  const counts = new AsyncLocalStorage<{ calls: number; strong: number }>();
+  const counts = new AsyncLocalStorage<{ calls: number; strong: number; steps: string[] }>();
   const complete = llm.complete.bind(llm);
   llm.complete = async (request) => {
-    const result = await complete(request);
     const count = counts.getStore();
+    const started = Date.now();
+    const took = () =>
+      `${request.role}/${request.kind} ${((Date.now() - started) / 1000).toFixed(1)}s`;
+    const result = await complete(request).catch((e: unknown) => {
+      count?.steps.push(`${took()} failed`);
+      throw e;
+    });
     if (count) {
       count.calls += 1;
+      count.steps.push(`${took()} ${result.requestedModel}`);
       if (STRONG_MODELS.value.includes(result.requestedModel)) count.strong += 1;
     }
     return result;
@@ -164,13 +172,15 @@ it('answers the real-data questions', async () => {
     parallel,
     print: (line) => process.stdout.write(`${line}\n`),
     keep: (answer) => appendFileSync(RESULTS, `${JSON.stringify(answer)}\n`),
+    // A write list with no strong model on it is a run that chose to do without them.
     stop: () =>
+      !config.models.write.some((ref) => STRONG_MODELS.value.includes(ref.model)) ||
       [...strongLeft({ llm, ledger, config }).values()].some((n) => n > 0)
         ? null
         : "today's strong requests are used up",
     ask: async (q, messages) => {
       const id = matches.get(q.id);
-      const count = { calls: 0, strong: 0 };
+      const count = { calls: 0, strong: 0, steps: [] };
       const started = Date.now();
       const result = await counts.run(count, () =>
         agent.withLoopDeps(
@@ -194,6 +204,8 @@ it('answers the real-data questions', async () => {
         blocks: result.blocks.map((b) => b.type),
         calls: count.calls,
         strongCalls: count.strong,
+        difficulty: result.difficulty,
+        steps: count.steps,
       };
     },
   });

@@ -7,6 +7,7 @@
  * notes about a figure the reader can see are shown with it.
  */
 import { placeholderIds } from '@scoutlens/shared';
+import { withoutAdjective } from '../grounding/soften';
 import { salvage, toBlocks, type AnswerBlock } from '../grounding/answer-blocks';
 import { checkAnswer, parseAnswer, type Problem, type RawBlock } from '../grounding/cite-check';
 import { nameForms, findForm, plainText } from '../grounding/common-words';
@@ -85,8 +86,30 @@ function followUp(
   return failed ? null : text;
 }
 
+/** The draft without the adjectives its figures do not bear out, where it can stand without them. */
+function softened(draft: string, ctx: CheckContext): string {
+  let blocks = parseAnswer(draft);
+  // One word per line is found at a time.
+  for (let pass = 0; pass < 4; pass += 1) {
+    const words = new Map<number, string>();
+    for (const p of check(sourceOf(blocks), ctx))
+      if (p.code === 'judgement' && p.block !== null && p.excerpt) words.set(p.block, p.excerpt);
+    const next = parseAnswer(
+      sourceOf(
+        blocks.map((b, i) => {
+          const word = words.get(i);
+          return word ? { ...b, source: withoutAdjective(b.source, word) } : b;
+        }),
+      ),
+    );
+    if (sourceOf(next) === sourceOf(blocks)) break;
+    blocks = next;
+  }
+  return sourceOf(blocks);
+}
+
 export function inspect(draft: string, ctx: CheckContext): Inspected {
-  const blocks = parseAnswer(draft);
+  const blocks = parseAnswer(softened(draft, ctx));
   const bodyBlocks = blocks.filter((b) => b.type !== 'next');
   const body = sourceOf(bodyBlocks);
   const problems = check(body, ctx);

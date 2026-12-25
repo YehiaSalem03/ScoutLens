@@ -68,9 +68,7 @@ function detailsOf(err: unknown): ErrorDetail[] {
 export function isDailyQuota(err: unknown): boolean {
   const { status, message } = asErrorLike(err);
   if (status !== 429) return false;
-  const byId = detailsOf(err).some((d) =>
-    d.violations?.some((v) => v.quotaId?.includes('PerDay')),
-  );
+  const byId = detailsOf(err).some((d) => d.violations?.some((v) => v.quotaId?.includes('PerDay')));
   return byId || /per day|\((?:RPD|TPD)\)/i.test(message ?? '');
 }
 

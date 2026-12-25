@@ -124,10 +124,10 @@ export async function findMatches(db: Db, args: FindMatchesArgs): Promise<DataOu
       date: r.date,
       venue: r.home ? 'home' : 'away',
       opponent: other,
-      goals_for: figure(r.gf, `goals for, ${against}`, 'goals'),
-      goals_against: figure(r.ga, `goals against, ${against}`, 'goals'),
-      xg_for: figure(r.xg_for, `xG for, ${against}`, 'xG'),
-      xg_against: figure(r.xg_against, `xG against, ${against}`, 'xG'),
+      goals_for: figure(r.gf, `goals scored, ${against}`, 'goals'),
+      goals_against: figure(r.ga, `goals conceded, ${against}`, 'goals'),
+      xg_for: figure(r.xg_for, `xG created, ${against}`, 'xG'),
+      xg_against: figure(r.xg_against, `xG conceded, ${against}`, 'xG'),
       points: figure(r.pts, `points, ${against}`, 'points'),
       ...(rows.length <= DETAILED_UP_TO
         ? await matchDetail(db, r, teamId, team, entities, against)
@@ -144,7 +144,12 @@ export async function findMatches(db: Db, args: FindMatchesArgs): Promise<DataOu
     data: {
       team,
       totals: {
-        matches: total(rows.length, 'matches', 'matches'),
+        // Matches between two teams are matches of both.
+        matches: figure(
+          rows.length,
+          `${team}${opponent ? ` and ${opponent.name}` : ''} matches in the matches listed`,
+          'matches',
+        ),
         wins: total(rows.filter((r) => r.gf > r.ga).length, 'wins', 'wins'),
         draws: total(rows.filter((r) => r.gf === r.ga).length, 'draws', 'draws'),
         losses: total(rows.filter((r) => r.gf < r.ga).length, 'losses', 'losses'),
@@ -155,22 +160,22 @@ export async function findMatches(db: Db, args: FindMatchesArgs): Promise<DataOu
         ),
         goals_for: total(
           sum((r) => r.gf),
-          'goals for',
+          'goals scored',
           'goals',
         ),
         goals_against: total(
           sum((r) => r.ga),
-          'goals against',
+          'goals conceded',
           'goals',
         ),
         xg_for: total(
           sum((r) => r.xg_for),
-          'xG for',
+          'xG created',
           'xG',
         ),
         xg_against: total(
           sum((r) => r.xg_against),
-          'xG against',
+          'xG conceded',
           'xG',
         ),
       },

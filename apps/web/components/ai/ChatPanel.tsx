@@ -41,6 +41,8 @@ import { ChatAnswer } from './ChatAnswer';
 /** Mirrors the API: a question is at most 500 characters and the conversation at most 6 messages. */
 const MAX_QUESTION_CHARS = 500;
 const MAX_HISTORY = 6;
+/** A quiet strong model answers in 4 to 12 s, so past this the wait needs a word. */
+const SLOW_AFTER_MS = 8_000;
 /** The limit is mentioned only once a question is close to it. */
 const NEAR_LIMIT_CHARS = 400;
 /** From this width the panel docks beside the content; narrower, it is a sheet over it. */
@@ -163,6 +165,7 @@ export function ChatPanel() {
   const [stopped, setStopped] = useState(false);
   const [liveSteps, setLiveSteps] = useState<LiveStep[]>([]);
   const [writing, setWriting] = useState(false);
+  const [slow, setSlow] = useState(false);
   const [version, setVersion] = useState<string | null>(null);
   const [persistent, setPersistent] = useState(true);
   const abortRef = useRef<AbortController | null>(null);
@@ -225,6 +228,13 @@ export function ChatPanel() {
     openedOn.current = pathname;
     if (!dockedNow()) setOpen(false);
   }, [pathname]);
+  // A step that takes a while gets a word of explanation, until something new happens.
+  useEffect(() => {
+    setSlow(false);
+    if (!pending) return;
+    const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [pending, writing, liveSteps]);
   // While waiting, the log follows the newest line. An answer is read from its verdict, so once it
   // arrives the log stops at the question above it rather than at the last button.
   useEffect(() => {
@@ -235,7 +245,7 @@ export function ChatPanel() {
       ? [...log.querySelectorAll<HTMLElement>('[data-question]')].at(-1)
       : undefined;
     log.scrollTop = question ? question.offsetTop - 12 : log.scrollHeight;
-  }, [turns, pending, liveSteps, writing, failure, stopped, open]);
+  }, [turns, pending, liveSteps, writing, slow, failure, stopped, open]);
 
   const persona = chosen ?? defaultPersona(context);
 
@@ -454,6 +464,7 @@ export function ChatPanel() {
             <p className="text-sm text-chalk-2">
               {writing ? strings.chat.writing : strings.chat.sending}
             </p>
+            {slow && <p className="mt-1 text-sm text-chalk-2">{strings.chat.slow}</p>}
             {liveSteps.length > 0 && (
               <ol
                 aria-label={strings.chat.stepsLabel}

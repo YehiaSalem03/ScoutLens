@@ -85,12 +85,7 @@ const START = Date.parse('2026-12-08T10:00:00Z');
  * Transports are told apart by the key they were built with. `calls` lists the keys used, in
  * order; a key with no mock answers.
  */
-function setup(
-  byKey: Record<string, Run> = {},
-  cfg: LlmConfig = config(),
-  start = START,
-  overlap?: () => Promise<void>,
-) {
+function setup(byKey: Record<string, Run> = {}, cfg: LlmConfig = config(), start = START) {
   const lines: string[] = [];
   const warnings: string[] = [];
   const calls: string[] = [];
@@ -116,7 +111,6 @@ function setup(
     sleep: async (ms) => {
       t += ms;
     },
-    ...(overlap ? { overlap } : {}),
     now: () => t,
     logger: { warn: (m) => warnings.push(m) },
   });
@@ -415,58 +409,104 @@ describe('a request with a time budget', () => {
     expect(seen).toEqual([[HELIUM.model, 2_000]]);
   });
 
-  /** A client whose slow models answer when the test says so. */
-  const slow = () => {
-    const waiting = new Map<string, (r: TransportResponse) => void>();
-    const asked: string[] = [];
-    let join = () => {};
-    const run: Run = (req) => {
-      asked.push(req.model);
-      return new Promise((r) => waiting.set(req.model, r));
+  it('stops a slow model before asking the next, one request each', async () => {
+    const seen: Array<[string, number]> = [];
+    let advance = (_ms: number) => {};
+    const run: Run = async (req) => {
+      seen.push([req.model, req.timeoutMs]);
+      if (req.model !== HELIUM.model) return ok('x');
+      advance(req.timeoutMs);
+      throw new Error('Request timed out.');
     };
-    const keys = { [KEYS.a]: run, [KEYS.b]: run, [KEYS.c]: run, [KEYS.groq]: run };
-    const overlap = () => new Promise<void>((r) => (join = r));
-    const s = setup(keys, config({}, 3), START, overlap);
-    const tick = () => new Promise((r) => setTimeout(r, 0));
-    return {
-      ...s,
-      asked,
-      answer: (model: string, text: string) => waiting.get(model)?.(ok(text)),
-      joinNext: async () => {
-        join();
-        await tick();
-      },
-      tick,
-    };
-  };
-
-  it('lets the next model join a slow one, and uses whichever answers first', async () => {
-    const s = slow();
-    const answer = write(s.client, 20_000);
-    await s.tick();
-    expect(s.asked).toEqual([HELIUM.model]);
-    await s.joinNext();
-    expect(s.asked).toEqual([HELIUM.model, LITE.model]);
-    s.answer(HELIUM.model, 'from the strong one');
-    expect((await answer).content).toBe('from the strong one');
-    s.answer(LITE.model, 'too late');
-    await s.joinNext();
-    expect(s.asked).toHaveLength(2);
+    const keys = { [KEYS.a]: run, [KEYS.b]: run, [KEYS.c]: run };
+    const s = setup(keys, { ...config(), timeoutMs: 60_000 });
+    advance = s.advance;
+    const ask = () =>
+      s.client.complete({
+        kind: 'chat',
+        role: 'write',
+        messages: msgs,
+        budgetMs: 35_000,
+        modelMs: 20_000,
+      });
+    await ask();
+    expect(seen).toEqual([
+      [HELIUM.model, 20_000],
+      [LITE.model, 15_000],
+    ]);
+    // The next question does not wait on it again straight away.
+    await ask();
+    expect(seen.at(-1)?.[0]).toBe(LITE.model);
+    expect(seen).toHaveLength(3);
   });
 
-  it('asks the model that just answered in time first', async () => {
-    const s = slow();
-    const answer = s.client.complete({
+  it('does not start a model it would have to cut off', async () => {
+    let advance = (_ms: number) => {};
+    const s = setup({
+      [KEYS.a]: async () => {
+        advance(15_000);
+        throw new Error('Request timed out.');
+      },
+    });
+    advance = s.advance;
+    await expect(write(s.client, 20_000)).rejects.toThrow(/timed out/);
+    expect(s.calls).toEqual([KEYS.a]);
+  });
+
+  it('never locks a strong model out for being slow or full', async () => {
+    let up = false;
+    const run: Run = async (req) => {
+      if (up || req.model === LITE.model) return ok(req.model);
+      throw Object.assign(new Error('overloaded'), { status: 503 });
+    };
+    const { client, advance } = setup({ [KEYS.a]: run }, config({}, 1));
+    for (let i = 0; i < 4; i += 1) {
+      expect((await write(client, 20_000)).content).toBe(LITE.model);
+      advance(31_000);
+    }
+    up = true;
+    expect((await write(client, 20_000)).content).toBe(HELIUM.model);
+  });
+
+  it('counts a request that timed out against the day', async () => {
+    const hang: Run = async () => {
+      throw new Error('Request timed out.');
+    };
+    const { client, lines } = setup({ [KEYS.a]: hang }, config({}, 2));
+    await client.complete({ kind: 'chat', role: 'lookup', messages: msgs, attemptMs: 2_000 });
+    expect(lines.map((l) => (JSON.parse(l) as { slot: string }).slot)).toEqual([
+      'gemini#1',
+      'gemini#2',
+    ]);
+  });
+
+  it('moves a request that hangs on to the next key', async () => {
+    const timeouts: Array<number | undefined> = [];
+    const hang: Run = async (req) => {
+      timeouts.push(req.timeoutMs);
+      throw Object.assign(new Error('Request timed out.'), { name: 'APIConnectionTimeoutError' });
+    };
+    const { client, calls } = setup({ [KEYS.a]: hang }, config({}, 3));
+    await client.complete({ kind: 'chat', role: 'lookup', messages: msgs, attemptMs: 2_000 });
+    expect(calls).toEqual([KEYS.a, KEYS.b]);
+    expect(timeouts).toEqual([2_000]);
+  });
+
+  it('asks the preferred model first', async () => {
+    const models: string[] = [];
+    const run: Run = async (req) => {
+      models.push(req.model);
+      return ok('x');
+    };
+    const { client } = setup({ [KEYS.a]: run });
+    await client.complete({
       kind: 'chat',
       role: 'write',
       messages: msgs,
       budgetMs: 20_000,
       prefer: LITE.model,
     });
-    await s.tick();
-    expect(s.asked).toEqual([LITE.model]);
-    s.answer(LITE.model, 'x');
-    await answer;
+    expect(models).toEqual([LITE.model]);
   });
 
   it('asks a second key when the first is refused, then passes over the model for a while', async () => {
@@ -481,7 +521,7 @@ describe('a request with a time budget', () => {
     expect(models).toEqual([HELIUM.model, HELIUM.model, LITE.model]);
     await write(client, 20_000);
     expect(models).toEqual([HELIUM.model, HELIUM.model, LITE.model, LITE.model]);
-    advance(3 * 60_000);
+    advance(31_000);
     await write(client, 20_000);
     expect(models.at(-1)).toBe(HELIUM.model);
   });
