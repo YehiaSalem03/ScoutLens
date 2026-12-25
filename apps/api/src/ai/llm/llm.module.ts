@@ -23,7 +23,6 @@ export const LLM_CONFIG = Symbol('LLM_CONFIG');
           dir: cfg.ledgerDir,
           limits: cfg.limits,
           slots: cfg.providers.flatMap((p) => slotsOf(p).map((k) => k.slot)),
-          stopFraction: cfg.stopFraction,
           dailyBudgetUsd: cfg.dailyBudgetUsd,
           warn: (m) => log.warn(m),
         });

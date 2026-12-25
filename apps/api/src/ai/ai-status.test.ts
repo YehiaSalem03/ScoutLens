@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadEnv } from '../config/env';
+import { aiStatusSchema } from './ai-status.schemas';
 import { AiStatusService } from './ai-status.service';
-import { llmConfigFromEnv } from './llm/config';
+import { llmConfigFromEnv, slotsOf } from './llm/config';
 import { LlmClient } from './llm/llm-client';
 import { UsageLedger } from './llm/usage-ledger';
 
@@ -10,7 +11,7 @@ function build(env: Record<string, string>) {
   const ledger = new UsageLedger({
     dir: null,
     limits: cfg.limits,
-    stopFraction: cfg.stopFraction,
+    slots: cfg.providers.flatMap((p) => slotsOf(p).map((k) => k.slot)),
     stdout: () => {},
   });
   const client = new LlmClient({ config: cfg, ledger });
@@ -20,7 +21,7 @@ function build(env: Record<string, string>) {
 describe('AiStatusService', () => {
   it('reports not configured with no keys', () => {
     const s = build({}).svc.status();
-    expect(s).toMatchObject({ enabled: true, configured: false, available: false, providers: [] });
+    expect(s).toMatchObject({ enabled: true, configured: false, available: false, models: [] });
     expect(s.reason).toMatch(/No AI provider/);
   });
 
@@ -32,43 +33,56 @@ describe('AiStatusService', () => {
     });
   });
 
-  it('shows usage against the 80% stop line and never leaks a key', () => {
+  it('lists the models in order with requests used and left over the keys, never a key', () => {
     const { svc, ledger } = build({
       GROQ_API_KEY: 'sk-secret-123',
-      GEMINI_API_KEY: 'sk-secret-456',
+      GEMINI_API_KEY_1: 'sk-secret-456',
+      GEMINI_API_KEY_2: 'sk-secret-789',
     });
-    ledger.record({
-      kind: 'chat',
-      provider: 'groq',
-      model: 'openai/gpt-oss-20b',
-      priced: true,
-      freeTier: true,
-      inputTokens: 90,
-      outputTokens: 10,
-      cachedInputTokens: 0,
-      costInputUsd: 0,
-      costOutputUsd: 0,
-      costUsd: 0,
-      rates: { input_per_1m: 0, output_per_1m: 0 },
-    });
+    for (const slot of ['gemini#1', 'gemini#1', 'gemini#2']) {
+      ledger.record({
+        kind: 'chat',
+        provider: 'gemini',
+        slot,
+        model: 'gemini-helium',
+        priced: true,
+        freeTier: true,
+        inputTokens: 90,
+        outputTokens: 10,
+        cachedInputTokens: 0,
+        costInputUsd: 0,
+        costOutputUsd: 0,
+        costUsd: 0,
+        rates: { input_per_1m: 0, output_per_1m: 0 },
+      });
+    }
     const s = svc.status();
     expect(s.available).toBe(true);
-    expect(s.providers[0]).toMatchObject({
-      id: 'groq',
+    expect(s.models.filter((m) => m.role === 'write').map((m) => m.model)).toEqual([
+      'gemini-helium',
+      'gemini-4-hydrogen',
+      'gemini-3.8-flash',
+      'gemini-3.5-flash-lite',
+      'qwen/qwen3.8-27b',
+    ]);
+    expect(s.models.find((m) => m.model === 'gemini-helium')).toMatchObject({
+      role: 'write',
+      provider: 'gemini',
+      keys: 2,
+      requests_today: 3,
+      requests_left: 37,
+      tokens_today: 300,
       circuit: 'closed',
-      requests_today: 1,
-      request_stop: 800,
-      tokens_today: 100,
-      token_stop: 160_000,
-      within_budget: true,
+      reopens_at: null,
     });
     expect(s.usage).toMatchObject({
-      calls: 1,
-      tokens: 100,
+      calls: 3,
+      tokens: 300,
       spend_usd: 0,
       budget_usd: null,
       ledger: 'stdout',
     });
     expect(JSON.stringify(s)).not.toContain('sk-secret');
+    expect(aiStatusSchema.safeParse(s).success).toBe(true);
   });
 });

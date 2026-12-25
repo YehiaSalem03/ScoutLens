@@ -1,16 +1,23 @@
 /**
  * Turns the validated Env into the LLM layer's configuration.
  *
- * Design position: one place knows provider order per role (agent: Gemini then Groq; narration:
- * Groq then Gemini), which Gemini keys exist (one rotation slot each), which models serve which role, and how each model wants its parameters. Everything the client
- * does is driven by this object, so tests build it directly and never touch process.env.
- * Only providers with a key are in the chain; an empty chain disables AI cleanly.
+ * Design position: one place knows which models serve each role and in what order, which Gemini
+ * keys exist (one rotation slot each), what each model may use per key, and how each model wants its
+ * parameters. Everything the client does is driven by this object, so tests build it directly and
+ * never touch process.env. Only models of a provider with a key are listed; no key disables AI.
  */
 import { TUNABLES } from '@scoutlens/shared';
 import type { Env } from '../../config/env';
+import { laneDefault, type RequestLimit } from '../limits';
 import { PAID_GEMINI_TABLE, type PriceTable } from './pricing';
-import type { ProviderLimit } from './usage-ledger';
-import type { LlmRole, ProviderId, TransportRequest } from './types';
+import {
+  modelKey,
+  type LaneLimit,
+  type LlmRole,
+  type ModelRef,
+  type ProviderId,
+  type TransportRequest,
+} from './types';
 
 /** One API key as its own rotation slot. `slot` is a non-secret id ("groq", "gemini#2"); never the key. */
 export interface ProviderKey {
@@ -26,23 +33,19 @@ export interface ProviderConfig {
   keys?: ProviderKey[];
   /** Always passed to the SDK explicitly: a blank OPENAI_BASE_URL in compose is an empty string, not unset. */
   baseURL: string;
-  models: Record<LlmRole, string>;
 }
 
 export interface LlmConfig {
   enabled: boolean;
-  /** Every provider that has a key, in a fixed order (Groq, Gemini). Order of use is `order`. */
+  /** Every provider that has a key, in a fixed order (Groq, Gemini). Order of use is `models`. */
   providers: ProviderConfig[];
-  /** Per role, provider ids in the order they are tried. A role absent here uses `providers` order. */
-  order?: Partial<Record<LlmRole, readonly ProviderId[]>>;
+  /** Per role, the models in the order they are tried. */
+  models: Record<LlmRole, readonly ModelRef[]>;
   timeoutMs: number;
   maxRetries: number;
   ledgerDir: string | null;
-  /** Daily limits, per key slot. */
-  limits: Record<ProviderId, ProviderLimit>;
-  /** Requests per minute per key slot; a provider absent here is not paced locally (Groq retries on its 429). */
-  rpm?: Partial<Record<ProviderId, number>>;
-  stopFraction: number;
+  /** Limits of one key, per `provider:model`. */
+  limits: Record<string, LaneLimit>;
   dailyBudgetUsd: number;
   /** Price table when it is not the default free-tier one. */
   prices?: PriceTable;
@@ -73,15 +76,41 @@ function geminiKeys(env: Env): ProviderKey[] {
   );
 }
 
+/** A model no table lists is assumed to be as limited as its provider's usual free tier. */
+function unlistedLimit(provider: ProviderId): { perMinute: number | null; perDay: number } {
+  const t = TUNABLES.ai;
+  return provider === 'gemini'
+    ? { perMinute: t.geminiRequestsPerMinute.value, perDay: t.geminiRequestsPerDay.value }
+    : { perMinute: null, perDay: t.groqRequestsPerDay.value };
+}
+
+/**
+ * `LLM_MODEL_LIMITS` sets a model exactly. The per-provider variables only lower the table's
+ * figure, so one value for a whole provider cannot lift a small model past its own quota.
+ */
+function laneLimit(env: Env, ref: ModelRef): LaneLimit {
+  const gemini = ref.provider === 'gemini';
+  const exact: RequestLimit | undefined = env.LLM_MODEL_LIMITS[ref.model];
+  const listed = laneDefault(ref.provider, ref.model) ?? unlistedLimit(ref.provider);
+  const lower = (value: number, cap: number | undefined) =>
+    cap === undefined ? value : Math.min(value, cap);
+  const rpm = gemini ? env.LLM_GEMINI_RPM : undefined;
+  return {
+    perMinute:
+      exact?.perMinute ?? (listed.perMinute === null ? null : lower(listed.perMinute, rpm)),
+    perDay: exact?.perDay ?? lower(listed.perDay, gemini ? env.LLM_GEMINI_RPD : env.LLM_GROQ_RPD),
+    tokensPerDay: gemini
+      ? (env.LLM_GEMINI_TPD ?? null)
+      : (env.LLM_GROQ_TPD ?? TUNABLES.ai.groqTokensPerDay.value),
+    // A refused request costs nothing on a free key, so only a billed one keeps a margin.
+    stopFraction: gemini && env.LLM_GEMINI_PAID ? TUNABLES.ai.budgetStopFraction.value : 1,
+  };
+}
+
 export function llmConfigFromEnv(env: Env): LlmConfig {
   const providers: ProviderConfig[] = [];
   if (env.GROQ_API_KEY) {
-    providers.push({
-      id: 'groq',
-      apiKey: env.GROQ_API_KEY,
-      baseURL: env.GROQ_BASE_URL,
-      models: { narrate: env.LLM_MODEL_NARRATE, agent: env.LLM_MODEL_AGENT },
-    });
+    providers.push({ id: 'groq', apiKey: env.GROQ_API_KEY, baseURL: env.GROQ_BASE_URL });
   }
   const gemini = geminiKeys(env);
   if (gemini[0]) {
@@ -90,53 +119,35 @@ export function llmConfigFromEnv(env: Env): LlmConfig {
       apiKey: gemini[0].apiKey,
       keys: gemini,
       baseURL: env.GEMINI_BASE_URL,
-      models: {
-        narrate: env.LLM_GEMINI_MODEL_NARRATE ?? env.LLM_FALLBACK_MODEL,
-        agent: env.LLM_GEMINI_MODEL_AGENT ?? env.LLM_FALLBACK_MODEL,
-      },
     });
   }
   const keyed = new Set(providers.map((p) => p.id));
-  const inOrder = (ids: readonly ProviderId[]): ProviderId[] => [
-    ...new Set(ids.filter((id) => keyed.has(id))),
-  ];
+  const listed = (refs: readonly ModelRef[]): ModelRef[] =>
+    refs.filter((r) => keyed.has(r.provider));
+  const models: LlmConfig['models'] = {
+    lookup: listed(env.LLM_LOOKUP_MODELS),
+    write: listed(env.LLM_WRITE_MODELS),
+    narrate: listed(env.LLM_NARRATE_MODELS),
+  };
   const t = TUNABLES.ai;
   return {
     enabled: env.AI_ENABLED,
     providers,
-    order: {
-      agent: inOrder(env.LLM_AGENT_PROVIDERS),
-      narrate: inOrder(env.LLM_NARRATE_PROVIDERS),
-    },
+    models,
     timeoutMs: env.LLM_TIMEOUT_SECONDS * 1000,
     maxRetries: env.LLM_MAX_RETRIES,
     ledgerDir: env.LLM_USAGE_LOG_ENABLED
       ? (env.LLM_LEDGER_DIR ?? `${env.DATA_DIR}/llm_logs`)
       : null,
-    limits: {
-      groq: {
-        requestsPerDay: env.LLM_GROQ_RPD ?? t.groqRequestsPerDay.value,
-        tokensPerDay: env.LLM_GROQ_TPD ?? t.groqTokensPerDay.value,
-      },
-      gemini: {
-        requestsPerDay: env.LLM_GEMINI_RPD ?? t.geminiRequestsPerDay.value,
-        // Google meters requests, not tokens per day: a token cap only applies when asked for.
-        tokensPerDay: env.LLM_GEMINI_TPD ?? null,
-      },
-    },
-    rpm: { gemini: env.LLM_GEMINI_RPM ?? t.geminiRequestsPerMinute.value },
-    stopFraction: t.budgetStopFraction.value,
+    limits: Object.fromEntries(
+      Object.values(models)
+        .flat()
+        .map((ref) => [modelKey(ref), laneLimit(env, ref)]),
+    ),
     dailyBudgetUsd: env.LLM_DAILY_BUDGET_USD,
     ...(env.LLM_GEMINI_PAID ? { prices: PAID_GEMINI_TABLE } : {}),
     breaker: { failureThreshold: t.breakerFailureThreshold.value, openMs: t.breakerOpenMs.value },
   };
-}
-
-/** The providers to try for a role, in order. A provider the role's list leaves out is not used for it. */
-export function chainFor(config: LlmConfig, role: LlmRole): ProviderConfig[] {
-  const ids = config.order?.[role];
-  if (!ids) return config.providers;
-  return ids.flatMap((id) => config.providers.filter((p) => p.id === id));
 }
 
 export interface ModelProfile {
@@ -163,6 +174,13 @@ export function modelProfile(provider: ProviderId, model: string): ModelProfile 
       reasoningEffort: 'low',
       strictSchema: provider === 'groq' && GROQ_STRICT_MODELS.some((m) => model.startsWith(m)),
     };
+  }
+  if (model.startsWith('qwen/')) {
+    return { tokenParam: 'max_completion_tokens', reasoningEffort: 'none', strictSchema: false };
+  }
+  // The strong Gemini models write better with some thinking, and hydrogen rejects `minimal`.
+  if (/^gemini-(helium|4-hydrogen|3\.8-flash)/.test(model)) {
+    return { tokenParam: 'max_tokens', reasoningEffort: 'low', strictSchema: false };
   }
   if (model.startsWith('gemini-2.5')) {
     return { tokenParam: 'max_tokens', reasoningEffort: 'none', strictSchema: false };

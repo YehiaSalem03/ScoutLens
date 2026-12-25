@@ -13,6 +13,8 @@ import {
   LlmOutputError,
   LlmProviderError,
   LlmUnavailableError,
+  modelKey,
+  type LaneLimit,
   type LlmTransport,
   type TransportRequest,
   type TransportResponse,
@@ -29,35 +31,50 @@ const ok = (content: string, over: Partial<TransportResponse> = {}): TransportRe
 });
 const httpErr = (status: number, message = 'boom') => Object.assign(new Error(message), { status });
 
+const free = (over: Partial<LaneLimit> = {}): LaneLimit => ({
+  perMinute: null,
+  perDay: 100,
+  tokensPerDay: 100_000,
+  stopFraction: 1,
+  ...over,
+});
+
+const GROQ_20 = { provider: 'groq' as const, model: 'openai/gpt-oss-20b' };
+const GROQ_120 = { provider: 'groq' as const, model: 'openai/gpt-oss-120b' };
+const GEM = { provider: 'gemini' as const, model: 'gemini-3.1-flash-lite' };
+
+const limitsFor = (groq: LaneLimit, gemini: LaneLimit): LlmConfig['limits'] => ({
+  [modelKey(GROQ_20)]: groq,
+  [modelKey(GROQ_120)]: groq,
+  [modelKey(GEM)]: gemini,
+});
+
 function config(over: Partial<LlmConfig> = {}): LlmConfig {
   return {
     enabled: true,
     providers: [
-      {
-        id: 'groq',
-        apiKey: 'k1',
-        baseURL: 'https://groq.test/v1',
-        models: { narrate: 'openai/gpt-oss-20b', agent: 'openai/gpt-oss-120b' },
-      },
-      {
-        id: 'gemini',
-        apiKey: 'k2',
-        baseURL: 'https://gem.test/',
-        models: { narrate: 'gemini-3.1-flash-lite', agent: 'gemini-3.1-flash-lite' },
-      },
+      { id: 'groq', apiKey: 'k1', baseURL: 'https://groq.test/v1' },
+      { id: 'gemini', apiKey: 'k2', baseURL: 'https://gem.test/' },
     ],
+    models: {
+      lookup: [GROQ_120, GEM],
+      write: [GROQ_120, GEM],
+      narrate: [GROQ_20, GEM],
+    },
     timeoutMs: 5000,
     maxRetries: 2,
     ledgerDir: null,
-    limits: {
-      groq: { requestsPerDay: 100, tokensPerDay: 100_000 },
-      gemini: { requestsPerDay: 100, tokensPerDay: 100_000 },
-    },
-    stopFraction: 0.8,
+    limits: limitsFor(free(), free()),
     dailyBudgetUsd: 0,
     breaker: { failureThreshold: 3, openMs: 300_000 },
     ...over,
   };
+}
+
+/** The default config with the lookup role asking a single, different Groq model. */
+function lookupOn(model: string): LlmConfig {
+  const base = config();
+  return { ...base, models: { ...base.models, lookup: [{ provider: 'groq', model }] } };
 }
 
 function setup(
@@ -68,7 +85,6 @@ function setup(
   const ledger = new UsageLedger({
     dir: null,
     limits: cfg.limits,
-    stopFraction: cfg.stopFraction,
     stdout: (l) => lines.push(l),
   });
   const factory: TransportFactory = (p) => ({
@@ -83,7 +99,9 @@ function setup(
     config: cfg,
     ledger,
     transportFactory: factory,
-    sleep: async () => {},
+    sleep: async (ms) => {
+      t += ms;
+    },
     now: () => t,
   });
   return {
@@ -130,7 +148,7 @@ describe('LlmClient.complete', () => {
     });
   });
 
-  it('agent role uses the larger model', async () => {
+  it('the lookup role uses its own model list', async () => {
     const seen: string[] = [];
     const { client } = setup({
       groq: async (r) => {
@@ -138,11 +156,11 @@ describe('LlmClient.complete', () => {
         return ok('x');
       },
     });
-    await client.complete({ kind: 'chat', role: 'agent', messages: msgs });
+    await client.complete({ kind: 'chat', role: 'lookup', messages: msgs });
     expect(seen).toEqual(['openai/gpt-oss-120b']);
   });
 
-  it('tries providers in the order set for the role', async () => {
+  it('tries models in the order listed for the role', async () => {
     const calls: string[] = [];
     const { client } = setup(
       {
@@ -155,9 +173,9 @@ describe('LlmClient.complete', () => {
           return ok('m');
         },
       },
-      config({ order: { agent: ['gemini', 'groq'], narrate: ['groq', 'gemini'] } }),
+      config({ models: { lookup: [GEM, GROQ_120], write: [], narrate: [GROQ_20, GEM] } }),
     );
-    expect((await client.complete({ kind: 'chat', role: 'agent', messages: msgs })).provider).toBe(
+    expect((await client.complete({ kind: 'chat', role: 'lookup', messages: msgs })).provider).toBe(
       'gemini',
     );
     expect(
@@ -168,9 +186,12 @@ describe('LlmClient.complete', () => {
 
   it('refuses a role whose list names no provider with a key, without calling any', async () => {
     const groq = vi.fn().mockResolvedValue(ok('g'));
-    const { client } = setup({ groq }, config({ order: { agent: [], narrate: ['groq'] } }));
+    const { client } = setup(
+      { groq },
+      config({ models: { lookup: [], write: [], narrate: [GROQ_20] } }),
+    );
     const err = await client
-      .complete({ kind: 'chat', role: 'agent', messages: msgs })
+      .complete({ kind: 'chat', role: 'lookup', messages: msgs })
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(LlmUnavailableError);
     expect((err as LlmUnavailableError).code).toBe('not_configured');
@@ -183,7 +204,7 @@ describe('LlmClient.complete', () => {
       .mockRejectedValueOnce(httpErr(429))
       .mockResolvedValueOnce(ok('second try'));
     const { client } = setup({ groq });
-    const res = await client.complete({ kind: 'chat', role: 'agent', messages: msgs });
+    const res = await client.complete({ kind: 'chat', role: 'lookup', messages: msgs });
     expect(res).toMatchObject({ provider: 'groq', attempts: 2 });
   });
 
@@ -195,10 +216,10 @@ describe('LlmClient.complete', () => {
     );
     const { client } = setup({ groq });
     for (let i = 0; i < 4; i++)
-      await client.complete({ kind: 'chat', role: 'agent', messages: msgs }).catch(() => {});
+      await client.complete({ kind: 'chat', role: 'lookup', messages: msgs }).catch(() => {});
     expect(client.breakerState('groq')).toBe('closed');
     groq.mockResolvedValue(ok('back'));
-    expect((await client.complete({ kind: 'chat', role: 'agent', messages: msgs })).content).toBe(
+    expect((await client.complete({ kind: 'chat', role: 'lookup', messages: msgs })).content).toBe(
       'back',
     );
   });
@@ -211,7 +232,7 @@ describe('LlmClient.complete', () => {
     );
     const gemini = vi.fn().mockResolvedValue(ok('from gemini'));
     const { client } = setup({ groq, gemini });
-    const res = await client.complete({ kind: 'chat', role: 'agent', messages: msgs });
+    const res = await client.complete({ kind: 'chat', role: 'lookup', messages: msgs });
     expect(res.provider).toBe('gemini');
     expect(groq).toHaveBeenCalledTimes(1);
   });
@@ -220,7 +241,7 @@ describe('LlmClient.complete', () => {
     const groq = vi.fn().mockRejectedValue(httpErr(401, 'Invalid API Key'));
     const gemini = vi.fn().mockResolvedValue(ok('from gemini'));
     const { client } = setup({ groq, gemini });
-    const res = await client.complete({ kind: 'chat', role: 'agent', messages: msgs });
+    const res = await client.complete({ kind: 'chat', role: 'lookup', messages: msgs });
     expect(res.provider).toBe('gemini');
     expect(groq).toHaveBeenCalledTimes(1);
   });
@@ -235,7 +256,7 @@ describe('LlmClient.complete', () => {
       },
     });
     const err = await client
-      .complete({ kind: 'chat', role: 'agent', messages: msgs })
+      .complete({ kind: 'chat', role: 'lookup', messages: msgs })
       .catch((e: unknown) => e);
     expect(err).toBeInstanceOf(LlmProviderError);
     expect((err as LlmProviderError).causes.map((c) => c.provider)).toEqual(['groq', 'gemini']);
@@ -244,13 +265,16 @@ describe('LlmClient.complete', () => {
   it('opens the circuit after 3 consecutive failed calls, skips that provider, then reports the pause', async () => {
     const groq = vi.fn().mockRejectedValue(httpErr(401));
     const gemini = vi.fn().mockRejectedValue(httpErr(401));
-    const { client, advance } = setup({ groq, gemini });
+    const { client, advance } = setup(
+      { groq, gemini },
+      config({ models: { lookup: [GROQ_120, GEM], write: [], narrate: [] } }),
+    );
     for (let i = 0; i < 3; i++)
-      await client.complete({ kind: 'chat', role: 'agent', messages: msgs }).catch(() => {});
+      await client.complete({ kind: 'chat', role: 'lookup', messages: msgs }).catch(() => {});
     expect(client.breakerState('groq')).toBe('open');
     groq.mockClear();
     const err = await client
-      .complete({ kind: 'chat', role: 'agent', messages: msgs })
+      .complete({ kind: 'chat', role: 'lookup', messages: msgs })
       .catch((e: unknown) => e);
     expect(groq).not.toHaveBeenCalled();
     expect(err).toBeInstanceOf(LlmUnavailableError);
@@ -263,38 +287,29 @@ describe('LlmClient.complete', () => {
     });
     advance(300_000);
     groq.mockResolvedValue(ok('back'));
-    expect((await client.complete({ kind: 'chat', role: 'agent', messages: msgs })).content).toBe(
+    expect((await client.complete({ kind: 'chat', role: 'lookup', messages: msgs })).content).toBe(
       'back',
     );
     expect(client.breakerState('groq')).toBe('closed');
   });
 
-  it('skips a provider over its request budget and uses the next', async () => {
-    const cfg = config({
-      limits: {
-        groq: { requestsPerDay: 1, tokensPerDay: 100_000 },
-        gemini: { requestsPerDay: 100, tokensPerDay: 100_000 },
-      },
-    });
+  it('skips a lane over its request budget and uses the next', async () => {
+    const cfg = config({ limits: limitsFor(free({ perDay: 0 }), free()) });
     const groq = vi.fn().mockResolvedValue(ok('g'));
     const gemini = vi.fn().mockResolvedValue(ok('gem'));
     const { client } = setup({ groq, gemini }, cfg);
-    // floor(1 * 0.8) = 0 requests allowed on Groq
-    expect((await client.complete({ kind: 'chat', role: 'agent', messages: msgs })).provider).toBe(
+    expect((await client.complete({ kind: 'chat', role: 'lookup', messages: msgs })).provider).toBe(
       'gemini',
     );
     expect(groq).not.toHaveBeenCalled();
   });
 
-  it('refuses with a budget error when every provider is over budget, without calling any', async () => {
-    const zero = { requestsPerDay: 1, tokensPerDay: 100 };
+  it('refuses with a budget error when every lane is over budget, without calling any', async () => {
+    const zero = free({ perDay: 0 });
     const t = vi.fn();
-    const { client } = setup(
-      { groq: t, gemini: t },
-      config({ limits: { groq: zero, gemini: zero } }),
-    );
+    const { client } = setup({ groq: t, gemini: t }, config({ limits: limitsFor(zero, zero) }));
     const err = await client
-      .complete({ kind: 'chat', role: 'agent', messages: msgs })
+      .complete({ kind: 'chat', role: 'lookup', messages: msgs })
       .catch((e: unknown) => e);
     expect(err).toMatchObject({ code: 'budget' });
     expect(t).not.toHaveBeenCalled();
@@ -302,18 +317,28 @@ describe('LlmClient.complete', () => {
   });
 
   it('a budget refusal does not count as a provider failure', async () => {
-    const zero = { requestsPerDay: 1, tokensPerDay: 100 };
-    const { client } = setup({}, config({ limits: { groq: zero, gemini: zero } }));
+    const zero = free({ perDay: 0 });
+    const { client } = setup({}, config({ limits: limitsFor(zero, zero) }));
     for (let i = 0; i < 5; i++)
-      await client.complete({ kind: 'chat', role: 'agent', messages: msgs }).catch(() => {});
+      await client.complete({ kind: 'chat', role: 'lookup', messages: msgs }).catch(() => {});
     expect(client.breakerState('groq')).toBe('closed');
+  });
+
+  it('reports the slot and model that answered, and why the model stopped', async () => {
+    const { client } = setup({ groq: async () => ok('cut', { finishReason: 'length' }) });
+    const res = await client.complete({ kind: 'chat', role: 'lookup', messages: msgs });
+    expect(res).toMatchObject({
+      slot: 'groq',
+      requestedModel: 'openai/gpt-oss-120b',
+      finishReason: 'length',
+    });
   });
 
   it('AI_ENABLED=false and no keys disable cleanly with a reason', async () => {
     const off = setup({}, config({ enabled: false }));
     expect(off.client.availability()).toMatchObject({ available: false, code: 'disabled' });
     await expect(
-      off.client.complete({ kind: 'chat', role: 'agent', messages: msgs }),
+      off.client.complete({ kind: 'chat', role: 'lookup', messages: msgs }),
     ).rejects.toMatchObject({ code: 'disabled' });
     const none = setup({}, config({ providers: [] }));
     expect(none.client.availability()).toMatchObject({ available: false, code: 'not_configured' });
@@ -323,21 +348,19 @@ describe('LlmClient.complete', () => {
     const { client, lines } = setup({ groq: async () => ok('x'.repeat(40), { usage: null }) });
     await client.complete({
       kind: 'chat',
-      role: 'agent',
+      role: 'lookup',
       messages: [{ role: 'user', content: 'y'.repeat(80) }],
     });
     expect(JSON.parse(lines[0] as string)).toMatchObject({ input_tokens: 20, output_tokens: 10 });
   });
 
   it('warns and records priced:false for a model missing from the price table', async () => {
-    const cfg = config();
-    cfg.providers[0]!.models.agent = 'mystery-model';
+    const cfg = lookupOn('mystery-model');
     const warn = vi.fn();
     const lines: string[] = [];
     const ledger = new UsageLedger({
       dir: null,
       limits: cfg.limits,
-      stopFraction: 0.8,
       stdout: (l) => lines.push(l),
     });
     const client = new LlmClient({
@@ -347,14 +370,13 @@ describe('LlmClient.complete', () => {
       sleep: async () => {},
       transportFactory: () => ({ complete: async () => ok('x') }),
     });
-    await client.complete({ kind: 'chat', role: 'agent', messages: msgs });
+    await client.complete({ kind: 'chat', role: 'lookup', messages: msgs });
     expect(JSON.parse(lines[0] as string).priced).toBe(false);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('mystery-model'));
   });
 
   it('swaps max_tokens for max_completion_tokens when the API says so, once', async () => {
-    const cfg = config();
-    cfg.providers[0]!.models.agent = 'unknown-model';
+    const cfg = lookupOn('unknown-model');
     const seen: string[] = [];
     const groq = async (r: TransportRequest) => {
       seen.push(r.tokenParam);
@@ -366,7 +388,7 @@ describe('LlmClient.complete', () => {
       return ok('fine');
     };
     const { client } = setup({ groq }, cfg);
-    await client.complete({ kind: 'chat', role: 'agent', messages: msgs });
+    await client.complete({ kind: 'chat', role: 'lookup', messages: msgs });
     expect(seen).toEqual(['max_tokens', 'max_completion_tokens']);
   });
 });
@@ -472,7 +494,7 @@ describe('LlmClient.completeJson', () => {
     });
     await client.complete({
       kind: 'chat_tools',
-      role: 'agent',
+      role: 'lookup',
       messages: msgs,
       tools: [{ name: 't', description: 'd', parameters: { type: 'object' } }],
       structured: { name: 'x', schema: {} },
@@ -482,26 +504,38 @@ describe('LlmClient.completeJson', () => {
 });
 
 describe('toOpenAiMessage', () => {
-  const call = (signature?: string) => ({
+  const call = (signature?: string, model?: string) => ({
     role: 'assistant' as const,
     content: null,
     toolCalls: [
-      { id: 'c1', name: 'search_players', arguments: '{}', ...(signature ? { signature } : {}) },
+      {
+        id: 'c1',
+        name: 'search_players',
+        arguments: '{}',
+        ...(signature ? { signature } : {}),
+        ...(model ? { model } : {}),
+      },
     ],
   });
-  const sent = (m: ReturnType<typeof call>, p: 'groq' | 'gemini') =>
-    (toOpenAiMessage(m, p)['tool_calls'] as Array<Record<string, unknown>>)[0] as Record<
+  const sent = (m: ReturnType<typeof call>, p: 'groq' | 'gemini', model = 'gemini-helium') =>
+    (toOpenAiMessage(m, p, model)['tool_calls'] as Array<Record<string, unknown>>)[0] as Record<
       string,
       unknown
     >;
+  const signed = (thought_signature: string) => ({ google: { thought_signature } });
 
-  it('sends Gemini its own thought signature back, and the placeholder for a call another provider made', () => {
-    expect(sent(call('sig-1'), 'gemini')['extra_content']).toEqual({
-      google: { thought_signature: 'sig-1' },
-    });
-    expect(sent(call(), 'gemini')['extra_content']).toEqual({
-      google: { thought_signature: FOREIGN_THOUGHT_SIGNATURE },
-    });
+  it('sends a thought signature back only to the model that made it', () => {
+    const made = call('sig-1', 'gemini-helium');
+    expect(sent(made, 'gemini')['extra_content']).toEqual(signed('sig-1'));
+    expect(sent(made, 'gemini', 'gemini-3.5-flash-lite')['extra_content']).toEqual(
+      signed(FOREIGN_THOUGHT_SIGNATURE),
+    );
+  });
+
+  it('sends the placeholder for a call with no signature or no known model', () => {
+    for (const m of [call(), call('sig-1')]) {
+      expect(sent(m, 'gemini')['extra_content']).toEqual(signed(FOREIGN_THOUGHT_SIGNATURE));
+    }
   });
 
   it('sends Groq no Gemini fields', () => {

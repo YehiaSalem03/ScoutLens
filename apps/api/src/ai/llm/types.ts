@@ -10,10 +10,35 @@
 export type LlmKind =
   'narration' | 'ask_why' | 'chat' | 'chat_tools' | 'investigation' | 'search_intent' | 'eval';
 
-/** narrate = short structured prose (small model); agent = tool-calling loops (larger model). */
-export type LlmRole = 'narrate' | 'agent';
+/**
+ * lookup = tool-calling data gathering (light model); write = the written answer (strong model);
+ * narrate = short structured prose on cards.
+ */
+export type LlmRole = 'lookup' | 'write' | 'narrate';
 
 export type ProviderId = 'groq' | 'gemini';
+
+/** One entry of a role's model list, written `provider:model` in the env. */
+export interface ModelRef {
+  provider: ProviderId;
+  model: string;
+}
+
+export const modelKey = (ref: ModelRef): string => `${ref.provider}:${ref.model}`;
+
+/** A lane is one key with one model; limits, rests, pacing and breakers are all per lane. */
+export const laneId = (slot: string, model: string): string => `${slot}|${model}`;
+
+/** What one lane may use. */
+export interface LaneLimit {
+  /** null = not paced locally. */
+  perMinute: number | null;
+  perDay: number;
+  /** null = no token gate (Google meters requests, not tokens per day). */
+  tokensPerDay: number | null;
+  /** Share of the daily limits at which calls stop: 1 on a free lane, less on a billed one. */
+  stopFraction: number;
+}
 
 /** "gemini#2" -> "gemini"; a plain provider id maps to itself. A slot is a non-secret id for one API key. */
 export function providerOfSlot(slot: string): ProviderId {
@@ -27,6 +52,8 @@ export interface LlmToolCall {
   arguments: string;
   /** Gemini's thought signature for this call; Gemini 3 refuses tool history without one. */
   signature?: string;
+  /** The model that made the signature; no other model accepts it. */
+  model?: string;
 }
 
 export type LlmMessage =
@@ -80,6 +107,8 @@ export interface LlmTransport {
 
 export interface LlmResult extends TransportResponse {
   provider: ProviderId;
+  /** The key slot that answered ("gemini#2"), never the key. */
+  slot: string;
   /** Requested model (the price table resolves its aliases). */
   requestedModel: string;
   attempts: number;
@@ -98,7 +127,7 @@ export class LlmError extends Error {
 
 /** What a visitor reads once any daily limit (requests, tokens or USD) is reached. */
 export const BUDGET_REASON =
-  'The AI has used its budget for today. It is back at midnight UTC. Every figure and chart still works.';
+  'The AI has used its budget for today. It is back tomorrow. Every figure and chart still works.';
 
 /** AI is off, unconfigured, over budget or paused: nothing was sent to a provider. */
 export class LlmUnavailableError extends LlmError {

@@ -26,6 +26,10 @@ export type PriceTable = Readonly<Record<string, ModelPrice>>;
 export const PRICES: PriceTable = {
   'openai/gpt-oss-20b': { input: 0, output: 0, freeTier: true },
   'openai/gpt-oss-120b': { input: 0, output: 0, freeTier: true },
+  'qwen/qwen3.8-27b': { input: 0, output: 0, freeTier: true },
+  'gemini-helium': { input: 0, output: 0, freeTier: true },
+  'gemini-4-hydrogen': { input: 0, output: 0, freeTier: true },
+  'gemini-3.8-flash': { input: 0, output: 0, freeTier: true },
   'gemini-3.5-flash-lite': { input: 0, output: 0, freeTier: true },
   'gemini-3.1-flash-lite': { input: 0, output: 0, freeTier: true },
   'gemini-2.5-flash-lite': { input: 0, output: 0, freeTier: true },

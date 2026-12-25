@@ -1,12 +1,27 @@
-import { describe, expect, it, vi } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LlmConfig } from './config';
 import { LlmClient, type TransportFactory } from './llm-client';
-import type { LlmTransport, TransportResponse } from './types';
-import { LlmUnavailableError } from './types';
+import type { LaneLimit, LlmRole, LlmTransport, ModelRef, TransportResponse } from './types';
+import { LlmUnavailableError, modelKey } from './types';
 import { UsageLedger } from './usage-ledger';
 
 // Fake keys: the tests prove these strings never reach a log, a ledger line or an error.
-const KEYS = { a: 'fake-key-AAAA', b: 'fake-key-BBBB', c: 'fake-key-CCCC', groq: 'fake-key-GROQ' };
+const KEYS = {
+  a: 'fake-key-AAAA',
+  b: 'fake-key-BBBB',
+  c: 'fake-key-CCCC',
+  d: 'fake-key-DDDD',
+  e: 'fake-key-EEEE',
+  groq: 'fake-key-GROQ',
+};
+const GEMINI_KEYS = [KEYS.a, KEYS.b, KEYS.c, KEYS.d, KEYS.e];
+
+const HELIUM: ModelRef = { provider: 'gemini', model: 'gemini-helium' };
+const LITE: ModelRef = { provider: 'gemini', model: 'gemini-3.5-flash-lite' };
+const QWEN: ModelRef = { provider: 'groq', model: 'qwen/qwen3.8-27b' };
 
 const ok = (content: string): TransportResponse => ({
   content,
@@ -21,65 +36,73 @@ const rateLimited = (retryAfterSeconds = 30) =>
     headers: new Headers({ 'retry-after': String(retryAfterSeconds) }),
   });
 
-function config(over: Partial<LlmConfig> = {}): LlmConfig {
+const lane = (perMinute: number | null = null, perDay = 100): LaneLimit => ({
+  perMinute,
+  perDay,
+  tokensPerDay: null,
+  stopFraction: 1,
+});
+const limits = (perMinute: number | null = null, perDay = 100): LlmConfig['limits'] => ({
+  [modelKey(HELIUM)]: lane(perMinute, perDay),
+  [modelKey(LITE)]: lane(perMinute, perDay),
+  [modelKey(QWEN)]: lane(),
+});
+
+/** `keys` Gemini keys and one Groq key; lookup asks Flash-Lite, writing asks Helium first. */
+function config(over: Partial<LlmConfig> = {}, keys = 3): LlmConfig {
   return {
     enabled: true,
     providers: [
-      {
-        id: 'groq',
-        apiKey: KEYS.groq,
-        baseURL: 'https://groq.test/v1',
-        models: { narrate: 'openai/gpt-oss-20b', agent: 'openai/gpt-oss-120b' },
-      },
+      { id: 'groq', apiKey: KEYS.groq, baseURL: 'https://groq.test/v1' },
       {
         id: 'gemini',
         apiKey: KEYS.a,
-        keys: [
-          { slot: 'gemini#1', apiKey: KEYS.a },
-          { slot: 'gemini#2', apiKey: KEYS.b },
-          { slot: 'gemini#3', apiKey: KEYS.c },
-        ],
+        keys: GEMINI_KEYS.slice(0, keys).map((apiKey, i) => ({ slot: `gemini#${i + 1}`, apiKey })),
         baseURL: 'https://gem.test/',
-        models: { narrate: 'gemini-3.5-flash-lite', agent: 'gemini-3.5-flash-lite' },
       },
     ],
-    order: { agent: ['gemini', 'groq'], narrate: ['groq', 'gemini'] },
+    models: { lookup: [LITE, QWEN], write: [HELIUM, LITE, QWEN], narrate: [QWEN] },
     timeoutMs: 5000,
     maxRetries: 2,
     ledgerDir: null,
-    limits: {
-      groq: { requestsPerDay: 100, tokensPerDay: 100_000 },
-      gemini: { requestsPerDay: 100, tokensPerDay: null },
-    },
-    rpm: { gemini: 15 },
-    stopFraction: 0.8,
+    limits: limits(),
     dailyBudgetUsd: 0,
     breaker: { failureThreshold: 3, openMs: 300_000 },
     ...over,
   };
 }
 
-/** Transports are told apart by the key they were built with; `calls` lists the keys used, in order. */
-function setup(byKey: Record<string, LlmTransport['complete']>, cfg: LlmConfig = config()) {
+/** Lookup and writing on Gemini only, so there is nothing to hand over to. */
+const geminiOnly = (over: Partial<LlmConfig> = {}) =>
+  config({ models: { lookup: [LITE], write: [HELIUM], narrate: [LITE] }, ...over });
+
+type Run = LlmTransport['complete'];
+
+const START = Date.parse('2026-12-08T10:00:00Z');
+
+/**
+ * Transports are told apart by the key they were built with. `calls` lists the keys used, in
+ * order; a key with no mock answers.
+ */
+function setup(byKey: Record<string, Run> = {}, cfg: LlmConfig = config(), start = START) {
   const lines: string[] = [];
   const warnings: string[] = [];
   const calls: string[] = [];
+  let t = start;
   const ledger = new UsageLedger({
-    dir: null,
+    dir: cfg.ledgerDir,
     limits: cfg.limits,
     slots: cfg.providers.flatMap((p) => p.keys?.map((k) => k.slot) ?? [p.id]),
-    stopFraction: cfg.stopFraction,
+    now: () => new Date(t),
     stdout: (l) => lines.push(l),
   });
   const factory: TransportFactory = (p) => ({
     complete: async (req) => {
       calls.push(p.apiKey);
       const run = byKey[p.apiKey];
-      if (!run) throw new Error(`no mock for ${p.id}`);
-      return run(req);
+      return run ? run(req) : ok('x');
     },
   });
-  let t = 1_000_000;
   const client = new LlmClient({
     config: cfg,
     ledger,
@@ -103,124 +126,221 @@ function setup(byKey: Record<string, LlmTransport['complete']>, cfg: LlmConfig =
 }
 
 const msgs = [{ role: 'user' as const, content: 'hi' }];
-const ask = (client: LlmClient, role: 'agent' | 'narrate' = 'agent') =>
+const ask = (client: LlmClient, role: LlmRole = 'lookup') =>
   client.complete({ kind: 'chat', role, messages: msgs });
+const times = async (n: number, client: LlmClient, role: LlmRole = 'lookup') => {
+  for (let i = 0; i < n; i++) await ask(client, role);
+};
+/** Uses up a lane's day in the ledger. */
+function spend(ledger: UsageLedger, slot: string, model: string, n: number) {
+  for (let i = 0; i < n; i++) {
+    ledger.record({
+      kind: 'chat',
+      provider: 'gemini',
+      slot,
+      model,
+      priced: true,
+      freeTier: true,
+      inputTokens: 1,
+      outputTokens: 1,
+      cachedInputTokens: 0,
+      costInputUsd: 0,
+      costOutputUsd: 0,
+      costUsd: 0,
+      rates: { input_per_1m: 0, output_per_1m: 0 },
+    });
+  }
+}
 
-describe('Gemini key rotation', () => {
-  it('round-robins the keys, one further along per request', async () => {
-    const same = async () => ok('x');
-    const { client, calls } = setup({ [KEYS.a]: same, [KEYS.b]: same, [KEYS.c]: same });
-    for (let i = 0; i < 4; i++) await ask(client);
-    expect(calls).toEqual([KEYS.a, KEYS.b, KEYS.c, KEYS.a]);
+describe('key rotation', () => {
+  it.each([1, 2, 3, 5])('takes %i keys in strict turn over seven requests', async (n) => {
+    const { client, calls } = setup({}, config({}, n));
+    await times(7, client);
+    expect(calls).toEqual(Array.from({ length: 7 }, (_, i) => GEMINI_KEYS[i % n]));
   });
 
-  it('tries the next key at once when one returns 429, before any other provider', async () => {
+  it('moves the turn past the key that answered, so no neighbour answers twice', async () => {
+    let failing = true;
+    const { client, calls, advance } = setup({
+      [KEYS.b]: async () => {
+        if (failing) throw rateLimited(30);
+        return ok('b');
+      },
+    });
+    await times(3, client); // a, then b refuses and c answers, then a again
+    expect(calls).toEqual([KEYS.a, KEYS.b, KEYS.c, KEYS.a]);
+    calls.length = 0;
+    await times(3, client); // b is resting
+    expect(calls).toEqual([KEYS.c, KEYS.a, KEYS.c]);
+    failing = false;
+    advance(31_000);
+    calls.length = 0;
+    await times(3, client);
+    expect(calls).toEqual([KEYS.a, KEYS.b, KEYS.c]);
+  });
+
+  it('keeps the order 1, 3, 1, 3 while key 2 is spent, and takes it back after its reset', async () => {
+    const { client, ledger, calls, advance } = setup({}, config({ limits: limits(null, 5) }));
+    await ask(client); // key 1
+    spend(ledger, 'gemini#2', LITE.model, 5);
+    calls.length = 0;
+    await times(4, client);
+    expect(calls).toEqual([KEYS.c, KEYS.a, KEYS.c, KEYS.a]);
+    advance(22 * 3_600_000); // past midnight Pacific
+    calls.length = 0;
+    await times(3, client);
+    expect(calls).toEqual([KEYS.b, KEYS.c, KEYS.a]);
+  });
+
+  it('keeps a separate turn for each model', async () => {
+    const { client, calls } = setup();
+    await ask(client, 'lookup');
+    await ask(client, 'write');
+    await ask(client, 'lookup');
+    await ask(client, 'write');
+    expect(calls).toEqual([KEYS.a, KEYS.a, KEYS.b, KEYS.b]);
+  });
+
+  it('gives requests sent at the same moment different keys', async () => {
+    const { client, calls } = setup();
+    await Promise.all([ask(client), ask(client), ask(client)]);
+    expect(calls).toEqual([KEYS.a, KEYS.b, KEYS.c]);
+  });
+
+  describe('after a restart', () => {
+    let dir: string | null = null;
+    afterEach(() => {
+      if (dir) rmSync(dir, { recursive: true, force: true });
+    });
+
+    it('starts after the key each model used last, read from the ledger', async () => {
+      dir = mkdtempSync(join(tmpdir(), 'turns-'));
+      const cfg = config({ ledgerDir: dir });
+      const first = setup({}, cfg);
+      await times(2, first.client, 'lookup');
+      await times(1, first.client, 'write');
+      const second = setup({}, cfg);
+      await ask(second.client, 'lookup');
+      await ask(second.client, 'write');
+      expect(second.calls).toEqual([KEYS.c, KEYS.b]);
+    });
+  });
+});
+
+describe('a refused or spent lane', () => {
+  it('hands to the next key at once, before the next model', async () => {
     const groq = vi.fn(async () => ok('groq'));
     const { client, calls } = setup({
       [KEYS.a]: async () => {
         throw rateLimited();
       },
-      [KEYS.b]: async () => ok('from b'),
       [KEYS.groq]: groq,
     });
     const res = await ask(client);
-    expect(res).toMatchObject({ provider: 'gemini', content: 'from b' });
+    expect(res).toMatchObject({ provider: 'gemini', slot: 'gemini#2' });
     expect(calls).toEqual([KEYS.a, KEYS.b]);
     expect(groq).not.toHaveBeenCalled();
   });
 
-  it('keeps a 429 key out for the retry-after, then lets it back in', async () => {
-    let aFails = true;
-    const { client, calls, advance } = setup({
-      [KEYS.a]: async () => {
-        if (aFails) throw rateLimited(30);
-        return ok('a');
-      },
-      [KEYS.b]: async () => ok('b'),
-      [KEYS.c]: async () => ok('c'),
-    });
-    await ask(client); // a 429s, b answers
-    aFails = false;
-    calls.length = 0;
-    await ask(client); // cursor is on b
-    await ask(client); // cursor on c
-    await ask(client); // cursor on a again, but it is cooling
-    expect(calls).not.toContain(KEYS.a);
-    advance(31_000);
-    calls.length = 0;
-    for (let i = 0; i < 3; i++) await ask(client);
-    expect(calls).toContain(KEYS.a);
-  });
-
-  it('skips a key whose daily request gate is reached and moves to the next key', async () => {
-    const cfg = config({
-      limits: {
-        groq: { requestsPerDay: 100, tokensPerDay: 100_000 },
-        gemini: { requestsPerDay: 5, tokensPerDay: null }, // stop at 4 per key
-      },
-    });
-    const same = async () => ok('x');
-    const { client, ledger, calls } = setup(
-      { [KEYS.a]: same, [KEYS.b]: same, [KEYS.c]: same },
-      cfg,
-    );
-    for (let i = 0; i < 4; i++) {
-      ledger.record({
-        kind: 'chat',
-        provider: 'gemini',
-        slot: 'gemini#1',
-        model: 'm',
-        priced: true,
-        freeTier: true,
-        inputTokens: 1,
-        outputTokens: 1,
-        cachedInputTokens: 0,
-        costInputUsd: 0,
-        costOutputUsd: 0,
-        costUsd: 0,
-        rates: { input_per_1m: 0, output_per_1m: 0 },
-      });
-    }
-    for (let i = 0; i < 4; i++) await ask(client);
-    expect(calls).not.toContain(KEYS.a);
-    expect(new Set(calls)).toEqual(new Set([KEYS.b, KEYS.c]));
-  });
-
-  it('falls to Groq when every Gemini key is spent, as the role order says', async () => {
-    const fail = async () => {
-      throw rateLimited();
+  it('falls to the next model when every key of one is out', async () => {
+    const refuseHelium: Run = async (req) => {
+      if (req.model === HELIUM.model) throw rateLimited();
+      return ok('lite');
     };
     const { client, calls } = setup({
-      [KEYS.a]: fail,
-      [KEYS.b]: fail,
-      [KEYS.c]: fail,
-      [KEYS.groq]: async () => ok('from groq'),
+      [KEYS.a]: refuseHelium,
+      [KEYS.b]: refuseHelium,
+      [KEYS.c]: refuseHelium,
     });
-    const res = await ask(client);
-    expect(res).toMatchObject({ provider: 'groq', content: 'from groq' });
-    expect(calls).toEqual([KEYS.a, KEYS.b, KEYS.c, KEYS.groq]);
+    const res = await ask(client, 'write');
+    expect(res).toMatchObject({ requestedModel: LITE.model, slot: 'gemini#1' });
+    expect(calls).toEqual([KEYS.a, KEYS.b, KEYS.c, KEYS.a]);
   });
 
-  it('paces each key at the per-minute limit: once all are full the request goes to Groq', async () => {
-    const cfg = config({ rpm: { gemini: 2 } });
-    const same = async () => ok('x');
-    const { client } = setup(
-      { [KEYS.a]: same, [KEYS.b]: same, [KEYS.c]: same, [KEYS.groq]: async () => ok('groq') },
-      cfg,
+  it("leaves a key's other model usable after a daily 429", async () => {
+    const daily = Object.assign(new Error('Quota exceeded'), {
+      status: 429,
+      error: {
+        details: [
+          { violations: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] },
+          { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '26278s' },
+        ],
+      },
+    });
+    const { client, calls, advance } = setup(
+      {
+        [KEYS.a]: async (req) => {
+          if (req.model === HELIUM.model) throw daily;
+          return ok('a');
+        },
+      },
+      geminiOnly({ providers: [config({}, 1).providers[1]!] }),
     );
+    await ask(client, 'write').catch(() => {});
+    calls.length = 0;
+    expect((await ask(client, 'lookup')).slot).toBe('gemini#1');
+    expect(client.spentForDay('gemini#1', HELIUM.model)).toBe(true);
+    // Rested until the time Google gave, not until the next minute or midnight UTC.
+    advance(26_000_000);
+    await expect(ask(client, 'write')).rejects.toMatchObject({ code: 'budget' });
+    expect(calls).toEqual([KEYS.a]);
+    advance(279_000);
+    await ask(client, 'write').catch(() => {});
+    expect(calls).toEqual([KEYS.a, KEYS.a]);
+  });
+
+  it('rests past midnight UTC when the provider says so, and reports the budget as used', async () => {
+    const daily = Object.assign(new Error('Rate limit reached on requests per day (RPD)'), {
+      status: 429,
+      headers: new Headers({ 'retry-after': '7200' }),
+    });
+    const fail = async () => {
+      throw daily;
+    };
+    const { client, advance, calls } = setup(
+      { [KEYS.a]: fail, [KEYS.b]: fail, [KEYS.c]: fail },
+      geminiOnly(),
+      Date.parse('2026-12-08T23:00:00Z'),
+    );
+    await ask(client).catch(() => {});
+    advance(3_700_000); // 00:01 UTC
+    calls.length = 0;
+    await expect(ask(client)).rejects.toMatchObject({ code: 'budget' });
+    expect(calls).toEqual([]);
+    expect(client.availability().available).toBe(true); // Helium has not been tried
+  });
+
+  it('rests a lane for about a minute on a per-minute 429 that names no wait', async () => {
+    let failing = true;
+    const { client, calls, advance } = setup(
+      {
+        [KEYS.a]: async () => {
+          if (failing) throw Object.assign(new Error('Too many requests'), { status: 429 });
+          return ok('a');
+        },
+      },
+      geminiOnly({ maxRetries: 0 }),
+    );
+    await ask(client); // a refuses, b answers
+    failing = false;
+    advance(55_000);
+    await times(2, client); // c, then b: a still resting
+    expect(calls).toEqual([KEYS.a, KEYS.b, KEYS.c, KEYS.b]);
+    advance(6_000);
+    calls.length = 0;
+    await times(2, client);
+    expect(calls).toEqual([KEYS.c, KEYS.a]);
+  });
+
+  it('paces each lane at its per-minute limit: once all are full the next model takes over', async () => {
+    const { client } = setup({}, config({ limits: limits(2) }));
     for (let i = 0; i < 6; i++) expect((await ask(client)).provider).toBe('gemini'); // 2 per key
     expect((await ask(client)).provider).toBe('groq');
   });
 
-  it('with no other provider and every key inside its window, refuses honestly instead of hanging', async () => {
-    const cfg = config({
-      providers: [config().providers[1]!],
-      order: { agent: ['gemini'], narrate: ['gemini'] },
-      rpm: { gemini: 1 },
-    });
-    const same = async () => ok('x');
-    const { client, calls } = setup({ [KEYS.a]: same, [KEYS.b]: same, [KEYS.c]: same }, cfg);
-    for (let i = 0; i < 3; i++) await ask(client);
+  it('with nothing to hand over to and every key inside its window, refuses instead of hanging', async () => {
+    const { client, calls } = setup({}, geminiOnly({ limits: limits(1) }));
+    await times(3, client);
     calls.length = 0;
     // The window is 60s and the most a request waits is 40s.
     const err = await ask(client).catch((e: unknown) => e);
@@ -228,42 +348,37 @@ describe('Gemini key rotation', () => {
     expect(calls).toEqual([]);
   });
 
-  it('refuses with rate_limited when the only keys are cooling for longer than it will wait', async () => {
-    const cfg = config({
-      providers: [config().providers[1]!],
-      order: { agent: ['gemini'], narrate: ['gemini'] },
-    });
+  it('refuses with rate_limited when the only keys rest for longer than it will wait', async () => {
     const fail = async () => {
       throw rateLimited(120);
     };
-    const { client } = setup({ [KEYS.a]: fail, [KEYS.b]: fail, [KEYS.c]: fail }, cfg);
-    await ask(client).catch(() => {}); // all three 429 and cool down
+    const { client } = setup({ [KEYS.a]: fail, [KEYS.b]: fail, [KEYS.c]: fail }, geminiOnly());
+    await ask(client).catch(() => {}); // all three 429 and rest
     const err = await ask(client).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(LlmUnavailableError);
     expect((err as LlmUnavailableError).code).toBe('rate_limited');
   });
 
-  it('keeps counts and breakers per key, and reports the provider as open only when all are', async () => {
+  it('keeps breakers per lane, and reports a group as open only when all of it is', async () => {
     const boom = async () => {
       throw Object.assign(new Error('server error'), { status: 500 });
     };
     const { client } = setup(
-      { [KEYS.a]: boom, [KEYS.b]: async () => ok('b'), [KEYS.c]: async () => ok('c') },
+      { [KEYS.a]: boom },
       config({ maxRetries: 0, breaker: { failureThreshold: 1, openMs: 300_000 } }),
     );
     await ask(client); // a fails (opens), b answers
-    expect(client.breakerState('gemini#1')).toBe('open');
-    expect(client.breakerState('gemini#2')).toBe('closed');
+    expect(client.breakerState(`gemini#1|${LITE.model}`)).toBe('open');
+    expect(client.breakerState(`gemini#1|${HELIUM.model}`)).toBe('closed');
+    expect(client.breakerState(`gemini#2|${LITE.model}`)).toBe('closed');
     expect(client.breakerState('gemini')).toBe('closed');
   });
 
   it('never lets a key reach a log line, the ledger or an error', async () => {
-    const { client, lines, warnings, ledger } = setup({
-      [KEYS.a]: async () => {
-        throw rateLimited();
-      },
-      [KEYS.b]: async () => ok('b'),
-    });
+    const fail = async () => {
+      throw rateLimited();
+    };
+    const { client, lines, warnings, ledger } = setup({ [KEYS.a]: fail });
     await ask(client);
     const err = await ask(client).catch((e: unknown) => e);
     const everything = JSON.stringify([lines, warnings, ledger.snapshot(), String(err)]);

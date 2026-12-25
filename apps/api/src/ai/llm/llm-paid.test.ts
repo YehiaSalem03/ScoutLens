@@ -15,11 +15,12 @@ const reply: TransportResponse = {
 };
 
 function client(env: Record<string, string>) {
-  const config = llmConfigFromEnv(loadEnv({ GEMINI_API_KEY: 'k', ...env }));
+  const config = llmConfigFromEnv(
+    loadEnv({ GEMINI_API_KEY: 'k', LLM_WRITE_MODELS: 'gemini:gemini-3.5-flash-lite', ...env }),
+  );
   const ledger = new UsageLedger({
     dir: null,
     limits: config.limits,
-    stopFraction: config.stopFraction,
     dailyBudgetUsd: config.dailyBudgetUsd,
     stdout: () => undefined,
   });
@@ -31,7 +32,7 @@ function client(env: Record<string, string>) {
   const ask = () =>
     llm.complete({
       kind: 'chat',
-      role: 'agent',
+      role: 'lookup',
       messages: [{ role: 'user', content: 'hi' }],
       maxOutputTokens: 10,
     });
@@ -39,7 +40,11 @@ function client(env: Record<string, string>) {
 }
 
 describe('a paid Gemini key', () => {
-  const paid = { LLM_GEMINI_PAID: 'true', LLM_DAILY_BUDGET_USD: '0.5' };
+  const paid = {
+    LLM_GEMINI_PAID: 'true',
+    LLM_DAILY_BUDGET_USD: '0.5',
+    LLM_WRITE_MODELS: 'gemini:gemini-3.5-flash-lite',
+  };
 
   it('is priced at the paid rates, so the dollar limit stops the calls', async () => {
     const { llm, ledger, ask } = client(paid);
@@ -84,25 +89,35 @@ describe('a paid Gemini key', () => {
     );
   });
 
-  it.each(['LLM_FALLBACK_MODEL', 'LLM_GEMINI_MODEL_AGENT', 'LLM_GEMINI_MODEL_NARRATE'])(
-    'refuses to boot when %s names a model with no paid price',
+  it.each(['LLM_LOOKUP_MODELS', 'LLM_WRITE_MODELS', 'LLM_NARRATE_MODELS'])(
+    'refuses to boot when %s lists a model with no paid price',
     (name) => {
-      expect(refusal({ ...paid, [name]: 'gemini-3.1-flash-lite' })).toContain(name);
+      expect(refusal({ ...paid, [name]: 'gemini:gemini-3.1-flash-lite' })).toContain(name);
     },
   );
 
-  it('ignores a fallback model that both roles override', () => {
-    expect(() =>
-      loadEnv({
-        ...paid,
-        LLM_FALLBACK_MODEL: 'gemini-3.1-flash-lite',
-        LLM_GEMINI_MODEL_AGENT: 'gemini-3.5-flash-lite',
-        LLM_GEMINI_MODEL_NARRATE: 'gemini-3.5-flash-lite',
-      }),
-    ).not.toThrow();
+  it('refuses the default write list, whose strong models have no paid price', () => {
+    expect(refusal({ LLM_GEMINI_PAID: 'true', LLM_DAILY_BUDGET_USD: '1' })).toContain(
+      'gemini-helium',
+    );
+  });
+
+  it('does not ask a paid price of a Groq model', () => {
+    expect(() => loadEnv({ ...paid, LLM_LOOKUP_MODELS: 'groq:qwen/qwen3.8-27b' })).not.toThrow();
+  });
+
+  it('keeps a margin on a billed key and uses all of a free one', () => {
+    const lane = 'gemini:gemini-3.5-flash-lite';
+    expect(client(paid).ledger.snapshot().lanes).toEqual({});
+    expect(llmConfigFromEnv(loadEnv({ GEMINI_API_KEY: 'k', ...paid })).limits[lane]).toMatchObject({
+      stopFraction: 0.8,
+    });
+    expect(llmConfigFromEnv(loadEnv({ GEMINI_API_KEY: 'k' })).limits[lane]).toMatchObject({
+      stopFraction: 1,
+    });
   });
 
   it('asks for neither when the key is free', () => {
-    expect(() => loadEnv({ LLM_FALLBACK_MODEL: 'gemini-3.1-flash-lite' })).not.toThrow();
+    expect(() => loadEnv({ LLM_LOOKUP_MODELS: 'gemini:gemini-3.1-flash-lite' })).not.toThrow();
   });
 });

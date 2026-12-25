@@ -89,6 +89,7 @@ function recordedLlm(replies: Reply[], available = true) {
         model: 'test',
         provider: 'groq',
         requestedModel: 'test',
+        slot: 'groq',
         attempts: 1,
       } satisfies LlmResult;
     },

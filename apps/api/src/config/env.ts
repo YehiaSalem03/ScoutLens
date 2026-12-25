@@ -5,25 +5,70 @@
  * every bad variable, not fail on the first request. The schema also holds the safe
  * defaults: DATA_SCOPE defaults to `pl1516` and never to a larger scope (the Premier
  * League season is the demo; bigger scopes are an explicit opt-in, docs/DATA_EXPANSION.md).
+ * A renamed setting stops the boot and names its replacement, so it is never silently ignored.
  */
 import { TUNABLES } from '@scoutlens/shared';
 import { z } from 'zod';
 import { PAID_GEMINI_PRICES, resolvePrice } from '../ai/llm/pricing';
+import type { ModelRef } from '../ai/llm/types';
 
 const bool = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' || v === '1');
 
-/** A comma list of provider ids ("gemini,groq"): order is the fallback order; an unknown id fails boot. */
-const providerList = (fallback: string) =>
+const commaList = (v: string): string[] =>
+  v
+    .split(',')
+    .map((p) => p.trim())
+    .filter((p) => p !== '');
+
+/** A comma list of `provider:model`: order is the fallback order; an unknown provider fails boot. */
+const modelList = (fallback: string) =>
   z
     .string()
     .default(fallback)
-    .transform((v) =>
-      v
-        .split(',')
-        .map((p) => p.trim().toLowerCase())
-        .filter((p) => p !== ''),
+    .transform(commaList)
+    .pipe(
+      z
+        .array(
+          z.string().regex(/^(groq|gemini):\S+$/, 'each entry is groq:<model> or gemini:<model>'),
+        )
+        .min(1),
     )
-    .pipe(z.array(z.enum(['groq', 'gemini'])).min(1));
+    .transform((entries): ModelRef[] =>
+      [...new Set(entries)].map((entry) => {
+        const at = entry.indexOf(':');
+        return {
+          provider: entry.slice(0, at) as ModelRef['provider'],
+          model: entry.slice(at + 1),
+        };
+      }),
+    );
+
+/** `model=perMinute/perDay`, comma separated. */
+const modelLimits = z
+  .string()
+  .default('')
+  .transform((v, ctx) => {
+    const limits: Record<string, { perMinute: number; perDay: number }> = {};
+    for (const entry of commaList(v)) {
+      const m = /^([^=]+)=([1-9]\d*)\/([1-9]\d*)$/.exec(entry);
+      if (!m) {
+        ctx.addIssue({ code: 'custom', message: 'each entry is model=perMinute/perDay' });
+        continue;
+      }
+      limits[(m[1] as string).trim()] = { perMinute: Number(m[2]), perDay: Number(m[3]) };
+    }
+    return limits;
+  });
+
+const LOOKUP_MODELS = 'gemini:gemini-3.5-flash-lite,groq:qwen/qwen3.8-27b';
+const WRITE_MODELS = [
+  'gemini:gemini-helium',
+  'gemini:gemini-4-hydrogen',
+  'gemini:gemini-3.8-flash',
+  'gemini:gemini-3.5-flash-lite',
+  'groq:qwen/qwen3.8-27b',
+].join(',');
+const NARRATE_MODELS = 'groq:openai/gpt-oss-20b,gemini:gemini-3.5-flash-lite';
 
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -84,20 +129,15 @@ export const envSchema = z.object({
   GEMINI_API_KEY_8: z.string().min(1).optional(),
   GEMINI_API_KEY_9: z.string().min(1).optional(),
   GEMINI_BASE_URL: z.url().default('https://generativelanguage.googleapis.com/v1beta/openai/'),
-  /** Model for narration and Ask-why (strict json_schema on Groq). */
-  LLM_MODEL_NARRATE: z.string().min(1).default('openai/gpt-oss-20b'),
-  /** Model for chat and investigate (tool calling). */
-  LLM_MODEL_AGENT: z.string().min(1).default('openai/gpt-oss-120b'),
-  /** Gemini model, used for both roles unless the per-role variables below are set. */
-  LLM_FALLBACK_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
-  LLM_GEMINI_MODEL_AGENT: z.string().min(1).optional(),
-  LLM_GEMINI_MODEL_NARRATE: z.string().min(1).optional(),
   /**
-   * Provider order per role (first is tried first). A provider with no key is skipped. Chat and
-   * investigate go Gemini first because Groq's free tier allows only 8K tokens a minute (ADR 0011).
+   * Models per job, as `provider:model` tried in order. A provider with no key is skipped. Lookup
+   * gathers data, write composes the answer, narrate writes the card text (ADR 0011).
    */
-  LLM_AGENT_PROVIDERS: providerList('gemini,groq'),
-  LLM_NARRATE_PROVIDERS: providerList('groq,gemini'),
+  LLM_LOOKUP_MODELS: modelList(LOOKUP_MODELS),
+  LLM_WRITE_MODELS: modelList(WRITE_MODELS),
+  LLM_NARRATE_MODELS: modelList(NARRATE_MODELS),
+  /** Limits of one key for a model, replacing the table in ai/limits.ts. */
+  LLM_MODEL_LIMITS: modelLimits,
   LLM_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(300).default(60),
   LLM_MAX_RETRIES: z.coerce.number().int().min(0).max(6).default(3),
   /** Append every call to the JSONL ledger (stdout when the directory is not writable). */
@@ -108,10 +148,10 @@ export const envSchema = z.object({
   LLM_DAILY_BUDGET_USD: z.coerce.number().min(0).default(0),
   /** The Gemini key is billed: price calls at the paid rates so the USD ceiling can stop them. */
   LLM_GEMINI_PAID: bool.default(false),
-  /** Per-organisation provider limits change; override the tunables defaults here. */
+  /** A lower daily limit for every model of a provider, when an account allows less. */
   LLM_GROQ_RPD: z.coerce.number().int().min(1).optional(),
   LLM_GROQ_TPD: z.coerce.number().int().min(1).optional(),
-  /** Gemini limits are per key. RPD gates the day (stops at 80%); TPD gates only when set. */
+  /** Gemini limits are per key. RPD and RPM only lower a model's figure; TPD gates only when set. */
   LLM_GEMINI_RPD: z.coerce.number().int().min(1).optional(),
   LLM_GEMINI_TPD: z.coerce.number().int().min(1).optional(),
   LLM_GEMINI_RPM: z.coerce.number().int().min(1).optional(),
@@ -132,19 +172,16 @@ function checkPaidGemini(env: Env, ctx: z.RefinementCtx): void {
       message: 'must be above 0 when LLM_GEMINI_PAID is true',
     });
   }
-  const unpriced = new Set<string>();
-  for (const role of ['LLM_GEMINI_MODEL_AGENT', 'LLM_GEMINI_MODEL_NARRATE'] as const) {
-    const model = env[role] ?? env.LLM_FALLBACK_MODEL;
-    if (!resolvePrice(model, PAID_GEMINI_PRICES)) {
-      unpriced.add(env[role] ? role : 'LLM_FALLBACK_MODEL');
+  for (const name of ['LLM_LOOKUP_MODELS', 'LLM_WRITE_MODELS', 'LLM_NARRATE_MODELS'] as const) {
+    for (const ref of env[name]) {
+      if (ref.provider === 'gemini' && !resolvePrice(ref.model, PAID_GEMINI_PRICES)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [name],
+          message: `lists ${ref.model}, which has no paid price, so LLM_GEMINI_PAID cannot be true`,
+        });
+      }
     }
-  }
-  for (const name of unpriced) {
-    ctx.addIssue({
-      code: 'custom',
-      path: [name],
-      message: 'names a model with no paid price, so LLM_GEMINI_PAID cannot be true',
-    });
   }
 }
 
@@ -157,15 +194,35 @@ export class EnvError extends Error {
   }
 }
 
-/** Parses `source` (normally process.env). Unknown variables are ignored; bad ones are all listed. */
+const CHAT_LISTS = 'LLM_LOOKUP_MODELS and LLM_WRITE_MODELS';
+
+/** Settings that were read before the model lists, each with what replaces it. */
+const REPLACED: Readonly<Record<string, string>> = {
+  LLM_AGENT_PROVIDERS: CHAT_LISTS,
+  LLM_NARRATE_PROVIDERS: 'LLM_NARRATE_MODELS',
+  LLM_MODEL_AGENT: CHAT_LISTS,
+  LLM_MODEL_NARRATE: 'LLM_NARRATE_MODELS',
+  LLM_FALLBACK_MODEL: 'LLM_LOOKUP_MODELS, LLM_WRITE_MODELS and LLM_NARRATE_MODELS',
+  LLM_GEMINI_MODEL_AGENT: CHAT_LISTS,
+  LLM_GEMINI_MODEL_NARRATE: 'LLM_NARRATE_MODELS',
+};
+
+/**
+ * Parses `source` (normally process.env). Unknown variables are ignored; bad and replaced ones are
+ * all listed.
+ */
 export function loadEnv(source: Record<string, string | undefined>): Env {
   // Empty strings (an unset line in a .env file) count as unset so defaults apply.
   const cleaned = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== ''));
+  const replaced = Object.entries(REPLACED)
+    .filter(([name]) => cleaned[name] !== undefined)
+    .map(([name, by]) => `${name}: no longer read; use ${by} (a comma list of provider:model)`);
   const parsed = checkedEnvSchema.safeParse(cleaned);
-  if (!parsed.success) {
-    throw new EnvError(
-      parsed.error.issues.map((i) => `${i.path.join('.') || '(env)'}: ${i.message}`),
-    );
+  if (!parsed.success || replaced.length > 0) {
+    const issues = parsed.success
+      ? []
+      : parsed.error.issues.map((i) => `${i.path.join('.') || '(env)'}: ${i.message}`);
+    throw new EnvError([...replaced, ...issues]);
   }
   // Swagger's routes are served outside the guards, so a switched-off demo must not register them.
   return parsed.data.PUBLIC_DEMO ? parsed.data : { ...parsed.data, DOCS_ENABLED: false };

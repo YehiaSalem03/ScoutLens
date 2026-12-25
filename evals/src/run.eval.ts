@@ -105,7 +105,13 @@ async function boot() {
     ...(MODE === 'live' ? (process.env as Record<string, string>) : {}),
     // The judge is the only caller of the narrate role in an eval, so its model is set there.
     ...(JUDGE && process.env['EVAL_JUDGE_MODEL']
-      ? { LLM_MODEL_NARRATE: process.env['EVAL_JUDGE_MODEL'] }
+      ? // A bare model name is taken to be a Groq one.
+        {
+          LLM_NARRATE_MODELS: process.env['EVAL_JUDGE_MODEL'].replace(
+            /^(?!(groq|gemini):)/,
+            'groq:',
+          ),
+        }
       : {}),
   });
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(env)] }).compile();

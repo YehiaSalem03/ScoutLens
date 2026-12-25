@@ -136,3 +136,41 @@ does not ask for them. Nothing is counted while the AI is off.
 **Groq's page now shows 100 requests a day** for both gpt-oss models, not 1,000. The default in
 `tunables.ts` is unchanged, because editing that file changes the data version. Set `LLM_GROQ_RPD=100`,
 as `deploy/.env.example` does.
+
+## Update 2026-12-25: a model list per job, turns and limits per key and model
+
+**Why.** One light model did both the data lookups and the writing, and limits were counted per key,
+so one spent model blocked its key for every model.
+
+**Model lists.** Three jobs, each a comma list of `provider:model` tried in order:
+
+| Setting | Job | Default |
+|---|---|---|
+| `LLM_LOOKUP_MODELS` | gather data with tools | `gemini-3.5-flash-lite`, then Groq `qwen/qwen3.8-27b` |
+| `LLM_WRITE_MODELS` | write the answer | `gemini-helium`, `gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`, then Qwen |
+| `LLM_NARRATE_MODELS` | card text, Ask why, search | Groq `openai/gpt-oss-20b`, then `gemini-3.5-flash-lite` |
+
+They replace `LLM_AGENT_PROVIDERS`, `LLM_NARRATE_PROVIDERS`, `LLM_MODEL_AGENT`,
+`LLM_MODEL_NARRATE`, `LLM_FALLBACK_MODEL`, `LLM_GEMINI_MODEL_AGENT` and
+`LLM_GEMINI_MODEL_NARRATE`. The API refuses to start with one of those set and names its
+replacement.
+
+**Turns.** Each model takes the keys in strict turn (1, 2, 3, 1). The turn is taken when a request
+leaves and moves on from whichever key answered. A restart carries on from the ledger.
+
+**Limits.** A lane is one key with one model. Its requests a minute and a day, its 429 rest, its
+pacing and its circuit breaker are its own. Defaults are in `apps/api/src/ai/limits.ts`;
+`LLM_MODEL_LIMITS` (`model=perMinute/perDay`) replaces them, and the older per-provider variables
+can only lower them. A free lane uses its whole limit, because a refused request costs nothing. A
+billed lane still stops at 80%.
+
+**Days and rests.** Gemini counts its days from midnight Pacific, Groq from midnight UTC. A 429 for
+a daily quota rests the lane until the time the provider gives. Google wraps its error body in an
+array that the SDK drops, so the client unwraps it to read the delay.
+
+**Thinking.** `low` for helium, hydrogen and 3.8 Flash (hydrogen rejects `minimal`), `minimal` for
+Flash-Lite, none for Qwen.
+
+**Caveat.** Google's terms forbid working around its limits, and several keys could be read that
+way. The owner chose rotation knowing this. With one key the client behaves the same, only with
+less room.

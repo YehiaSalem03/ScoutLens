@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CircuitBreaker } from './circuit-breaker';
-import { backoffMs, isRetryable, retryAfterMs, withRetry } from './retry';
+import { openAiTransportFactory } from './llm-client';
+import { backoffMs, isDailyQuota, isRetryable, retryAfterMs, withRetry } from './retry';
 
 const err = (status: number | undefined, message = 'x') =>
   Object.assign(new Error(message), { status });
@@ -118,5 +119,65 @@ describe('CircuitBreaker', () => {
     b.onSuccess();
     b.onFailure();
     expect(b.state()).toBe('closed');
+  });
+});
+
+describe("Google's quota errors", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** The error as the SDK raises it for the body Google sends: an array, not an object. */
+  async function googleError(quotaId: string, retryDelay: string): Promise<unknown> {
+    const body = [
+      {
+        error: {
+          code: 429,
+          message: 'You exceeded your current quota, please check your plan and billing details.',
+          status: 'RESOURCE_EXHAUSTED',
+          details: [
+            {
+              '@type': 'type.googleapis.com/google.rpc.QuotaFailure',
+              violations: [{ quotaId, quotaValue: '20' }],
+            },
+            { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay },
+          ],
+        },
+      },
+    ];
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify(body), { status: 429 }));
+    const transport = openAiTransportFactory(
+      { id: 'gemini', apiKey: 'fake', baseURL: 'https://gem.test/' } as never,
+      { timeoutMs: 1_000 } as never,
+    );
+    return transport
+      .complete({
+        model: 'gemini-helium',
+        messages: [{ role: 'user', content: 'hi' }],
+        maxOutputTokens: 1,
+        tokenParam: 'max_tokens',
+        timeoutMs: 1_000,
+      })
+      .catch((e: unknown) => e);
+  }
+
+  it('keeps the retry delay and the quota name of an array error body', async () => {
+    const e = await googleError('GenerateRequestsPerDayPerProjectPerModel-FreeTier', '26278s');
+    expect(retryAfterMs(e)).toBe(26_278_000);
+    expect(isDailyQuota(e)).toBe(true);
+  });
+
+  it('tells a per-minute quota from a daily one', async () => {
+    const e = await googleError('GenerateRequestsPerMinutePerProjectPerModel-FreeTier', '34s');
+    expect(retryAfterMs(e)).toBe(34_000);
+    expect(isDailyQuota(e)).toBe(false);
+  });
+
+  it("reads Groq's daily limit from its wording, and does not retry a daily quota", async () => {
+    const e = Object.assign(err(429, 'Rate limit reached on requests per day (RPD): Limit 100'), {
+      headers: new Headers({ 'retry-after': '2' }),
+    });
+    expect(isDailyQuota(e)).toBe(true);
+    const run = vi.fn().mockRejectedValue(e);
+    await expect(withRetry(run, { maxRetries: 3, sleep: async () => {} })).rejects.toBe(e);
+    expect(run).toHaveBeenCalledTimes(1);
   });
 });

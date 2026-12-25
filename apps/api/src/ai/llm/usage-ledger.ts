@@ -8,12 +8,15 @@
  * other processes (the API, an eval run) appended meanwhile. A short O_APPEND line is written
  * atomically, so several writers need no lock, and a restart cannot reset the day. The rollup
  * file is rewritten by temp file and rename, always from those derived counters.
- * Counters are kept per key slot ("groq", "gemini#2"). The gate counts requests per slot
- * against a fraction (80%) of the provider's free daily limit, tokens only when a token limit is
- * set (Google meters requests, not tokens per day), and, when set, USD (PLAN D13: free models
- * cost $0, so USD alone never trips). If the ledger directory is not writable (Cloud Run, or
- * the API's read-only data mount) it keeps in-memory counters and writes the same lines to
- * stdout. A recording failure never breaks the call path. The day is UTC.
+ * Counters are kept per lane, one key slot with one model ("gemini#2|gemini-helium"). The gate
+ * counts requests per lane against its daily limit (all of it on a free key, 80% on a billed one),
+ * tokens only when a token limit is set (Google meters requests, not tokens per day), and, when
+ * set, USD (PLAN D13: free models cost $0, so USD alone never trips). The rows also say which key
+ * each model used last, so a restart carries on the turn order. If the ledger directory is not
+ * writable (Cloud Run, or the API's read-only data mount) it keeps in-memory counters and writes
+ * the same lines to stdout. A recording failure never breaks the call path. A lane's day is its
+ * provider's: Gemini quotas reset at midnight Pacific, Groq's at midnight UTC. Calls and spend in
+ * the snapshot are for the UTC day.
  */
 import {
   appendFileSync,
@@ -27,29 +30,25 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { dayKey } from './days';
 import {
   BUDGET_REASON,
   LlmUnavailableError,
+  laneId,
+  modelKey,
   providerOfSlot,
+  type LaneLimit,
   type LlmKind,
   type ProviderId,
 } from './types';
 
-export interface ProviderLimit {
-  requestsPerDay: number;
-  /** null = no token gate (Gemini: Google meters requests per day, not tokens). */
-  tokensPerDay: number | null;
-}
-
 export interface LedgerOptions {
   /** Directory for llm_usage.jsonl; null = no files (stdout only). */
   dir: string | null;
-  /** Daily limits per key slot of each provider. */
-  limits: Record<ProviderId, ProviderLimit>;
-  /** Configured key slots, so a snapshot lists keys that have not been used yet. */
+  /** Limits of one key, per `provider:model`; a model not listed is not gated. */
+  limits: Readonly<Record<string, LaneLimit>>;
+  /** Configured key slots, so a snapshot lists lanes that have not been used yet. */
   slots?: readonly string[];
-  /** Fraction of each limit at which calls stop (0.8). */
-  stopFraction: number;
   /** USD per day ceiling; 0 or undefined = unlimited. */
   dailyBudgetUsd?: number;
   now?: () => Date;
@@ -75,36 +74,40 @@ export interface RecordInput {
   rates: { input_per_1m: number; output_per_1m: number };
 }
 
-export interface ProviderDay {
+export interface LaneDay {
   requests: number;
   tokens: number;
 }
 
-export interface SlotStatus extends ProviderDay {
-  requestStop: number;
+export interface LaneStatus extends LaneDay {
+  slot: string;
+  model: string;
+  requestStop: number | null;
   tokenStop: number | null;
 }
 
 export interface UsageSnapshot {
+  /** The UTC day of `calls` and `spendUsd`. */
   day: string;
   calls: number;
+  /** Tokens of every lane, each over its provider's day. */
   tokens: number;
   spendUsd: number;
   budgetUsd: number | null;
   persistence: 'file' | 'stdout';
-  /** Per provider, summed over its key slots; the stops scale with the number of slots. */
-  providers: Record<ProviderId, ProviderDay & ProviderLimit & SlotStatus>;
-  /** Per key slot, against one key's limit. */
-  slots: Record<string, SlotStatus>;
+  /** Per lane id, `<slot>|<model>`. */
+  lanes: Record<string, LaneStatus>;
 }
 
-const PROVIDERS: ProviderId[] = ['groq', 'gemini'];
 const FILE = 'llm_usage.jsonl';
 const ROLLUP = 'llm_usage_daily.json';
 
 export class UsageLedger {
   private day: string;
-  private perSlot = new Map<string, ProviderDay>();
+  /** `<day>|<lane id>` -> that lane's use on that day. */
+  private perLane = new Map<string, LaneDay>();
+  /** `provider:model` -> the slot of its latest row, of any day. */
+  private lastSlots = new Map<string, string>();
   private calls = 0;
   private spendUsd = 0;
   private mode: 'file' | 'stdout';
@@ -119,46 +122,55 @@ export class UsageLedger {
     this.now = opts.now ?? (() => new Date());
     this.stdout = opts.stdout ?? ((line) => process.stdout.write(`${line}\n`));
     this.warn = opts.warn ?? (() => undefined);
-    this.day = this.dayKey();
+    this.day = this.utcDay();
     this.mode = opts.dir ? 'file' : 'stdout';
     this.sync();
   }
 
-  private dayKey(): string {
+  private utcDay(): string {
     return this.now().toISOString().slice(0, 10);
   }
 
   private rollDay(): void {
-    const today = this.dayKey();
+    const today = this.utcDay();
     if (today === this.day) return;
     this.day = today;
-    this.resetCounters();
-  }
-
-  private resetCounters(): void {
-    this.perSlot = new Map();
     this.calls = 0;
     this.spendUsd = 0;
   }
 
-  private slotDay(slot: string): ProviderDay {
-    let d = this.perSlot.get(slot);
-    if (!d) {
-      d = { requests: 0, tokens: 0 };
-      this.perSlot.set(slot, d);
-    }
-    return d;
+  private resetCounters(): void {
+    this.perLane = new Map();
+    this.lastSlots = new Map();
+    this.calls = 0;
+    this.spendUsd = 0;
   }
 
-  /** Folds one ledger row into today's counters; a row of another day or a corrupt one is skipped. */
+  /** A lane's use in its provider's current day. */
+  private used(slot: string, model: string): LaneDay {
+    const day = dayKey(providerOfSlot(slot), this.now());
+    return this.perLane.get(`${day}|${laneId(slot, model)}`) ?? { requests: 0, tokens: 0 };
+  }
+
+  /** Folds one ledger row into the counters; a row of a past day or a corrupt one adds nothing. */
   private apply(row: Record<string, unknown>): void {
-    if (typeof row['ts'] !== 'string' || !row['ts'].startsWith(this.day)) return;
+    const ts = row['ts'];
     const provider = row['provider'];
-    if (provider !== 'groq' && provider !== 'gemini') return;
+    if (typeof ts !== 'string' || (provider !== 'groq' && provider !== 'gemini')) return;
+    const at = new Date(ts);
+    if (Number.isNaN(at.getTime())) return;
     const slot = typeof row['slot'] === 'string' && row['slot'] !== '' ? row['slot'] : provider;
-    const d = this.slotDay(slot);
-    d.requests += 1;
-    d.tokens += num(row['input_tokens']) + num(row['output_tokens']);
+    const model = typeof row['model'] === 'string' ? row['model'] : '';
+    this.lastSlots.set(modelKey({ provider, model }), slot);
+    const day = dayKey(provider, at);
+    if (day >= dayKey(provider, this.now())) {
+      const key = `${day}|${laneId(slot, model)}`;
+      const used = this.perLane.get(key) ?? { requests: 0, tokens: 0 };
+      used.requests += 1;
+      used.tokens += num(row['input_tokens']) + num(row['output_tokens']);
+      this.perLane.set(key, used);
+    }
+    if (!ts.startsWith(this.day)) return;
     this.calls += 1;
     this.spendUsd = Math.round((this.spendUsd + num(row['cost_usd'])) * 1e6) / 1e6;
   }
@@ -214,29 +226,48 @@ export class UsageLedger {
     }
   }
 
-  /** Throws LlmUnavailableError('budget') when one more call would pass the stop line. */
-  checkBudget(slot: string, estimatedTokens = 0): void {
+  /** The slot that last answered with this model, for carrying the turn order over a restart. */
+  lastSlot(provider: ProviderId, model: string): string | null {
     this.rollDay();
     this.sync();
-    const limit = this.opts.limits[providerOfSlot(slot)];
-    const used = this.slotDay(slot);
-    const requestStop = Math.floor(limit.requestsPerDay * this.opts.stopFraction);
-    if (used.requests + 1 > requestStop) {
+    return this.lastSlots.get(modelKey({ provider, model })) ?? null;
+  }
+
+  /** The lane's requests and tokens so far today. */
+  usedToday(slot: string, model: string): LaneDay {
+    this.rollDay();
+    this.sync();
+    return { ...this.used(slot, model) };
+  }
+
+  /** Where the lane stops: null for a model with no limit listed. */
+  private stopsOf(slot: string, model: string): { r: number; t: number | null } | null {
+    const limit = this.opts.limits[modelKey({ provider: providerOfSlot(slot), model })];
+    if (!limit) return null;
+    return {
+      r: Math.floor(limit.perDay * limit.stopFraction),
+      t: limit.tokensPerDay === null ? null : Math.floor(limit.tokensPerDay * limit.stopFraction),
+    };
+  }
+
+  /** Throws LlmUnavailableError('budget') when one more call would pass the stop line. */
+  checkBudget(slot: string, model: string, estimatedTokens = 0): void {
+    const used = this.usedToday(slot, model);
+    const stop = this.stopsOf(slot, model);
+    const lane = laneId(slot, model);
+    if (stop && used.requests + 1 > stop.r) {
       throw new LlmUnavailableError(
         BUDGET_REASON,
         'budget',
-        `Daily AI request budget reached for ${slot} (${used.requests}/${requestStop}).`,
+        `Daily AI request budget reached for ${lane} (${used.requests}/${stop.r}).`,
       );
     }
-    if (limit.tokensPerDay !== null) {
-      const tokenStop = Math.floor(limit.tokensPerDay * this.opts.stopFraction);
-      if (used.tokens + estimatedTokens > tokenStop) {
-        throw new LlmUnavailableError(
-          BUDGET_REASON,
-          'budget',
-          `Daily AI token budget reached for ${slot} (${used.tokens}/${tokenStop}).`,
-        );
-      }
+    if (stop && stop.t !== null && used.tokens + estimatedTokens > stop.t) {
+      throw new LlmUnavailableError(
+        BUDGET_REASON,
+        'budget',
+        `Daily AI token budget reached for ${lane} (${used.tokens}/${stop.t}).`,
+      );
     }
     const usd = this.opts.dailyBudgetUsd ?? 0;
     if (usd > 0 && this.spendUsd >= usd) {
@@ -248,10 +279,10 @@ export class UsageLedger {
     }
   }
 
-  /** True when the key slot has headroom (used by /ai/status; same rule as checkBudget). */
-  hasBudget(slot: string): boolean {
+  /** True when the lane has headroom (used by /ai/status; same rule as checkBudget). */
+  hasBudget(slot: string, model: string): boolean {
     try {
-      this.checkBudget(slot);
+      this.checkBudget(slot, model);
       return true;
     } catch {
       return false;
@@ -264,7 +295,7 @@ export class UsageLedger {
       this.rollDay();
       this.sync();
       const slot = input.slot ?? input.provider;
-      const day = this.slotDay(slot);
+      const day = this.used(slot, input.model);
       const row = {
         ts: this.now().toISOString(),
         kind: input.kind,
@@ -330,38 +361,31 @@ export class UsageLedger {
   snapshot(): UsageSnapshot {
     this.rollDay();
     this.sync();
-    const configured = this.opts.slots ?? [];
-    const slotNames = new Set<string>([...configured, ...this.perSlot.keys()]);
-    const stopOf = (provider: ProviderId, scale: number): { r: number; t: number | null } => {
-      const limit = this.opts.limits[provider];
-      return {
-        r: Math.floor(limit.requestsPerDay * this.opts.stopFraction) * scale,
-        t:
-          limit.tokensPerDay === null
-            ? null
-            : Math.floor(limit.tokensPerDay * this.opts.stopFraction) * scale,
-      };
-    };
-    const slots: UsageSnapshot['slots'] = {};
-    for (const name of slotNames) {
-      const stop = stopOf(providerOfSlot(name), 1);
-      slots[name] = { ...this.slotDay(name), requestStop: stop.r, tokenStop: stop.t };
+    const names = new Set<string>();
+    for (const slot of this.opts.slots ?? []) {
+      const prefix = `${providerOfSlot(slot)}:`;
+      for (const key of Object.keys(this.opts.limits)) {
+        if (key.startsWith(prefix)) names.add(laneId(slot, key.slice(prefix.length)));
+      }
     }
-    const providers = {} as UsageSnapshot['providers'];
+    for (const key of this.perLane.keys()) {
+      const [day, slot, model] = key.split('|') as [string, string, string];
+      if (day === dayKey(providerOfSlot(slot), this.now())) names.add(laneId(slot, model));
+    }
+    const lanes: UsageSnapshot['lanes'] = {};
     let tokens = 0;
-    for (const p of PROVIDERS) {
-      const mine = [...slotNames].filter((n) => providerOfSlot(n) === p);
-      const keys = Math.max(1, configured.filter((n) => providerOfSlot(n) === p).length);
-      const stop = stopOf(p, keys);
-      const sum = mine.reduce(
-        (a, n) => ({
-          requests: a.requests + this.slotDay(n).requests,
-          tokens: a.tokens + this.slotDay(n).tokens,
-        }),
-        { requests: 0, tokens: 0 },
-      );
-      providers[p] = { ...sum, ...this.opts.limits[p], requestStop: stop.r, tokenStop: stop.t };
-      tokens += sum.tokens;
+    for (const name of names) {
+      const [slot, model] = name.split('|') as [string, string];
+      const used = this.used(slot, model);
+      const stop = this.stopsOf(slot, model);
+      lanes[name] = {
+        slot,
+        model,
+        ...used,
+        requestStop: stop?.r ?? null,
+        tokenStop: stop?.t ?? null,
+      };
+      tokens += used.tokens;
     }
     const usd = this.opts.dailyBudgetUsd ?? 0;
     return {
@@ -371,8 +395,7 @@ export class UsageLedger {
       spendUsd: this.spendUsd,
       budgetUsd: usd > 0 ? usd : null,
       persistence: this.mode,
-      providers,
-      slots,
+      lanes,
     };
   }
 }

@@ -5,7 +5,8 @@
  * fails identically every time, so retrying only delays the degrade-to-deterministic path
  * that is the whole point of the layer. 429 and 5xx (and connection errors, which carry no
  * status) are retried with exponential backoff. The SDK's own retries are off (maxRetries 0)
- * so the two loops never multiply (skill references/llm-config.md).
+ * so the two loops never multiply (skill references/llm-config.md). A spent daily quota is not
+ * retried either: the caller rests that key and model until the time the provider gives.
  */
 import { TUNABLES } from '@scoutlens/shared';
 
@@ -51,6 +52,28 @@ function header(headers: unknown, name: string): string | null {
   return typeof value === 'string' ? value : null;
 }
 
+/** One entry of a Google error's `details`: `QuotaFailure` names the quota, `RetryInfo` the wait. */
+interface ErrorDetail {
+  '@type'?: string;
+  retryDelay?: string;
+  violations?: Array<{ quotaId?: string }>;
+}
+
+function detailsOf(err: unknown): ErrorDetail[] {
+  const body = (err as { error?: { details?: unknown } } | null)?.error;
+  return Array.isArray(body?.details) ? (body.details as ErrorDetail[]) : [];
+}
+
+/** A 429 for a per-day quota: it will not lift with the next minute. */
+export function isDailyQuota(err: unknown): boolean {
+  const { status, message } = asErrorLike(err);
+  if (status !== 429) return false;
+  const byId = detailsOf(err).some((d) =>
+    d.violations?.some((v) => v.quotaId?.includes('PerDay')),
+  );
+  return byId || /per day|\((?:RPD|TPD)\)/i.test(message ?? '');
+}
+
 /** Parses Groq's "try again in 1m2.5s" / "in 25.38s" / "in 520ms" wording, and Gemini's `"retryDelay": "34s"`. */
 function waitFromMessage(message: string): number | null {
   const gemini = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(message);
@@ -67,13 +90,16 @@ function waitFromMessage(message: string): number | null {
 }
 
 /**
- * How long a rate-limited provider asked us to wait, in ms: the `retry-after-ms` or `retry-after`
- * header, else the wait named in the error text. Null when the error is not a rate limit or names
- * no wait.
+ * How long a rate-limited provider asked us to wait, in ms: Google's `RetryInfo`, else the
+ * `retry-after-ms` or `retry-after` header, else the wait named in the error text. Null when the
+ * error is not a rate limit or names no wait.
  */
 export function retryAfterMs(err: unknown): number | null {
   if (!isRateLimited(err)) return null;
   const { headers, message } = asErrorLike(err);
+  const delay = detailsOf(err).find((d) => d['@type']?.endsWith('RetryInfo'))?.retryDelay;
+  const stated = delay === undefined ? NaN : parseFloat(delay);
+  if (Number.isFinite(stated)) return stated * 1_000;
   const ms = Number(header(headers, 'retry-after-ms'));
   if (header(headers, 'retry-after-ms') !== null && Number.isFinite(ms)) return ms;
   const secs = Number(header(headers, 'retry-after'));
@@ -115,7 +141,7 @@ export async function withRetry<T>(
         attempt += 1;
         continue;
       }
-      if (!isRetryable(err) || attempt >= opts.maxRetries) throw err;
+      if (!isRetryable(err) || isDailyQuota(err) || attempt >= opts.maxRetries) throw err;
       // A rate limit says when it lifts: wait that long (plus a margin) instead of retrying into it,
       // unless the wait would hold the request too long (a daily limit), which fails now.
       const asked = retryAfterMs(err);

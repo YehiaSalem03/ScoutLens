@@ -1,32 +1,37 @@
 /**
- * The LLM client: provider chain, retry, JSON extraction, circuit breaker, budget, ledger.
+ * The LLM client: role model lists, key rotation, retry, JSON extraction, circuit breaker, budget,
+ * ledger.
  *
  * Design position: the only file allowed to import `openai` (ESLint no-restricted-imports).
  * Every provider is reached through an explicit `baseURL` with SDK `maxRetries: 0`, because
  * a blank base-URL env var reaches the SDK as an empty string and silently breaks every
- * call, and because SDK retries multiply with ours. Calls follow the role's provider order;
- * a provider with several keys (Gemini) is a set of key slots that are rotated per request.
- * Breaker, daily gate, per-minute pacing and 429 cool-down are all per slot, so one spent key
- * hands over to the next key at once and only then to the next provider. A slot that is over
- * budget, circuit-open, cooling or failing is skipped so the user gets an answer or a prompt,
- * honest `LlmUnavailableError`, never a hang. Only slot ids ("gemini#2") are ever logged or
- * recorded, never a key. Every attempt that reaches a provider is metered, including ones whose
- * JSON the caller later rejects. A ledger failure never fails the call (see UsageLedger).
+ * call, and because SDK retries multiply with ours. A call follows the role's model list. Each
+ * model takes its keys in strict turn (1, 2, 3, 1): the turn is taken when the request leaves, so
+ * requests sent together use different keys, and it moves on from whichever key answered. A lane is
+ * one key with one model, and breaker, daily gate, per-minute pacing and 429 rest are all per lane,
+ * so a spent lane hands over to the model's next key at once and only then to the next model. A
+ * lane that is over budget, circuit-open, resting or failing is skipped so the user gets an answer
+ * or a prompt, honest `LlmUnavailableError`, never a hang. Only slot ids ("gemini#2") and model
+ * names are ever logged or recorded, never a key. Every attempt that reaches a provider is metered,
+ * including ones whose JSON the caller later rejects. A ledger failure never fails the call (see
+ * UsageLedger).
  */
 import OpenAI from 'openai';
 import { TUNABLES } from '@scoutlens/shared';
 import { z } from 'zod';
-import { chainFor, modelProfile, slotsOf, type LlmConfig, type ProviderConfig } from './config';
+import { modelProfile, slotsOf, type LlmConfig, type ProviderConfig } from './config';
 import { CircuitBreaker } from './circuit-breaker';
+import { nextDayStart } from './days';
 import { extractJson } from './json-extract';
 import { estimateCost } from './pricing';
-import { isRateLimited, retryAfterMs, withRetry } from './retry';
+import { isDailyQuota, isRateLimited, retryAfterMs, withRetry } from './retry';
 import {
   BUDGET_REASON,
   LlmOutputError,
   LlmProviderError,
   LlmUnavailableError,
-  providerOfSlot,
+  laneId,
+  modelKey,
   type LlmKind,
   type LlmMessage,
   type LlmResult,
@@ -34,6 +39,7 @@ import {
   type LlmToolSpec,
   type LlmTransport,
   type LlmUsage,
+  type ModelRef,
   type ProviderId,
   type TransportRequest,
   type TransportResponse,
@@ -49,11 +55,23 @@ export interface LlmLogger {
 /** `provider.apiKey` is the key of the slot being called. */
 export type TransportFactory = (provider: ProviderConfig, config: LlmConfig) => LlmTransport;
 
-/** One key of one provider, as a chain entry. */
-interface Attempt {
+/** One key with one model. */
+interface Lane {
   provider: ProviderConfig;
   slot: string;
   apiKey: string;
+  model: string;
+  /** `<slot>|<model>`. */
+  id: string;
+  /** Position of the key in its provider's list. */
+  index: number;
+}
+
+/** A lane left out after a 429, until `until`. */
+interface Rest {
+  until: number;
+  /** The daily quota is spent, as opposed to a short window. */
+  daily: boolean;
 }
 
 const MINUTE_MS = 60_000;
@@ -88,6 +106,27 @@ export interface Availability {
 
 const DEFAULT_MAX_OUTPUT_TOKENS = 1024;
 
+/**
+ * Google's OpenAI endpoint wraps its error body in an array, which the SDK reads as no body at all
+ * and so loses the quota name and the retry delay. The first entry is handed on as the body.
+ */
+const unwrapErrorArray: typeof fetch = async (input, init) => {
+  const res = await fetch(input, init);
+  if (res.ok) return res;
+  let body = await res.text();
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (Array.isArray(parsed)) body = JSON.stringify(parsed[0] ?? {});
+  } catch {
+    // not JSON: pass it on as it came
+  }
+  return new Response(body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers: res.headers,
+  });
+};
+
 /** Default transport over the OpenAI SDK; `baseURL` is always explicit. */
 export const openAiTransportFactory: TransportFactory = (provider, config) => {
   const sdk = new OpenAI({
@@ -95,12 +134,13 @@ export const openAiTransportFactory: TransportFactory = (provider, config) => {
     baseURL: provider.baseURL,
     maxRetries: 0,
     timeout: config.timeoutMs,
+    fetch: unwrapErrorArray,
   });
   return {
     async complete(req) {
       const body: Record<string, unknown> = {
         model: req.model,
-        messages: req.messages.map((m) => toOpenAiMessage(m, provider.id)),
+        messages: req.messages.map((m) => toOpenAiMessage(m, provider.id, req.model)),
         [req.tokenParam]: req.maxOutputTokens,
       };
       if (req.reasoningEffort) body['reasoning_effort'] = req.reasoningEffort;
@@ -167,8 +207,8 @@ export function billedUsage(usage: OpenAI.CompletionUsage): LlmUsage {
 }
 
 /**
- * Gemini 3 rejects tool-call history without a thought signature. Its own calls carry one, which is
- * sent back as given; a call another provider made (a mid-turn hand-over from Groq) has none, so it
+ * Gemini 3 rejects tool-call history without a thought signature. A call carries its own, which goes
+ * back only to the model that made it; a call from another model or provider (a mid-turn hand-over)
  * gets the placeholder Google documents for history from a different model.
  */
 export const FOREIGN_THOUGHT_SIGNATURE = 'skip_thought_signature_validator';
@@ -179,7 +219,11 @@ function signatureOf(call: object): { signature?: string } {
   return typeof sig === 'string' ? { signature: sig } : {};
 }
 
-export function toOpenAiMessage(m: LlmMessage, provider: ProviderId): Record<string, unknown> {
+export function toOpenAiMessage(
+  m: LlmMessage,
+  provider: ProviderId,
+  model: string,
+): Record<string, unknown> {
   if (m.role === 'tool') return { role: 'tool', tool_call_id: m.toolCallId, content: m.content };
   if (m.role === 'assistant') {
     return {
@@ -194,7 +238,12 @@ export function toOpenAiMessage(m: LlmMessage, provider: ProviderId): Record<str
               ...(provider === 'gemini'
                 ? {
                     extra_content: {
-                      google: { thought_signature: c.signature ?? FOREIGN_THOUGHT_SIGNATURE },
+                      google: {
+                        thought_signature:
+                          c.model === model && c.signature !== undefined
+                            ? c.signature
+                            : FOREIGN_THOUGHT_SIGNATURE,
+                      },
                     },
                   }
                 : {}),
@@ -209,12 +258,12 @@ export function toOpenAiMessage(m: LlmMessage, provider: ProviderId): Record<str
 export class LlmClient {
   private readonly breakers = new Map<string, CircuitBreaker>();
   private readonly transports = new Map<string, LlmTransport>();
-  /** Slot -> epoch ms until which it is skipped (after a 429). */
-  private readonly cooldowns = new Map<string, number>();
-  /** Slot -> epoch ms of its requests in the last minute (per-key RPM pacing). */
+  /** Lane id -> its rest after a 429. */
+  private readonly rests = new Map<string, Rest>();
+  /** Lane id -> epoch ms of its requests in the last minute (per-key RPM pacing). */
   private readonly sent = new Map<string, number[]>();
-  /** Provider -> where the next request starts in its key list (round-robin). */
-  private readonly cursor = new Map<ProviderId, number>();
+  /** `provider:model` -> where the next request starts in the key list. */
+  private readonly cursor = new Map<string, number>();
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly factory: TransportFactory;
   private readonly now: () => number;
@@ -223,14 +272,51 @@ export class LlmClient {
     this.sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.factory = deps.transportFactory ?? openAiTransportFactory;
     this.now = deps.now ?? Date.now;
-    for (const p of deps.config.providers) {
-      for (const k of slotsOf(p)) {
-        this.breakers.set(
-          k.slot,
-          new CircuitBreaker({ ...deps.config.breaker, ...(deps.now ? { now: deps.now } : {}) }),
-        );
+    for (const lane of this.allLanes()) {
+      this.breakers.set(
+        lane.id,
+        new CircuitBreaker({ ...deps.config.breaker, ...(deps.now ? { now: deps.now } : {}) }),
+      );
+    }
+  }
+
+  private providerOf(ref: ModelRef): ProviderConfig | undefined {
+    return this.deps.config.providers.find((p) => p.id === ref.provider);
+  }
+
+  /** Every lane any role can use, once each. */
+  private allLanes(): Lane[] {
+    const lanes = new Map<string, Lane>();
+    for (const ref of Object.values(this.deps.config.models).flat()) {
+      const provider = this.providerOf(ref);
+      if (!provider) continue;
+      for (const [index, k] of slotsOf(provider).entries()) {
+        const id = laneId(k.slot, ref.model);
+        lanes.set(id, { provider, ...k, model: ref.model, id, index });
       }
     }
+    return [...lanes.values()];
+  }
+
+  /**
+   * The model's lanes, the one whose turn it is first. A new process carries on after the key that
+   * answered last, as the ledger recorded it.
+   */
+  private lanesOf(ref: ModelRef): Lane[] {
+    const provider = this.providerOf(ref);
+    if (!provider) return [];
+    const keys = slotsOf(provider);
+    let start = this.cursor.get(modelKey(ref));
+    if (start === undefined) {
+      const last = this.deps.ledger.lastSlot(ref.provider, ref.model);
+      start = keys.findIndex((k) => k.slot === last) + 1;
+      this.cursor.set(modelKey(ref), start);
+    }
+    return keys.map((_, i) => {
+      const index = (start + i) % keys.length;
+      const k = keys[index] as { slot: string; apiKey: string };
+      return { provider, ...k, model: ref.model, id: laneId(k.slot, ref.model), index };
+    });
   }
 
   /** Whether a call could go out right now, and if not, the honest reason. */
@@ -238,93 +324,93 @@ export class LlmClient {
     const { config, ledger } = this.deps;
     if (!config.enabled)
       return { available: false, reason: 'AI is switched off.', code: 'disabled' };
-    if (config.providers.length === 0) {
+    const lanes = this.allLanes();
+    if (lanes.length === 0) {
       return { available: false, reason: 'No AI provider is configured.', code: 'not_configured' };
     }
-    const slots = config.providers.flatMap((p) => slotsOf(p).map((k) => k.slot));
-    const usable = slots.filter(
-      (slot) => this.breakers.get(slot)?.state() !== 'open' && ledger.hasBudget(slot),
+    const open = (l: Lane) => this.breakers.get(l.id)?.state() === 'open';
+    const usable = lanes.some(
+      (l) => !open(l) && !this.spentForDay(l.slot, l.model) && ledger.hasBudget(l.slot, l.model),
     );
-    if (usable.length > 0) return { available: true, reason: null, code: 'ok' };
-    const allOpen = slots.every((slot) => this.breakers.get(slot)?.state() === 'open');
-    return allOpen
+    if (usable) return { available: true, reason: null, code: 'ok' };
+    return lanes.every(open)
       ? { available: false, reason: CIRCUIT_REASON, code: 'circuit_open' }
       : { available: false, reason: BUDGET_REASON, code: 'budget' };
   }
 
-  /** The breakers behind an id: the slot itself, or every slot of a provider. */
-  private breakersOf(id: string): CircuitBreaker[] {
-    const exact = this.breakers.get(id);
-    if (exact) return [exact];
-    return [...this.breakers].filter(([slot]) => providerOfSlot(slot) === id).map(([, b]) => b);
+  /** True while the provider has said this lane's daily quota is used up. */
+  spentForDay(slot: string, model: string): boolean {
+    const rest = this.rests.get(laneId(slot, model));
+    return rest !== undefined && rest.daily && rest.until > this.now();
   }
 
-  /** A slot's state, or a provider's: open only when every key is open. */
-  breakerState(idOrSlot: string): ReturnType<CircuitBreaker['state']> {
-    const states = this.breakersOf(idOrSlot).map((b) => b.state());
+  /** The breakers behind an id: a lane, a slot, a provider or a `provider:model`. */
+  private breakersOf(id: string): CircuitBreaker[] {
+    return this.allLanes()
+      .filter((l) => [l.id, l.slot, l.provider.id, `${l.provider.id}:${l.model}`].includes(id))
+      .map((l) => this.breakers.get(l.id) as CircuitBreaker);
+  }
+
+  /** A lane's state, or a group's: open only when every lane in it is open. */
+  breakerState(id: string): ReturnType<CircuitBreaker['state']> {
+    const states = this.breakersOf(id).map((b) => b.state());
     if (states.length === 0) return 'closed';
     if (states.every((s) => s === 'open')) return 'open';
     return states.includes('half_open') && !states.includes('closed') ? 'half_open' : 'closed';
   }
 
-  breakerReopensAt(idOrSlot: string): number | null {
-    const times = this.breakersOf(idOrSlot).map((b) => b.reopensAt());
+  breakerReopensAt(id: string): number | null {
+    const times = this.breakersOf(id).map((b) => b.reopensAt());
     if (times.length === 0 || times.some((t) => t === null)) return null;
     return Math.min(...(times as number[]));
   }
 
-  /** Round-robin: each request starts one key further along, and the rest follow in order. */
-  private attemptsFor(chain: ProviderConfig[]): Attempt[] {
-    return chain.flatMap((provider) => {
-      const keys = slotsOf(provider);
-      const start = (this.cursor.get(provider.id) ?? 0) % keys.length;
-      this.cursor.set(provider.id, start + 1);
-      return keys.map((_, i) => {
-        const k = keys[(start + i) % keys.length] as { slot: string; apiKey: string };
-        return { provider, slot: k.slot, apiKey: k.apiKey };
-      });
-    });
-  }
-
-  /** Ms until the slot may be called again: its 429 cool-down or its per-minute window, 0 when free. */
-  private coolingMs(a: Attempt): number {
+  /** Ms until the lane may be called again (its 429 rest or its per-minute window), 0 when free. */
+  private waitFor(lane: Lane): { ms: number; daily: boolean } {
     const now = this.now();
-    let wait = 0;
-    const until = this.cooldowns.get(a.slot);
-    if (until !== undefined) {
-      if (until > now) wait = until - now;
-      else this.cooldowns.delete(a.slot);
+    let ms = 0;
+    let daily = false;
+    const rest = this.rests.get(lane.id);
+    if (rest) {
+      if (rest.until > now) ({ ms, daily } = { ms: rest.until - now, daily: rest.daily });
+      else this.rests.delete(lane.id);
     }
-    const rpm = this.deps.config.rpm?.[a.provider.id];
-    if (rpm !== undefined) {
-      const times = (this.sent.get(a.slot) ?? []).filter((t) => now - t < MINUTE_MS);
-      this.sent.set(a.slot, times);
+    const limit = this.deps.config.limits[`${lane.provider.id}:${lane.model}`];
+    const perMinute = limit?.perMinute ?? null;
+    if (perMinute !== null) {
+      const times = (this.sent.get(lane.id) ?? []).filter((t) => now - t < MINUTE_MS);
+      this.sent.set(lane.id, times);
       const oldest = times[0];
-      if (times.length >= rpm && oldest !== undefined)
-        wait = Math.max(wait, oldest + MINUTE_MS - now);
+      if (times.length >= perMinute && oldest !== undefined)
+        ms = Math.max(ms, oldest + MINUTE_MS - now);
     }
-    return wait;
+    return { ms, daily };
   }
 
-  private usable(a: Attempt): boolean {
+  private usable(lane: Lane): boolean {
     return (
-      this.breakers.get(a.slot)?.state() !== 'open' &&
-      this.deps.ledger.hasBudget(a.slot) &&
-      this.coolingMs(a) === 0
+      this.breakers.get(lane.id)?.state() !== 'open' &&
+      this.deps.ledger.hasBudget(lane.slot, lane.model) &&
+      this.waitFor(lane).ms === 0
     );
   }
 
-  /** A 429 keeps a key out until the provider says it lifts (about a minute if it says nothing); a spent quota until the next UTC day. */
-  private coolDown(a: Attempt, err: unknown): void {
+  /**
+   * A 429 rests the lane for as long as the provider asks (about a minute if it does not say). A
+   * spent quota with no wait named lasts until the provider's next day.
+   */
+  private rest(lane: Lane, err: unknown): void {
     const now = this.now();
-    const nextDay = Date.UTC(
-      new Date(now).getUTCFullYear(),
-      new Date(now).getUTCMonth(),
-      new Date(now).getUTCDate() + 1,
-    );
-    const asked = isRateLimited(err) ? (retryAfterMs(err) ?? DEFAULT_COOLDOWN_MS) : null;
-    const until = asked === null ? nextDay : Math.min(nextDay, now + Math.max(asked, 1_000));
-    this.cooldowns.set(a.slot, until);
+    const limited = isRateLimited(err);
+    const daily = !limited || isDailyQuota(err);
+    const asked = retryAfterMs(err);
+    const until =
+      asked !== null
+        ? now + Math.max(asked, 1_000)
+        : daily
+          ? nextDayStart(lane.provider.id, now)
+          : now + DEFAULT_COOLDOWN_MS;
+    this.rests.set(lane.id, { until, daily });
   }
 
   async complete(req: CompleteRequest): Promise<LlmResult> {
@@ -333,76 +419,80 @@ export class LlmClient {
     if (config.providers.length === 0) {
       throw new LlmUnavailableError('No AI provider is configured.', 'not_configured');
     }
-    const chain = chainFor(config, req.role);
-    if (chain.length === 0) {
+    const refs = config.models[req.role].filter((r) => this.providerOf(r));
+    if (refs.length === 0) {
       throw new LlmUnavailableError(
         'No AI provider with a key is listed for this role.',
         'not_configured',
       );
     }
-    const attempts = this.attemptsFor(chain);
     const estimate = this.estimateTokens(req);
+    const waitMax = TUNABLES.ai.rateLimitWaitMaxMs.value;
     let waitedForPacing = 0;
 
     for (;;) {
-      const failures: Array<{ provider: ProviderId; slot: string; message: string }> = [];
+      const failures: Array<{ provider: ProviderId; lane: string; message: string }> = [];
       let skippedBudget = false;
       let skippedCircuit = false;
       let soonest: number | null = null;
 
-      for (const [index, a] of attempts.entries()) {
-        const breaker = this.breakers.get(a.slot) as CircuitBreaker;
-        try {
-          ledger.checkBudget(a.slot, estimate);
-        } catch (e) {
-          if (e instanceof LlmUnavailableError) {
-            skippedBudget = true;
+      for (const [m, ref] of refs.entries()) {
+        // Read when the model is reached, so turns taken while waiting on another are seen.
+        const lanes = this.lanesOf(ref);
+        for (const [i, lane] of lanes.entries()) {
+          const breaker = this.breakers.get(lane.id) as CircuitBreaker;
+          try {
+            ledger.checkBudget(lane.slot, lane.model, estimate);
+          } catch (e) {
+            if (e instanceof LlmUnavailableError) {
+              skippedBudget = true;
+              continue;
+            }
+            throw e;
+          }
+          const wait = this.waitFor(lane);
+          if (wait.ms > 0) {
+            if (wait.daily && wait.ms > waitMax) skippedBudget = true;
+            else soonest = soonest === null ? wait.ms : Math.min(soonest, wait.ms);
             continue;
           }
-          throw e;
-        }
-        const cooling = this.coolingMs(a);
-        if (cooling > 0) {
-          soonest = soonest === null ? cooling : Math.min(soonest, cooling);
-          continue;
-        }
-        if (!breaker.tryAcquire()) {
-          skippedCircuit = true;
-          continue;
-        }
-        try {
-          // With another key or provider still usable, a rate limit hands over to it at once
-          // rather than holding the user while this one's per-minute window resets.
-          const canHandOver = attempts.slice(index + 1).some((next) => this.usable(next));
-          const result = await this.callProvider(a, req, canHandOver ? 0 : undefined);
-          breaker.onSuccess();
-          return result;
-        } catch (e) {
-          // A rate limit is the free tier working as designed, not a dead provider: it must not
-          // open the circuit and lock AI out for minutes after it has already lifted.
-          const status = (e as { status?: number }).status;
-          const paced = this.deps.config.rpm?.[a.provider.id] !== undefined;
-          if (isRateLimited(e)) {
-            breaker.release();
-            // Groq (not paced) keeps its own retry-after wait; a paced key sits out its window.
-            if (paced) this.coolDown(a, e);
-          } else if (status === 429) {
-            breaker.release();
-            this.coolDown(a, e); // quota spent: out for the day
-          } else breaker.onFailure();
-          failures.push({ provider: a.provider.id, slot: a.slot, message: (e as Error).message });
-          this.deps.logger?.warn(`LLM provider ${a.slot} failed: ${(e as Error).message}`);
+          if (!breaker.tryAcquire()) {
+            skippedCircuit = true;
+            continue;
+          }
+          // The turn is taken before the first await, so a request sent now gets the next key.
+          this.cursor.set(modelKey(ref), lane.index + 1);
+          try {
+            // With another lane still usable, a rate limit hands over to it at once rather than
+            // holding the user while this one's per-minute window resets.
+            const canHandOver =
+              lanes.slice(i + 1).some((next) => this.usable(next)) ||
+              refs.slice(m + 1).some((r) => this.lanesOf(r).some((next) => this.usable(next)));
+            const result = await this.callProvider(lane, req, canHandOver ? 0 : undefined);
+            breaker.onSuccess();
+            return result;
+          } catch (e) {
+            // A rate limit is the free tier working as designed, not a dead provider: it must not
+            // open the circuit and lock AI out for minutes after it has already lifted.
+            if ((e as { status?: number }).status === 429) {
+              breaker.release();
+              this.rest(lane, e);
+            } else breaker.onFailure();
+            const message = (e as Error).message;
+            failures.push({ provider: lane.provider.id, lane: lane.id, message });
+            this.deps.logger?.warn(`LLM lane ${lane.id} failed: ${message}`);
+          }
         }
       }
       if (failures.length > 0) {
         throw new LlmProviderError(
-          `All AI providers failed: ${failures.map((f) => `${f.slot}: ${f.message}`).join('; ')}`,
+          `All AI providers failed: ${failures.map((f) => `${f.lane}: ${f.message}`).join('; ')}`,
           failures.map((f) => ({ provider: f.provider, message: f.message })),
         );
       }
-      // Every usable key is inside its per-minute window: a short wait beats refusing the user.
+      // Every usable lane is inside its per-minute window: a short wait beats refusing the user.
       if (soonest !== null) {
-        if (waitedForPacing + soonest <= TUNABLES.ai.rateLimitWaitMaxMs.value) {
+        if (waitedForPacing + soonest <= waitMax) {
           waitedForPacing += soonest;
           await this.sleep(soonest + 50);
           continue;
@@ -456,22 +546,21 @@ export class LlmClient {
     );
   }
 
-  private transportFor(a: Attempt): LlmTransport {
-    let t = this.transports.get(a.slot);
+  private transportFor(lane: Lane): LlmTransport {
+    let t = this.transports.get(lane.slot);
     if (!t) {
-      t = this.factory({ ...a.provider, apiKey: a.apiKey }, this.deps.config);
-      this.transports.set(a.slot, t);
+      t = this.factory({ ...lane.provider, apiKey: lane.apiKey }, this.deps.config);
+      this.transports.set(lane.slot, t);
     }
     return t;
   }
 
   private async callProvider(
-    a: Attempt,
+    lane: Lane,
     req: CompleteRequest,
     rateLimitWaitMaxMs?: number,
   ): Promise<LlmResult> {
-    const provider = a.provider;
-    const model = provider.models[req.role];
+    const { provider, model } = lane;
     const profile = modelProfile(provider.id, model);
     const request: TransportRequest = {
       model,
@@ -488,12 +577,12 @@ export class LlmClient {
         ? { type: 'json_schema', name: req.structured.name, schema: req.structured.schema }
         : { type: 'json_object' };
     }
-    const transport = this.transportFor(a);
+    const transport = this.transportFor(lane);
     const fixed = new Set<string>();
     const { value, attempts } = await withRetry(
       () => {
-        // Every request that leaves counts against the key's per-minute window, retries included.
-        this.sent.set(a.slot, [...(this.sent.get(a.slot) ?? []), this.now()]);
+        // Every request that leaves counts against the lane's per-minute window, retries included.
+        this.sent.set(lane.id, [...(this.sent.get(lane.id) ?? []), this.now()]);
         return transport.complete({ ...request });
       },
       {
@@ -503,15 +592,22 @@ export class LlmClient {
         adapt: (err) => adaptRequest(err, request, fixed),
       },
     );
-    this.meter(a, req, model, request, value);
-    return { ...value, provider: provider.id, requestedModel: model, attempts };
+    this.meter(lane, req, request, value);
+    const toolCalls = value.toolCalls.map((c) => (c.signature ? { ...c, model } : c));
+    return {
+      ...value,
+      toolCalls,
+      provider: provider.id,
+      slot: lane.slot,
+      requestedModel: model,
+      attempts,
+    };
   }
 
   /** Records usage; when the provider reports none, a character estimate keeps the budget conservative. */
   private meter(
-    a: Attempt,
+    lane: Lane,
     req: CompleteRequest,
-    model: string,
     request: TransportRequest,
     res: TransportResponse,
   ): void {
@@ -523,6 +619,7 @@ export class LlmClient {
       outputTokens: Math.ceil((res.content?.length ?? 0) / per),
       cachedInputTokens: 0,
     };
+    const { model } = lane;
     const cost = estimateCost(model, usage, this.deps.config.prices, (m) =>
       this.deps.logger?.warn(
         `LLM model "${m}" is not in the price table; cost recorded as 0 (priced: false).`,
@@ -530,8 +627,8 @@ export class LlmClient {
     );
     this.deps.ledger.record({
       kind: req.kind,
-      provider: a.provider.id,
-      slot: a.slot,
+      provider: lane.provider.id,
+      slot: lane.slot,
       model,
       priced: cost.priced,
       freeTier: cost.freeTier,

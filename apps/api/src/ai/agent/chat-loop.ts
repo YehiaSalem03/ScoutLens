@@ -324,7 +324,7 @@ export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
       modelCalls += 1;
       result = await llm.complete({
         kind: noTools ? kinds.answer : kinds.tools,
-        role: 'agent',
+        role: 'lookup',
         messages,
         ...(noTools ? {} : { tools }),
         maxOutputTokens,
