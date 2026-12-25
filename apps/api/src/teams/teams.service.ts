@@ -11,13 +11,16 @@ import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   ARCHETYPES,
   MatchWindow,
+  RATINGS,
   TUNABLES,
   keyMetricIds,
   type Dashboard,
   type PositionGroupId,
+  type RatingGroupId,
 } from '@scoutlens/shared';
 import { buildDashboard } from '../cards/build-dashboard';
 import { DuckDbService, type Db } from '../data/duckdb.service';
+import { poolLabel } from '../players/rating-card';
 import { TEAM_BUILDERS } from './builders';
 import type {
   PositionRow,
@@ -48,6 +51,19 @@ const SEASON_COLUMNS = `
   ts.league_rank_high_turnover_shots::INTEGER AS league_rank_high_turnover_shots`;
 
 const TARGET_COLUMNS = `ps.player_id::INTEGER AS player_id, COALESCE(NULLIF(trim(p.nickname), ''), p.name) AS name, t.name AS team`;
+
+/** One row per player of the competition-season, as the search collapses a transfer. */
+const TARGET_SEASON_CTE = `WITH ps AS (
+             SELECT player_id, sum(minutes) AS minutes,
+                    arg_max(position_group, minutes) AS position_group,
+                    arg_max(team_id, minutes) AS team_id,
+                    arg_max(role_label, minutes) AS role_label
+             FROM player_season WHERE comp_season = ? GROUP BY player_id
+           )`;
+
+/** A player with any minutes for the team asking is never a target. */
+const NOT_OWN_PLAYER =
+  'NOT EXISTS (SELECT 1 FROM player_season own WHERE own.player_id = ps.player_id AND own.comp_season = ? AND own.team_id = ?)';
 
 /** The measures the group's player types weigh or floor. */
 function typeMetricIds(group: PositionGroupId): string[] {
@@ -299,22 +315,15 @@ export class TeamsService {
     };
     const memo = new Map<string, Promise<unknown>>();
     const patterns = TUNABLES.teamView.setPiecePlayPatterns.value;
-    // Who may be suggested: one row per player-season, as the search does; a player with any
-    // minutes for this team is never a target.
+    // Who may be suggested on their ranked metrics.
     const eligible = (group: PositionGroupId, metricIds: readonly string[]) => ({
-      sql: `WITH ps AS (
-             SELECT player_id, sum(minutes) AS minutes,
-                    arg_max(position_group, minutes) AS position_group,
-                    arg_max(team_id, minutes) AS team_id,
-                    arg_max(role_label, minutes) AS role_label
-             FROM player_season WHERE comp_season = ? GROUP BY player_id
-           )`,
+      sql: TARGET_SEASON_CTE,
       rows: `FROM ps
            JOIN players p ON p.player_id = ps.player_id
            LEFT JOIN teams t ON t.team_id = ps.team_id AND t.comp_season = ?
            JOIN player_season_metric psm ON psm.comp_season = ? AND psm.player_id = ps.player_id AND psm.metric_id IN (${metricIds.map(() => '?').join(', ')})
            WHERE ps.position_group = ? AND ps.minutes >= ?
-             AND NOT EXISTS (SELECT 1 FROM player_season own WHERE own.player_id = ps.player_id AND own.comp_season = ? AND own.team_id = ?)`,
+             AND ${NOT_OWN_PLAYER}`,
       params: [
         compSeason,
         compSeason,
@@ -403,6 +412,52 @@ export class TeamsService {
            LIMIT ${Math.trunc(limit)}`,
           from.params,
         );
+      },
+      ratingPools: lazy(async () => {
+        const rows = await db.all<{ rating_group: RatingGroupId; n: number }>(
+          `SELECT rating_group, count(*)::INTEGER AS n FROM player_rating
+           WHERE comp_season = ? AND is_primary GROUP BY rating_group`,
+          [compSeason],
+        );
+        return Object.fromEntries(rows.map((r) => [r.rating_group, r.n]));
+      }),
+      // A player between roles has a row in both midfield groups, so can be on both lists.
+      ratingTargets: async (group, limit) => {
+        if (limit <= 0) return [];
+        const rows = await db.all<TargetRow & { pool_size: number }>(
+          `${TARGET_SEASON_CTE}
+           SELECT ${TARGET_COLUMNS}, r.score AS weighted_percentile, ps.minutes, ps.role_label,
+                  (SELECT count(*)::INTEGER FROM player_rating x
+                   WHERE x.comp_season = r.comp_season AND x.rating_group = r.rating_group
+                     AND x.is_primary) AS pool_size
+           FROM ps
+           JOIN player_rating r ON r.comp_season = ? AND r.player_id = ps.player_id AND r.rating_group = ?
+           JOIN players p ON p.player_id = ps.player_id
+           LEFT JOIN teams t ON t.team_id = ps.team_id AND t.comp_season = ?
+           WHERE ps.position_group = ? AND ps.minutes >= ? AND ${NOT_OWN_PLAYER}
+           ORDER BY r.score DESC, ps.minutes DESC, ps.player_id
+           LIMIT ${Math.trunc(limit)}`,
+          [
+            compSeason,
+            compSeason,
+            group,
+            compSeason,
+            RATINGS[group].positionGroup,
+            TUNABLES.metrics.minMinutesLeague.value,
+            compSeason,
+            teamId,
+          ],
+        );
+        return rows.map((r) => {
+          const pool = poolLabel(group, r.pool_size);
+          return {
+            ...r,
+            rating_group: group,
+            rating_label: RATINGS[group].label,
+            pool_label: pool,
+            pool_note: `rated among ${pool}`,
+          };
+        });
       },
       targetRule: TUNABLES.actions.targetRule.value,
       targetPool: async (group) => {

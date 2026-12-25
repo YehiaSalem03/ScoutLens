@@ -5,19 +5,23 @@
  * (`position_strength`). A group with too few minutes of ranked players has a NULL percentile
  * and is listed as "not scored" rather than dropped or read as weak: absence is not zero.
  * Weak/strong are cuts of that percentile from `TUNABLES.teamView`; `outlier` additionally marks
- * a group the categorical-anomaly check finds far from the squad's other groups.
+ * a group the categorical-anomaly check finds far from the squad's other groups. Where the build
+ * rated centre-backs and midfielders, their strength and their targets come from those ratings.
  */
 import {
   ARCHETYPES,
   metricById,
   ordinal,
+  RATINGS,
   shortlistByType,
   TUNABLES,
   type Archetype,
   type PositionGroupId,
+  type RatingGroupId,
 } from '@scoutlens/shared';
 import { flagCategorical } from '../analytics/anomalies/anomalies';
 import { CardBuilder } from '../cards/card';
+import { poolLabel, ratingGroupsOf } from '../players/rating-card';
 import {
   POSITION_LABELS,
   type PositionRow,
@@ -112,6 +116,43 @@ function typeSearch(type: Archetype) {
   };
 }
 
+/** Takes turns between the lists, naming nobody twice, until `limit` players. */
+export function takeTurns(lists: readonly (readonly TargetRow[])[], limit: number): TargetRow[] {
+  const out = new Map<number, TargetRow>();
+  const longest = Math.max(0, ...lists.map((l) => l.length));
+  for (let i = 0; i < longest; i++) {
+    for (const list of lists) {
+      const player = list[i];
+      if (player && out.size < limit && !out.has(player.player_id))
+        out.set(player.player_id, player);
+    }
+  }
+  return [...out.values()];
+}
+
+/**
+ * The first list of a group on the all-round rule. Centre-backs are ordered by their rating;
+ * midfield takes turns between the best 6s and the best 8s and also returns each group's own list.
+ * A group the build did not rate keeps the equal average of the key metrics.
+ */
+async function allRound(ctx: TeamCtx, group: PositionGroupId, limit: number) {
+  const pools = await ctx.ratingPools();
+  const groups = ratingGroupsOf(group);
+  if (!groups.some((g) => pools[g])) return { targets: await ctx.targets(group, limit) };
+  const lists = await Promise.all(
+    groups.map(async (g) => ({
+      rating_group: g,
+      label: RATINGS[g].label,
+      players: await ctx.ratingTargets(g, limit),
+    })),
+  );
+  const targets = takeTurns(
+    lists.map((l) => l.players),
+    limit,
+  );
+  return groups.length > 1 ? { targets, rating_lists: lists } : { targets };
+}
+
 /** A weak group's first list of targets, and the list of each of its player types. */
 async function suggestionsFor(ctx: TeamCtx, group: PositionGroupId) {
   const limit = TUNABLES.actions.maxTargets.value;
@@ -120,8 +161,9 @@ async function suggestionsFor(ctx: TeamCtx, group: PositionGroupId) {
   if (types.length === 0) return { targets: await ctx.targets(group, limit) };
   const pool = await ctx.targetPool(group);
   return {
-    targets:
-      ctx.targetRule === 'by_type' ? byType(pool, types, limit) : await ctx.targets(group, limit),
+    ...(ctx.targetRule === 'by_type'
+      ? { targets: byType(pool, types, limit) }
+      : await allRound(ctx, group, limit)),
     types: types.map((type) => {
       const players = byType(pool, [type], limit);
       return {
@@ -135,13 +177,30 @@ async function suggestionsFor(ctx: TeamCtx, group: PositionGroupId) {
   };
 }
 
+/** The pools behind a group's strength, when the build rated it: "36 holding midfielders and ...". */
+function ratedPools(
+  group: PositionGroupId,
+  pools: Partial<Record<RatingGroupId, number>>,
+): string | null {
+  const labels = ratingGroupsOf(group).flatMap((g) => {
+    const size = pools[g];
+    return size ? [poolLabel(g, size)] : [];
+  });
+  return labels.length ? labels.join(' and ') : null;
+}
+
 export async function buildWeakPositions(ctx: TeamCtx): Promise<CardBuilder> {
   const { scored, unscored } = scorePositions(await ctx.positions());
+  const pools = await ctx.ratingPools();
+  const rated = scored.flatMap((r) => {
+    const pool = ratedPools(r.position_group, pools);
+    return pool ? [{ ...r, pool }] : [];
+  });
   const base = {
     id: 'weak_positions',
     title: 'Position strength',
     type: 'bar' as const,
-    subtitle: "Minutes-weighted percentile of each group's key metrics against the competition",
+    subtitle: `Minutes-weighted percentile of each group's key metrics against the competition${rated.length ? '; the position rating for centre-backs and midfielders' : ''}`,
   };
   if (scored.length === 0) {
     return new CardBuilder({
@@ -158,18 +217,39 @@ export async function buildWeakPositions(ctx: TeamCtx): Promise<CardBuilder> {
       ),
     ),
   );
+  // A rating is a score out of 100, so it is not worded as a percentile.
+  const figure = (r: (typeof scored)[number]) => {
+    const value = Math.round(r.weighted_percentile);
+    return rated.some((x) => x.position_group === r.position_group)
+      ? `rating ${value}`
+      : `${ordinal(value)} percentile`;
+  };
   const card = new CardBuilder({
     ...base,
     labels: scored.map((r) => r.label),
-    rows: scored.map((r) => ({ ...r, ...suggestions.get(r.position_group) })),
+    rows: scored.map((r) => {
+      const pool = rated.find((x) => x.position_group === r.position_group)?.pool;
+      return {
+        ...r,
+        ...(pool && { basis: 'rating', pool_label: pool }),
+        ...suggestions.get(r.position_group),
+      };
+    }),
     insight: weak.length
-      ? `Weakest: ${weak.map((r) => `${r.label} (${ordinal(Math.round(r.weighted_percentile))} percentile)`).join(', ')}.`
-      : `No group is in the bottom third; the lowest is ${scored[0]!.label} (${ordinal(Math.round(scored[0]!.weighted_percentile))} percentile).`,
+      ? `Weakest: ${weak.map((r) => `${r.label} (${figure(r)})`).join(', ')}.`
+      : `No group is in the bottom third; the lowest is ${scored[0]!.label} (${figure(scored[0]!)}).`,
     meta: {
       target_rule: ctx.targetRule,
       unscored: unscored.map((r) => ({ position_group: r.position_group, minutes: r.minutes })),
     },
   });
+  for (const r of rated) {
+    card.note(
+      r.position_group === 'CB'
+        ? `${r.label} strength uses the centre-back rating, against ${r.pool}.`
+        : `${r.label} strength uses each midfielder's own rating, against ${r.pool}.`,
+    );
+  }
   if (unscored.length) {
     card.note(
       `Not scored (under ${TUNABLES.team.minGroupMinutes.value} minutes of ranked players): ${unscored.map((r) => POSITION_LABELS[r.position_group]).join(', ')}.`,

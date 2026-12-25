@@ -87,6 +87,30 @@ function mixedGroupCaveat(ctx: CompareCtx): string | null {
     : null;
 }
 
+/**
+ * The notice for a holding midfielder beside a box-to-box player or playmaker: they do different
+ * jobs. A player between roles counts as neither, so two of a kind and in-between pairs get none.
+ */
+export async function roleNotice(ctx: CompareCtx): Promise<string | null> {
+  const midfielders = ctx.players.filter((p) => p.positionGroup === 'DM_CM');
+  if (midfielders.length < 2) return null;
+  const sixes: string[] = [];
+  const eights: string[] = [];
+  for (const p of midfielders) {
+    const [rating] = await ctx.db.all<{ rating_group: string; between_roles: boolean }>(
+      `SELECT rating_group, between_roles FROM player_rating
+       WHERE comp_season = ? AND player_id = ? AND is_primary`,
+      [p.compSeason, p.playerId],
+    );
+    if (!rating || rating.between_roles) continue;
+    (rating.rating_group === 'MID6' ? sixes : eights).push(p.name);
+  }
+  if (sixes.length === 0 || eights.length === 0) return null;
+  const as = (names: string[], one: string, many: string) =>
+    `${names.join(' and ')} ${names.length === 1 ? `plays as ${one}` : `play as ${many}`}`;
+  return `${as(sixes, 'a holding midfielder (6)', 'holding midfielders (6)')}; ${as(eights, 'a box-to-box player or playmaker (8)', 'box-to-box players or playmakers (8)')}. They do different jobs, so read the figures with that in mind.`;
+}
+
 function mixedCompCaveat(ctx: CompareCtx): string | null {
   return new Set(ctx.players.map((p) => p.compSeason)).size > 1
     ? 'These players are read from different competition-seasons; percentiles are each within their own.'
@@ -157,13 +181,14 @@ function figuresByName(
   return out;
 }
 
-export function buildRadarOverlay(ctx: CompareCtx): CardBuilder {
+export async function buildRadarOverlay(ctx: CompareCtx): Promise<CardBuilder> {
+  const notice = await roleNotice(ctx);
   const base = {
     id: 'radar_overlay',
     title: 'Radar comparison',
     type: 'radar' as const,
     subtitle: "Percentile within each player's position group, whole competition-season",
-    meta: { players: playersMeta(ctx), scale: { min: 0, max: 100 } },
+    meta: { players: playersMeta(ctx), scale: { min: 0, max: 100 }, role_notice: notice },
   };
   const metrics = commonMetrics(ctx.players).filter(
     (m) =>
@@ -197,7 +222,7 @@ export function buildRadarOverlay(ctx: CompareCtx): CardBuilder {
       })),
     })),
   });
-  return card.note(mixedGroupCaveat(ctx)).note(mixedCompCaveat(ctx));
+  return card.note(notice).note(mixedGroupCaveat(ctx)).note(mixedCompCaveat(ctx));
 }
 
 /** The leader of a metric row from the raw figures, or null (neutral metric, a missing value, or a tie). */
@@ -216,14 +241,15 @@ export function leaderOf(
     : (sorted[0] as { player_id: number }).player_id;
 }
 
-export function buildMetricTable(ctx: CompareCtx): CardBuilder {
+export async function buildMetricTable(ctx: CompareCtx): Promise<CardBuilder> {
+  const notice = await roleNotice(ctx);
   const base = {
     id: 'metric_table',
     title: 'Metric comparison',
     type: 'table' as const,
     subtitle:
       'Per-90 figures (rates in %), with the leader of each row; percentile is within the position group',
-    meta: { players: playersMeta(ctx) },
+    meta: { players: playersMeta(ctx), role_notice: notice },
   };
   const metrics = commonMetrics(ctx.players);
   const rows = metrics.flatMap((m) => {
@@ -271,6 +297,7 @@ export function buildMetricTable(ctx: CompareCtx): CardBuilder {
       rows.map((r) => r.leader_player_id),
     ),
   })
+    .note(notice)
     .note(mixedGroupCaveat(ctx))
     .note(mixedCompCaveat(ctx));
 }

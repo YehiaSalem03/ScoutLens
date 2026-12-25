@@ -15,6 +15,7 @@ import {
 } from '@scoutlens/shared';
 import { CardBuilder } from '../cards/card';
 import type { PlayerCtx, PlayerMetricRow } from './context';
+import { widerPoolNote } from './rating-card';
 
 export interface HighlightRow {
   metric_id: string;
@@ -117,7 +118,7 @@ export async function buildHighlights(ctx: PlayerCtx): Promise<CardBuilder> {
       considered: picked.considered,
     },
   });
-  return card;
+  return card.note(await widerPoolNote(ctx));
 }
 
 function describe(p: HighlightSelection): string {

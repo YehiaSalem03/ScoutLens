@@ -16,9 +16,11 @@ import { strings } from '@/lib/strings';
 import { AskBlock } from './AskBlock';
 import { PitchTabs } from './PitchTabs';
 import { profileSlotCopy, profileVisual } from './profile-slot';
+import { RatingVisual } from './RatingCard';
 
 /** The dashboard cards this screen shows (highlights are rendered by the server shell). */
 export const PROFILE_CARD_IDS = [
+  'rating',
   'radar',
   'form_trend',
   'key_metrics_table',
@@ -34,8 +36,8 @@ export const PROFILE_CARD_IDS = [
 ] as const;
 
 /**
- * Client part of the profile: four tabs instead of one long scroll. Overview holds the
- * highlights (rendered on the server and passed in), radar, form trend, key metrics, aerial duels, possession-adjusted defending, chance creation, crosses and entry passes, pressing and game state; Pitch
+ * Client part of the profile: four tabs instead of one long scroll. Overview holds the position
+ * rating, the highlights (rendered on the server and passed in), radar, form trend, key metrics, aerial duels, possession-adjusted defending, chance creation, crosses and entry passes, pressing and game state; Pitch
  * maps holds the lazily fetched pitch views; Similar the preview with a link to the full page;
  * Report the way to the print view. The server passes the dashboard it already fetched so first
  * paint has the cards; if that fetch failed it passes null and the cards fetch it themselves,
@@ -70,10 +72,15 @@ export function ProfileCards({
       title={strings.profile.cardTitles[id] ?? id}
       state={stateOf(id)}
       onRetry={() => void query.refetch()}
-      visual={(card) => profileVisual(card, playerName)}
+      visual={(card) =>
+        card.id === 'rating' ? <RatingVisual card={card} /> : profileVisual(card, playerName)
+      }
       copy={profileSlotCopy}
     />
   );
+  // A score leads the page. A player without one reads why below the key stats instead.
+  const rating = stateOf('rating');
+  const unrated = rating.state === 'ready' && !rating.card.has_data;
   const T = strings.profile.tabs;
   const q = `?comp=${encodeURIComponent(comp)}`;
   return (
@@ -86,6 +93,7 @@ export function ProfileCards({
           <TabsTrigger value="report">{T.report}</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="space-y-4">
+          {!unrated && slot('rating')}
           {highlights}
           <HalfwayDivider />
           <div className="grid gap-4 lg:grid-cols-2">
@@ -93,6 +101,7 @@ export function ProfileCards({
             {slot('form_trend')}
           </div>
           {slot('key_metrics_table')}
+          {unrated && slot('rating')}
           <div className="grid gap-4 lg:grid-cols-2">
             {slot('aerials')}
             {slot('possession_adjusted')}

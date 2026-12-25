@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Card } from '@scoutlens/shared';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { StatsBombLogo } from '@/components/layout/StatsBombLogo';
+import { readRatings } from '@/components/profile/RatingCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MagnetToken } from '@/components/ui/MagnetToken';
 import { ShareButton } from '@/components/ui/ShareButton';
@@ -27,6 +28,17 @@ const SHEET_CSS = `@page { size: A4; margin: 12mm; }
   #content + footer { display: none !important; }
   .report-sheet { zoom: 0.8; width: 868px; max-width: none; margin: 0; background: #fff !important; }
 }`;
+
+/** The position rating in a line each; a player without one gets the reason. */
+function ratingLines(card: Card): string[] {
+  if (!card.has_data) return card.empty_reason ? [card.empty_reason] : [];
+  return readRatings(card).map((r) =>
+    [
+      strings.rating.line(r.label, r.score, r.rank, r.pool),
+      ...r.parts.flatMap((p) => (p.score === null ? [] : [strings.rating.part(p.label, p.score)])),
+    ].join(' '),
+  );
+}
 
 const MAP_IDS = ['shot_map', 'heatmap', 'shots_faced'] as const;
 type MapId = (typeof MAP_IDS)[number];
@@ -57,6 +69,7 @@ export function ReportView({ report }: { report: ReportPayload }) {
   const metrics = card('report_metrics');
   const map = mapId(report);
   const mapCard = card(map);
+  const rating = card('rating');
   const name = displayName(header);
   const comp = compName(report);
   const group = header.position_group;
@@ -155,6 +168,28 @@ export function ReportView({ report }: { report: ReportPayload }) {
               <dd>{p.text}</dd>
             </div>
           ))}
+          {(rating || report.failed_cards.includes('rating')) && (
+            <div
+              data-testid="report-rating"
+              className="sm:grid sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-x-3 print:grid print:grid-cols-[7.5rem_minmax(0,1fr)] print:gap-x-3"
+            >
+              <dt className="font-semibold">{strings.profile.cardTitles.rating}</dt>
+              {rating ? (
+                <dd>
+                  {ratingLines(rating).map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+                  {rating.has_data && (
+                    <p className="text-sm text-chalk-2">{strings.rating.limits}</p>
+                  )}
+                </dd>
+              ) : (
+                <dd role="alert" className="text-danger">
+                  {strings.rating.failed}
+                </dd>
+              )}
+            </div>
+          )}
         </dl>
       </section>
 

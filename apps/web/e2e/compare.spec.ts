@@ -43,6 +43,8 @@ test.describe('Compare', () => {
       await expect(page.getByTestId(`card-${id}`)).toHaveAttribute('data-state', 'ready');
     }
     await expect(page.getByTestId('card-radar_overlay')).toContainText('percentile');
+    // Nobody is rated in the fixture, so there is no notice about a 6 beside an 8.
+    await expect(page.getByTestId('role-notice')).toHaveCount(0);
     // Each player gets a card of their own, and the hero says how the comparison reads.
     await expect(page.getByRole('heading', { level: 1, name: 'Compare players' })).toBeVisible();
     await expect(page.getByTestId('compare-chip').first()).toContainText(a);

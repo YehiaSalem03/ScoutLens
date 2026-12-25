@@ -121,17 +121,21 @@ function targetEvidence(row: Record<string, unknown>): EvidenceItem[] {
     const pct = num(t['weighted_percentile']);
     if (!name || pct === null) return [];
     const team = typeof t['team'] === 'string' && t['team'] ? ` (${t['team']})` : '';
-    const type = typeof t['type_label'] === 'string' ? `, ${t['type_label'].toLowerCase()}` : '';
+    const kind = t['type_label'] ?? t['pool_note'];
+    const type = typeof kind === 'string' ? `, ${kind.toLowerCase()}` : '';
     return [
       {
         card_id: 'weak_positions',
         label: `Target: ${name}${team}${type}`,
         value: round1(pct),
-        unit: 'percentile',
+        unit: t['rating_group'] ? RATING_UNIT : 'percentile',
       },
     ];
   });
 }
+
+/** A position rating is a score, not a place in the league, so it is never worded as a percentile. */
+const RATING_UNIT = 'rating out of 100';
 
 /** Positions: weak groups ask for scouting, strong groups are called out as assets. */
 export function positionActions(inputs: ActionInputs): Action[] {
@@ -154,12 +158,17 @@ export function positionActions(inputs: ActionInputs): Action[] {
       continue;
     const share = totalMinutes > 0 ? minutes / totalMinutes : 0;
     const sharePct = Math.round(share * 100);
+    const rated = row['basis'] === 'rating';
+    const standing = rated
+      ? `an average rating of ${Math.round(pct)} out of 100`
+      : `${ordinal(Math.round(pct))} percentile on its key metrics`;
+    const points = rated ? 'rating points' : 'percentile points';
     const evidence: EvidenceItem[] = [
       {
         card_id: 'weak_positions',
-        label: `${label} weighted percentile`,
+        label: rated ? `${label} average rating` : `${label} weighted percentile`,
         value: round1(pct),
-        unit: 'percentile',
+        unit: rated ? RATING_UNIT : 'percentile',
       },
       {
         card_id: 'weak_positions',
@@ -175,8 +184,8 @@ export function positionActions(inputs: ActionInputs): Action[] {
         make(inputs, 'weak_position', 'risk', {
           subject: group,
           title: `Scout ${n} ${label} candidates`,
-          detail: `${label} is in the bottom third of the competition: ${ordinal(Math.round(pct))} percentile on its key metrics, from ${Math.round(minutes)} minutes of ranked players.`,
-          why: `${label} sits ${round1(gap)} percentile points under the weak cut of ${T.weakPositionPercentile.value} and holds ${sharePct}% of the squad's ranked minutes, so an upgrade here reaches the most playing time.`,
+          detail: `${label} ${rated ? 'is rated weak' : 'is in the bottom third of the competition'}: ${standing}, from ${Math.round(minutes)} minutes of ranked players.`,
+          why: `${label} sits ${round1(gap)} ${points} under the weak cut of ${T.weakPositionPercentile.value} and holds ${sharePct}% of the squad's ranked minutes, so an upgrade here reaches the most playing time.`,
           explain: `The players who cover ${label.toLowerCase()} are doing worse than most players in the same job elsewhere in the league. It is the area where the team is weakest.`,
           next: `Open the suggested players below and compare them with the current ${label.toLowerCase()} group, or run the search for this position.`,
           impact: gap * share,
@@ -191,8 +200,8 @@ export function positionActions(inputs: ActionInputs): Action[] {
         make(inputs, 'strong_position', 'positive', {
           subject: group,
           title: `Protect the ${label} group`,
-          detail: `${label} is in the top third of the competition: ${ordinal(Math.round(pct))} percentile on its key metrics, from ${Math.round(minutes)} minutes of ranked players. Losing a starter here costs more than elsewhere.`,
-          why: `${label} sits ${round1(gap)} percentile points over the strong cut of ${T.strongPositionPercentile.value} and holds ${sharePct}% of the squad's ranked minutes, so a departure here would be felt.`,
+          detail: `${label} ${rated ? 'is rated strong' : 'is in the top third of the competition'}: ${standing}, from ${Math.round(minutes)} minutes of ranked players. Losing a starter here costs more than elsewhere.`,
+          why: `${label} sits ${round1(gap)} ${points} over the strong cut of ${T.strongPositionPercentile.value} and holds ${sharePct}% of the squad's ranked minutes, so a departure here would be felt.`,
           explain: `The players who cover ${label.toLowerCase()} are doing better than most players in the same job elsewhere in the league. It is one of the team's strengths.`,
           next: `Check the contracts and ages of the main ${label.toLowerCase()} players, and who could step in if one left.`,
           impact: gap * share,

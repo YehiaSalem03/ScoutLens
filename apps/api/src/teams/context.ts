@@ -1,5 +1,5 @@
 /** What a team card builder may read: loaded once per request, shared by the cards that need it. */
-import type { PositionGroupId, ShortlistPlayer, TUNABLES } from '@scoutlens/shared';
+import type { PositionGroupId, RatingGroupId, ShortlistPlayer, TUNABLES } from '@scoutlens/shared';
 
 export type TargetRule = typeof TUNABLES.actions.targetRule.value;
 
@@ -66,13 +66,23 @@ export interface TargetRow {
   player_id: number;
   name: string;
   team: string | null;
-  /** The group's key-metric percentiles averaged, or a type's weighted average when a type is named. */
+  /**
+   * The group's key-metric percentiles averaged, a type's weighted average when a type is named, or
+   * the position rating when a rating group is.
+   */
   weighted_percentile: number;
   minutes: number;
   role_label: string | null;
   /** The player type that put the player on the list; absent on the equal-average list. */
   type_id?: string;
   type_label?: string;
+  /** The rating that ordered the player, with the pool it compares with; absent on other lists. */
+  rating_group?: RatingGroupId;
+  rating_label?: string;
+  pool_size?: number;
+  pool_label?: string;
+  /** "rated among 36 holding midfielders", the words the recommended actions show. */
+  pool_note?: string;
 }
 
 /** A player who could be suggested by type: the percentiles the group's types weigh or floor. */
@@ -119,6 +129,10 @@ export interface TeamCtx {
   setPieceTotals(): Promise<SetPieceTotalRow[]>;
   /** Up to `limit` players of other teams in the group, best key-metric percentile first. */
   targets(group: PositionGroupId, limit: number): Promise<TargetRow[]>;
+  /** How many players each rating group ranks; a group with no rating rows is absent. */
+  ratingPools(): Promise<Partial<Record<RatingGroupId, number>>>;
+  /** Up to `limit` players of other teams in the rating group, best rating first. */
+  ratingTargets(group: RatingGroupId, limit: number): Promise<TargetRow[]>;
   /** Which list of targets comes first. */
   targetRule: TargetRule;
   /** Every player `targets` could list, with the percentiles the group's types read. */

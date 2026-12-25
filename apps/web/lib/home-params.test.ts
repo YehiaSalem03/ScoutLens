@@ -18,6 +18,7 @@ const base = {
   ageMax: null,
   minMinutes: DEFAULT_MIN_MINUTES,
   role: null,
+  midfield: null,
   weights: null,
   min: null,
   profile: null,
@@ -101,5 +102,13 @@ describe('scored search in the URL', () => {
     expect(parsePairs('bad,x:y,ok_1:5')).toEqual([{ metric_id: 'ok_1', n: 5 }]);
     expect(parsePairs(null)).toEqual([]);
     expect(serialisePairs([])).toBeNull();
+  });
+});
+
+describe('the 6 or 8 filter', () => {
+  it('is sent only while midfielders are the chosen position', () => {
+    expect(toSearchParams({ ...base, pos: 'DM_CM', midfield: 'six' }).midfield).toBe('six');
+    expect(toSearchParams({ ...base, pos: 'ST', midfield: 'six' }).midfield).toBeUndefined();
+    expect(toSearchParams({ ...base, midfield: 'eight' }).midfield).toBeUndefined();
   });
 });

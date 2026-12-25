@@ -16,6 +16,7 @@ import {
 import { CardBuilder } from '../cards/card';
 import type { PlayerCtx, PlayerMetricRow } from './context';
 import { estimateNote, metricTableRow, type MetricTableRow } from './key-metrics-table';
+import { widerPoolNote } from './rating-card';
 
 interface PanelCopy {
   title: string;
@@ -175,6 +176,7 @@ export async function buildMetricPanel(panel: MetricPanel, ctx: PlayerCtx): Prom
       panel,
     },
   });
+  card.note(await widerPoolNote(ctx));
   const note = estimateNote(rows, ctx);
   if (note) {
     card.note(note);

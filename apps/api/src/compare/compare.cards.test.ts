@@ -6,6 +6,7 @@ import {
   buildRadarOverlay,
   commonMetrics,
   leaderOf,
+  roleNotice,
   type ComparedPlayer,
 } from './compare.cards';
 
@@ -90,15 +91,15 @@ describe('compare cards for narration', () => {
     ],
   };
 
-  it("carries each player's role label in meta.players", () => {
-    const card = buildMetricTable(ctx).toCard();
+  it("carries each player's role label in meta.players", async () => {
+    const card = (await buildMetricTable(ctx)).toCard();
     expect(
       (card.meta['players'] as { role_label: string | null }[]).map((p) => p.role_label),
     ).toEqual(['Poacher', null]);
   });
 
-  it('writes each figure on a field named after the player and a leaders sentence', () => {
-    const card = buildMetricTable(ctx).toCard();
+  it('writes each figure on a field named after the player and a leaders sentence', async () => {
+    const card = (await buildMetricTable(ctx)).toCard();
     const row = card.rows.find((r) => r['metric_id'] === 'np_goals')!;
     expect(row['Ana Silva']).toBe(0.6);
     expect(row['Bo Lee']).toBe(0.4);
@@ -107,19 +108,54 @@ describe('compare cards for narration', () => {
     );
   });
 
-  it('keeps two players with the same name apart by id', () => {
+  it('keeps two players with the same name apart by id', async () => {
     const twins = {
       db: {} as Db,
       players: [withMetrics(1, 'Sam', null, 0.6, 90), withMetrics(2, 'Sam', null, 0.4, 60)],
     };
-    const row = buildMetricTable(twins).toCard().rows[0]!;
+    const row = (await buildMetricTable(twins)).toCard().rows[0]!;
     expect(row['Sam #1']).toBe(0.6);
     expect(row['Sam #2']).toBe(0.4);
   });
 
-  it('describes the widest radar gap', () => {
-    expect(buildRadarOverlay(ctx).toCard().insight).toContain(
+  it('describes the widest radar gap', async () => {
+    expect((await buildRadarOverlay(ctx)).toCard().insight).toContain(
       'Ana Silva at the 90th percentile against Bo Lee at the 60th',
     );
+  });
+});
+
+describe('roleNotice', () => {
+  /** Invented ratings: the group and the between-roles mark of each player id. */
+  const rated: Record<number, [string, boolean]> = {
+    1: ['MID6', false],
+    2: ['MID8', false],
+    3: ['MID6', false],
+    4: ['MID8', true],
+    5: ['MID8', false],
+  };
+  const notice = (...ids: number[]) =>
+    roleNotice({
+      db: {
+        all: async (_sql: string, params: unknown[]) => {
+          const row = rated[params[1] as number];
+          return row ? [{ rating_group: row[0], between_roles: row[1] }] : [];
+        },
+      } as unknown as Db,
+      players: ids.map((id) => ({ ...player('DM_CM'), playerId: id, name: `P${id}` })),
+    });
+
+  it('tells a 6 and an 8 apart', async () => {
+    expect(await notice(1, 2)).toBe(
+      'P1 plays as a holding midfielder (6); P2 plays as a box-to-box player or playmaker (8). They do different jobs, so read the figures with that in mind.',
+    );
+    expect(await notice(2, 1, 3)).toContain('P1 and P3 play as holding midfielders (6)');
+  });
+
+  it('says nothing for two of a kind, a player between roles or an unrated one', async () => {
+    expect(await notice(1, 3)).toBeNull();
+    expect(await notice(2, 5)).toBeNull();
+    expect(await notice(1, 4)).toBeNull();
+    expect(await notice(1, 9)).toBeNull();
   });
 });

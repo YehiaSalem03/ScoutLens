@@ -38,7 +38,7 @@ export const reportPayloadSchema = z.object({
   cards: z
     .array(CardSchema)
     .describe(
-      'report_metrics and one map by position group (shot_map, heatmap or shots_faced), when they could be built.',
+      'report_metrics, one map by position group (shot_map, heatmap or shots_faced) and, for a centre-back or midfielder, rating, when they could be built.',
     ),
   failed_cards: z.array(z.string()),
   similar: z.object({

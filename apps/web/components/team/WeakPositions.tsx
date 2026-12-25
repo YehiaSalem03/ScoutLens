@@ -19,6 +19,15 @@ interface Target {
   roleLabel: string | null;
   /** The player type that listed the player; null on the equal-average list. */
   type: string | null;
+  /** The pool of the position rating that ordered the player; null on every other list. */
+  pool: string | null;
+}
+
+/** One rating group's own list: the holding midfielders, or the box-to-box players and playmakers. */
+interface RatingList {
+  group: string;
+  label: string;
+  players: Target[];
 }
 
 /** One player type of a position: its list, why it is empty, and the search that ranks by it. */
@@ -49,8 +58,17 @@ function readTargets(value: unknown): Target[] {
         minutes: num(t.minutes) ?? 0,
         roleLabel: typeof t.role_label === 'string' ? t.role_label : null,
         type: typeof t.type_label === 'string' ? t.type_label : null,
+        pool: typeof t.rating_group === 'string' ? str(t.pool_label) : null,
       },
     ];
+  });
+}
+
+function readRatingLists(row: Record<string, unknown>): RatingList[] {
+  return objects(row.rating_lists).flatMap((l) => {
+    const group = str(l.rating_group);
+    const label = str(l.label);
+    return group && label ? [{ group, label, players: readTargets(l.players) }] : [];
   });
 }
 
@@ -89,19 +107,98 @@ interface SuggestionsProps {
   /** Whether the first list is the mix of types rather than the equal average. */
   byType: boolean;
   targets: Target[];
+  ratingLists: RatingList[];
   types: TargetType[];
+}
+
+function TargetList({
+  players,
+  comp,
+  typed,
+  label,
+}: {
+  players: readonly Target[];
+  comp: string;
+  /** A chosen type's list names the type once, above it, and not on every player. */
+  typed: boolean;
+  label?: string;
+}) {
+  const T = strings.teams.weak;
+  return (
+    <ul className="space-y-1" {...(label ? { 'aria-label': label } : {})}>
+      {players.map((t) => (
+        <li key={t.playerId} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <Link
+            href={`/players/${t.playerId}?comp=${encodeURIComponent(comp)}`}
+            className="text-marker hover:underline"
+          >
+            {t.name}
+          </Link>
+          {t.team && <span className="text-chalk-2">{t.team}</span>}
+          {t.roleLabel && <RoleBadge label={t.roleLabel} />}
+          {!typed && t.type && <span className="text-chalk">{T.playerType(t.type)}</span>}
+          <span className="tabular-nums text-chalk-2">
+            {t.pool
+              ? T.ratingMeta(t.percentile, t.minutes)
+              : t.type
+                ? T.typeMeta(t.percentile, t.minutes)
+                : T.targetMeta(t.percentile, t.minutes)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A list per midfield group, each naming the pool its ratings compare with. */
+function RatingLists({ lists, comp }: { lists: readonly RatingList[]; comp: string }) {
+  const T = strings.teams.weak;
+  return (
+    <div className="space-y-3">
+      {lists.map((l) => {
+        const pool = l.players[0]?.pool;
+        return (
+          <div key={l.group} className="space-y-1">
+            <p className="flex flex-wrap items-baseline gap-x-3">
+              <span className="font-semibold text-chalk">{l.label}</span>
+              {pool && <span className="text-chalk-2">{T.ratedAmong(pool)}</span>}
+            </p>
+            {l.players.length > 0 ? (
+              <TargetList players={l.players} comp={comp} typed={false} label={l.label} />
+            ) : (
+              <p className="text-chalk-2">{T.noTargets}</p>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 /**
  * A weak group's suggested targets. The first list is shown until a type is chosen; a chosen type
- * names itself, lists its own players and links to the search that ranks by it.
+ * names itself, lists its own players and links to the search that ranks by it. Where midfield is
+ * rated, the first view is one list of 6s and one of 8s.
  */
-function Suggestions({ position, pos, comp, byType, targets, types }: SuggestionsProps) {
+function Suggestions({
+  position,
+  pos,
+  comp,
+  byType,
+  targets,
+  ratingLists,
+  types,
+}: SuggestionsProps) {
   const T = strings.teams.weak;
   const [chosen, setChosen] = useState<string | null>(null);
   const type = types.find((t) => t.id === chosen);
   const players = type ? type.players : targets;
-  const choices = [{ id: null, label: byType ? T.mix : T.allRound }, ...types];
+  const lists = type ? [] : ratingLists;
+  const rated = ratingLists.length > 0 || targets.some((t) => t.pool);
+  const first = byType ? T.mix : rated ? T.byRating : T.allRound;
+  const choices = [{ id: null, label: first }, ...types];
+  const pool = type ? null : targets.find((t) => t.pool)?.pool;
+  const note = type ? T.typeNote : byType ? T.mixNote : rated ? T.ratingNote : T.targetsNote;
   return (
     <div className="space-y-1 pl-1 text-sm" data-testid="position-targets">
       <p className="font-medium text-chalk">{T.targetsTitle}</p>
@@ -135,29 +232,16 @@ function Suggestions({ position, pos, comp, byType, targets, types }: Suggestion
           </Link>
         </p>
       )}
-      {players.length > 0 ? (
+      {lists.length > 0 ? (
         <>
-          <ul className="space-y-1">
-            {players.map((t) => (
-              <li key={t.playerId} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <Link
-                  href={`/players/${t.playerId}?comp=${encodeURIComponent(comp)}`}
-                  className="text-marker hover:underline"
-                >
-                  {t.name}
-                </Link>
-                {t.team && <span className="text-chalk-2">{t.team}</span>}
-                {t.roleLabel && <RoleBadge label={t.roleLabel} />}
-                {!type && t.type && <span className="text-chalk">{T.playerType(t.type)}</span>}
-                <span className="tabular-nums text-chalk-2">
-                  {t.type
-                    ? T.typeMeta(t.percentile, t.minutes)
-                    : T.targetMeta(t.percentile, t.minutes)}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-chalk-2">{type ? T.typeNote : byType ? T.mixNote : T.targetsNote}</p>
+          <RatingLists lists={lists} comp={comp} />
+          <p className="text-chalk-2">{note}</p>
+        </>
+      ) : players.length > 0 ? (
+        <>
+          {pool && <p className="text-chalk-2">{T.ratedAmong(pool)}</p>}
+          <TargetList players={players} comp={comp} typed={type !== undefined} />
+          <p className="text-chalk-2">{note}</p>
         </>
       ) : (
         <p className="text-chalk-2">{type ? type.emptyReason : T.noTargets}</p>
@@ -174,11 +258,13 @@ function Suggestions({ position, pos, comp, byType, targets, types }: Suggestion
 export function WeakPositions({ card, comp }: { card: Card; comp: string }) {
   const T = strings.teams.weak;
   const byType = card.meta?.target_rule === 'by_type';
+  const anyRated = card.rows.some((r) => r.basis === 'rating');
   return (
     <div className="space-y-3">
       <div className="space-y-1 text-sm text-chalk-2" data-testid="weak-explain">
         <p>{T.explain}</p>
         <p>{T.statusKey}</p>
+        {anyRated && <p>{T.ratingExplain}</p>}
       </div>
       <ul data-testid="weak-positions" className="space-y-3">
         {card.rows.map((r, i) => {
@@ -190,16 +276,20 @@ export function WeakPositions({ card, comp }: { card: Card; comp: string }) {
           const pos = str(search?.pos, str(r.position_group));
           const targets = readTargets(r.targets);
           const types = readTypes(r);
+          const ratingLists = readRatingLists(r);
+          // A rated group's figure is a score out of 100, never written as a percentile.
+          const rated = r.basis === 'rating';
           return (
             <li key={`${pos}-${i}`} className="space-y-1">
               <PercentileBar
                 label={label}
                 percentile={percentile}
                 tone={status === 'weak' ? 'weak' : 'normal'}
+                rank={rated}
                 display={
                   percentile === null
                     ? undefined
-                    : `${T.percentile(percentile)} · ${T.minutes(num(r.minutes) ?? 0)}`
+                    : `${rated ? T.rating(percentile) : T.percentile(percentile)} · ${T.minutes(num(r.minutes) ?? 0)}`
                 }
               />
               <div className="flex flex-wrap items-center gap-2 pl-1 text-sm">
@@ -209,6 +299,9 @@ export function WeakPositions({ card, comp }: { card: Card; comp: string }) {
                   {T.status[status as keyof typeof T.status] ?? status}
                 </span>
                 {r.outlier === true && <span className="text-chalk-2">{T.outlier}</span>}
+                {rated && str(r.pool_label) && (
+                  <span className="text-chalk-2">{T.ratedAmong(str(r.pool_label))}</span>
+                )}
                 {pos && (
                   <Link
                     href={searchHref({ pos, comp })}
@@ -226,6 +319,7 @@ export function WeakPositions({ card, comp }: { card: Card; comp: string }) {
                   comp={comp}
                   byType={byType}
                   targets={targets}
+                  ratingLists={ratingLists}
                   types={types}
                 />
               )}

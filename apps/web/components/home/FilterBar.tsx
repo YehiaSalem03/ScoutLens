@@ -19,7 +19,15 @@ function toNumber(value: string): number | null {
 }
 
 /** Clearing the position also clears the criteria, which the API only accepts with a position. */
-const LEAVE_POSITION = { pos: null, weights: null, min: null, profile: null } as const;
+const LEAVE_POSITION = {
+  pos: null,
+  weights: null,
+  min: null,
+  profile: null,
+  midfield: null,
+} as const;
+
+const MIDFIELD_CHOICES = [null, 'six', 'eight'] as const;
 
 const LABEL = 'flex flex-col gap-1 text-sm text-chalk-2';
 
@@ -69,7 +77,9 @@ export function FilterBar({
                 void setParams({
                   pos: g,
                   // Weights and floors are percentiles within one position: they do not carry over.
-                  ...(params.pos === g ? {} : { weights: null, min: null, profile: null }),
+                  ...(params.pos === g
+                    ? {}
+                    : { weights: null, min: null, profile: null, midfield: null }),
                   page: null,
                 })
               }
@@ -88,6 +98,29 @@ export function FilterBar({
           {open ? strings.home.fewerFilters : strings.home.moreFilters}
         </Button>
       </div>
+      {/* Under the chips on every screen size: it is part of the position that was just chosen. */}
+      {params.pos === 'DM_CM' && (
+        <div className="space-y-1">
+          <div
+            role="group"
+            aria-label={strings.home.midfield.label}
+            className="flex flex-wrap gap-2"
+          >
+            {MIDFIELD_CHOICES.map((choice) => (
+              <Button
+                key={choice ?? 'any'}
+                size="sm"
+                variant={params.midfield === choice ? 'primary' : 'secondary'}
+                aria-pressed={params.midfield === choice}
+                onClick={() => void setParams({ midfield: choice, page: null })}
+              >
+                {strings.home.midfield[choice ?? 'any']}
+              </Button>
+            ))}
+          </div>
+          {params.midfield && <p className="text-sm text-chalk-2">{strings.home.midfield.note}</p>}
+        </div>
+      )}
       <div
         id={panelId}
         className={cn('flex-wrap items-end gap-3', open ? 'flex' : 'hidden md:flex')}

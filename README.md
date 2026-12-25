@@ -29,6 +29,8 @@ Data: [StatsBomb Open Data](https://github.com/statsbomb/open-data)
 - Every team's points against the points its chances were worth, and a set-piece report that
   separates danger from luck.
 - A one-page A4 report per player: what stands out, what to worry about, how sure we are.
+- Centre-backs, holding midfielders and box-to-box midfielders each rated on their own stats, with
+  [the weights and their reasons](docs/METRICS.md#position-ratings).
 
 **If you build models**
 

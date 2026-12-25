@@ -1,7 +1,11 @@
-/** Key metrics of the player's position group, with the raw figure beside its percentile. */
-import { keyMetricIds, metricById, TUNABLES } from '@scoutlens/shared';
+/**
+ * Key metrics of the player's position group, with the raw figure beside its percentile. A rated
+ * centre-back or midfielder is shown the stats behind the rating, ranked in the rating's pool.
+ */
+import { keyMetricIds, metricById, ratingMetricIds, TUNABLES } from '@scoutlens/shared';
 import { CardBuilder } from '../cards/card';
 import type { PlayerCtx, PlayerMetricRow } from './context';
+import { poolLabel, primaryRating, ratingWeights, type PlayerRating } from './rating-card';
 
 /**
  * Whether the player's minutes are enough for a stable per-90 of this metric: true once his
@@ -105,6 +109,28 @@ export function estimateNote(rows: MetricTableRow[], ctx: PlayerCtx): string | u
     : `Rows marked ~ are estimates, not published figures: ${under}. Each estimate is ${pulled}; the other rows are the season's own figures.`;
 }
 
+/**
+ * A row read in the rating's pool. A midfield pool is narrower than the one the 80% range was worked
+ * out against, so the range goes; the centre-back pool is the position group, so it stays.
+ */
+export function ratedRow(row: MetricTableRow, rating: PlayerRating): MetricTableRow {
+  const weight = ratingWeights(rating.rating_group).find((w) => w.metric_id === row.metric_id)!;
+  const rated: MetricTableRow = {
+    ...row,
+    percentile: rating.metrics.get(row.metric_id)?.percentile ?? null,
+    polarity: weight.direction,
+    weight: weight.weight,
+    pool_size: rating.pool_size,
+    pool_label: poolLabel(rating.rating_group, rating.pool_size),
+  };
+  if (rating.rating_group !== 'CB') {
+    for (const key of ['shrunk', 'interval_lo', 'interval_hi', 'percentile_lo', 'percentile_hi']) {
+      delete rated[key];
+    }
+  }
+  return rated;
+}
+
 export async function buildKeyMetricsTable(ctx: PlayerCtx): Promise<CardBuilder> {
   const base = {
     id: 'key_metrics_table',
@@ -120,10 +146,13 @@ export async function buildKeyMetricsTable(ctx: PlayerCtx): Promise<CardBuilder>
   }
   const byId = new Map((await ctx.metrics()).map((r) => [r.metric_id, r]));
   const estimated = new Map((await ctx.estimates()).map((r) => [r.metric_id, r]));
-  const rows = keyMetricIds(ctx.positionGroup).flatMap((id) => {
+  const rating = await primaryRating(ctx);
+  const ids = rating ? ratingMetricIds(rating.rating_group) : keyMetricIds(ctx.positionGroup);
+  const rows = ids.flatMap((id) => {
     const row = metricTableRow(id, byId.get(id), estimated.get(id), ctx.minutes);
-    return row ? [row] : [];
+    return row ? [rating ? ratedRow(row, rating) : row] : [];
   });
+  const pool = rating && poolLabel(rating.rating_group, rating.pool_size);
   if (rows.length === 0) {
     return new CardBuilder({
       ...base,
@@ -133,13 +162,26 @@ export async function buildKeyMetricsTable(ctx: PlayerCtx): Promise<CardBuilder>
   }
   const card = new CardBuilder({
     ...base,
+    subtitle: pool
+      ? `Whole competition-season; the stats behind the rating, percentile against ${pool}`
+      : base.subtitle,
     rows,
     meta: {
       position_group: ctx.positionGroup,
       comp_season: ctx.compSeason,
       minutes: Math.round(ctx.minutes),
+      ...(rating && {
+        rating_group: rating.rating_group,
+        pool_size: rating.pool_size,
+        pool_label: pool,
+      }),
     },
   });
+  if (rating && rating.rating_group !== 'CB') {
+    card.note(
+      `Percentiles are against ${pool}, not all midfielders. No likely range is shown, because it was worked out against all midfielders.`,
+    );
+  }
   const note = estimateNote(rows, ctx);
   if (note) {
     card.note(note);

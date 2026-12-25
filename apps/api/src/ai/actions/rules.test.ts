@@ -91,6 +91,34 @@ describe('detectActions', () => {
     expect(actions[1]!.cta).toBeNull();
   });
 
+  it('words a position rating as a score, never as a percentile', () => {
+    const rated = card('weak_positions', {
+      rows: [
+        {
+          position_group: 'CB',
+          label: 'Centre-back',
+          weighted_percentile: 21.46,
+          minutes: 5000,
+          status: 'weak',
+          basis: 'rating',
+          targets: [
+            {
+              name: 'A Target',
+              team: 'Other FC',
+              weighted_percentile: 77,
+              rating_group: 'CB',
+              pool_note: 'rated among 62 centre-backs',
+            },
+          ],
+        },
+      ],
+    });
+    const [action] = detectActions(inputs({ weak_positions: rated }));
+    expect(action!.detail).toContain('an average rating of 21 out of 100');
+    expect(`${action!.detail} ${action!.why}`).not.toMatch(/percentile/);
+    expect(action!.evidence.map((e) => e.unit)).not.toContain('percentile');
+  });
+
   it('flags a finishing surplus as a risk and a shortfall as a positive, nothing in between', () => {
     expect(detectActions(inputs({ gd_bridge: bridge(5.2) })).map((a) => [a.rule, a.tone])).toEqual([
       ['finishing_regression', 'risk'],

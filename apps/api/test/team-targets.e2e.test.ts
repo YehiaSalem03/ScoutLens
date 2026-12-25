@@ -1,9 +1,11 @@
 import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DuckDbService, type Db } from '../src/data/duckdb.service';
 import type { TeamCtx } from '../src/teams/context';
 import { TeamsService } from '../src/teams/teams.service';
 import { createSeededDb } from './seed-db';
+import { createRatingsDb } from './seed-ratings';
 import { createTestApp } from './test-app';
 
 /** Seeded league 9001_1: strikers Target and Orthogonal play for team 10, Twin for team 11. */
@@ -70,5 +72,61 @@ describe('TeamCtx.targetPool', () => {
 
   it('is empty for goalkeepers, who have no types', async () => {
     expect(await withContext(10, (ctx) => ctx.targetPool('GK'))).toEqual([]);
+  });
+});
+
+describe('targets from the position ratings', () => {
+  let rated: INestApplication;
+  beforeAll(async () => {
+    rated = await createTestApp({ DUCKDB_PATH: await createRatingsDb() });
+  });
+  afterAll(async () => {
+    await rated.close();
+  });
+
+  interface Target {
+    name: string;
+    weighted_percentile: number;
+    pool_label: string;
+  }
+  interface Row {
+    position_group: string;
+    targets: Target[];
+    rating_lists?: { rating_group: string; players: Target[] }[];
+    types: { players: { type_label: string }[] }[];
+  }
+
+  async function team() {
+    const res = await request(rated.getHttpServer()).get('/teams/10/dashboard').expect(200);
+    const charts = res.body.charts as { id: string; rows: unknown[] }[];
+    const rows = (id: string) => charts.find((c) => c.id === id)!.rows;
+    const position = (group: string) =>
+      (rows('weak_positions') as Row[]).find((r) => r.position_group === group)!;
+    return { position, actions: rows('actions') };
+  }
+
+  it('orders centre-backs by rating, from other teams only', async () => {
+    const cb = (await team()).position('CB');
+    // Dan Passer leads the equal average; Cole Stopper leads the rating.
+    expect(cb.targets.map((t) => [t.name, t.weighted_percentile])).toEqual([
+      ['Cole Stopper', 80],
+      ['Dan Passer', 60],
+    ]);
+    expect(cb.rating_lists).toBeUndefined();
+    expect(cb.types.length).toBeGreaterThan(0);
+  });
+
+  it('takes turns between the best 6s and 8s and returns both lists', async () => {
+    const { position, actions } = await team();
+    const mid = position('DM_CM');
+    expect(mid.targets.map((t) => t.name)).toEqual(['Six One', 'Eight One', 'Six Two']);
+    expect(mid.rating_lists!.map((l) => [l.rating_group, l.players.map((p) => p.name)])).toEqual([
+      ['MID6', ['Six One', 'Six Two', 'Mixed Mo']],
+      ['MID8', ['Eight One', 'Mixed Mo', 'Eight Two']],
+    ]);
+    expect(mid.targets[0]!.pool_label).toBe('4 holding midfielders');
+    expect(JSON.stringify(actions)).toContain(
+      'Target: Six One (Team 11), rated among 4 holding midfielders',
+    );
   });
 });

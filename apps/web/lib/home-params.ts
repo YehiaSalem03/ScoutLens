@@ -77,6 +77,8 @@ export const homeParsers = {
   minMinutes: parseAsInteger.withDefault(DEFAULT_MIN_MINUTES),
   /** A role label from /roles. */
   role: parseAsString,
+  /** The 6 or 8 filter; only read while midfielders are the chosen position. */
+  midfield: parseAsStringLiteral(['six', 'eight'] as const),
   /** Scored search: `metric_id:weight` pairs (weights 1 to 3). Needs `pos`. */
   weights: parseAsString,
   /** Scored search: `metric_id:percentile` floors (0 to 99). Needs `pos`. */
@@ -107,6 +109,7 @@ export function toSearchParams(p: HomeParams): SearchParams {
     ageMax: p.ageMax ?? undefined,
     minMinutes: p.minMinutes,
     role: p.role ?? undefined,
+    midfield: p.pos === 'DM_CM' ? (p.midfield ?? undefined) : undefined,
     // Criteria without a position are a request the API rejects, so they are not sent.
     weights: p.pos ? (serialisePairs(parsePairs(p.weights)) ?? undefined) : undefined,
     min: p.pos ? (serialisePairs(parsePairs(p.min)) ?? undefined) : undefined,

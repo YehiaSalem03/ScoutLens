@@ -30,6 +30,12 @@ export const playerSearchQuerySchema = z
     ageMin: z.coerce.number().min(10).max(60).optional(),
     ageMax: z.coerce.number().min(10).max(60).optional(),
     minMinutes: z.coerce.number().min(0).max(10_000).default(0),
+    midfield: z
+      .enum(['six', 'eight'])
+      .optional()
+      .describe(
+        'Rated midfielders only: `six` for holding midfielders, `eight` for box-to-box players and playmakers. A player between roles matches both.',
+      ),
     role: z
       .string()
       .trim()

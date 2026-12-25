@@ -3,6 +3,7 @@ import { DuckDBInstance } from '@duckdb/node-api';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSeededDb } from './seed-db';
+import { createRatingsDb } from './seed-ratings';
 import { createTestApp } from './test-app';
 
 interface Row {
@@ -117,5 +118,36 @@ describe('GET /players/search scored', () => {
     expect(bad.body.statusCode).toBe(400);
     expect(bad.body.issues).toHaveLength(5);
     await get('/players/search?pos=ST&min=np_goals:50&sort=score').expect(400);
+  });
+});
+
+describe('GET /players/search by midfield role', () => {
+  let rated: INestApplication;
+  beforeAll(async () => {
+    rated = await createTestApp({ DUCKDB_PATH: await createRatingsDb() });
+  });
+  afterAll(async () => {
+    await rated.close();
+  });
+  const found = async (query: string) => {
+    const res = await request(rated.getHttpServer())
+      .get(`/players/search?pageSize=50&${query}`)
+      .expect(200);
+    return ids(res.body as Page).sort((a, b) => a - b);
+  };
+
+  it('lists the 6s or the 8s, with a player between roles in both', async () => {
+    expect(await found('midfield=six')).toEqual([301, 303, 304, 305]);
+    expect(await found('midfield=eight')).toEqual([302, 304, 307, 308]);
+    expect(await found('midfield=six&pos=CB')).toEqual([]);
+  });
+
+  it('rejects any other value', async () => {
+    await request(rated.getHttpServer()).get('/players/search?midfield=ten').expect(400);
+  });
+
+  it('finds nobody, without failing, where the data has no ratings', async () => {
+    const res = await get('/players/search?midfield=six').expect(200);
+    expect((res.body as Page).total).toBe(0);
   });
 });

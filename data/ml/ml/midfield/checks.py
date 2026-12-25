@@ -104,7 +104,8 @@ def totals(data: dict[str, pd.DataFrame], matches: set[int] | None = None) -> tu
 def style(table: pd.DataFrame) -> pd.DataFrame:
     """The four measures of midfield_style, in MEASURES order."""
     n = table["n"].where(table["n"] > 0)
-    count = lambda c: table[c] if c in table else 0  # noqa: E731
+    zero = pd.Series(0, index=table.index)
+    count = lambda c: table[c] if c in table else zero  # noqa: E731
     create = count("key_passes") + count("passes_into_box") + table["shots"] + count("box_touches")
     completed = count("passes_completed")
     return pd.DataFrame({

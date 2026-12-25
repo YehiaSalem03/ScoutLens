@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSeededDb } from './seed-db';
+import { createRatingsDb } from './seed-ratings';
 import { createTestApp } from './test-app';
 
 type Rec = Record<string, unknown>;
@@ -194,5 +195,32 @@ describe('GET /compare', () => {
     await get('/compare?ids=1,1').expect(400);
     await get('/compare?ids=1,999').expect(404);
     await get('/compare?ids=1,2&comp=nope').expect(404);
+  });
+});
+
+describe('GET /compare with position ratings', () => {
+  let rated: INestApplication;
+  beforeAll(async () => {
+    rated = await createTestApp({ DUCKDB_PATH: await createRatingsDb() });
+  });
+  afterAll(async () => {
+    await rated.close();
+  });
+  const notices = async (ids: string) => {
+    const res = await request(rated.getHttpServer()).get(`/compare?ids=${ids}`).expect(200);
+    const dash = res.body as Dashboard;
+    expect(dash.failed_charts).toEqual([]);
+    return ['radar_overlay', 'metric_table'].map((id) => card(dash, id).meta['role_notice']);
+  };
+
+  it('gives a notice for a 6 beside an 8, on the radar and the table', async () => {
+    const [radar, table] = await notices('301,302');
+    expect(radar).toContain('They do different jobs');
+    expect(table).toBe(radar);
+  });
+
+  it('gives none for two 6s, two 8s or a player between roles', async () => {
+    for (const ids of ['301,303', '302,307', '302,304'])
+      expect(await notices(ids), ids).toEqual([null, null]);
   });
 });

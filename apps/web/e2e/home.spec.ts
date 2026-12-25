@@ -171,6 +171,28 @@ test.describe('Home', () => {
     await expect(page.getByTestId('column-watching').getByText(name)).toBeVisible();
   });
 
+  test('offers the 6 or 8 filter only for midfielders, by keyboard, on a phone', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/?minMinutes=0');
+    const roles = page.getByRole('group', { name: 'Midfield role' });
+    await expect(roles).toHaveCount(0);
+    const chip = page
+      .getByRole('group', { name: 'Position' })
+      .getByRole('button', { name: 'Midfielder' });
+    await (await hydrated(chip)).click();
+    const six = roles.getByRole('button', { name: 'Holding midfielder (6)' });
+    await six.focus();
+    await page.keyboard.press('Enter');
+    await expect(six).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveURL(/midfield=six/);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
   test('a profile fills in the position and the editable criteria chips', async ({ page }) => {
     await page.goto('/?minMinutes=0');
     await page.getByRole('button', { name: /Poacher/ }).click();

@@ -1,4 +1,4 @@
-import { MatchWindow, type PositionGroupId } from '@scoutlens/shared';
+import { MatchWindow, type PositionGroupId, type RatingGroupId } from '@scoutlens/shared';
 import { describe, expect, it } from 'vitest';
 import { buildDashboard } from '../cards/build-dashboard';
 import { TEAM_BUILDERS } from './builders';
@@ -15,7 +15,7 @@ import {
 import { bridgeTotal, gdBridge } from './gd-bridge';
 import { buildHeroKpis, buildPointsLeft, buildTeamPressing, buildTeamStyle } from './season-cards';
 import { buildSetPieces } from './set-pieces';
-import { buildWeakPositions, scorePositions, statusOf } from './weak-positions';
+import { buildWeakPositions, scorePositions, statusOf, takeTurns } from './weak-positions';
 import { buildXptsByMatch } from './xpts-by-match';
 
 const SEASON: TeamSeasonRow = {
@@ -114,6 +114,8 @@ function ctx(
     targets: Partial<Record<PositionGroupId, TargetRow[]>>;
     targetRule: TargetRule;
     pool: Partial<Record<PositionGroupId, TargetPoolRow[]>>;
+    ratingPools: Partial<Record<RatingGroupId, number>>;
+    rated: Partial<Record<RatingGroupId, TargetRow[]>>;
   }> = {},
 ): TeamCtx {
   const memo = new Map<string, Promise<unknown>>();
@@ -130,6 +132,8 @@ function ctx(
     targets: async (group, limit) => (over.targets?.[group] ?? []).slice(0, limit),
     targetRule: over.targetRule ?? 'all_round',
     targetPool: async (group) => over.pool?.[group] ?? [],
+    ratingPools: async () => over.ratingPools ?? {},
+    ratingTargets: async (group, limit) => (over.rated?.[group] ?? []).slice(0, limit),
     memo: (k, make) => {
       if (!memo.has(k)) memo.set(k, make());
       return memo.get(k) as Promise<never>;
@@ -367,6 +371,62 @@ describe('weak positions targets', () => {
     weighted_percentile: pct,
     minutes: 2000,
     role_label: null,
+  });
+
+  const sixes = [target(61, 'Six One', 90), target(62, 'Six Two', 80), target(63, 'Six Three', 70)];
+  const eights = [target(81, 'Eight One', 88), target(82, 'Eight Two', 78)];
+  const names = (list: unknown) => (list as TargetRow[]).map((t) => t.name);
+
+  it('takes turns between two lists and names nobody twice', () => {
+    expect(names(takeTurns([sixes, eights], 3))).toEqual(['Six One', 'Eight One', 'Six Two']);
+    // The same player leads both lists, and one list runs out before the other.
+    expect(names(takeTurns([sixes, [sixes[0]!]], 3))).toEqual(['Six One', 'Six Two', 'Six Three']);
+    expect(takeTurns([[], []], 3)).toEqual([]);
+  });
+
+  it('orders rated centre-backs by rating and gives midfield a 6 list and an 8 list', async () => {
+    const positions: PositionRow[] = [
+      { position_group: 'CB', weighted_percentile: 10, minutes: 3000 },
+      { position_group: 'DM_CM', weighted_percentile: 20, minutes: 3000 },
+    ];
+    const card = (
+      await buildWeakPositions(
+        ctx({
+          positions,
+          targets: { CB: [target(1, 'Equal Average', 99)] },
+          ratingPools: { CB: 62, MID6: 36, MID8: 31 },
+          rated: { CB: [target(2, 'Best Rated', 75)], MID6: sixes, MID8: eights },
+        }),
+      )
+    ).toCard();
+    expect(card.insight).toBe('Weakest: Centre-back (rating 10), Midfield (rating 20).');
+    const [cb, mid] = card.rows as Record<string, unknown>[];
+    expect(names(cb!['targets'])).toEqual(['Best Rated']);
+    expect(cb!['rating_lists']).toBeUndefined();
+    expect(names(mid!['targets'])).toEqual(['Six One', 'Eight One', 'Six Two']);
+    const lists = mid!['rating_lists'] as { label: string; players: TargetRow[] }[];
+    expect(lists.map((l) => [l.label, names(l.players)])).toEqual([
+      ['Holding midfielder (6)', ['Six One', 'Six Two', 'Six Three']],
+      ['Box-to-box or playmaker (8)', ['Eight One', 'Eight Two']],
+    ]);
+    expect(mid!['pool_label']).toBe(
+      '36 holding midfielders and 31 box-to-box or playmaker midfielders',
+    );
+    expect(card.caveats.join(' ')).toContain('against 62 centre-backs');
+  });
+
+  it('keeps the equal average and says nothing of ratings where the build rated nobody', async () => {
+    const card = (
+      await buildWeakPositions(
+        ctx({
+          positions: [{ position_group: 'CB', weighted_percentile: 10, minutes: 3000 }],
+          targets: { CB: [target(1, 'Equal Average', 99)] },
+        }),
+      )
+    ).toCard();
+    expect(names(card.rows[0]!['targets'])).toEqual(['Equal Average']);
+    expect(card.rows[0]!['pool_label']).toBeUndefined();
+    expect(card.subtitle).not.toContain('rating');
   });
 
   it('attaches the context targets to weak groups only, capped at the tunable', async () => {

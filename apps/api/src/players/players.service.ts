@@ -22,6 +22,7 @@ import { SimilarityService } from '../similarity/similarity.service';
 import { PLAYER_BUILDERS } from './builders';
 import type { PlayerCtx, PlayerMetricRow, TeamMatch } from './context';
 import { buildPitchCard } from './pitch';
+import { buildRatingCard, readRatings, type PlayerRating } from './rating-card';
 import { readTopActions } from './vaep-card';
 import type { TopActionRow } from './vaep-card';
 import type { PitchKind, PlayerHeader } from './players.schemas';
@@ -166,6 +167,17 @@ export class PlayersService {
     });
   }
 
+  /** The rating card alone, for the report; the profile dashboard builds the same one. */
+  rating(playerId: number, comp?: string): Promise<Card> {
+    return this.duck.withConnection(async (db) => {
+      const { player, season } = await this.resolve(db, playerId, comp);
+      const builder = await buildRatingCard(
+        this.context(db, playerId, displayName(player), season),
+      );
+      return builder.asSnapshot().toCard();
+    });
+  }
+
   /**
    * The player's shots with the reasons behind their xG (`shots.xg_why`), for the explain_shot tool.
    * At most `SHOT_EXPLANATION_LIMIT` rows whatever the caller asks, penalties never (their xG is a
@@ -225,6 +237,7 @@ export class PlayersService {
     let metrics: Promise<PlayerMetricRow[]> | undefined;
     let estimates: Promise<PlayerMetricRow[]> | undefined;
     let teamMatches: Promise<TeamMatch[]> | undefined;
+    let ratings: Promise<PlayerRating[]> | undefined;
     // At the bar, a season row is the published figure and wins over its estimate.
     const unpublishedOnly = reachedMinutesBar(season)
       ? `AND NOT EXISTS (SELECT 1 FROM player_season_metric m WHERE m.comp_season = s.comp_season
@@ -259,6 +272,7 @@ export class PlayersService {
            WHERE s.player_id = ? AND s.comp_season = ? ${unpublishedOnly}`,
           [playerId, season.comp_season],
         )),
+      ratings: () => (ratings ??= readRatings(db, playerId, season.comp_season)),
       similar: (limit) => this.similarity.similar(playerId, { comp: season.comp_season, limit }),
       teamMatches: () =>
         (teamMatches ??= db

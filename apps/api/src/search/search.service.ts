@@ -231,6 +231,13 @@ function baseFilters(q: PlayerSearchQuery): { where: string[]; params: SqlValue[
     where.push('ps.position_group = ?');
     params.push(q.pos);
   }
+  // A player between roles has a rating row in both groups.
+  if (q.midfield) {
+    where.push(
+      'EXISTS (SELECT 1 FROM player_rating r WHERE r.comp_season = ps.comp_season AND r.player_id = ps.player_id AND r.rating_group = ?)',
+    );
+    params.push(q.midfield === 'six' ? 'MID6' : 'MID8');
+  }
   if (q.role) {
     where.push('ps.role_label = ?');
     params.push(q.role);

@@ -70,6 +70,15 @@ test.describe('Player profile', () => {
     await expect(page.getByRole('img', { name: 'StatsBomb' })).toBeVisible();
   });
 
+  test('the rating card says why a player has none', async ({ page }) => {
+    // No fixture player reaches the minutes bar, so the build rates nobody.
+    await page.goto('/players/90104?comp=9001_1');
+    const card = page.getByTestId('card-rating');
+    await expect(card).toHaveAttribute('data-state', 'ready');
+    await expect(card.getByRole('heading', { name: 'Rating' })).toBeVisible();
+    await expect(card.getByRole('status')).toContainText(/rating/i);
+  });
+
   test("the aerial duels card counts a centre-back's headers won, with lost duels for context", async ({
     page,
   }) => {

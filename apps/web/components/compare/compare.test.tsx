@@ -345,6 +345,27 @@ describe('CompareView', () => {
     expect(screen.getByRole('link', { name: /Bo Winger/ })).toBeInTheDocument();
   });
 
+  it('puts the 6 against 8 notice above the figures, and none without one', () => {
+    const notice = 'Ada plays as a holding midfielder (6). They do different jobs.';
+    const view = wrap(
+      <CompareView dataVersion="v1" initialNames={{}} initialDashboard={dashboard()} />,
+      { searchParams: '?ids=1,2' },
+    );
+    expect(screen.queryByTestId('role-notice')).toBeNull();
+    view.unmount();
+    const data = dashboard();
+    data.charts = data.charts.map((c) => ({ ...c, meta: { ...c.meta, role_notice: notice } }));
+    wrap(<CompareView dataVersion="v2" initialNames={{}} initialDashboard={data} />, {
+      searchParams: '?ids=1,2',
+    });
+    const note = screen.getByTestId('role-notice');
+    expect(note).toHaveTextContent(notice);
+    expect(
+      note.compareDocumentPosition(screen.getAllByTestId('compare-chip')[0]!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('dims the other radar overlays while a player card is hovered or focused, and clears on leave', async () => {
     const user = userEvent.setup();
     wrap(<CompareView dataVersion="v1" initialNames={{}} initialDashboard={dashboard()} />, {

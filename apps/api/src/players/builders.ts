@@ -7,11 +7,13 @@ import { buildHighlights } from './highlights';
 import { buildKeyMetricsTable } from './key-metrics-table';
 import { buildMetricPanel } from './metric-panel';
 import { buildRadar } from './radar';
+import { buildRatingCard } from './rating-card';
 import { buildSimilarPreview } from './similar-preview';
 import { buildTopActions, buildVaep } from './vaep-card';
 
 export const PLAYER_BUILDERS: readonly BuilderDescriptor<PlayerCtx>[] = [
   { id: 'highlights', scope: 'snapshot', build: buildHighlights },
+  { id: 'rating', scope: 'snapshot', build: buildRatingCard },
   { id: 'radar', scope: 'snapshot', build: buildRadar },
   { id: 'form_trend', scope: 'window', build: buildFormTrend },
   { id: 'key_metrics_table', scope: 'snapshot', build: buildKeyMetricsTable },

@@ -1040,3 +1040,65 @@ describe('TeamTabs', () => {
     expect(screen.getAllByRole('link')).toHaveLength(4);
   });
 });
+
+describe('WeakPositions position ratings', () => {
+  const rated = (id: number, name: string, group: string, pool: string, score: number) => ({
+    player_id: id,
+    name,
+    team: 'Rovers',
+    weighted_percentile: score,
+    minutes: 2000,
+    role_label: null,
+    rating_group: group,
+    pool_label: pool,
+  });
+  const six = rated(1, 'Six One', 'MID6', '36 holding midfielders', 90);
+  const eight = rated(2, 'Eight One', 'MID8', '31 box-to-box or playmaker midfielders', 85);
+  const midfield = card({
+    id: 'weak_positions',
+    type: 'bar',
+    meta: { target_rule: 'all_round' },
+    rows: [
+      {
+        position_group: 'DM_CM',
+        label: 'Midfield',
+        weighted_percentile: 31.4,
+        minutes: 3100,
+        status: 'weak',
+        basis: 'rating',
+        pool_label: '36 holding midfielders and 31 box-to-box or playmaker midfielders',
+        search: { pos: 'DM_CM' },
+        targets: [six, eight],
+        rating_lists: [
+          { rating_group: 'MID6', label: 'Holding midfielder (6)', players: [six] },
+          { rating_group: 'MID8', label: 'Box-to-box or playmaker (8)', players: [eight] },
+        ],
+      },
+    ],
+  });
+
+  it('words the group as a rating, never as a percentile', () => {
+    render(<WeakPositions card={midfield} comp="2_27" />);
+    const list = screen.getByTestId('weak-positions');
+    expect(list).toHaveTextContent('Rating 31 · 3100 min');
+    expect(list).toHaveTextContent('Rated among 36 holding midfielders and 31 box-to-box');
+    expect(list).not.toHaveTextContent('percentile');
+    expect(screen.getByRole('meter', { name: 'Midfield' })).toHaveAttribute(
+      'aria-valuetext',
+      'Rating 31 · 3100 min',
+    );
+    expect(screen.getByTestId('weak-explain')).toHaveTextContent('out of 100, not a percentile');
+  });
+
+  it('lists the 6s and the 8s apart, each with its pool', () => {
+    render(<WeakPositions card={midfield} comp="2_27" />);
+    const sixes = screen.getByRole('list', { name: 'Holding midfielder (6)' });
+    expect(sixes).toHaveTextContent('Six One');
+    expect(sixes).toHaveTextContent('Rating 90 · 2000 min');
+    expect(sixes).not.toHaveTextContent('Eight One');
+    expect(screen.getByRole('list', { name: 'Box-to-box or playmaker (8)' })).toHaveTextContent(
+      'Eight One',
+    );
+    expect(screen.getByText('Rated among 36 holding midfielders')).toBeInTheDocument();
+  });
+});

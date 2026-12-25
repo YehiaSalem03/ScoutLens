@@ -146,6 +146,57 @@ test.describe('Teams', () => {
     await expect(page.getByTestId('team-row').first()).toContainText('6.5');
   });
 
+  test('rated midfield reads as a rating, with a list of 6s and a list of 8s', async ({ page }) => {
+    const target = (id: number, name: string, group: string, pool: string) => ({
+      player_id: id,
+      name,
+      team: 'Invented United',
+      weighted_percentile: 77,
+      minutes: 2000,
+      role_label: null,
+      rating_group: group,
+      pool_label: pool,
+    });
+    const six = target(1, 'Sam Six', 'MID6', '36 holding midfielders');
+    const eight = target(2, 'Eli Eight', 'MID8', '31 box-to-box or playmaker midfielders');
+    const [strength] = SYNTHETIC_DASHBOARD.charts;
+    const midfield = {
+      position_group: 'DM_CM',
+      label: 'Midfield',
+      weighted_percentile: 31,
+      minutes: 2400,
+      status: 'weak',
+      basis: 'rating',
+      pool_label: '36 holding midfielders and 31 box-to-box or playmaker midfielders',
+      search: { pos: 'DM_CM' },
+      targets: [six, eight],
+      rating_lists: [
+        { rating_group: 'MID6', label: 'Holding midfielder (6)', players: [six] },
+        { rating_group: 'MID8', label: 'Box-to-box or playmaker (8)', players: [eight] },
+      ],
+    };
+    await page.route('**/api/teams/*/dashboard*', (route) =>
+      route.fulfill({
+        json: { ...SYNTHETIC_DASHBOARD, charts: [{ ...strength, rows: [midfield] }] },
+      }),
+    );
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(await insightsUrl(page));
+    const card = cardSlot(page, 'weak_positions');
+    await expect(card).toContainText('Rating 31');
+    await expect(card).not.toContainText(/\d+(st|nd|rd|th) percentile/);
+    await expect(card.getByRole('list', { name: 'Holding midfielder (6)' })).toContainText(
+      'Sam Six',
+    );
+    await expect(card.getByRole('list', { name: 'Box-to-box or playmaker (8)' })).toContainText(
+      'Eli Eight',
+    );
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
   test('a weak position leads to the player search pre-filtered to that position', async ({
     page,
   }) => {

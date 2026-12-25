@@ -356,6 +356,19 @@
             }
           },
           {
+            "name": "midfield",
+            "required": false,
+            "in": "query",
+            "description": "Rated midfielders only: `six` for holding midfielders, `eight` for box-to-box players and playmakers. A player between roles matches both.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "six",
+                "eight"
+              ]
+            }
+          },
+          {
             "name": "role",
             "required": false,
             "in": "query",
@@ -4067,7 +4080,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "report_metrics and one map by position group (shot_map, heatmap or shots_faced), when they could be built."
+            "description": "report_metrics, one map by position group (shot_map, heatmap or shots_faced) and, for a centre-back or midfielder, rating, when they could be built."
           },
           "failed_cards": {
             "type": "array",

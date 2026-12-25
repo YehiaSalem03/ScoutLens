@@ -20,6 +20,7 @@ function ctxWith(rows: Record<string, unknown>[], seen: string[] = []): PlayerCt
     minutes: 900,
     metrics: async () => [],
     estimates: async () => [],
+    ratings: async () => [],
     teamMatches: async () => [],
     similar: async () => {
       throw new Error('not used');

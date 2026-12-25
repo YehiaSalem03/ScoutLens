@@ -11,6 +11,7 @@ import { MetaService } from '../meta/meta.service';
 import { SimilarityService } from '../similarity/similarity.service';
 import { PlayersService } from './players.service';
 import { buildShotsFaced, reportMapId } from './report.map';
+import { ratingGroupsOf, WIDER_POOL_NOTE } from './rating-card';
 import { readReportMetrics, reportMetricsCard } from './report.metrics';
 import type { ReportPayload } from './report.schemas';
 import { buildSummaryPoints } from './report.summary';
@@ -40,13 +41,14 @@ export class ReportService {
       }
       return this.players.pitch(playerId, mapId === 'heatmap' ? 'touches' : 'shots', season);
     };
-    const [map, metrics, similar, meta] = await Promise.allSettled([
+    const [map, metrics, similar, meta, rating] = await Promise.allSettled([
       readMap(),
       this.duck.withConnection((db) =>
         readReportMetrics(db, playerId, season, group, header.minutes),
       ),
       this.similarity.similar(playerId, { comp: season, limit: SIMILAR_LIMIT }),
       this.meta.getMeta(),
+      ratingGroupsOf(group).length ? this.players.rating(playerId, season) : Promise.resolve(null),
     ]);
     if (meta.status === 'rejected') throw meta.reason;
 
@@ -57,9 +59,18 @@ export class ReportService {
       this.logger.error(`report ${mapId} failed: ${String(map.reason)}`);
       failed.push(mapId);
     }
+    const rated = rating.status === 'fulfilled' ? rating.value : null;
+    if (rated) cards.push(rated);
+    else if (rating.status === 'rejected') {
+      this.logger.error(`report rating failed: ${String(rating.reason)}`);
+      failed.push('rating');
+    }
+    // The table ranks against the whole position group, which for a rated midfielder needs saying.
+    const widerPool = rated?.has_data && rated.meta['rating_group'] !== 'CB';
     const figures = metrics.status === 'fulfilled' ? metrics.value : null;
     if (metrics.status === 'fulfilled') {
-      cards.push(reportMetricsCard(metrics.value, group, season, header.minutes));
+      const table = reportMetricsCard(metrics.value, group, season, header.minutes);
+      cards.push(widerPool ? { ...table, caveats: [...table.caveats, WIDER_POOL_NOTE] } : table);
     } else {
       this.logger.error(`report metrics failed: ${String(metrics.reason)}`);
       failed.push('report_metrics');

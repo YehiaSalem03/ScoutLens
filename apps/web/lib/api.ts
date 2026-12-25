@@ -93,6 +93,8 @@ export interface SearchParams {
   minMinutes: number;
   /** A role label from `/roles`. */
   role?: string;
+  /** Rated midfielders only: holding midfielders, or box-to-box players and playmakers. */
+  midfield?: 'six' | 'eight';
   /** Scored search: `metric_id:weight` pairs, weights 1 to 3. Needs `pos`. */
   weights?: string;
   /** Scored search: `metric_id:percentile` floors, 0 to 99. Needs `pos`. */

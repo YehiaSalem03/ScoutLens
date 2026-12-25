@@ -1103,7 +1103,7 @@ export interface components {
                 np_goals: number | null;
                 assists: number | null;
             };
-            /** @description report_metrics and one map by position group (shot_map, heatmap or shots_faced), when they could be built. */
+            /** @description report_metrics, one map by position group (shot_map, heatmap or shots_faced) and, for a centre-back or midfielder, rating, when they could be built. */
             cards: {
                 id: string;
                 title: string;
@@ -2423,6 +2423,8 @@ export interface operations {
                 ageMin?: number;
                 ageMax?: number;
                 minMinutes?: number;
+                /** @description Rated midfielders only: `six` for holding midfielders, `eight` for box-to-box players and playmakers. A player between roles matches both. */
+                midfield?: "six" | "eight";
                 /** @description A role label from `/roles`, matched exactly. */
                 role?: string;
                 /** @description Metrics to score on, as `metric_id:weight` pairs, e.g. `progressive_passes:3,pass_completion_pct:2`. At most 6 metrics, weights 1 to 3. Needs `pos`. */

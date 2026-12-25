@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createRatingsDb, POOL, WIDE } from './seed-ratings';
 import { createTestApp } from './test-app';
 
 interface Card {
@@ -73,10 +74,11 @@ describe('GET /players/:id', () => {
 });
 
 describe('GET /players/:id/dashboard', () => {
-  it('builds all thirteen cards, none failed, with the scope declared on each', async () => {
+  it('builds all fourteen cards, none failed, with the scope declared on each', async () => {
     const dash = (await http().get(`/players/${ST}/dashboard`).expect(200)).body as Dashboard;
     expect(dash.charts.map((c) => c.id)).toEqual([
       'highlights',
+      'rating',
       'radar',
       'form_trend',
       'key_metrics_table',
@@ -96,6 +98,7 @@ describe('GET /players/:id/dashboard', () => {
     const scopes = Object.fromEntries(dash.charts.map((c) => [c.id, c.period_scope]));
     expect(scopes).toEqual({
       highlights: 'snapshot',
+      rating: 'snapshot',
       radar: 'snapshot',
       form_trend: 'filtered',
       key_metrics_table: 'snapshot',
@@ -370,5 +373,81 @@ describe('GET /players/:id/report', () => {
 
   it('answers 404 for an unknown player', async () => {
     await http().get('/players/999999/report').expect(404);
+  });
+});
+
+describe('position ratings', () => {
+  let rated: INestApplication;
+  beforeAll(async () => {
+    rated = await createTestApp({ DUCKDB_PATH: await createRatingsDb() });
+  });
+  afterAll(async () => {
+    await rated.close();
+  });
+  const cards = async (id: number) => {
+    const res = await request(rated.getHttpServer()).get(`/players/${id}/dashboard`).expect(200);
+    const dash = res.body as Dashboard;
+    expect(dash.failed_charts).toEqual([]);
+    return Object.fromEntries(dash.charts.map((c) => [c.id, c]));
+  };
+
+  it('returns the rating card with the score, rank, pool and stats', async () => {
+    const { rating } = await cards(301);
+    expect(rating!.kpis).toEqual([
+      expect.objectContaining({
+        rating_group: 'MID6',
+        score: 90,
+        rank: 1,
+        pool_label: '4 holding midfielders',
+      }),
+    ]);
+    expect(rating!.rows[0]).toMatchObject({ weight: 4, percentile: POOL });
+  });
+
+  it('gives both ranks to a player between roles and parts to a centre-back', async () => {
+    expect((await cards(304))['rating']!.kpis.map((k) => k['rating_group'])).toEqual([
+      'MID6',
+      'MID8',
+    ]);
+    expect((await cards(201))['rating']!.kpis[0]!['parts']).toEqual([
+      expect.objectContaining({ id: 'defending', score: 85 }),
+      expect.objectContaining({ id: 'on_ball', score: 60 }),
+    ]);
+  });
+
+  it('names the pool wherever a percentile comes from it, and the wider one elsewhere', async () => {
+    const midfield = await cards(301);
+    for (const id of ['radar', 'key_metrics_table']) {
+      for (const row of midfield[id]!.rows)
+        expect(row, id).toMatchObject({
+          percentile: POOL,
+          pool_size: 4,
+          pool_label: '4 holding midfielders',
+        });
+      expect(midfield[id]!.caveats.join(' '), id).toContain('4 holding midfielders');
+    }
+    expect(midfield['key_metrics_table']!.rows[0]).not.toHaveProperty('percentile_lo');
+    expect(midfield['aerials']!.caveats.join(' ')).toContain('against all midfielders');
+    const back = await cards(201);
+    expect(back['key_metrics_table']!.rows[0]).toMatchObject({
+      pool_label: '3 centre-backs',
+      percentile_lo: 30,
+    });
+    expect(back['aerials']!.caveats.join(' ')).not.toContain('against all midfielders');
+  });
+
+  it('says why a player has no rating and leaves the other cards on the position group', async () => {
+    const short = await cards(306);
+    expect(short['rating']!.empty_reason).toContain('900 minutes');
+    expect(short['key_metrics_table']!.rows[0]).toMatchObject({ percentile: WIDE });
+  });
+
+  it('puts the rating on the report and marks its wider-pool table', async () => {
+    const res = await request(rated.getHttpServer()).get('/players/301/report').expect(200);
+    const report = res.body.cards as Card[];
+    expect(report.find((c) => c.id === 'rating')?.has_data).toBe(true);
+    expect(report.find((c) => c.id === 'report_metrics')!.caveats.join(' ')).toContain(
+      'against all midfielders',
+    );
   });
 });

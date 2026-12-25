@@ -96,6 +96,10 @@ export function CompareView({
         : { state: 'loading' };
 
   const C = strings.compare;
+  // The API writes the notice when a holding midfielder (6) stands beside an 8.
+  const roleNotice = query.data?.charts
+    .map((c) => c.meta?.['role_notice'])
+    .find((n): n is string => typeof n === 'string');
   // The verdict card (built by the API from percentiles) replaces the bare "leads N of M" count.
   const verdictCard = query.data?.charts.find((c) => c.id === 'compare_verdict');
   const verdict =
@@ -119,6 +123,15 @@ export function CompareView({
             <h1 className="text-3xl">{C.title}</h1>
             <ShareButton />
           </div>
+          {roleNotice && (
+            <p
+              role="note"
+              data-testid="role-notice"
+              className="max-w-prose rounded-board border-2 border-line-strong bg-slate px-3 py-2 text-base text-chalk"
+            >
+              {roleNotice}
+            </p>
+          )}
           {verdict ? (
             <VerdictBlock card={verdict} />
           ) : (

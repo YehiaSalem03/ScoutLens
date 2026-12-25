@@ -265,6 +265,13 @@ export const strings = {
       `${position}, age ${age}, ${minutes.toLocaleString('en-GB')} minutes, ${matches} appearances`,
     positionChips: 'Position',
     anyChip: 'All positions',
+    midfield: {
+      label: 'Midfield role',
+      any: 'All midfielders',
+      six: 'Holding midfielder (6)',
+      eight: 'Box-to-box or playmaker (8)',
+      note: 'Rated midfielders only. A player between roles shows under both.',
+    },
     filtersLabel: 'Filters',
     selectColumn: 'Select',
     selectRow: (name: string) => `Select ${name}`,
@@ -663,6 +670,7 @@ export const strings = {
       crossing: 'Crosses and entry passes',
       pressing: 'Pressing',
       game_state: 'Game state',
+      rating: 'Rating',
       vaep: 'Possession value (VAEP)',
       top_actions: 'Biggest actions',
       similar_preview: 'Similar players',
@@ -747,6 +755,21 @@ export const strings = {
       openDesk: 'Continue in Scout Desk',
       answerLabel: 'Answer',
     },
+  },
+  rating: {
+    outOf: 'out of 100',
+    standing: (rank: number, pool: string) => `Ranked ${ordinal(rank)}, compared with ${pool}`,
+    partScore: (score: number) => `${Math.round(score)} of 100`,
+    stats: (pool: string) => `Stats by weight, each a percentile against ${pool}`,
+    otherStats: (label: string) => `Show the stats for ${label}`,
+    fewerIsBetter: (label: string) => `${label} (fewer is better)`,
+    weight: (weight: number) => `Weight ${weight}`,
+    /** The report's one line per rating; a centre-back's two parts follow it. */
+    line: (label: string, score: number, rank: number, pool: string) =>
+      `${label}: ${Math.round(score)} out of 100, ${ordinal(rank)} of ${pool}.`,
+    part: (label: string, score: number) => `${label} ${Math.round(score)}.`,
+    failed: 'The rating could not be built.',
+    limits: 'The weights are our judgement, and positioning cannot be seen.',
   },
   compare: {
     title: 'Compare players',
@@ -1116,7 +1139,7 @@ export const strings = {
       xpts_by_match:
         'Points the team would typically win from the chances in each match, next to the points it won. A gap means luck or finishing, not just form.',
       weak_positions:
-        "Each position group scored from its players' key-metric percentiles, weighted by minutes. A low score marks where the squad is thinnest.",
+        "Each position group scored from its players' figures, weighted by minutes. A low score marks where the squad is thinnest.",
       team_style:
         'How the team plays, ranked against the rest of the league. Read each bar as a position in the table, not as good or bad.',
       team_pressing:
@@ -1197,6 +1220,16 @@ export const strings = {
       noTargets: 'No player from another team has enough minutes and figures to be listed here.',
       pickerAria: (label: string) => `Which ${label.toLowerCase()} targets to show`,
       allRound: 'All-round',
+      byRating: 'By rating',
+      /** Said once when a group is scored by its position rating, which is not a percentile. */
+      ratingExplain:
+        'Centre-backs and midfielders are the exception: their score is the position rating, out of 100, not a percentile.',
+      rating: (score: number) => `Rating ${Math.round(score)}`,
+      ratingMeta: (score: number, minutes: number) =>
+        `Rating ${Math.round(score)} · ${Math.round(minutes)} min`,
+      ratedAmong: (pool: string) => `Rated among ${pool}`,
+      ratingNote:
+        'From other teams in this competition, ordered by their position rating, out of 100.',
       mix: 'Mix of types',
       mixNote:
         'From other teams in this competition. Players are ranked within each type, then ordered by their best place in any type. The type score is a weighted average of the percentiles that type uses.',

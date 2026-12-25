@@ -31,6 +31,13 @@ vi.mock('@/lib/api', async (orig) => ({
 function dashboard(over: Partial<Dashboard> = {}): Dashboard {
   const charts = [
     makeCard({
+      id: 'rating',
+      title: 'Rating',
+      type: 'table',
+      has_data: false,
+      empty_reason: 'Ratings cover centre-backs and midfielders only.',
+    }),
+    makeCard({
       id: 'radar',
       title: 'Season radar',
       type: 'radar',
@@ -153,6 +160,30 @@ describe('HighlightCards', () => {
 });
 
 describe('ProfileCards', () => {
+  it('leads with a rating and puts the reason for none below the key stats', () => {
+    const order = () =>
+      screen.getAllByTestId(/^card-(rating|radar|key_metrics_table)$/).map((e) => e.dataset.testid);
+    const view = renderCards(dashboard());
+    expect(order()).toEqual(['card-radar', 'card-key_metrics_table', 'card-rating']);
+    expect(screen.getByTestId('card-rating')).toHaveTextContent(
+      'Ratings cover centre-backs and midfielders only.',
+    );
+    view.unmount();
+    const rated = dashboard();
+    rated.charts = rated.charts.map((c) =>
+      c.id === 'rating'
+        ? makeCard({
+            id: 'rating',
+            title: 'Rating',
+            type: 'table',
+            kpis: [{ rating_group: 'CB', label: 'Centre-back', score: 70, rank: 2, parts: [] }],
+          })
+        : c,
+    );
+    renderCards(rated);
+    expect(order()).toEqual(['card-rating', 'card-radar', 'card-key_metrics_table']);
+  });
+
   it('renders each card in its own state: ready, empty with reason', async () => {
     const user = userEvent.setup();
     fetchPitchCard.mockResolvedValue(

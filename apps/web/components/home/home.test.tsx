@@ -153,6 +153,28 @@ describe('FilterBar', () => {
   });
 });
 
+describe('FilterBar midfield role', () => {
+  it('appears only for midfielders, writes the choice and drops it with the position', async () => {
+    const updates: string[] = [];
+    wrap(<FilterBar ageUnknownExcluded={null} />, {
+      hasMemory: true,
+      onUrlUpdate: ({ queryString }) => updates.push(queryString),
+    });
+    expect(screen.queryByRole('group', { name: 'Midfield role' })).toBeNull();
+    const chips = within(screen.getByRole('group', { name: 'Position' }));
+
+    await userEvent.click(chips.getByRole('button', { name: 'Midfielder' }));
+    const roles = await screen.findByRole('group', { name: 'Midfield role' });
+    await userEvent.click(within(roles).getByRole('button', { name: 'Holding midfielder (6)' }));
+    await waitFor(() => expect(updates.at(-1)).toContain('midfield=six'));
+    expect(await screen.findByText(/A player between roles shows under both/)).toBeInTheDocument();
+
+    await userEvent.click(chips.getByRole('button', { name: 'Striker' }));
+    await waitFor(() => expect(updates.at(-1) ?? '').not.toContain('midfield'));
+    expect(screen.queryByRole('group', { name: 'Midfield role' })).toBeNull();
+  });
+});
+
 describe('SearchBar', () => {
   it('writes the query to the URL after the debounce', async () => {
     const updates: string[] = [];
