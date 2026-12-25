@@ -1,3 +1,4 @@
+import { CHAT_PERSONA_STARTERS } from '@scoutlens/shared';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { MagnetDrop } from '@/components/motion/MagnetDrop';
@@ -58,7 +59,7 @@ export function HomeBoard({
   const compareIds = spotlight.map((p) => p.row.player_id);
   const compareNames = spotlight.map((p) => displayName(p.row));
   const compareHref = `/compare?ids=${compareIds.join(',')}${comp ? `&comp=${encodeURIComponent(comp)}` : ''}`;
-  const question = team ? H.entries.ask.question(team.name) : strings.chat.starters.scouting[0];
+  const question = team ? H.entries.ask.question(team.name) : CHAT_PERSONA_STARTERS.scouting[0];
   const hasStats = counts.players !== null || counts.teams !== null || counts.matches !== null;
   const top = spotlight[0];
   // The path a first visit takes, and the script of the demo: team story, a player, a replay, a question.

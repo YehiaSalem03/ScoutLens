@@ -1,7 +1,7 @@
 'use client';
 
+import { CHAT_PAGE_STARTERS, CHAT_PERSONA_STARTERS } from '@scoutlens/shared';
 import { X } from 'lucide-react';
-import { m } from 'motion/react';
 import { usePathname } from 'next/navigation';
 import {
   useEffect,
@@ -12,7 +12,6 @@ import {
   type CSSProperties,
   type FormEvent,
 } from 'react';
-import { DataCard } from '@/components/cards/DataCard';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Dialog, DialogClose, DialogTitle } from '@/components/ui/Dialog';
 import { Textarea } from '@/components/ui/Input';
@@ -27,10 +26,9 @@ import {
   type ChatResponse,
   type ChatStreamEvent,
 } from '@/lib/api';
-import { spring } from '@/lib/motion';
+import { cleanIds } from '@/lib/compare-params';
 import { chatStore, isFromEarlierBuild, type ChatTurn } from '@/lib/storage/chat-store';
 import { strings } from '@/lib/strings';
-import { AiBadge, type AiBadgeKind } from './AiBadge';
 import { isLimit, limitMessage } from './api-message';
 import {
   ASK_CARD_EVENT,
@@ -38,12 +36,13 @@ import {
   type AskCardDetail,
   type AskScope,
 } from './chat-events';
-import { FactText } from './FactText';
-import { ToolTrace } from './ToolTrace';
+import { ChatAnswer } from './ChatAnswer';
 
 /** Mirrors the API: a question is at most 500 characters and the conversation at most 6 messages. */
 const MAX_QUESTION_CHARS = 500;
 const MAX_HISTORY = 6;
+/** The limit is mentioned only once a question is close to it. */
+const NEAR_LIMIT_CHARS = 400;
 /** From this width the panel docks beside the content; narrower, it is a sheet over it. */
 const DOCK_QUERY = '(min-width: 80rem)';
 
@@ -59,22 +58,11 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-/** How much of `text` to show: all of it unless `enabled`, then a few characters at a time. */
-function useTypewriter(text: string, enabled: boolean): number {
-  const [shown, setShown] = useState(0);
-  const done = shown >= text.length;
-  useEffect(() => {
-    if (!enabled || done) return;
-    const id = window.setInterval(() => setShown((n) => n + 5), 20);
-    return () => window.clearInterval(id);
-  }, [enabled, done]);
-  return enabled ? Math.min(shown, text.length) : text.length;
-}
-
-/** Which page the panel is open on, so "this player" resolves; ids only, never names. */
+/** Which page the panel is open on, so "this player" or "this match" resolves; ids only, never names. */
 export function contextFromPath(path: string | null): ChatContext | undefined {
   if (!path) return undefined;
-  const parts = path.split('?')[0]?.split('/').filter(Boolean) ?? [];
+  const [pathPart = '', query] = path.split('?');
+  const parts = pathPart.split('/').filter(Boolean);
   const id = Number(parts[1]);
   const hasId = Number.isInteger(id) && id > 0;
   const [section, , sub] = parts;
@@ -82,10 +70,14 @@ export function contextFromPath(path: string | null): ChatContext | undefined {
   if (section === 'players' && hasId)
     return { view: sub === 'similar' ? 'similar' : sub === 'report' ? 'report' : 'player', id };
   if (section === 'teams' && hasId) return { view: 'team', id };
-  if (section === 'compare') return { view: 'compare' };
+  if (section === 'compare') {
+    // The compare page keeps its players in the query, so "these players" needs it.
+    const ids = cleanIds((new URLSearchParams(query).get('ids') ?? '').split(',').map(Number));
+    return ids.length > 0 ? { view: 'compare', ids } : { view: 'compare' };
+  }
   if (section === 'shortlist') return { view: 'shortlist' };
   if (section === 'squad-lab') return { view: 'squad_lab' };
-  if (section === 'matches') return { view: 'replay' };
+  if (section === 'matches') return hasId ? { view: 'replay', id } : { view: 'replay' };
   return undefined;
 }
 
@@ -110,17 +102,26 @@ export function startersFor(
 ): readonly string[] {
   if (!picked) {
     if (context?.view === 'player' || context?.view === 'similar' || context?.view === 'report')
-      return strings.chat.pageStarters.player;
-    if (context?.view === 'team') return strings.chat.pageStarters.team;
+      return CHAT_PAGE_STARTERS.player;
+    if (context?.view === 'team') return CHAT_PAGE_STARTERS.team;
   }
-  return strings.chat.starters[persona];
+  return CHAT_PERSONA_STARTERS[persona];
 }
 
 /** The scope of a card with no scope of its own: the page the panel is open on. */
 function scopeFromContext(context: ChatContext | undefined): AskScope {
   return context
-    ? { view: context.view, ...(context.id ? { id: context.id } : {}) }
+    ? {
+        view: context.view,
+        ...(context.id ? { id: context.id } : {}),
+        ...(context.ids ? { ids: context.ids } : {}),
+      }
     : { view: 'home' };
+}
+
+/** The context as of now: the query is read at the moment of asking, since a page rewrites it. */
+function contextNow(path: string | null): ChatContext | undefined {
+  return contextFromPath(path && `${path}${window.location.search}`);
 }
 
 /** What the API takes as `focus`: the card, and where its figures come from. */
@@ -130,12 +131,6 @@ export function focusFrom(detail: AskCardDetail, context: ChatContext | undefine
     title: detail.title,
     scope: detail.scope ?? scopeFromContext(context),
   };
-}
-
-function badgeKind(r: ChatResponse): AiBadgeKind {
-  if (r.insight_source !== 'ai') return 'computed';
-  if (r.kind === 'general') return 'general';
-  return r.evidenced ? 'evidenced' : 'ai';
 }
 
 function subscribeDock(cb: () => void): () => void {
@@ -155,9 +150,9 @@ function dockedNow(): boolean {
  * Dialog, so Escape closes and focus returns to where it was.
  *
  * Stateless on the server: the conversation lives here and the last six messages are resent each
- * turn (PLAN section 4). AI text renders with each placeholder as a hoverable evidence value; when
- * the model is off, rejected or over budget the reply is a computed notice with a `Computed`
- * badge, so the panel never shows model text that failed the grounding gates.
+ * turn (PLAN section 4). Answers are drawn by `ChatAnswer`; when the model is off, rejected or
+ * over budget the reply is a computed notice with a `Computed` badge, so the panel never shows
+ * model text that failed the grounding gates.
  */
 export function ChatPanel() {
   const [open, setOpen] = useState(false);
@@ -167,6 +162,7 @@ export function ChatPanel() {
   const [failure, setFailure] = useState<string | null>(null);
   const [stopped, setStopped] = useState(false);
   const [liveSteps, setLiveSteps] = useState<LiveStep[]>([]);
+  const [writing, setWriting] = useState(false);
   const [version, setVersion] = useState<string | null>(null);
   const [persistent, setPersistent] = useState(true);
   const abortRef = useRef<AbortController | null>(null);
@@ -175,7 +171,7 @@ export function ChatPanel() {
   const docked = useSyncExternalStore(subscribeDock, dockedNow, () => false);
   const panelId = useId();
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const toggle = () => setOpen((v) => !v);
@@ -203,14 +199,14 @@ export function ChatPanel() {
   useEffect(() => () => abortRef.current?.abort(), []);
   const pathname = usePathname();
   const context = contextFromPath(pathname);
-  const contextRef = useRef(context);
-  contextRef.current = context;
+  const pathRef = useRef(pathname);
+  pathRef.current = pathname;
   // A card asks: open the panel with that card in focus and a first question ready to send.
   useEffect(() => {
     const onAsk = (e: Event) => {
       const detail = (e as CustomEvent<AskCardDetail>).detail;
       if (!detail) return;
-      setFocus(focusFrom(detail, contextRef.current));
+      setFocus(focusFrom(detail, contextNow(pathRef.current)));
       setDraft(strings.chat.askAbout.seed);
       setOpen(true);
     };
@@ -221,9 +217,25 @@ export function ChatPanel() {
   useEffect(() => {
     setFocus(null);
   }, [pathname]);
+  // A name in an answer links away. The sheet covers the page it leads to, so it closes; the
+  // docked panel sits beside it and stays.
+  const openedOn = useRef(pathname);
   useEffect(() => {
-    endRef.current?.scrollIntoView?.({ block: 'end' });
-  }, [turns, pending, liveSteps]);
+    if (openedOn.current === pathname) return;
+    openedOn.current = pathname;
+    if (!dockedNow()) setOpen(false);
+  }, [pathname]);
+  // While waiting, the log follows the newest line. An answer is read from its verdict, so once it
+  // arrives the log stops at the question above it rather than at the last button.
+  useEffect(() => {
+    const log = logRef.current;
+    if (!log) return;
+    const answered = !pending && turns.at(-1)?.role === 'assistant';
+    const question = answered
+      ? [...log.querySelectorAll<HTMLElement>('[data-question]')].at(-1)
+      : undefined;
+    log.scrollTop = question ? question.offsetTop - 12 : log.scrollHeight;
+  }, [turns, pending, liveSteps, writing, failure, stopped, open]);
 
   const persona = chosen ?? defaultPersona(context);
 
@@ -243,6 +255,7 @@ export function ChatPanel() {
     setFailure(null);
     setStopped(false);
     setLiveSteps([]);
+    setWriting(false);
     setPending(true);
     const controller = new AbortController();
     abortRef.current = controller;
@@ -250,6 +263,7 @@ export function ChatPanel() {
       const history: ChatMessage[] = next
         .slice(-MAX_HISTORY)
         .map((t) => ({ role: t.role, content: t.content }));
+      const page = contextNow(pathname);
       const outcome: { response: ChatResponse | null; started: boolean; errored: boolean } = {
         response: null,
         started: false,
@@ -258,12 +272,16 @@ export function ChatPanel() {
       try {
         await streamChat(
           history,
-          context,
+          page,
           persona,
           focus ?? undefined,
           (event) => {
             if (event.type === 'start') outcome.started = true;
-            else if (event.type === 'step') setLiveSteps((prev) => [...prev, event]);
+            else if (event.type === 'step') {
+              // The writer may send for one more round of lookups.
+              setWriting(false);
+              setLiveSteps((prev) => [...prev, event]);
+            } else if (event.type === 'writing') setWriting(true);
             else if (event.type === 'answer') outcome.response = event.response;
             else outcome.errored = true;
           },
@@ -277,7 +295,7 @@ export function ChatPanel() {
       if (outcome.errored) throw new Error('The stream reported an error.');
       // The stream never opened (an older API, a proxy that buffers): ask the JSON route.
       if (!outcome.response && !outcome.started)
-        outcome.response = await postChat(history, context, persona, focus ?? undefined);
+        outcome.response = await postChat(history, page, persona, focus ?? undefined);
       if (controller.signal.aborted) throw new DOMException('Stopped', 'AbortError');
       if (!outcome.response) throw new Error('The stream ended without an answer.');
       const response = outcome.response;
@@ -297,6 +315,7 @@ export function ChatPanel() {
     } finally {
       abortRef.current = null;
       setLiveSteps([]);
+      setWriting(false);
       setPending(false);
     }
   }
@@ -333,7 +352,8 @@ export function ChatPanel() {
       <header className="flex items-start justify-between gap-2 border-b border-line p-3">
         <div>
           <DialogTitle className="type-display text-lg">{strings.chat.title}</DialogTitle>
-          <p className="text-sm text-chalk-2">{strings.chat.subtitle}</p>
+          {/* Said before the first question; after it the room goes to the answers. */}
+          {turns.length === 0 && <p className="text-sm text-chalk-2">{strings.chat.subtitle}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {turns.length > 0 && (
@@ -351,7 +371,7 @@ export function ChatPanel() {
       <div
         role="group"
         aria-label={strings.chat.personaLabel}
-        className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-2"
+        className="flex flex-wrap items-center gap-1 border-b border-line px-2 py-2"
       >
         <span className="text-sm text-chalk-2">{strings.chat.personaLabel}</span>
         {PERSONAS.map((p) => (
@@ -370,7 +390,7 @@ export function ChatPanel() {
         <div className="flex items-center gap-2 border-b border-line px-3 py-2">
           <span
             data-testid="chat-focus"
-            className="min-w-0 truncate rounded-full border border-line-strong px-2 py-0.5 text-sm text-chalk"
+            className="min-w-0 rounded-ctl border border-line-strong px-2 py-0.5 text-sm break-words text-chalk"
           >
             {strings.chat.askAbout.chip(focus.title)}
           </span>
@@ -392,7 +412,8 @@ export function ChatPanel() {
         </div>
       )}
       <div
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 text-base"
+        ref={logRef}
+        className="relative min-h-0 flex-1 space-y-3 overflow-y-auto p-3 text-base"
         aria-live="polite"
         data-testid="chat-log"
       >
@@ -411,17 +432,28 @@ export function ChatPanel() {
             ))}
           </ul>
         )}
-        {turns.map((t, i) => (
-          <Message
-            key={i}
-            turn={t}
-            earlierBuild={isFromEarlierBuild(t, version)}
-            onFollowUp={i === turns.length - 1 && !pending ? (q) => void ask(q) : undefined}
-          />
-        ))}
+        {turns.map((t, i) =>
+          t.role === 'user' ? (
+            <div key={i} data-question="">
+              <p className="text-sm font-medium text-chalk-2">{strings.chat.you}</p>
+              <p className="break-words whitespace-pre-line">{t.content}</p>
+            </div>
+          ) : (
+            <ChatAnswer
+              key={i}
+              content={t.content}
+              response={t.response}
+              animate={t.animate}
+              earlierBuild={isFromEarlierBuild(t, version)}
+              onFollowUp={i === turns.length - 1 && !pending ? (q) => void ask(q) : undefined}
+            />
+          ),
+        )}
         {pending && (
           <div data-testid="chat-live">
-            <p className="text-sm text-chalk-2">{strings.chat.sending}</p>
+            <p className="text-sm text-chalk-2">
+              {writing ? strings.chat.writing : strings.chat.sending}
+            </p>
             {liveSteps.length > 0 && (
               <ol
                 aria-label={strings.chat.stepsLabel}
@@ -448,7 +480,6 @@ export function ChatPanel() {
             {failure}
           </p>
         )}
-        <div ref={endRef} />
       </div>
       <form onSubmit={onSubmit} className="border-t border-line p-3">
         <label htmlFor={`${panelId}-q`} className="sr-only">
@@ -470,8 +501,10 @@ export function ChatPanel() {
           }}
           className="resize-none bg-board"
         />
-        <div className="mt-2 flex items-center justify-between">
-          <span className="text-sm text-chalk-2">{strings.chat.maxLength}</span>
+        <div className="mt-2 flex items-center justify-end gap-2">
+          {draft.length >= NEAR_LIMIT_CHARS && (
+            <span className="mr-auto text-sm text-chalk-2">{strings.chat.maxLength}</span>
+          )}
           {pending ? (
             <Button size="sm" onClick={() => abortRef.current?.abort()}>
               {strings.chat.stop}
@@ -485,114 +518,5 @@ export function ChatPanel() {
         <p className="mt-2 text-sm text-chalk-2">{strings.chat.privacy}</p>
       </form>
     </Dialog>
-  );
-}
-
-function Message({
-  turn,
-  earlierBuild,
-  onFollowUp,
-}: {
-  turn: Turn;
-  earlierBuild: boolean;
-  onFollowUp?: ((question: string) => void) | undefined;
-}) {
-  // Hooks run for every turn; only a fresh answer actually types out.
-  const shown = useTypewriter(turn.content, turn.role === 'assistant' && turn.animate === true);
-  if (turn.role === 'user') {
-    return (
-      <div>
-        <p className="text-sm font-medium text-chalk-2">{strings.chat.you}</p>
-        <p>{turn.content}</p>
-      </div>
-    );
-  }
-  const r = turn.response;
-  const ai = r?.insight_source === 'ai';
-  // The text is typed out over what already passed the grounding gates; the evidence chips, the
-  // badge and the rest appear once it is complete.
-  const typing = shown < turn.content.length;
-  if (typing)
-    return (
-      <div data-testid="chat-answer" data-typing="true">
-        <p className="text-sm font-medium text-chalk-2">{strings.chat.analyst}</p>
-        <p>
-          <span aria-hidden="true">
-            {turn.content.slice(0, shown)}
-            <span className="sl-caret" />
-          </span>
-          <span className="sr-only">{turn.content}</span>
-        </p>
-      </div>
-    );
-  return (
-    <div data-testid="chat-answer">
-      <p className="text-sm font-medium text-chalk-2">{strings.chat.analyst}</p>
-      {earlierBuild && (
-        <p data-testid="chat-earlier-build" className="text-sm text-warn">
-          {strings.chat.earlierBuild}
-        </p>
-      )}
-      <p>
-        {ai && r ? <FactText template={r.template} facts={r.facts} /> : turn.content}{' '}
-        {r && (
-          // Only an answer that was just typed out pops its badge; a restored one is already there.
-          <m.span
-            className="inline-block"
-            data-reveal=""
-            initial={turn.animate ? { opacity: 0, scale: 0.6 } : false}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={spring.magnet}
-          >
-            <AiBadge
-              kind={badgeKind(r)}
-              {...(ai
-                ? { hint: r.insight_basis }
-                : r.reason
-                  ? { hint: strings.chat.unavailable(r.reason) }
-                  : {})}
-            />
-          </m.span>
-        )}
-      </p>
-      {r && !r.available && r.reason && (
-        <p data-testid="chat-reason" className="mt-1 text-sm text-chalk-2">
-          {r.reason}
-        </p>
-      )}
-      {r && r.caveats.length > 0 && (
-        <ul aria-label={strings.chat.caveatLabel} className="mt-1 text-sm text-chalk-2">
-          {r.caveats.map((c) => (
-            <li key={c}>{c}</li>
-          ))}
-        </ul>
-      )}
-      {r && r.cards.length > 0 && (
-        <div className="mt-2 space-y-2">
-          {r.cards.map((c, i) => (
-            <DataCard key={`${c.id}-${i}`} card={c} noAsk />
-          ))}
-        </div>
-      )}
-      {r && <ToolTrace tools={r.tools_used} />}
-      {r && onFollowUp && (r.follow_ups?.length ?? 0) > 0 && (
-        <div className="mt-2" data-testid="chat-follow-ups">
-          <p className="text-sm text-chalk-2">{strings.chat.followUpLabel}</p>
-          <ul className="mt-1 space-y-1">
-            {(r.follow_ups ?? []).map((q) => (
-              <li key={q}>
-                <Button
-                  size="sm"
-                  onClick={() => onFollowUp(q)}
-                  className="w-full justify-start text-left"
-                >
-                  {q}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
   );
 }

@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type ChatResponse, type ChatStreamEvent } from '@/lib/api';
 import { CHAT_KEY, chatStore } from '@/lib/storage/chat-store';
 import { makeCard } from '@/test/factories';
@@ -126,9 +126,12 @@ describe('contextFromPath', () => {
     ['/players/7/similar', { view: 'similar', id: 7 }],
     ['/players/7/report', { view: 'report', id: 7 }],
     ['/teams/901', { view: 'team', id: 901 }],
-    ['/compare?ids=1,2', { view: 'compare' }],
+    ['/compare?ids=1,2', { view: 'compare', ids: [1, 2] }],
+    ['/compare?ids=1,1,x,2,3,4&comp=9001_1', { view: 'compare', ids: [1, 2, 3] }],
+    ['/compare', { view: 'compare' }],
     ['/squad-lab', { view: 'squad_lab' }],
-    ['/matches/5/replay', { view: 'replay' }],
+    ['/matches/5/replay', { view: 'replay', id: 5 }],
+    ['/matches', { view: 'replay' }],
   ])('%s', (path, expected) => {
     expect(contextFromPath(path)).toEqual(expected);
   });
@@ -458,8 +461,8 @@ describe('ChatPanel streaming', () => {
       (_h: unknown, _c: unknown, _p: unknown, _f: unknown, onEvent: OnEvent) =>
         new Promise<void>((resolve) => {
           onEvent({ type: 'start' });
-          onEvent(stepEvent(1, 'search_players'));
-          onEvent(stepEvent(2, 'get_player_profile', false));
+          onEvent(stepEvent(1, 'rank_players'));
+          onEvent(stepEvent(2, 'player_report', false));
           finish = () => {
             onEvent({ type: 'answer', response: reply() });
             resolve();
@@ -472,7 +475,7 @@ describe('ChatPanel streaming', () => {
       within(steps)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual(['Searching players', 'Reading a player profile (no result)']);
+    ).toEqual(['Ranking players', 'Reading a player report (no result)']);
     expect(screen.queryByTestId('chat-answer')).toBeNull();
     act(() => finish());
     const answer = await screen.findByTestId('chat-answer');
@@ -609,5 +612,61 @@ describe('ChatPanel history', () => {
     } finally {
       blocked.mockRestore();
     }
+  });
+});
+
+describe('ChatPanel on match and compare pages', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'));
+
+  it('sends the match id from a match page', async () => {
+    pathname = '/matches/55/replay';
+    postChat.mockResolvedValue(reply());
+    await openAndAsk('What happened in this match?');
+    await screen.findByTestId('chat-answer');
+    expect(postChat.mock.calls[0]?.[1]).toEqual({ view: 'replay', id: 55 });
+    expect(postChat.mock.calls[0]?.[2]).toBe('match');
+  });
+
+  it("sends the compare page's players, read from the address as it is when asked", async () => {
+    pathname = '/compare';
+    postChat.mockResolvedValue(reply());
+    const user = userEvent.setup();
+    render(<ChatPanel />);
+    openChat();
+    window.history.replaceState(null, '', '/compare?ids=11,12');
+    await user.type(screen.getByLabelText('Your question'), 'Which of these players?');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByTestId('chat-answer');
+    expect(postChat.mock.calls[0]?.[1]).toEqual({ view: 'compare', ids: [11, 12] });
+  });
+
+  it('closes the sheet when a link in it leads to another page', async () => {
+    const { rerender } = render(<ChatPanel />);
+    openChat();
+    expect(screen.getByRole('dialog', { name: 'Scout Desk' })).toBeTruthy();
+    pathname = '/teams/901';
+    rerender(<ChatPanel />);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+});
+
+describe('ChatPanel waiting', () => {
+  it('says it is writing once the lookups are done, and looking up again if it goes back', async () => {
+    let emit: OnEvent = () => undefined;
+    streamChat.mockImplementation(
+      (_h: unknown, _c: unknown, _p: unknown, _f: unknown, onEvent: OnEvent) => {
+        emit = onEvent;
+        onEvent({ type: 'start' });
+        return new Promise<void>(() => undefined);
+      },
+    );
+    await openAndAsk();
+    const live = await screen.findByTestId('chat-live');
+    expect(live).toHaveTextContent('Looking it up');
+    act(() => emit({ type: 'writing' }));
+    expect(live).toHaveTextContent('Writing the answer');
+    act(() => emit(stepEvent(1, 'find_matches')));
+    expect(live).toHaveTextContent('Looking it up');
+    expect(live).toHaveTextContent('Checking matches');
   });
 });

@@ -127,7 +127,7 @@ so AI stays off under Docker. Without a key every AI panel says so and the rest 
 | Replay       | `/matches`, `/matches/[id]/replay`              | Key moments explained step by step; any match played back: score, xG, momentum, substitutions, pass network |
 | Case study   | `/case-studies/would-scoutlens-have-found-them` | The halfway-point test: what it picked and what it missed                                                   |
 | How it works | `/how-it-works`                                 | The data, the models, how far to trust them                                                                 |
-| Chat         | drawer on every page                            | An assistant that uses tools and shows each call                                                            |
+| Chat         | drawer on every page                            | Scout Desk: a verdict, the points behind it and a caution, every figure traceable, names linked             |
 
 ## Develop
 
@@ -234,6 +234,17 @@ screen for questions about fees, odds, injuries and tracking data, a cap on hist
 a request and token budget with a USD ledger. The chat also answers general football questions (what a
 false nine is); those are labelled as not from the data and may name no player, team or statistic.
 Decisions are in [`docs/adr/`](docs/adr).
+
+Scout Desk, the chat panel, looks things up with one model and writes with another. The writer puts a
+citation after each figure, and the server checks the figures, names and judgement words before anything
+is shown ([ADR 0012](docs/adr/0012-cite-and-verify.md)). The panel docks beside the page on a wide
+screen and is a sheet on a phone:
+
+- A verdict first, then the points, with any caution marked "Watch" or "Against".
+- Hover or focus a figure to see what it is; a player or team name links to its page.
+- On a player, team, match or compare page, "this player", "this match" and "these players" mean what
+  is on screen.
+- When no model can answer, or its draft fails the check, a computed summary says so.
 
 ## Optional Understat adapter
 

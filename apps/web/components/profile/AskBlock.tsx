@@ -1,5 +1,6 @@
 'use client';
 
+import { CHAT_PAGE_STARTERS } from '@scoutlens/shared';
 import { useState } from 'react';
 import { AiBadge } from '@/components/ai/AiBadge';
 import { limitMessage } from '@/components/ai/api-message';
@@ -53,7 +54,7 @@ export function AskBlock({ playerId }: { playerId: number }) {
       <div className="space-y-3">
         <p className="max-w-prose text-base text-chalk-2">{A.intro}</p>
         <ul aria-label={A.startersLabel} className="flex flex-wrap gap-2">
-          {strings.chat.pageStarters.player.map((s) => (
+          {CHAT_PAGE_STARTERS.player.map((s) => (
             <li key={s}>
               <button
                 type="button"

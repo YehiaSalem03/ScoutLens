@@ -409,6 +409,7 @@ export type ChatResponse = Omit<components['schemas']['ChatResponseDto_Output'],
   cards: Card[];
 };
 export type ChatToolTrace = ChatResponse['tools_used'][number];
+export type ChatBlock = NonNullable<ChatResponse['blocks']>[number];
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -447,14 +448,15 @@ export type InvestigateEvent =
   | { type: 'answer'; response: ChatResponse }
   | { type: 'error'; message: string };
 
-/** One line of POST /ai/chat/stream's NDJSON body (the API's `ChatEvent`). Steps only; no model text. */
+/** One line of POST /ai/chat/stream's NDJSON body (the API's `ChatEvent`). Progress only; no model text. */
 export type ChatStreamEvent =
   | { type: 'start' }
   | { type: 'step'; n: number; tool: string; handle: string | null; ok: boolean; note: string }
+  | { type: 'writing' }
   | { type: 'answer'; response: ChatResponse }
   | { type: 'error'; message: string };
 
-const EVENT_TYPES = new Set(['start', 'step', 'answer', 'error']);
+const EVENT_TYPES = new Set(['start', 'step', 'writing', 'answer', 'error']);
 
 /** Parses one NDJSON line; null for a line that is not an event, so a stray line never ends the stream. */
 export function parseNdjsonLine<T extends { type: string }>(line: string): T | null {

@@ -8,7 +8,7 @@ import { streamInvestigate, type ChatResponse, type InvestigateEvent } from '@/l
 import { strings } from '@/lib/strings';
 import { AiBadge, type AiBadgeKind } from './AiBadge';
 import { isLimit, limitMessage } from './api-message';
-import { FactText } from './FactText';
+import { AnswerText } from './ChatAnswer';
 
 /** Mirrors the API: a question is at most 500 characters. */
 const MAX_QUESTION_CHARS = 500;
@@ -171,18 +171,18 @@ function Answer({ response: r }: { response: ChatResponse }) {
   const ai = r.insight_source === 'ai';
   return (
     <div data-testid="investigate-answer" className="space-y-2 text-sm">
+      <AnswerText response={r} text={r.text} />
       <p>
-        {ai ? <FactText template={r.template} facts={r.facts} /> : r.text}{' '}
         <AiBadge
           kind={badgeKind(r)}
           {...(ai
             ? { hint: r.insight_basis }
             : r.reason
-              ? { hint: strings.teams.investigate.unavailable(r.reason) }
+              ? { hint: r.available ? r.reason : strings.teams.investigate.unavailable(r.reason) }
               : {})}
         />
       </p>
-      {!r.available && r.reason && (
+      {!ai && r.reason && (
         <p data-testid="investigate-reason" className="text-chalk-2">
           {r.reason}
         </p>

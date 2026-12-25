@@ -3,7 +3,7 @@
  * i18n layer would replace. Functions take the values they interpolate so call sites cannot
  * build a sentence by concatenation.
  */
-import { ordinal } from '@scoutlens/shared';
+import { CHAT_PERSONA_STARTERS, ordinal } from '@scoutlens/shared';
 import { signed } from './number-text';
 
 /** "58th minute"; a shot in the first minute (minute 0) is the "first minute", not the 0th. */
@@ -434,26 +434,29 @@ export const strings = {
     subtitle:
       'Ask about players, teams and squad swaps. Figures come only from the loaded data; general football knowledge is labelled.',
     inputLabel: 'Your question',
-    placeholder: 'Who are the best young strikers?',
+    /** One of the shared starters, so the example is a question known to work. */
+    placeholder: CHAT_PERSONA_STARTERS.season[0],
     send: 'Send',
     sending: 'Looking it up',
+    writing: 'Writing the answer',
     stop: 'Stop',
     stopped: 'Stopped. Ask again whenever you are ready.',
     stepsLabel: 'What Scout Desk is looking up',
     stepNoResult: 'no result',
     /** One live line per tool call; shows what is being read, never a figure. */
     stepLabels: {
-      search_players: 'Searching players',
-      get_player_profile: 'Reading a player profile',
-      find_similar: 'Finding similar players',
-      compare_players: 'Comparing players',
-      team_summary: 'Reading a team summary',
-      run_squad_whatif: 'Running a squad swap',
+      rank_players: 'Ranking players',
+      player_report: 'Reading a player report',
+      team_report: 'Reading a team report',
+      rank_teams: 'Ranking teams',
+      find_matches: 'Checking matches',
       query_matches: 'Checking matches',
+      run_squad_whatif: 'Running a squad swap',
       get_card: 'Reading a card',
       define_term: 'Looking up a term',
+      explain_shot: 'Reading a shot',
+      top_actions: 'Finding the biggest actions',
       flag_series: 'Flagging a trend',
-      emit_chart: 'Drawing a chart',
     } as Record<string, string>,
     stepFallback: 'Looking something up',
     earlierBuild: 'From an earlier data build',
@@ -472,53 +475,20 @@ export const strings = {
       match: 'Match',
       season: 'Season',
     },
-    /** Three starter questions per persona, shown before the first question. */
-    starters: {
-      scouting: [
-        'Who are the best strikers by goals per 90?',
-        'Find players similar to the top scorer',
-        'Which young players have played the most minutes?',
-      ],
-      opposition: [
-        'How are Leicester City doing?',
-        'Where are Leicester City weakest?',
-        'How are Arsenal creating their chances?',
-      ],
-      match: [
-        "Which stretch of matches changed Leicester City's season?",
-        'How did Arsenal do in their last matches?',
-        'How did Tottenham Hotspur do in their last matches?',
-      ],
-      season: [
-        'How did Leicester City do this season?',
-        'How did Aston Villa do this season?',
-        'Did Arsenal over or under perform their chances?',
-      ],
-    },
     askAbout: {
       menu: 'Ask Scout Desk about this',
       chip: (title: string) => `About: ${title}`,
       removeChip: (title: string) => `Stop asking about ${title}`,
       seed: 'Explain this card',
     },
-    /** Starters for a player or team page, so "this player" resolves to the page being viewed. */
-    pageStarters: {
-      player: [
-        'How is this player doing this season?',
-        'Who plays a similar role to this player?',
-        'Where is this player weakest?',
-      ],
-      team: [
-        'How are this team doing this season?',
-        'Where is this team weakest?',
-        'How is this team creating chances?',
-      ],
-    },
     followUpLabel: 'Ask next',
     toolsUsed: (n: number) => (n === 1 ? 'Looked up 1 thing' : `Looked up ${n} things`),
     toolOk: 'done',
     toolFailed: 'failed',
     caveatLabel: 'Limits on this answer',
+    /** A cautionary line the model left unlabelled. */
+    watch: 'Watch:',
+    factSource: (field: string) => `From ScoutLens data: ${field}`,
     unavailable: (reason: string) => `AI is off: ${reason}${DEV_AI_HINT}`,
   },
   card: {
