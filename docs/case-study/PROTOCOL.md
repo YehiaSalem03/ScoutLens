@@ -171,3 +171,30 @@ Approved by the author. Each settles a point the rules above leave open.
 4. **Whole-ranking check.** Percentiles are worked out once, then clubs are resampled. They are not recalculated for each resample.
 5. **Random** gets its exact 95% range, not a bootstrap interval.
 6. **The three players.** One with under 450 minutes after the freeze counts as "no hit".
+
+### 25 December 2026: A second measure, danger stopped (added after the results)
+
+Added at the author's request, after the results of this study were known. A trial on the real data had also been seen before this entry was written: ScoutLens 11 hits of 25, goals plus assists 9, most minutes 8, random picks 6.8 on average. **It cannot change the verdict**, which is still decided by section 8 on the VAEP view alone.
+
+The rule:
+
+- **Measure:** 90 x (sum of `vaep` + danger stopped) / sum of minutes, over the same matches and minutes as the VAEP view in section 5, rounded to 6 decimals.
+- **Danger stopped:** for each of a player's actions that has a position, the value of the expected-threat grid (`data/ml/exports/xt/xt_grid.json`) at that spot as the opponent sees it, (120 - x, 80 - y). A point off the pitch takes the edge cell.
+- **Added** for a tackle (a Duel) or an Interception whose outcome is Won, Success In Play or Success Out, and for every Block, Clearance and Ball Recovery.
+- **Subtracted** for every Dribbled Past.
+- **Unchanged:** the picks, the peers, the percentile, the hit line, the random odds, the intervals and the sensitivity checks of the other views. The whole-ranking check is not run on it.
+
+Counting loose balls, and weighing both parts equally, are judgements. The measure favours defenders in weaker teams, who have more danger to stop. The formula is not changed after the real run, whatever it gives.
+
+### 25 December 2026: A combined shortlist (added after the results)
+
+Added at the author's request, after the results of this study were known: ScoutLens and goals plus assists each had 13 hits of 25. A trial of this list had also been seen before this entry was written: 15 hits of 25 on VAEP, 13 without shots, 11 of 15 with three picks a position, 15 at the 75th percentile line, 17 at the 50th, and 11 with danger stopped. Other ways of combining the two lists had been tried as well: averaging the two scores gave about 11, and taking turns with goals plus assists first gave 16. **It cannot change the verdict.** It is not a baseline.
+
+The rule:
+
+- In each outfield position, take ScoutLens's 1st pick, then the 1st pick of goals plus assists, then each one's 2nd, and so on until there are five names. A name already on the list is skipped.
+- Both orders are the full rankings the two rules use for their own picks, in every sensitivity check. The top-3 check stops at three names.
+- It gets the same exact random odds, intervals and sensitivity checks as the other rules.
+- It is not counted in "Also picked by".
+
+ScoutLens goes first because it is the tool being tested, not because of the score.
