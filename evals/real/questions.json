@@ -1,0 +1,261 @@
+[
+  {
+    "id": "S1",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["Who are the best strikers by goals per 90?"]
+  },
+  {
+    "id": "S2",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["Find players similar to the top scorer"]
+  },
+  {
+    "id": "S3",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["Which young players have played the most minutes?"]
+  },
+  {
+    "id": "S4",
+    "persona": "opposition",
+    "context": { "view": "home" },
+    "turns": ["Where are Leicester City weakest?"]
+  },
+  {
+    "id": "S5",
+    "persona": "opposition",
+    "context": { "view": "home" },
+    "turns": ["How are Arsenal creating their chances?"]
+  },
+  {
+    "id": "S6",
+    "persona": "match",
+    "context": { "view": "home" },
+    "turns": ["Which stretch of matches changed Leicester City's season?"]
+  },
+  {
+    "id": "S7",
+    "persona": "match",
+    "context": { "view": "home" },
+    "turns": ["How did Arsenal do in their last matches?"]
+  },
+  {
+    "id": "S8",
+    "persona": "season",
+    "context": { "view": "home" },
+    "turns": ["Did Arsenal over or under perform their chances?"]
+  },
+  {
+    "id": "S9",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["Who are the best young strikers?"]
+  },
+  {
+    "id": "S10",
+    "persona": "scouting",
+    "context": { "view": "player", "id": 10960 },
+    "turns": ["How is this player doing this season?"]
+  },
+  {
+    "id": "S11",
+    "persona": "scouting",
+    "context": { "view": "player", "id": 3496 },
+    "turns": ["Where is this player weakest?"]
+  },
+  {
+    "id": "S12",
+    "persona": "opposition",
+    "context": { "view": "team", "id": 22 },
+    "turns": ["How is this team creating chances?"]
+  },
+  {
+    "id": "R1",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["Give me a proper scouting report on Jamie Vardy"]
+  },
+  {
+    "id": "R2",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["What are Mesut Özil's strengths and weaknesses?"]
+  },
+  {
+    "id": "R3",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["Compare Harry Kane and Romelu Lukaku. Who is the better striker and why?"]
+  },
+  {
+    "id": "R4",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["Leicester are losing N'Golo Kanté. Who could replace him?"]
+  },
+  {
+    "id": "R5",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["I need a full-back under 25 who can cross and also defend"]
+  },
+  {
+    "id": "R6",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["Find me a ball-playing centre-back who is also strong in the air"]
+  },
+  {
+    "id": "R7",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["Which players overperformed their xG the most?"]
+  },
+  {
+    "id": "R8",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["Is Riyad Mahrez's finishing sustainable?"]
+  },
+  {
+    "id": "R9",
+    "persona": "season",
+    "context": { "view": "home" },
+    "turns": ["Why did Chelsea have such a bad season?"]
+  },
+  {
+    "id": "R10",
+    "persona": "season",
+    "context": { "view": "home" },
+    "turns": ["Why did Leicester win the league?"]
+  },
+  {
+    "id": "R11",
+    "persona": "opposition",
+    "context": { "view": "team", "id": 1 },
+    "turns": ["We play Arsenal next week. How should we set up against them?"]
+  },
+  {
+    "id": "R12",
+    "persona": "season",
+    "context": { "view": "home" },
+    "turns": ["Which team has the best defence?"]
+  },
+  {
+    "id": "R13",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["Who is the most underrated player in the league?"]
+  },
+  {
+    "id": "R14",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["Which goalkeeper prevented the most goals?"]
+  },
+  {
+    "id": "R15",
+    "persona": "opposition",
+    "context": { "view": "home" },
+    "turns": ["Which teams are most dangerous from set pieces?"]
+  },
+  {
+    "id": "R16",
+    "persona": "match",
+    "context": { "view": "home" },
+    "turns": ["What happened when Leicester played Arsenal?"]
+  },
+  {
+    "id": "R17",
+    "persona": "match",
+    "context": { "view": "replay" },
+    "turns": ["Who were the best players in this match and why?"],
+    "match": ["Leicester City", "Arsenal"]
+  },
+  {
+    "id": "R18",
+    "persona": "opposition",
+    "context": { "view": "home" },
+    "turns": ["Who creates the most chances for Tottenham?"]
+  },
+  {
+    "id": "R19",
+    "persona": "opposition",
+    "context": { "view": "team", "id": 22 },
+    "turns": ["What formation do Leicester usually play?"]
+  },
+  {
+    "id": "R20",
+    "persona": "season",
+    "context": { "view": "home" },
+    "turns": ["What is PPDA and which teams press the most?"]
+  },
+  {
+    "id": "R21",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["What does a false nine do, and who plays like one in this league?"]
+  },
+  {
+    "id": "F1",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["How is Jamie Vardy playing?", "Why?", "Is there anyone better?", "How old are they?"]
+  },
+  {
+    "id": "F2",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": [
+      "Who are the best creative midfielders?",
+      "Which of those is the youngest?",
+      "Compare the top two"
+    ]
+  },
+  {
+    "id": "C1",
+    "persona": "scouting",
+    "context": { "view": "player", "id": 10960 },
+    "turns": ["Explain this card"],
+    "focus": {
+      "card_id": "radar",
+      "title": "Player radar",
+      "scope": { "view": "player", "id": 10960 }
+    }
+  },
+  {
+    "id": "C2",
+    "persona": "scouting",
+    "context": { "view": "player", "id": 10960 },
+    "turns": ["Explain this card"],
+    "focus": {
+      "card_id": "form_trend",
+      "title": "Form trend",
+      "scope": { "view": "player", "id": 10960 }
+    }
+  },
+  {
+    "id": "C3",
+    "persona": "opposition",
+    "context": { "view": "team", "id": 22 },
+    "turns": ["Explain this card"],
+    "focus": {
+      "card_id": "gd_bridge",
+      "title": "Goal difference bridge",
+      "scope": { "view": "team", "id": 22 }
+    }
+  },
+  {
+    "id": "C4",
+    "persona": "scouting",
+    "context": { "view": "player", "id": 10960 },
+    "turns": ["What does this shot map tell me about him?"],
+    "focus": {
+      "card_id": "shot_map",
+      "title": "Shot map",
+      "scope": { "view": "player", "id": 10960 }
+    }
+  }
+]

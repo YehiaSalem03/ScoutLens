@@ -720,6 +720,8 @@ export interface components {
              * @enum {string}
              */
             kind: "data" | "glossary" | "general";
+            /** @description True when this is a checked answer from an earlier time: no model was called. */
+            saved?: boolean;
             /** @description Up to three next questions (one from the writer, checked, the rest built from templates); send one as the next user message. */
             follow_ups?: string[];
         };

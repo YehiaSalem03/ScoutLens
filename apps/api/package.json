@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
-    "ai:usage": "node scripts/ai-usage.mjs"
+    "ai:usage": "node scripts/ai-usage.mjs",
+    "ai:answers": "pnpm build && node dist/ai-answers.js",
+    "ai:warm": "pnpm build && node dist/ai-answers.js warm"
   },
   "devDependencies": {
     "@nestjs/testing": "^11.2.12",

@@ -360,6 +360,17 @@ export class LlmClient {
       : { available: false, reason: BUDGET_REASON, code: 'budget' };
   }
 
+  /** True when a request for the role could go to one of these models now, without a wait. */
+  freeNow(role: LlmRole, models: readonly string[]): boolean {
+    if (!this.deps.config.enabled) return false;
+    return this.deps.config.models[role].some(
+      (ref) =>
+        models.includes(ref.model) &&
+        (this.busy.get(modelKey(ref)) ?? 0) <= this.now() &&
+        this.lanesOf(ref).some((lane) => this.usable(lane)),
+    );
+  }
+
   /** True while the provider has said this lane's daily quota is used up. */
   spentForDay(slot: string, model: string): boolean {
     const rest = this.rests.get(laneId(slot, model));

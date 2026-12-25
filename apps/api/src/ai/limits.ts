@@ -52,7 +52,18 @@ export function laneDefault(provider: string, model: string): RequestLimit | nul
 
 const DESIGN = 'Scout Desk rebuild, 25 Dec 2026 (.plan/PLAN.md, Phase 4): ';
 
-/** Bounds of one chat turn, beside the ones the shared tunables already hold. */
+const SAVED = 'Scout Desk rebuild, 25 Dec 2026 (.plan/PLAN.md, Phase 5): ';
+
+/**
+ * The models whose answer is kept as it is. A saved answer from any other model is asked again once
+ * one of these is free.
+ */
+export const STRONG_MODELS: Tuned<readonly string[]> = {
+  value: ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash'],
+  provenance: 'The three strong models of the write list (.plan/PLAN.md, Phase 1). ADR 0011.',
+};
+
+/** Bounds of the chat, beside the ones the shared tunables already hold. */
 export const CHAT_LIMITS = {
   toolCallsPerRound: {
     value: 5,
@@ -98,5 +109,33 @@ export const CHAT_LIMITS = {
   caveats: {
     value: 2,
     provenance: `${DESIGN}more than two notes under an answer go unread.`,
+  },
+  savedAnswers: {
+    value: 2_000,
+    provenance: `${SAVED}about 10 MB a data version, far above the starters and one person's questions.`,
+  },
+  warmStrongReserve: {
+    value: 5,
+    provenance: `${SAVED}preparing starters leaves each key this many strong requests for questions asked today.`,
+  },
+  warmWaitMs: {
+    value: 5_000,
+    provenance: `${SAVED}a strong model's window is 5 requests a minute, so this is checked often enough.`,
+  },
+  warmWaitMaxMs: {
+    value: 10 * 60_000,
+    provenance: `${SAVED}past this the strong models are overloaded, and the run is better left for later.`,
+  },
+  warmRetryMs: {
+    value: 60_000,
+    provenance: `${SAVED}a per-minute limit lifts after a minute.`,
+  },
+  evalParallel: {
+    value: 6,
+    provenance: `${SAVED}six conversations at once stay inside the lookup model's per-minute limit.`,
+  },
+  warmAttempts: {
+    value: 3,
+    provenance: `${SAVED}three tries a minute apart outlast a rate limit; more means something is down.`,
   },
 } as const satisfies Record<string, Tuned<number>>;

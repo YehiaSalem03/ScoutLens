@@ -16,7 +16,11 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: true,
     rollupOptions: {
-      input: { main: 'src/main.ts', 'gen-openapi': 'src/openapi/gen-openapi.ts' },
+      input: {
+        main: 'src/main.ts',
+        'gen-openapi': 'src/openapi/gen-openapi.ts',
+        'ai-answers': 'src/scripts/ai-answers.ts',
+      },
       output: { entryFileNames: '[name].js', format: 'esm' },
     },
   },

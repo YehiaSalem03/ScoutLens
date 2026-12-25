@@ -4,6 +4,7 @@ export const PACKAGE_NAME = '@scoutlens/shared';
 export * from './archetypes';
 export * from './bands';
 export * from './card';
+export * from './chat-starters';
 export * from './dashboard';
 export * from './facts';
 export * from './glossary';

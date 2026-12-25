@@ -9,6 +9,7 @@
     "test": "vitest run",
     "eval": "node scripts/run.mjs",
     "eval:record": "node scripts/run.mjs --record",
+    "eval:real": "node real/run.mjs",
     "--fixtures": "node scripts/run.mjs --fixtures",
     "--live": "node scripts/run.mjs --live",
     "--record": "node scripts/run.mjs --record"

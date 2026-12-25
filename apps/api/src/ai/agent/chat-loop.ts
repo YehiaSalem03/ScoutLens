@@ -93,6 +93,8 @@ export interface ChatResult {
   followUps: string[];
   /** Model calls made. */
   rounds: number;
+  /** The model that wrote the words shown; null when code wrote them. */
+  model: string | null;
   /** data: from tool results; glossary: a term defined from the glossary; general: model knowledge. */
   kind: 'data' | 'glossary' | 'general';
 }
@@ -194,6 +196,17 @@ class Stop extends Error {
 
 const cancelled = () => new Stop('provider', 'The request was cancelled.');
 
+/** What a model wrote, and which model. */
+interface Draft {
+  text: string;
+  model: string | null;
+}
+
+const draftOf = (result: LlmResult): Draft => ({
+  text: extractAnswer(result.content),
+  model: result.requestedModel ?? null,
+});
+
 /** One turn's working state: the calls it has made and what they brought back. */
 class Turn {
   readonly state = new AgentState();
@@ -259,7 +272,7 @@ class Turn {
   }
 
   /** The strong models write; when none can in time, the light one does, through the same checks. */
-  async write(messages: LlmMessage[]): Promise<string> {
+  async write(messages: LlmMessage[]): Promise<Draft> {
     let result: LlmResult;
     const started = Date.now();
     try {
@@ -276,10 +289,10 @@ class Turn {
     } finally {
       this.writingMs += Date.now() - started;
     }
-    const text = extractAnswer(result.content);
-    if (!text)
+    const draft = draftOf(result);
+    if (!draft.text)
       throw new Stop('output', 'The AI returned no answer, so the computed summary is shown.');
-    return text;
+    return draft;
   }
 
   /** Runs one reply's tool calls and returns the messages that answer them. */
@@ -339,6 +352,7 @@ class Turn {
       cards: [],
       followUps: [],
       rounds: this.calls,
+      model: null,
       kind: 'data',
       ...fields,
     };
@@ -362,8 +376,8 @@ class Turn {
   }
 
   /** A general answer passes the validator's general profile, with one repair. */
-  async general(draft: string, role: LlmRole, messages: LlmMessage[]): Promise<ChatResult> {
-    let text = draft;
+  async general(draft: Draft, role: LlmRole, messages: LlmMessage[]): Promise<ChatResult> {
+    let { text, model } = draft;
     for (let attempt = 0; ; attempt += 1) {
       const body = text.replace(GENERAL_MARKER, '').trim();
       const verdict = validate(body, {
@@ -382,6 +396,7 @@ class Turn {
           reason: null,
           fallbackCause: null,
           kind: 'general',
+          model,
         });
       if (attempt > 0)
         throw new Stop(
@@ -393,7 +408,7 @@ class Turn {
         { role: 'assistant', content: text.slice(0, 2_000) },
         { role: 'user', content: chatRepairMessage(verdict.violations) },
       ];
-      text = extractAnswer((await this.call(role, 'answer', again)).content);
+      ({ text, model } = draftOf(await this.call(role, 'answer', again)));
     }
   }
 
@@ -462,10 +477,11 @@ async function lookUp(
       messages.push(...(await turn.runCalls(result, offered)));
       continue;
     }
-    const text = extractAnswer(result.content);
+    const reply = draftOf(result);
+    const { text } = reply;
     if (!GENERAL_MARKER.test(text) || turn.state.queried) break;
     const refusal = turn.generalRefusal();
-    if (!refusal) return turn.general(text, 'lookup', messages);
+    if (!refusal) return turn.general(reply, 'lookup', messages);
     if (nudged) break;
     nudged = true;
     messages.push({ role: 'assistant', content: text.slice(0, 2_000) });
@@ -545,18 +561,18 @@ async function writeAnswer({
     context;
   input.mode?.onWriting?.();
   let messages = writerRequest(turn, system(true));
-  let draft = await turn.write(messages);
+  let { text: draft, model } = await turn.write(messages);
   const need = NEED_MARKER.exec(draft);
   if (need) {
     await lookUpMore(turn, lookupMessages, offered, draft.slice(need[0].length));
     input.mode?.onWriting?.();
     messages = writerRequest(turn, system(false));
-    draft = await turn.write(messages);
+    ({ text: draft, model } = await turn.write(messages));
     if (NEED_MARKER.test(draft))
       throw new Stop('output', 'The AI could not answer, so the computed summary is shown.');
   }
   if (GENERAL_MARKER.test(draft)) {
-    if (!turn.generalRefusal()) return turn.general(draft, 'write', messages);
+    if (!turn.generalRefusal()) return turn.general({ text: draft, model }, 'write', messages);
     draft = draft.replace(GENERAL_MARKER, '');
   }
 
@@ -575,13 +591,15 @@ async function writeAnswer({
       `chat answer failed the check (${first.problems.map((p) => p.code).join(',')}); asking again`,
     );
     let second = first;
+    let secondModel = model;
     try {
       const retried = await turn.write([
         ...messages,
         { role: 'assistant', content: draft.slice(0, 4_000) },
         { role: 'user', content: retryMessage(first.problems) },
       ]);
-      second = inspect(retried.replace(GENERAL_MARKER, ''), ctx);
+      second = inspect(retried.text.replace(GENERAL_MARKER, ''), ctx);
+      secondModel = retried.model;
     } catch (e) {
       if (!(e instanceof Stop || e instanceof LlmError)) throw e;
     }
@@ -590,6 +608,8 @@ async function writeAnswer({
     if (body === null && second !== first) {
       body = keepWhatHolds(first.body, ctx);
       next = first.next;
+    } else {
+      model = secondModel;
     }
   }
   if (body === null) {
@@ -607,6 +627,7 @@ async function writeAnswer({
   );
   return turn.finish({
     ...answer,
+    model,
     source: 'ai',
     basis: AI_BASIS,
     available: true,

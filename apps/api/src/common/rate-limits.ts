@@ -21,6 +21,14 @@ const ONE_DAY_MS = 86_400_000;
 /** Marks a route that spends model calls on a visitor's question; card commentary is not one. */
 export const AiQuestion = () => SetMetadata(AI_QUESTION, true);
 
+const NO_MODEL_NEEDED = Symbol('scoutlens:no-model-needed');
+type Marked = Request & { [NO_MODEL_NEEDED]?: boolean };
+
+/** Set before the guards run, on a question a saved answer covers: it costs no daily question. */
+export function markNoModelNeeded(req: Request): void {
+  (req as Marked)[NO_MODEL_NEEDED] = true;
+}
+
 function isOwnWebRequest(env: Env, context: ExecutionContext): boolean {
   const req = context.switchToHttp().getRequest<Request>();
   return env.TRUST_PROXY && req.headers['x-forwarded-for'] === undefined;
@@ -50,6 +58,7 @@ export function throttlerOptions(env: Env, reflector: Reflector): ThrottlerModul
         // With the AI off, describe search still answers by rules, which cost nothing to count.
         skipIf: (context) =>
           !env.AI_ENABLED ||
+          context.switchToHttp().getRequest<Marked>()[NO_MODEL_NEEDED] === true ||
           !reflector.getAllAndOverride<boolean>(AI_QUESTION, [
             context.getHandler(),
             context.getClass(),

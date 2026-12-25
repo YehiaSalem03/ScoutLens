@@ -1,5 +1,8 @@
+import { mkdtempSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -9,7 +12,7 @@ import { AppModule } from '../src/app.module';
 import { StreamRegistry } from '../src/common/stream-registry';
 import { configureApp } from '../src/configure-app';
 import { loadEnv } from '../src/config/env';
-import { DATA_DIR } from './paths';
+import { FIXTURE_DB } from './paths';
 import { createTestApp } from './test-app';
 
 const QUESTION = { messages: [{ role: 'user', content: 'Who are the best strikers?' }] };
@@ -67,10 +70,16 @@ function scriptedLlm(steps: Step[]) {
   return { fake, requests, count: () => calls };
 }
 
+/** A data folder per scripted app, so an answer one test saves is never given to another. */
+const dirs: string[] = [];
+
 async function appWith(fake: unknown): Promise<INestApplication> {
+  const dir = mkdtempSync(join(tmpdir(), 'chat-stream-'));
+  dirs.push(dir);
   const env = loadEnv({
     NODE_ENV: 'test',
-    DATA_DIR,
+    DATA_DIR: dir,
+    DUCKDB_PATH: FIXTURE_DB,
     DATA_SCOPE: 'fixture',
     LOG_LEVEL: 'silent',
     AI_ENABLED: '1',
@@ -89,6 +98,7 @@ let app: INestApplication | undefined;
 afterEach(async () => {
   await app?.close();
   app = undefined;
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
 describe('POST /ai/chat/stream with no provider configured', () => {

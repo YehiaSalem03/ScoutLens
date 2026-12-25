@@ -11,7 +11,14 @@ import { LlmClient } from '../llm/llm-client';
 import { KnownNamesService } from '../narration/known-names.service';
 import { Limiter } from '../narration/limiter';
 import type { KnownName } from '../grounding/validator';
-import { runChat, type ChatLlm, type ChatResult } from './chat-loop';
+import { servedResponse, SavedAnswers } from './answer-store';
+import {
+  runChat,
+  type ChatFallbackCause,
+  type ChatLlm,
+  type ChatResult,
+  type LoopMode,
+} from './chat-loop';
 import type { AgentDeps } from './tools';
 import type { ChatEvent, ChatRequestDto, ChatResponse } from './chat.schemas';
 import { ScoutDataService } from './data/scout-data.service';
@@ -19,8 +26,9 @@ import { ScoutDataService } from './data/scout-data.service';
 /**
  * POST /ai/chat's service: wires the read-only services into the loop and maps its result.
  *
- * Design position: no chat is stored (no accounts, PLAN section 4 "not ported": chat_memory). The
- * state of a turn lives in the loop and dies with it, so there is nothing to leak between users.
+ * Design position: no conversation is stored (no accounts, PLAN section 4 "not ported":
+ * chat_memory). The state of a turn lives in the loop and dies with it. The one thing kept is a
+ * checked answer to a first question (see answer-store), which is given again without a model call.
  * Concurrency is bounded because one turn can make several sequential model calls.
  */
 @Injectable()
@@ -39,9 +47,23 @@ export class AgentService {
     @Inject(SquadLabService) private readonly squadLab: SquadLabService,
     @Inject(MatchesService) private readonly matches: MatchesService,
     @Inject(ScoutDataService) private readonly data: ScoutDataService,
+    @Inject(SavedAnswers) private readonly saved: SavedAnswers,
   ) {}
 
   async chat(body: ChatRequestDto): Promise<ChatResponse> {
+    return (await this.turn(body)).response;
+  }
+
+  /**
+   * One turn: the saved answer when there is one, else the loop, whose checked first answer is
+   * saved. `cause` says why no model's words are shown, for `ai:warm`.
+   */
+  async turn(
+    body: ChatRequestDto,
+    mode: LoopMode = {},
+  ): Promise<{ response: ChatResponse; cause: ChatFallbackCause | null }> {
+    const found = await this.saved.find(body);
+    if (found?.serve && found.hit) return { response: servedResponse(found.hit), cause: null };
     const result = await this.withLoopDeps((deps) =>
       runChat({
         ...deps,
@@ -49,10 +71,16 @@ export class AgentService {
         context: body.context,
         focus: body.focus,
         persona: body.persona,
+        mode,
         logger: { warn: (m) => this.logger.warn(m), log: (m) => this.logger.log(m) },
       }),
     );
-    return toResponse(result);
+    const response = toResponse(result);
+    if (found && result.source === 'ai') this.saved.save(found, body, result.model, response);
+    // Asking a lighter answer's question again failed: the checked one still stands.
+    else if (found?.hit)
+      return { response: servedResponse(found.hit), cause: result.fallbackCause };
+    return { response, cause: result.fallbackCause };
   }
 
   /**
@@ -68,32 +96,22 @@ export class AgentService {
     emit({ type: 'start' });
     let n = 0;
     try {
-      const result = await this.withLoopDeps((deps) =>
-        runChat({
-          ...deps,
-          messages: body.messages,
-          context: body.context,
-          focus: body.focus,
-          persona: body.persona,
-          mode: {
-            aborted,
-            onWriting: () => emit({ type: 'writing' }),
-            onStep: (step) => {
-              n += 1;
-              emit({
-                type: 'step',
-                n,
-                tool: step.tool,
-                handle: step.handle,
-                ok: step.ok,
-                note: step.note,
-              });
-            },
-          },
-          logger: { warn: (m) => this.logger.warn(m), log: (m) => this.logger.log(m) },
-        }),
-      );
-      emit({ type: 'answer', response: toResponse(result) });
+      const { response } = await this.turn(body, {
+        aborted,
+        onWriting: () => emit({ type: 'writing' }),
+        onStep: (step) => {
+          n += 1;
+          emit({
+            type: 'step',
+            n,
+            tool: step.tool,
+            handle: step.handle,
+            ok: step.ok,
+            note: step.note,
+          });
+        },
+      });
+      emit({ type: 'answer', response });
     } catch (e) {
       this.logger.error(`streamed chat failed: ${String(e)}`);
       emit({ type: 'error', message: 'The analyst could not answer. Try again.' });

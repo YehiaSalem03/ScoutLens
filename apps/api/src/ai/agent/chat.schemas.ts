@@ -152,6 +152,10 @@ export const chatResponseSchema = z.object({
     .describe(
       'data: built from tool results. glossary: a ScoutLens term defined from the glossary. general: general football knowledge, not from the data (the web labels it so).',
     ),
+  saved: z
+    .boolean()
+    .optional()
+    .describe('True when this is a checked answer from an earlier time: no model was called.'),
   follow_ups: z
     .array(z.string())
     .optional()
