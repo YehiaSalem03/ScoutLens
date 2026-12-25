@@ -5,7 +5,9 @@ import { TEAM_BUILDERS } from './builders';
 import {
   type PositionRow,
   type SetPieceTotalRow,
+  type TargetPoolRow,
   type TargetRow,
+  type TargetRule,
   type TeamCtx,
   type TeamMatchRow,
   type TeamSeasonRow,
@@ -110,6 +112,8 @@ function ctx(
     sp: [number, number];
     totals: SetPieceTotalRow[];
     targets: Partial<Record<PositionGroupId, TargetRow[]>>;
+    targetRule: TargetRule;
+    pool: Partial<Record<PositionGroupId, TargetPoolRow[]>>;
   }> = {},
 ): TeamCtx {
   const memo = new Map<string, Promise<unknown>>();
@@ -124,6 +128,8 @@ function ctx(
     setPiece: async () => ({ set_piece_xg: over.sp?.[0] ?? 0, total_xg: over.sp?.[1] ?? 0 }),
     setPieceTotals: async () => over.totals ?? setPieceRows(),
     targets: async (group, limit) => (over.targets?.[group] ?? []).slice(0, limit),
+    targetRule: over.targetRule ?? 'all_round',
+    targetPool: async (group) => over.pool?.[group] ?? [],
     memo: (k, make) => {
       if (!memo.has(k)) memo.set(k, make());
       return memo.get(k) as Promise<never>;
@@ -376,6 +382,95 @@ describe('weak positions targets', () => {
     const st = card.rows.find((r) => r['position_group'] === 'ST')!;
     expect((cb['targets'] as TargetRow[]).map((t) => t.name)).toEqual(['P1', 'P2', 'P3']);
     expect(st['targets']).toBeUndefined();
+  });
+
+  const invented = (
+    id: number,
+    name: string,
+    percentiles: Record<string, number>,
+  ): TargetPoolRow => ({
+    player_id: id,
+    name,
+    team: 'Rovers',
+    minutes: 2000,
+    role_label: null,
+    percentiles,
+  });
+
+  /** A finisher for the Poacher type, a maker for the Creative striker type. */
+  const strikers = [
+    invented(1, 'Finn Sharp', { np_goals: 90, npxg: 90, box_touches: 90, np_shots: 90, xa: 20 }),
+    invented(2, 'May Cole', { xa: 80, key_passes: 80, npxg: 60, passes_into_box: 80 }),
+  ];
+
+  const weakStriker: PositionRow[] = [
+    { position_group: 'ST', weighted_percentile: 10, minutes: 3000 },
+  ];
+
+  async function strikerRow(over: Parameters<typeof ctx>[0]) {
+    const card = (
+      await buildWeakPositions(ctx({ positions: weakStriker, pool: { ST: strikers }, ...over }))
+    ).toCard();
+    return card.rows[0] as {
+      targets: TargetRow[];
+      types: {
+        id: string;
+        players: TargetRow[];
+        empty_reason: string | null;
+        search: { profile: string; weights: string; min: string | null; minMinutes: number };
+      }[];
+    };
+  }
+
+  it("lists each type's players with the search that ranks them the same way", async () => {
+    const equal = [target(9, 'Equal Average', 70)];
+    const row = await strikerRow({ targets: { ST: equal } });
+    expect(row.targets).toEqual(equal);
+    expect(row.types.map((t) => t.id)).toEqual(['poacher', 'pressing-forward', 'creative-striker']);
+    const [poacher, pressing, creative] = row.types;
+    expect(poacher!.players.map((p) => p.name)).toEqual(['Finn Sharp']);
+    expect(poacher!.players[0]).toMatchObject({ type_label: 'Poacher', weighted_percentile: 90 });
+    expect(poacher!.empty_reason).toBeNull();
+    expect(poacher!.search).toEqual({
+      pos: 'ST',
+      profile: 'poacher',
+      weights: 'np_goals:3,npxg:3,box_touches:2,np_shots:1',
+      min: 'box_touches:50',
+      minMinutes: 900,
+    });
+    expect(creative!.players.map((p) => p.name)).toEqual(['May Cole', 'Finn Sharp']);
+    expect(creative!.search.min).toBeNull();
+    expect(pressing!.players).toEqual([]);
+    expect(pressing!.empty_reason).toContain('900 minutes');
+    expect(pressing!.empty_reason).toContain('at the 60th percentile or higher');
+  });
+
+  it('puts the mix of types first when the rule is by type', async () => {
+    const row = await strikerRow({ targetRule: 'by_type', targets: { ST: [target(9, 'No', 1)] } });
+    expect(row.targets.map((t) => [t.name, t.type_label])).toEqual([
+      ['Finn Sharp', 'Poacher'],
+      ['May Cole', 'Creative striker'],
+    ]);
+  });
+
+  it('says so when nobody can be suggested for a type', async () => {
+    const row = await strikerRow({ pool: {} });
+    expect(row.types.every((t) => t.players.length === 0)).toBe(true);
+    expect(row.types[0]!.empty_reason).toContain('has ranked figures');
+  });
+
+  it('keeps the equal average for goalkeepers, who have no types', async () => {
+    const card = (
+      await buildWeakPositions(
+        ctx({
+          positions: [{ position_group: 'GK', weighted_percentile: 10, minutes: 3000 }],
+          targetRule: 'by_type',
+          targets: { GK: [target(1, 'Gil Keeper', 80)] },
+        }),
+      )
+    ).toCard();
+    expect(card.rows[0]!['targets']).toHaveLength(1);
+    expect(card.rows[0]!['types']).toBeUndefined();
   });
 
   it('the actions card lists a target as evidence on the weak-position action', async () => {

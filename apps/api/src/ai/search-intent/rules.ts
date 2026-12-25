@@ -51,6 +51,78 @@ const ARCHETYPE_PHRASES: ReadonlyArray<readonly [string, readonly string[]]> = [
     'pressing-forward',
     ['pressing forward', 'pressing striker', 'high pressing striker', 'pressing'],
   ],
+  [
+    'aerial-stopper',
+    [
+      'aerial stopper',
+      'aerial centre back',
+      'aerial center back',
+      'aerial defender',
+      'aerially dominant centre back',
+      'aerially dominant center back',
+      'aerially dominant defender',
+    ],
+  ],
+  [
+    'defend-first-full-back',
+    [
+      'defend first full back',
+      'defend first fullback',
+      'defence first full back',
+      'defensive full back',
+      'defensive fullback',
+      'defensive wing back',
+      'defensive wingback',
+    ],
+  ],
+  ['deep-playmaker', ['deep playmaker', 'deep lying playmaker', 'regista']],
+  [
+    'chance-creating-midfielder',
+    [
+      'chance creating midfielder',
+      'chance creating central midfielder',
+      'creative midfielder',
+      'creative central midfielder',
+    ],
+  ],
+  [
+    'chance-creating-attacker',
+    [
+      'chance creating attacker',
+      'chance creating winger',
+      'chance creating attacking midfielder',
+      'creative attacker',
+      'creative winger',
+      'creative attacking midfielder',
+      'creative wide forward',
+      'playmaking winger',
+    ],
+  ],
+  [
+    'goal-scoring-attacker',
+    [
+      'goal scoring attacker',
+      'goalscoring attacker',
+      'goal scoring winger',
+      'goalscoring winger',
+      'goal scoring attacking midfielder',
+      'goal scoring wide forward',
+      'inside forward',
+    ],
+  ],
+  [
+    'creative-striker',
+    [
+      'creative striker',
+      'creative forward',
+      'creative centre forward',
+      'creative center forward',
+      'chance creating striker',
+      'chance creating forward',
+      'false nine',
+      'false 9',
+    ],
+  ],
 ];
 
 const POSITION_PHRASES: ReadonlyArray<readonly [PositionGroupId, readonly string[]]> = [
@@ -224,7 +296,7 @@ export function matchRules(text: string): RulesResult {
   };
   const extra: string[] = [];
 
-  // Presets first: "ball-playing centre-back" must not be read as the position "centre-back" alone.
+  // Types first: "ball-playing centre-back" must not be read as the position "centre-back" alone.
   const candidates = ARCHETYPE_PHRASES.flatMap(([id, phrases]) =>
     phrases.map((p) => [id, p] as const),
   ).sort((a, b) => b[1].split(' ').length - a[1].split(' ').length);
@@ -348,7 +420,7 @@ export function matchRules(text: string): RulesResult {
   }
   if (grounded.filters.archetype) {
     const preset = archetypeById(grounded.filters.archetype);
-    if (preset) notes.push(`Started from the ${preset.label.toLowerCase()} profile.`);
+    if (preset) notes.push(`Started from the ${preset.label.toLowerCase()} type.`);
   }
   return { filters: grounded.filters, notes, unsupported: leftovers(toks, used) };
 }

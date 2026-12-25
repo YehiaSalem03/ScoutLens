@@ -537,6 +537,110 @@ describe('WeakPositions targets', () => {
   });
 });
 
+describe('WeakPositions player types', () => {
+  const player = (id: number, name: string, type_label: string, score: number) => ({
+    player_id: id,
+    name,
+    team: 'Rovers',
+    weighted_percentile: score,
+    minutes: 2000,
+    role_label: null,
+    type_id: type_label.toLowerCase().replaceAll(' ', '-'),
+    type_label,
+  });
+  const search = { pos: 'ST', weights: 'np_goals:3,npxg:3', minMinutes: 900 };
+  const typed = (targets: unknown[], meta: Record<string, unknown>) =>
+    card({
+      id: 'weak_positions',
+      type: 'bar',
+      meta,
+      rows: [
+        {
+          position_group: 'ST',
+          label: 'Striker',
+          weighted_percentile: 12,
+          minutes: 3100,
+          status: 'weak',
+          search: { pos: 'ST' },
+          targets,
+          types: [
+            {
+              id: 'poacher',
+              label: 'Poacher',
+              search: { ...search, profile: 'poacher', min: 'box_touches:50' },
+              players: [player(1, 'Finn Sharp', 'Poacher', 90)],
+              empty_reason: null,
+            },
+            {
+              id: 'pressing-forward',
+              label: 'Pressing forward',
+              search: { ...search, profile: 'pressing-forward', min: null },
+              players: [],
+              empty_reason: 'No player meets this type.',
+            },
+          ],
+        },
+      ],
+    });
+  const equal = [
+    {
+      player_id: 5,
+      name: 'Equal Average',
+      team: 'Town',
+      weighted_percentile: 70,
+      minutes: 1800,
+      role_label: null,
+    },
+  ];
+
+  it('shows the equal average first, then a chosen type with its search', async () => {
+    const user = userEvent.setup();
+    render(<WeakPositions card={typed(equal, { target_rule: 'all_round' })} comp="2_27" />);
+    const list = screen.getByTestId('position-targets');
+    expect(within(list).getByRole('button', { name: 'All-round' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(list).toHaveTextContent('Equal Average');
+    expect(list).not.toHaveTextContent('Finn Sharp');
+
+    within(list).getByRole('button', { name: 'Poacher' }).focus();
+    await user.keyboard('{Enter}');
+    expect(within(list).getByRole('link', { name: 'Finn Sharp' })).toBeInTheDocument();
+    expect(list).toHaveTextContent('Type score 90 · 2000 min');
+    expect(list).not.toHaveTextContent('Equal Average');
+    const link = within(list).getByRole('link', { name: 'Open the poacher search' });
+    const query = new URL(link.getAttribute('href')!, 'http://x').searchParams;
+    expect(Object.fromEntries(query)).toEqual({
+      pos: 'ST',
+      comp: '2_27',
+      profile: 'poacher',
+      weights: 'np_goals:3,npxg:3',
+      min: 'box_touches:50',
+      minMinutes: '900',
+    });
+  });
+
+  it('says why a type lists nobody', async () => {
+    const user = userEvent.setup();
+    render(<WeakPositions card={typed(equal, { target_rule: 'all_round' })} comp="2_27" />);
+    await user.click(screen.getByRole('button', { name: 'Pressing forward' }));
+    expect(screen.getByTestId('position-targets')).toHaveTextContent('No player meets this type.');
+  });
+
+  it("names each player's type when the first list is the mix of types", () => {
+    const mix = [player(1, 'Finn Sharp', 'Poacher', 90)];
+    render(<WeakPositions card={typed(mix, { target_rule: 'by_type' })} comp="2_27" />);
+    const list = screen.getByTestId('position-targets');
+    expect(within(list).getByRole('button', { name: 'Mix of types' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(list).toHaveTextContent('Type: Poacher');
+    expect(list).toHaveTextContent('best place in any type');
+  });
+});
+
 describe('ActionsPanel', () => {
   const action = {
     fingerprint: 'weak_position:1:2_27:CB',

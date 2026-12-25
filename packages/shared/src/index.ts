@@ -12,4 +12,5 @@ export * from './names';
 export * from './ordinal';
 export * from './positions';
 export * from './tunables';
+export * from './type-shortlist';
 export * from './windows';

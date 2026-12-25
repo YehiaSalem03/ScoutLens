@@ -36,6 +36,22 @@ describe('matchRules', () => {
       minMinutes: null,
       unsupported: ['under 900 minutes'],
     },
+    { text: 'aerial stoppers', pos: 'CB', archetype: 'aerial-stopper' },
+    { text: 'aerially dominant centre-back', pos: 'CB', archetype: 'aerial-stopper' },
+    { text: 'defend-first full-back', pos: 'FB', archetype: 'defend-first-full-back' },
+    { text: 'defensive fullback', pos: 'FB', archetype: 'defend-first-full-back' },
+    { text: 'deep playmaker', pos: 'DM_CM', archetype: 'deep-playmaker' },
+    { text: 'deep-lying playmaker', pos: 'DM_CM', archetype: 'deep-playmaker' },
+    { text: 'creative midfielder', pos: 'DM_CM', archetype: 'chance-creating-midfielder' },
+    { text: 'chance-creating midfielder', pos: 'DM_CM', archetype: 'chance-creating-midfielder' },
+    { text: 'creative winger', pos: 'AM_W', archetype: 'chance-creating-attacker' },
+    { text: 'creative attacking midfielder', pos: 'AM_W', archetype: 'chance-creating-attacker' },
+    { text: 'goal-scoring winger', pos: 'AM_W', archetype: 'goal-scoring-attacker' },
+    { text: 'inside forward', pos: 'AM_W', archetype: 'goal-scoring-attacker' },
+    { text: 'creative striker', pos: 'ST', archetype: 'creative-striker' },
+    { text: 'false nine', pos: 'ST', archetype: 'creative-striker' },
+    { text: 'creative full back', pos: 'FB', archetype: 'creative-full-back' },
+    { text: 'defensive midfielder', pos: 'DM_CM', archetype: null },
   ];
 
   it.each(table)('reads "$text"', (row) => {
@@ -55,7 +71,7 @@ describe('matchRules', () => {
     expect(r.filters.weights.map((w) => w.metric_id)).toContain('np_goals');
     expect(r.filters.min.length).toBeGreaterThan(0);
     expect(r.filters.minMinutes).toBe(900);
-    expect(r.notes.join(' ')).toMatch(/poacher profile/);
+    expect(r.notes.join(' ')).toMatch(/poacher type/);
   });
 
   it('explains how it read "young"', () => {

@@ -49,12 +49,51 @@ function view(searchParams: string, onUrlUpdate?: OnUrlUpdateFunction, excluded 
 
 const SCORED = '?pos=CB&weights=progressive_passes:3,pass_completion_pct:2&min=interceptions:60';
 
-describe('Start from a profile', () => {
-  it('lists the seven presets and writes position, weights, floors and minutes to the URL', async () => {
+describe('Start from a type', () => {
+  it('groups all fourteen types by position when none is chosen', () => {
+    view('');
+    const all = screen.getByRole('group', { name: 'Player types' });
+    expect(within(all).getAllByRole('button')).toHaveLength(14);
+    expect(
+      within(all)
+        .getAllByRole('heading', { level: 4 })
+        .map((h) => h.textContent),
+    ).toEqual(['Centre-back', 'Full-back', 'Midfielder', 'Attacking mid / winger', 'Striker']);
+    const strikers = within(all).getByRole('list', { name: 'Striker' });
+    expect(within(strikers).getAllByRole('button')).toHaveLength(3);
+  });
+
+  it('shows only the types of the chosen position, with their descriptions', () => {
+    view('?pos=DM_CM');
+    const all = screen.getByRole('group', { name: 'Player types' });
+    expect(within(all).getAllByRole('list')).toHaveLength(1);
+    expect(within(all).getAllByRole('button')).toHaveLength(4);
+    expect(
+      within(all).getByRole('button', { name: /Deep playmaker.*forward passing/ }),
+    ).toBeVisible();
+  });
+
+  it('says why there are no types for goalkeepers', () => {
+    view('?pos=GK');
+    const all = screen.getByRole('group', { name: 'Player types' });
+    expect(within(all).queryByRole('button')).toBeNull();
+    expect(screen.getByText(/There are no types for this position/)).toBeVisible();
+  });
+
+  it('chooses a type from the keyboard and keeps focus on it', async () => {
+    view('');
+    const button = screen.getByRole('button', { name: 'Creative striker' });
+    button.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(await screen.findByRole('button', { name: /Creative striker/ })).toHaveFocus();
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: 'Aerial stopper' })).toBeNull();
+  });
+
+  it('writes position, weights, floors and minutes to the URL', async () => {
     const updates: string[] = [];
     view('', ({ queryString }) => updates.push(queryString));
-    const list = screen.getByRole('list', { name: 'Player profiles' });
-    expect(within(list).getAllByRole('button')).toHaveLength(7);
+    const list = screen.getByRole('list', { name: 'Striker' });
     await userEvent.click(within(list).getByRole('button', { name: /Poacher/ }));
     const url = new URLSearchParams(updates.at(-1));
     expect(url.get('pos')).toBe('ST');
@@ -63,10 +102,10 @@ describe('Start from a profile', () => {
     expect(url.get('profile')).toBe('poacher');
   });
 
-  it('marks the chosen profile as pressed', () => {
+  it('marks the chosen type as pressed', () => {
     view('?pos=ST&weights=np_goals:3&profile=poacher');
     expect(screen.getByRole('button', { name: /Poacher/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: /Creative full-back/ })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /Pressing forward/ })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
@@ -116,16 +155,16 @@ describe('criteria chips', () => {
     expect(url.get('min')).toBeNull();
   });
 
-  it('opens the reasons behind a profile', async () => {
+  it('opens the reasons behind a type', async () => {
     view(
       '?pos=ST&weights=np_goals:3,npxg:3,box_touches:2,np_shots:1&min=box_touches:50&profile=poacher',
     );
-    const toggle = screen.getByRole('button', { name: 'How this profile is built' });
+    const toggle = screen.getByRole('button', { name: 'How this type is built' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText(/A poacher lives in the penalty area/)).toBeVisible();
-    expect(screen.queryByText(/You have changed this profile/)).toBeNull();
+    expect(screen.queryByText(/You have changed this type/)).toBeNull();
   });
 
   it('is absent when no criteria are set', () => {

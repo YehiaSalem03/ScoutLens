@@ -329,9 +329,12 @@ export const strings = {
         `${hasTeam ? ', ' : ''}${position}, age ${age}, ${minutes.toLocaleString('en-GB')} min`,
     },
     profiles: {
-      title: 'Start from a profile',
-      hint: 'Pick a style of player. ScoutLens fills in the position, the metrics and how much each one counts. You can change any of it.',
-      group: 'Player profiles',
+      title: 'Start from a type',
+      hint: 'Pick a type of player. ScoutLens fills in the position, the metrics and how much each one counts. You can change any of it.',
+      group: 'Player types',
+      onePosition: 'To see the types for every position, choose All positions below.',
+      noTypes:
+        'There are no types for this position. Choose All positions below to see the others.',
     },
     describe: {
       modeLabel: 'Search by',
@@ -350,13 +353,13 @@ export const strings = {
       readByAi: 'Read by AI',
       readByRules: 'Matched without AI',
       aiOffNote: (reason: string | null) =>
-        `${reason ? `${reason} ` : ''}ScoutLens matched the words it knows: profile names, positions, ages and minutes.`,
+        `${reason ? `${reason} ` : ''}ScoutLens matched the words it knows: type names, positions, ages and minutes.`,
       fallbackNote: (reason: string | null) =>
         `${reason ? `${reason} ` : ''}ScoutLens matched the words it knows instead.`,
       notInData: (words: string[]) => `Not in this data: ${words.join(', ')}.`,
       appliedNote: 'The filters and chips below are now set. Change any of them.',
       nothingFound:
-        'No filter could be made from that. Name a position or a profile, or add an age or minutes.',
+        'No filter could be made from that. Name a position or a player type, or add an age or minutes.',
       tooFast: 'Too many descriptions in a minute. Wait a moment and try again.',
       failedTitle: 'Could not read your description',
       failedBody: 'The request did not go through. Your filters are unchanged.',
@@ -379,9 +382,9 @@ export const strings = {
         'The score is the weighted average of each metric’s percentile among players in the same position, from 0 to 100.',
       excluded: (n: number) =>
         `${n} ${n === 1 ? 'player is' : 'players are'} left out: too few minutes or attempts to rank on these metrics.`,
-      how: 'How this profile is built',
-      edited: 'You have changed this profile, so the list below no longer matches it exactly.',
-      reasonsLabel: 'Why each metric is in this profile',
+      how: 'How this type is built',
+      edited: 'You have changed this type, so the list below no longer matches it exactly.',
+      reasonsLabel: 'Why each metric is in this type',
       floorLine: (label: string, min: number) => `${label}: at least the ${min}th percentile`,
       minutesLine: (n: number) => `Players need at least ${n} minutes.`,
     },
@@ -1219,6 +1222,18 @@ export const strings = {
         'From other teams in this competition, ranked by the same key-metric percentiles as the group.',
       targetMeta: (percentile: number, minutes: number) =>
         `${ordinal(Math.round(percentile))} percentile · ${Math.round(minutes)} min`,
+      noTargets: 'No player from another team has enough minutes and figures to be listed here.',
+      pickerAria: (label: string) => `Which ${label.toLowerCase()} targets to show`,
+      allRound: 'All-round',
+      mix: 'Mix of types',
+      mixNote:
+        'From other teams in this competition. Players are ranked within each type, then ordered by their best place in any type. The type score is a weighted average of the percentiles that type uses.',
+      typeNote:
+        'From other teams in this competition, ranked by a weighted average of the percentiles this type uses.',
+      playerType: (type: string) => `Type: ${type}`,
+      typeMeta: (score: number, minutes: number) =>
+        `Type score ${Math.round(score)} · ${Math.round(minutes)} min`,
+      typeSearch: (type: string) => `Open the ${type.toLowerCase()} search`,
     },
     actions: {
       risk: 'Address',

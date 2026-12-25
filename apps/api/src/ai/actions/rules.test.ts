@@ -277,6 +277,23 @@ describe('impact, why and evidence', () => {
     expect(rules[0]!.impact).toBeGreaterThan(rules[1]!.impact);
   });
 
+  it('names the type a target was suggested as', () => {
+    const typed = card('weak_positions', {
+      rows: [
+        {
+          position_group: 'ST',
+          label: 'Striker',
+          weighted_percentile: 20,
+          minutes: 3000,
+          status: 'weak',
+          targets: [{ name: 'Ana Silva', weighted_percentile: 88, type_label: 'Creative striker' }],
+        },
+      ],
+    });
+    const action = detectActions(inputs({ weak_positions: typed }))[0]!;
+    expect(action.evidence.at(-1)!.label).toBe('Target: Ana Silva, creative striker');
+  });
+
   it('lists suggested targets as evidence without changing the hash', () => {
     const withTargets = card('weak_positions', {
       rows: [

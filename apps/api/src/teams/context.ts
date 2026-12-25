@@ -1,5 +1,7 @@
 /** What a team card builder may read: loaded once per request, shared by the cards that need it. */
-import type { PositionGroupId } from '@scoutlens/shared';
+import type { PositionGroupId, ShortlistPlayer, TUNABLES } from '@scoutlens/shared';
+
+export type TargetRule = typeof TUNABLES.actions.targetRule.value;
 
 /** One `team_season` row, plus nothing else: builders never join in the builder. */
 export interface TeamSeasonRow {
@@ -59,13 +61,24 @@ export interface PositionRow {
   minutes: number;
 }
 
-/** A player from another team who would lift a weak group: his key-metric percentiles averaged, as the group's are. */
+/** A player from another team who would lift a weak group. */
 export interface TargetRow {
   player_id: number;
   name: string;
   team: string | null;
+  /** The group's key-metric percentiles averaged, or a type's weighted average when a type is named. */
   weighted_percentile: number;
   minutes: number;
+  role_label: string | null;
+  /** The player type that put the player on the list; absent on the equal-average list. */
+  type_id?: string;
+  type_label?: string;
+}
+
+/** A player who could be suggested by type: the percentiles the group's types weigh or floor. */
+export interface TargetPoolRow extends ShortlistPlayer {
+  name: string;
+  team: string | null;
   role_label: string | null;
 }
 
@@ -106,6 +119,10 @@ export interface TeamCtx {
   setPieceTotals(): Promise<SetPieceTotalRow[]>;
   /** Up to `limit` players of other teams in the group, best key-metric percentile first. */
   targets(group: PositionGroupId, limit: number): Promise<TargetRow[]>;
+  /** Which list of targets comes first. */
+  targetRule: TargetRule;
+  /** Every player `targets` could list, with the percentiles the group's types read. */
+  targetPool(group: PositionGroupId): Promise<TargetPoolRow[]>;
   /** Runs `make` once per request per key, so the actions card reuses the cards it reads. */
   memo<T>(key: string, make: () => Promise<T>): Promise<T>;
 }

@@ -118,12 +118,13 @@ export function groundIntent(raw: RawIntent, text: string): GroundedIntent {
   const filters = emptyFilters();
 
   let archetype = raw.archetype ? (archetypeById(raw.archetype) ?? null) : null;
-  if (raw.archetype && !archetype) notes.push(`"${raw.archetype}" is not a profile ScoutLens has.`);
+  if (raw.archetype && !archetype)
+    notes.push(`"${raw.archetype}" is not a player type ScoutLens has.`);
 
   const pos = raw.pos && (POSITION_GROUPS as readonly string[]).includes(raw.pos) ? raw.pos : null;
   if (archetype && pos && archetype.position !== pos) {
     notes.push(
-      `${archetype.label} is a ${archetype.position} profile, but the position asked for is ${pos}, so the profile was not applied.`,
+      `${archetype.label} is a ${archetype.position} type, but the position asked for is ${pos}, so the type was not applied.`,
     );
     archetype = null;
   }

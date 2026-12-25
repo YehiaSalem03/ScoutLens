@@ -183,7 +183,7 @@ test.describe('Home', () => {
     ).toBeDisabled();
     await chips.getByRole('button', { name: 'Lower the weight of Non-penalty goals' }).click();
     await expect(page).toHaveURL(/weights=np_goals:2/);
-    await chips.getByRole('button', { name: 'How this profile is built' }).click();
+    await chips.getByRole('button', { name: 'How this type is built' }).click();
     await expect(chips.getByText(/A poacher lives in the penalty area/)).toBeVisible();
     // Changing the position drops the criteria, which only make sense within one position.
     await page

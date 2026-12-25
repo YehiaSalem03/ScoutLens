@@ -121,10 +121,11 @@ function targetEvidence(row: Record<string, unknown>): EvidenceItem[] {
     const pct = num(t['weighted_percentile']);
     if (!name || pct === null) return [];
     const team = typeof t['team'] === 'string' && t['team'] ? ` (${t['team']})` : '';
+    const type = typeof t['type_label'] === 'string' ? `, ${t['type_label'].toLowerCase()}` : '';
     return [
       {
         card_id: 'weak_positions',
-        label: `Target: ${name}${team}`,
+        label: `Target: ${name}${team}${type}`,
         value: round1(pct),
         unit: 'percentile',
       },

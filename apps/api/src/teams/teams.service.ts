@@ -8,7 +8,14 @@
  * stop the others (`buildDashboard` isolates it).
  */
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { MatchWindow, TUNABLES, keyMetricIds, type Dashboard } from '@scoutlens/shared';
+import {
+  ARCHETYPES,
+  MatchWindow,
+  TUNABLES,
+  keyMetricIds,
+  type Dashboard,
+  type PositionGroupId,
+} from '@scoutlens/shared';
 import { buildDashboard } from '../cards/build-dashboard';
 import { DuckDbService, type Db } from '../data/duckdb.service';
 import { TEAM_BUILDERS } from './builders';
@@ -16,6 +23,7 @@ import type {
   PositionRow,
   SetPieceRow,
   SetPieceTotalRow,
+  TargetPoolRow,
   TargetRow,
   TeamCtx,
   TeamMatchRow,
@@ -38,6 +46,16 @@ const SEASON_COLUMNS = `
   ts.high_turnovers::INTEGER AS high_turnovers, ts.high_turnover_shots::INTEGER AS high_turnover_shots,
   ts.league_rank_high_turnovers::INTEGER AS league_rank_high_turnovers,
   ts.league_rank_high_turnover_shots::INTEGER AS league_rank_high_turnover_shots`;
+
+const TARGET_COLUMNS = `ps.player_id::INTEGER AS player_id, COALESCE(NULLIF(trim(p.nickname), ''), p.name) AS name, t.name AS team`;
+
+/** The measures the group's player types weigh or floor. */
+function typeMetricIds(group: PositionGroupId): string[] {
+  const types = ARCHETYPES.filter((a) => a.position === group);
+  return [
+    ...new Set(types.flatMap((a) => [...a.weights, ...a.thresholds].map((m) => m.metric_id))),
+  ];
+}
 
 interface GlancePlayer {
   player_id: number;
@@ -281,6 +299,33 @@ export class TeamsService {
     };
     const memo = new Map<string, Promise<unknown>>();
     const patterns = TUNABLES.teamView.setPiecePlayPatterns.value;
+    // Who may be suggested: one row per player-season, as the search does; a player with any
+    // minutes for this team is never a target.
+    const eligible = (group: PositionGroupId, metricIds: readonly string[]) => ({
+      sql: `WITH ps AS (
+             SELECT player_id, sum(minutes) AS minutes,
+                    arg_max(position_group, minutes) AS position_group,
+                    arg_max(team_id, minutes) AS team_id,
+                    arg_max(role_label, minutes) AS role_label
+             FROM player_season WHERE comp_season = ? GROUP BY player_id
+           )`,
+      rows: `FROM ps
+           JOIN players p ON p.player_id = ps.player_id
+           LEFT JOIN teams t ON t.team_id = ps.team_id AND t.comp_season = ?
+           JOIN player_season_metric psm ON psm.comp_season = ? AND psm.player_id = ps.player_id AND psm.metric_id IN (${metricIds.map(() => '?').join(', ')})
+           WHERE ps.position_group = ? AND ps.minutes >= ?
+             AND NOT EXISTS (SELECT 1 FROM player_season own WHERE own.player_id = ps.player_id AND own.comp_season = ? AND own.team_id = ?)`,
+      params: [
+        compSeason,
+        compSeason,
+        compSeason,
+        ...metricIds,
+        group,
+        TUNABLES.metrics.minMinutesLeague.value,
+        compSeason,
+        teamId,
+      ],
+    });
     return {
       teamId,
       name,
@@ -346,39 +391,42 @@ export class TeamsService {
       targets: async (group, limit) => {
         const metricIds = keyMetricIds(group);
         if (metricIds.length === 0 || limit <= 0) return [];
-        const marks = metricIds.map(() => '?').join(', ');
-        // One row per player-season, as the search does; a player with any minutes for this team is never a target.
+        const from = eligible(group, metricIds);
         return db.all<TargetRow>(
-          `WITH ps AS (
-             SELECT player_id, sum(minutes) AS minutes,
-                    arg_max(position_group, minutes) AS position_group,
-                    arg_max(team_id, minutes) AS team_id,
-                    arg_max(role_label, minutes) AS role_label
-             FROM player_season WHERE comp_season = ? GROUP BY player_id
-           )
-           SELECT ps.player_id::INTEGER AS player_id, COALESCE(NULLIF(trim(p.nickname), ''), p.name) AS name, t.name AS team,
+          `${from.sql}
+           SELECT ${TARGET_COLUMNS},
                   avg(psm.percentile) AS weighted_percentile, ps.minutes, ps.role_label
-           FROM ps
-           JOIN players p ON p.player_id = ps.player_id
-           LEFT JOIN teams t ON t.team_id = ps.team_id AND t.comp_season = ?
-           JOIN player_season_metric psm ON psm.comp_season = ? AND psm.player_id = ps.player_id AND psm.metric_id IN (${marks})
-           WHERE ps.position_group = ? AND ps.minutes >= ?
-             AND NOT EXISTS (SELECT 1 FROM player_season own WHERE own.player_id = ps.player_id AND own.comp_season = ? AND own.team_id = ?)
+           ${from.rows}
            GROUP BY ps.player_id, p.name, p.nickname, t.name, ps.minutes, ps.role_label
            HAVING avg(psm.percentile) IS NOT NULL
            ORDER BY weighted_percentile DESC, ps.minutes DESC, ps.player_id
            LIMIT ${Math.trunc(limit)}`,
-          [
-            compSeason,
-            compSeason,
-            compSeason,
-            ...metricIds,
-            group,
-            TUNABLES.metrics.minMinutesLeague.value,
-            compSeason,
-            teamId,
-          ],
+          from.params,
         );
+      },
+      targetRule: TUNABLES.actions.targetRule.value,
+      targetPool: async (group) => {
+        const metricIds = typeMetricIds(group);
+        if (metricIds.length === 0) return [];
+        const from = eligible(group, metricIds);
+        const rows = await db.all<
+          Omit<TargetPoolRow, 'percentiles'> & { metric_id: string; percentile: number | null }
+        >(
+          `${from.sql}
+           SELECT ${TARGET_COLUMNS}, ps.minutes, ps.role_label, psm.metric_id, psm.percentile
+           ${from.rows}
+           ORDER BY ps.player_id`,
+          from.params,
+        );
+        const pool = new Map<number, TargetPoolRow>();
+        for (const { metric_id, percentile, ...player } of rows) {
+          const held = pool.get(player.player_id) ?? { ...player, percentiles: {} };
+          pool.set(player.player_id, {
+            ...held,
+            percentiles: { ...held.percentiles, [metric_id]: percentile },
+          });
+        }
+        return [...pool.values()];
       },
       memo: <T>(key: string, make: () => Promise<T>): Promise<T> => {
         if (!memo.has(key)) memo.set(key, make());

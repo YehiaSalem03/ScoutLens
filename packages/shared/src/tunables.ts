@@ -321,6 +321,14 @@ export const TUNABLES = {
       3,
       'Design choice (Q9): matches teamView.scoutCandidateCount, the three names the action asks a scout to shortlist.',
     ),
+    /**
+     * What a weak group's first list of targets is: one equal average of the group's key metrics
+     * (`all_round`) or the best of each player type (`by_type`).
+     */
+    targetRule: tunable(
+      'all_round' as 'all_round' | 'by_type',
+      'Rule fixed in docs/redesign/PLAYER_TYPES_PLAN.md: stays all_round unless the types pass the test on three unseen leagues.',
+    ),
   },
   /** Wyscout progressive pass/carry rule (PLAN §9), distances toward the goal centre. */
   progressive: {

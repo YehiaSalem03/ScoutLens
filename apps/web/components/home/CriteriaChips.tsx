@@ -51,7 +51,7 @@ function FloorInput({ pair, onCommit }: { pair: CriterionPair; onCommit: (n: num
  * The applied search criteria as editable chips: each weight with a 1 to 3 stepper, each
  * percentile floor as an editable number, and the role, all removable. They are the URL's
  * `weights`, `min` and `role`, so editing a chip is editing the shareable link. When the weights
- * came from a profile, "How this profile is built" gives the reason for each metric.
+ * came from a player type, "How this type is built" gives the reason for each metric.
  */
 export function CriteriaChips({ excluded }: { excluded: number }) {
   const [params, setParams] = useHomeParams();

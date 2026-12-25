@@ -15,13 +15,17 @@ afterAll(async () => {
   await app.close();
 });
 
-function targetsFor(teamId: number, group: Parameters<TeamCtx['targets']>[0], limit: number) {
+function withContext<T>(teamId: number, read: (ctx: TeamCtx) => Promise<T>): Promise<T> {
   const service = app.get(TeamsService) as unknown as {
     context(db: Db, id: number, name: string, comp: string): TeamCtx;
   };
   return app
     .get(DuckDbService)
-    .withConnection((db) => service.context(db, teamId, 'T', '9001_1').targets(group, limit));
+    .withConnection((db) => read(service.context(db, teamId, 'T', '9001_1')));
+}
+
+function targetsFor(teamId: number, group: Parameters<TeamCtx['targets']>[0], limit: number) {
+  return withContext(teamId, (ctx) => ctx.targets(group, limit));
 }
 
 describe('TeamCtx.targets', () => {
@@ -46,5 +50,25 @@ describe('TeamCtx.targets', () => {
 
   it('is empty for a group nobody else plays', async () => {
     expect(await targetsFor(10, 'CB', 3)).toEqual([]);
+  });
+});
+
+describe('TeamCtx.targetPool', () => {
+  it("holds the same players as the targets, with the types' percentiles", async () => {
+    const pool = await withContext(10, (ctx) => ctx.targetPool('ST'));
+    expect(pool).toEqual([
+      {
+        player_id: 2,
+        name: 'Twin Twain',
+        team: 'Team 11',
+        minutes: 2500,
+        role_label: 'Poacher',
+        percentiles: { np_goals: 70, np_shots: 70, npxg: 70, xa: 70, key_passes: 70 },
+      },
+    ]);
+  });
+
+  it('is empty for goalkeepers, who have no types', async () => {
+    expect(await withContext(10, (ctx) => ctx.targetPool('GK'))).toEqual([]);
   });
 });
