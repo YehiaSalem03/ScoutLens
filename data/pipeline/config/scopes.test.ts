@@ -30,6 +30,13 @@ describe('scopes', () => {
     expect(full.compSeasons.at(-1)?.expectedMatches).toBe(64);
   });
 
+  it('the type test scope is the three other leagues, and never the default', () => {
+    const scope = resolveScope('types_test_1516');
+    expect(scope.compSeasons.map(specId)).toEqual(['11_27', '12_27', '7_27']);
+    expect(scope.source).toBe('statsbomb-open');
+    expect(DEFAULT_SCOPE).not.toBe('types_test_1516');
+  });
+
   it('fixture A has one competition and fixture B has two', () => {
     expect(resolveScope('fixture', 'a').compSeasons).toHaveLength(1);
     expect(resolveScope('fixture', 'b').compSeasons).toHaveLength(2);

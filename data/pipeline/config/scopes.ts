@@ -11,7 +11,7 @@
  * Evidence for the counts: discovery probe on 2026-12-07 (docs/statsbomb-findings.md).
  */
 
-export type ScopeName = 'fixture' | 'pl1516' | 'big4_1516' | 'full';
+export type ScopeName = 'fixture' | 'pl1516' | 'big4_1516' | 'types_test_1516' | 'full';
 
 export type CompetitionKind = 'league' | 'tournament';
 
@@ -45,7 +45,13 @@ export type FixtureVariant = 'a' | 'b';
 
 export const DEFAULT_SCOPE: ScopeName = 'pl1516';
 
-export const SCOPE_NAMES: readonly ScopeName[] = ['fixture', 'pl1516', 'big4_1516', 'full'];
+export const SCOPE_NAMES: readonly ScopeName[] = [
+  'fixture',
+  'pl1516',
+  'big4_1516',
+  'types_test_1516',
+  'full',
+];
 
 const LEAGUE_PROVENANCE =
   'Full league season: every team has all its matches in StatsBomb Open Data, so percentiles and tables are meaningful.';
@@ -157,6 +163,9 @@ export function resolveScope(name?: string, fixtureVariant: FixtureVariant = 'a'
       return { name: 'pl1516', source: 'statsbomb-open', compSeasons: [PL_1516] };
     case 'big4_1516':
       return { name: 'big4_1516', source: 'statsbomb-open', compSeasons: [PL_1516, ...BIG4_EXTRA] };
+    // The leagues of docs/type-test/PROTOCOL.md: without the Premier League, whose season is already known.
+    case 'types_test_1516':
+      return { name: 'types_test_1516', source: 'statsbomb-open', compSeasons: [...BIG4_EXTRA] };
     case 'full':
       return {
         name: 'full',

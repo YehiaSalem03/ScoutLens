@@ -15,6 +15,7 @@
     "data:frozen": "node src/frozen/cli.ts build",
     "data:frozen:verify": "node src/frozen/cli.ts verify",
     "data:case-study": "node src/case-study/cli.ts",
+    "data:type-test": "node src/type-test/cli.ts",
     "fixtures:generate": "node fixtures/generate.ts"
   },
   "devDependencies": {

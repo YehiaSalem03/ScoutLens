@@ -8,18 +8,48 @@
 import type { PositionGroupId } from '../../../packages/shared/src/metrics-catalog.ts';
 import type { ScopeName } from './scopes.ts';
 
-export interface FrozenSettings {
+export type PoolSizes = Readonly<Record<PositionGroupId, number>>;
+
+export interface BuildSettings {
   scope: ScopeName;
   /** The first match day that is left out. */
   freezeDate: string;
-  expectedMatches: number;
   /** Written inside every frozen model file. */
   scopeLabel: string;
   minMinutesLeague: number;
   minPoolSize: number;
   similarity: { minHalfMinutes: number; sensitivityMinutes: number[] };
+}
+
+export interface FrozenSettings extends BuildSettings {
+  expectedMatches: number;
   /** Players in each percentile pool at the minutes bar above; the checks compare the build with them. */
-  poolSizes: Readonly<Record<PositionGroupId, number>>;
+  poolSizes: PoolSizes;
+}
+
+export interface LeagueCounts {
+  expectedMatches: number;
+  /** null: not checked. */
+  poolSizes: PoolSizes | null;
+}
+
+/**
+ * A build of several leagues, with the counts of each (docs/type-test/PROTOCOL.md). It fits xG, xGOT, xT and VAEP
+ * only: the priors and similarity fits read one competition-season, and a percentile uses none of the three.
+ */
+export interface LeagueSettings extends BuildSettings {
+  /** By comp_season, one entry per competition-season of the scope. */
+  leagues: Readonly<Record<string, LeagueCounts>>;
+}
+
+export function isByLeague(settings: FrozenSettings | LeagueSettings): settings is LeagueSettings {
+  return 'leagues' in settings;
+}
+
+export function totalMatches(settings: FrozenSettings | LeagueSettings): number {
+  return isByLeague(settings)
+    ? Object.values(settings.leagues).reduce((sum, l) => sum + l.expectedMatches, 0)
+    : settings.expectedMatches;
 }
 
 export const FROZEN_SETTINGS: FrozenSettings = {

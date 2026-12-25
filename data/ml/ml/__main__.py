@@ -13,6 +13,7 @@
     python -m ml gate    refit and compare with the committed models and reports
     python -m ml frozen --frozen ../frozen --build ../build --freeze 2016-01-01   score the frozen models
     python -m ml case-study --frozen ../frozen --build ../build --out FILE [--check]   the frozen picks, scored
+    python -m ml type-test score|illustrate ...   the player type test (docs/type-test/PROTOCOL.md)
 
 xg, xgot, vaep, shrinkage and similarity take `--build DIR` (read another build; --reports and --exports must then
 be outside data/ml) and `--set key.path=value` (override a config value). Also: xg `--winner lr|xgb`, similarity
@@ -35,6 +36,7 @@ MODELS = {
     "similarity": ("ml.similarity.cli", "main"),
     "frozen": ("ml.frozen.compare", "main"),
     "case-study": ("ml.casestudy.cli", "main"),
+    "type-test": ("ml.typetest.cli", "main"),
 }
 
 
@@ -54,11 +56,12 @@ def main(argv: list[str] | None = None) -> None:
     model = args.pop(0)
     module, func = MODELS[model]
     handler = getattr(import_module(module), func)
-    if model in ("xg", "xgot", "vaep", "shrinkage", "finishing", "nn", "similarity", "frozen", "case-study"):
-        handler(args)
-    else:
+    # These two read sys.argv themselves.
+    if model in ("xt", "roles"):
         sys.argv = [f"ml {model}", *args]
         handler()
+    else:
+        handler(args)
 
 
 if __name__ == "__main__":

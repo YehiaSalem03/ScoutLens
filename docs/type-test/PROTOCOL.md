@@ -1,6 +1,6 @@
 # Do player types pick better? The rules
 
-Status: approved on 25 December 2026, before any new league was downloaded. Later changes go under "Changes", dated, saying whether results had been seen.
+Status: **not run.** Approved on 25 December 2026, before any new league was downloaded, then put aside the same day (see "Changes"). Later changes go under "Changes", dated, saying whether results had been seen.
 
 ## 1. The question
 
@@ -159,4 +159,10 @@ No table of real players' figures is committed (ADR 0007).
 
 ## Changes
 
-None.
+### 25 December 2026: The test was put aside before it ran
+
+The author chose not to download three more leagues for a demo that shows one. The download was stopped part way and deleted. No match, player or result from those leagues was looked at, so the test can still be run later under these rules.
+
+Because it was not run, the types have not passed. Section 12 applies as for a fail: suggested targets keep the equal average first, and types are described as a way to search.
+
+The Premier League was scored instead, knowing its answer. Types had 15 hits from 25 picks. The equal average and goals plus assists had 13 each, and random picks average 6.8. The difference of 2 hits is well inside its interval (-16 to +36 points). Without the value of shots, types had 11, the equal average 10 and goals plus assists 15. Kanté was on the list, as the top ball-winning midfielder. Mahrez, whom the equal average ranked first, was not, and neither was Vardy. This is a description, not evidence that types pick better.

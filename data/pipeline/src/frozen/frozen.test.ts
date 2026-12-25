@@ -8,16 +8,18 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FROZEN_SETTINGS } from '../../config/frozen.ts';
-import type { FrozenSettings } from '../../config/frozen.ts';
+import type { FrozenSettings, LeagueSettings } from '../../config/frozen.ts';
 import { resolveScope } from '../../config/scopes.ts';
-import { loadAppliedModels, loadRolesFrom } from '../apply-models/index.ts';
+import { loadAppliedModels, loadCoreModels, loadRolesFrom } from '../apply-models/index.ts';
+import { buildDuckDb } from '../build/build.ts';
 import { openDuck, rows, sqlString } from '../build/duck.ts';
 import { assertInsideFrozen, frozenLayout, frozenPaths, REPO_ROOT } from '../paths.ts';
 import type { FrozenLayout } from '../paths.ts';
 import type { DataProvider, MatchRef } from '../providers/data-provider.ts';
 import { StatsBombOpenProvider } from '../providers/statsbomb-open.ts';
-import { syncScope } from '../sync.ts';
+import { readManifest, syncScope } from '../sync.ts';
 import { fixtureDir } from '../test-support.ts';
+import { defaultPlayerMetricConfig } from '../transforms/player/index.ts';
 import { FileTransport } from '../transport.ts';
 import { buildFrozen } from './build.ts';
 import type { FrozenBuildOptions, PythonRunner } from './build.ts';
@@ -122,9 +124,10 @@ async function writeReports(args: string[]): Promise<void> {
     join(dirname(flag(args, '--parquet')), 'scoutlens.duckdb'),
     ON_TARGET,
   );
-  const { groups } = await json<{ groups: Record<string, unknown> }>(
-    join(exports, 'roles', 'roles.json'),
-  );
+  const rolesPath = join(exports, 'roles', 'roles.json');
+  const { groups } = (await exists(rolesPath))
+    ? await json<{ groups: Record<string, unknown> }>(rolesPath)
+    : { groups: {} };
   const report = (model: string, body: unknown) =>
     writeJson(join(reports, model, 'metrics.json'), body);
   await report('xg', {
@@ -453,6 +456,107 @@ describe('beforeDate', () => {
     await expect(early.fetchMatch(ref('2015-12-31'))).rejects.toThrow(/not in the raw cache/);
     await early.flush();
     await expect(early.loadMatch(ref('2016-01-01'))).rejects.toThrow(/must not be read/);
+  });
+});
+
+describe('a build of several leagues', () => {
+  const scope = resolveScope('fixture', 'b');
+  const league = { expectedMatches: 1, poolSizes: null };
+  const { scope: frozenScope, freezeDate, scopeLabel, minPoolSize, similarity } = SETTINGS;
+  const shared = {
+    scope: frozenScope,
+    freezeDate,
+    scopeLabel,
+    minMinutesLeague: SETTINGS.minMinutesLeague,
+    minPoolSize,
+    similarity,
+  };
+  const leagues = (counts: LeagueSettings['leagues']): LeagueSettings => ({
+    ...shared,
+    leagues: counts,
+  });
+  const both = leagues({ '9001_1': league, '9002_1': league });
+
+  async function twoLeagues(settings: LeagueSettings, calls: string[][] = []) {
+    const base = await tempDir();
+    const source = join(base, 'source');
+    await cp(fixtureDir('b'), source, { recursive: true });
+    for (const competition of ['9001', '9002']) {
+      const list = join(source, 'matches', competition, '1.json');
+      const matches = await json<Match[]>(list);
+      await writeJson(
+        list,
+        matches.map((m) => ({ ...m, match_date: '2015-12-31' })),
+      );
+    }
+    const raw = join(base, 'raw');
+    const from = (dir: string) =>
+      new StatsBombOpenProvider({
+        transport: new FileTransport(dir),
+        rawDir: raw,
+        id: 'fixture-b',
+      });
+    await syncScope(scope, from(source));
+    await cp(join(source, 'competitions.json'), join(raw, 'competitions.json'));
+
+    const inner = stubPython(calls);
+    const o = await options(raw, { settings, scope, provider: provider(raw) });
+    // No roles fit follows the core ones, so the reports are written after the last of them. The stub counts
+    // from a database, so it makes the one the build is about to make.
+    o.python = async (args) => {
+      await inner(args);
+      if (args[0] !== 'vaep') return;
+      await buildDuckDb({
+        parquetDir: o.layout.parquetDir,
+        duckdbPath: o.layout.duckdbPath,
+        manifest: await readManifest(o.layout.manifestPath),
+        playerConfig: defaultPlayerMetricConfig(),
+        models: await loadCoreModels(o.layout.exportsDir),
+      });
+      await writeReports([
+        '--exports',
+        join(o.layout.exportsDir, 'roles'),
+        '--reports',
+        join(o.layout.reportsDir, 'roles'),
+        '--parquet',
+        o.layout.parquetDir,
+      ]);
+    };
+    return o;
+  }
+
+  it('fits the four core models, builds once and checks each league', async () => {
+    const calls: string[][] = [];
+    const o = await twoLeagues(both, calls);
+    const stamp = await buildFrozen(o);
+    expect(calls.map((c) => c[0])).toEqual(['xg', 'xgot', 'xt', 'vaep']);
+    expect(stamp.counts['matches']).toBe(2);
+    expect(stamp.modelIds.vaep).toBe('vaep-xgb-00000004');
+    expect([stamp.modelIds.shrinkage, stamp.modelIds.similarity, stamp.modelIds.roles]).toEqual([
+      'none',
+      'none',
+      'none',
+    ]);
+  });
+
+  it('stops on a league with the wrong matches, pools or no counts', async () => {
+    const wrongMatches = await twoLeagues(
+      leagues({
+        '9001_1': { expectedMatches: 2, poolSizes: null },
+        '9002_1': { expectedMatches: 0, poolSizes: null },
+      }),
+    );
+    await expect(buildFrozen(wrongMatches)).rejects.toThrow(/9001_1: 1 matches, expected 2/);
+
+    const sizes = { GK: 0, CB: 0, FB: 0, DM_CM: 0, AM_W: 0, ST: 99 };
+    const wrongPool = await twoLeagues(
+      leagues({ '9001_1': { expectedMatches: 1, poolSizes: sizes }, '9002_1': league }),
+    );
+    await expect(buildFrozen(wrongPool)).rejects.toThrow(/pool size of 9001_1 ST: \d+ players/);
+    expect(await exists(wrongPool.layout.stampPath)).toBe(false);
+
+    const noCounts = await twoLeagues(leagues({ '9001_1': league }));
+    await expect(buildFrozen(noCounts)).rejects.toThrow(/no counts for 9002_1/);
   });
 });
 

@@ -10,7 +10,9 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { FrozenSettings } from '../../config/frozen.ts';
+import { isByLeague, totalMatches } from '../../config/frozen.ts';
+import type { FrozenSettings, LeagueSettings } from '../../config/frozen.ts';
+import { specId } from '../../config/scopes.ts';
 import type { Scope } from '../../config/scopes.ts';
 import { loadAppliedModels, loadCoreModels, loadRolesFrom } from '../apply-models/index.ts';
 import { buildDuckDb } from '../build/build.ts';
@@ -25,7 +27,7 @@ import { PIPELINE_VERSION } from '../version.ts';
 import { frozenChecks } from './checks.ts';
 import { fingerprint, fingerprintChanges } from './fingerprint.ts';
 import { beforeDate } from './provider.ts';
-import { readModelIds, readShippedChoices } from './shipped.ts';
+import { CORE_MODELS, readModelIds, readShippedChoices } from './shipped.ts';
 import type { ModelIds } from './shipped.ts';
 
 /** Runs `python -m ml <args>` and rejects when it exits with anything but 0. */
@@ -37,7 +39,7 @@ export interface GitState {
 }
 
 export interface FrozenBuildOptions {
-  settings: FrozenSettings;
+  settings: FrozenSettings | LeagueSettings;
   scope: Scope;
   /** Reads the raw cache; the build wraps it so that it ends at the freeze date. */
   provider: DataProvider;
@@ -54,7 +56,7 @@ export interface FrozenBuildOptions {
 }
 
 export interface FrozenStamp {
-  settings: FrozenSettings;
+  settings: FrozenSettings | LeagueSettings;
   commit: string;
   dirty: boolean;
   pipelineVersion: string;
@@ -117,13 +119,21 @@ export async function buildFrozen(options: FrozenBuildOptions): Promise<FrozenSt
   );
   const shipped = await readShippedChoices(shippedDir);
 
+  const byLeague = isByLeague(settings);
+  const matchesOf = (compSeason: string): number => {
+    if (!byLeague) return settings.expectedMatches;
+    const league = settings.leagues[compSeason];
+    if (!league) throw new Error(`the settings have no counts for ${compSeason}`);
+    return league.expectedMatches;
+  };
   const scope: Scope = {
     ...options.scope,
     compSeasons: options.scope.compSeasons.map((c) => ({
       ...c,
-      expectedMatches: settings.expectedMatches,
+      expectedMatches: matchesOf(specId(c)),
     })),
   };
+  const expected = totalMatches(settings);
   const provider = beforeDate(options.provider, settings.freezeDate);
   const manifest = await step('sync and standardise', async () => {
     const synced = await syncScope(scope, provider, { log });
@@ -132,11 +142,22 @@ export async function buildFrozen(options: FrozenBuildOptions): Promise<FrozenSt
       throw new Error(`${failed.length} match(es) are not in the raw cache. Run data:fetch first.`);
     await writeManifest(manifestPath, synced);
     // One thread here too: the block split of the event file decides the order in which the database adds it up.
-    const { matches } = await standardiseScope({ scope, provider, parquetDir, threads: 1, log });
-    if (matches !== settings.expectedMatches)
+    const { matches, competitions } = await standardiseScope({
+      scope,
+      provider,
+      parquetDir,
+      threads: 1,
+      log,
+    });
+    if (matches !== expected)
       throw new Error(
-        `${matches} matches before ${settings.freezeDate}, expected ${settings.expectedMatches}. Check the raw cache.`,
+        `${matches} matches before ${settings.freezeDate}, expected ${expected}. Check the raw cache.`,
       );
+    for (const c of competitions)
+      if (c.matches_ingested !== c.matches_claimed)
+        throw new Error(
+          `${c.comp_season}: ${c.matches_ingested} matches, expected ${c.matches_claimed}. Check the raw cache.`,
+        );
     return synced;
   });
 
@@ -182,36 +203,50 @@ export async function buildFrozen(options: FrozenBuildOptions): Promise<FrozenSt
     threads: 1,
     log,
   };
-  await step('build the database to fit from', async () =>
-    buildDuckDb({ ...database, models: await loadCoreModels(exportsDir) }),
-  );
+  const buildWithCore = async (): ReturnType<typeof buildDuckDb> =>
+    buildDuckDb({ ...database, models: await loadCoreModels(exportsDir) });
+  // The other three models are fitted from a database that carries the first four, then it is built again.
+  const buildWithAll = async (): ReturnType<typeof buildDuckDb> => {
+    await step('build the database to fit from', buildWithCore);
 
-  await fit('shrinkage', ['--metrics', shipped.priorMetrics.join(',')]);
-  await fit('similarity', [
-    '--ship',
-    shipped.similarityMethod,
-    '--set',
-    `evaluate.min_half_minutes=${settings.similarity.minHalfMinutes}`,
-    '--set',
-    `evaluate.sensitivity_minutes=${JSON.stringify(settings.similarity.sensitivityMinutes)}`,
-  ]);
-  await step('fit roles', async () => {
-    const folder = assertInsideFrozen(join(exportsDir, 'roles'), frozenRoot);
-    await mkdir(folder, { recursive: true });
-    await writeFile(
-      join(folder, 'labels.json'),
-      `${JSON.stringify(shipped.roleCounts, null, 2)}\n`,
+    await fit('shrinkage', ['--metrics', shipped.priorMetrics.join(',')]);
+    await fit('similarity', [
+      '--ship',
+      shipped.similarityMethod,
+      '--set',
+      `evaluate.min_half_minutes=${settings.similarity.minHalfMinutes}`,
+      '--set',
+      `evaluate.sensitivity_minutes=${JSON.stringify(settings.similarity.sensitivityMinutes)}`,
+    ]);
+    await step('fit roles', async () => {
+      const folder = assertInsideFrozen(join(exportsDir, 'roles'), frozenRoot);
+      await mkdir(folder, { recursive: true });
+      await writeFile(
+        join(folder, 'labels.json'),
+        `${JSON.stringify(shipped.roleCounts, null, 2)}\n`,
+      );
+      await python([
+        'roles',
+        '--parquet',
+        parquetDir,
+        '--scope',
+        label,
+        ...out('roles'),
+        '--no-doc',
+      ]);
+    });
+
+    return step('build the frozen database', async () =>
+      buildDuckDb({
+        ...database,
+        models: await loadAppliedModels(exportsDir),
+        roles: await loadRolesFrom(exportsDir),
+      }),
     );
-    await python(['roles', '--parquet', parquetDir, '--scope', label, ...out('roles'), '--no-doc']);
-  });
-
-  const built = await step('build the frozen database', async () =>
-    buildDuckDb({
-      ...database,
-      models: await loadAppliedModels(exportsDir),
-      roles: await loadRolesFrom(exportsDir),
-    }),
-  );
+  };
+  const built = byLeague
+    ? await step('build the frozen database', buildWithCore)
+    : await buildWithAll();
 
   const failures = await step('check', async () => [
     ...(await frozenChecks({ layout, settings, shippedDir })),
@@ -227,7 +262,7 @@ export async function buildFrozen(options: FrozenBuildOptions): Promise<FrozenSt
     ...(options.git ?? gitState)(),
     pipelineVersion: PIPELINE_VERSION,
     dataVersion: built.dataVersion,
-    modelIds: await readModelIds(exportsDir),
+    modelIds: await readModelIds(exportsDir, byLeague ? CORE_MODELS : undefined),
     counts: built.counts,
     steps,
   };

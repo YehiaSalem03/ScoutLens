@@ -26,6 +26,7 @@
     "data:frozen": "pnpm --filter @scoutlens/pipeline data:frozen",
     "data:frozen:verify": "pnpm --filter @scoutlens/pipeline data:frozen:verify",
     "data:case-study": "pnpm --filter @scoutlens/pipeline data:case-study",
+    "data:type-test": "pnpm --filter @scoutlens/pipeline data:type-test",
     "methods:sync": "node scripts/methods-sync.mjs",
     "ml:all": "node scripts/ml.mjs all",
     "ml:gate": "node scripts/ml.mjs gate",

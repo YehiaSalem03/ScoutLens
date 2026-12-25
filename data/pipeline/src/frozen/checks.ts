@@ -6,11 +6,12 @@
  * to do. Every failure is returned, so one run names all of them.
  */
 import { join } from 'node:path';
-import type { FrozenSettings } from '../../config/frozen.ts';
+import { isByLeague, totalMatches } from '../../config/frozen.ts';
+import type { FrozenSettings, LeagueSettings, PoolSizes } from '../../config/frozen.ts';
 import { runChecks } from '../build/check.ts';
 import { openDuck, rows } from '../build/duck.ts';
 import type { FrozenLayout } from '../paths.ts';
-import { readJson, readModelIds } from './shipped.ts';
+import { CORE_MODELS, readJson, readModelIds } from './shipped.ts';
 
 export interface DatabaseCounts {
   matches: number;
@@ -75,7 +76,7 @@ export async function databaseCounts(
 type Report = Record<string, unknown> & { context?: Record<string, unknown> };
 
 /** Compares what each model says it was fitted on with what the database holds. */
-async function reportCounts(layout: FrozenLayout): Promise<string[]> {
+async function reportCounts(layout: FrozenLayout, coreOnly: boolean): Promise<string[]> {
   const report = (model: string): Promise<Report> =>
     readJson<Report>(join(layout.reportsDir, model, 'metrics.json'));
   const num = (from: Record<string, unknown> | undefined, ...keys: string[]): number =>
@@ -83,16 +84,10 @@ async function reportCounts(layout: FrozenLayout): Promise<string[]> {
   const xg = (await report('xg')).context;
   const xgot = (await report('xgot')).context;
   const vaep = (await report('vaep')).context;
-  const shrinkage = await report('shrinkage');
-  const roles = await report('roles');
   const grid = await readJson<Record<string, unknown>>(
     join(layout.exportsDir, 'xt', 'xt_grid.json'),
   );
-  const { groups } = await readJson<{ groups: Record<string, unknown> }>(
-    join(layout.exportsDir, 'roles', 'roles.json'),
-  );
   const db = await databaseCounts(layout.duckdbPath, (xgot?.['on_target'] as string[]) ?? []);
-  const fitted = Object.keys(groups).reduce((sum, g) => sum + (db.vectors[g] ?? 0), 0);
 
   const compared: [string, number, number][] = [
     ['xg matches', num(xg, 'm_train', 'm_valid', 'm_test'), db.shotMatches],
@@ -104,9 +99,19 @@ async function reportCounts(layout: FrozenLayout): Promise<string[]> {
     ['xt shots', num(grid, 'n_shots'), db.openShots],
     ['vaep matches', num(vaep, 'n_matches'), db.matches],
     ['vaep actions', num(vaep, 'n_actions'), db.actions],
-    ['shrinkage player-matches', num(shrinkage, 'n_player_matches'), db.playerMatches],
-    ['roles vectors', num(roles, 'n_player_seasons'), fitted],
   ];
+  if (!coreOnly) {
+    const shrinkage = await report('shrinkage');
+    const roles = await report('roles');
+    const { groups } = await readJson<{ groups: Record<string, unknown> }>(
+      join(layout.exportsDir, 'roles', 'roles.json'),
+    );
+    const fitted = Object.keys(groups).reduce((sum, g) => sum + (db.vectors[g] ?? 0), 0);
+    compared.push(
+      ['shrinkage player-matches', num(shrinkage, 'n_player_matches'), db.playerMatches],
+      ['roles vectors', num(roles, 'n_player_seasons'), fitted],
+    );
+  }
   return compared
     .filter(([, said, held]) => said !== held)
     .map(([what, said, held]) => `${what}: the model used ${said}, the database holds ${held}`);
@@ -114,7 +119,7 @@ async function reportCounts(layout: FrozenLayout): Promise<string[]> {
 
 export async function frozenChecks(options: {
   layout: FrozenLayout;
-  settings: FrozenSettings;
+  settings: FrozenSettings | LeagueSettings;
   shippedDir: string;
 }): Promise<string[]> {
   const { layout, settings, shippedDir } = options;
@@ -129,8 +134,8 @@ export async function frozenChecks(options: {
       duck.conn,
       'SELECT count(*)::VARCHAR AS n, max(match_date)::VARCHAR AS last FROM matches',
     );
-    if (Number(m?.n) !== settings.expectedMatches)
-      failures.push(`matches: ${m?.n} in the database, expected ${settings.expectedMatches}`);
+    if (Number(m?.n) !== totalMatches(settings))
+      failures.push(`matches: ${m?.n} in the database, expected ${totalMatches(settings)}`);
     if (!m?.last || m.last >= settings.freezeDate)
       failures.push(`the latest match is ${m?.last}, not before ${settings.freezeDate}`);
 
@@ -148,21 +153,30 @@ export async function frozenChecks(options: {
       if (Number(r?.n) > 0) failures.push(`${name}: ${r?.n} row(s) from a match not in matches`);
     }
 
-    const pools = await rows<{ g: string; n: number }>(
+    const pools = await rows<{ c: string; g: string; n: number }>(
       duck.conn,
-      `SELECT p.position_group AS g, max(m.pool_size)::INTEGER AS n
+      `SELECT comp_season AS c, p.position_group AS g, max(m.pool_size)::INTEGER AS n
        FROM player_season_metric m
        JOIN (SELECT DISTINCT comp_season, player_id, position_group FROM player_season) p
          USING (comp_season, player_id)
-       WHERE p.position_group IS NOT NULL GROUP BY 1`,
+       WHERE p.position_group IS NOT NULL GROUP BY 1, 2`,
     );
-    for (const [group, expected] of Object.entries(settings.poolSizes)) {
-      const held = pools.find((p) => p.g === group)?.n ?? 0;
-      if (held !== expected)
-        failures.push(`pool size of ${group}: ${held} players, expected ${expected}`);
-    }
+    // One league: its pools under its group names. Several: each league's own, under "league group".
+    const sizesOf: [string, string | null, PoolSizes | null][] = isByLeague(settings)
+      ? Object.entries(settings.leagues).map(([c, l]) => [`${c} `, c, l.poolSizes])
+      : [['', null, settings.poolSizes]];
+    for (const [name, compSeason, sizes] of sizesOf)
+      for (const [group, expected] of Object.entries(sizes ?? {})) {
+        const held =
+          pools.find((p) => p.g === group && (compSeason === null || p.c === compSeason))?.n ?? 0;
+        if (held !== expected)
+          failures.push(`pool size of ${name}${group}: ${held} players, expected ${expected}`);
+      }
 
-    const ids = await readModelIds(layout.exportsDir);
+    const ids = await readModelIds(
+      layout.exportsDir,
+      isByLeague(settings) ? CORE_MODELS : undefined,
+    );
     const shipped = await readModelIds(shippedDir);
     for (const model of Object.keys(ids) as (keyof typeof ids)[])
       if (ids[model] !== 'none' && ids[model] === shipped[model])
@@ -182,5 +196,5 @@ export async function frozenChecks(options: {
     duck.close();
   }
 
-  return [...failures, ...(await reportCounts(layout))];
+  return [...failures, ...(await reportCounts(layout, isByLeague(settings)))];
 }

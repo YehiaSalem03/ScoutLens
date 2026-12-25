@@ -61,9 +61,20 @@ const ID_FIELDS = {
 
 export type ModelIds = Record<keyof typeof ID_FIELDS, string>;
 
-export async function readModelIds(exportsDir: string): Promise<ModelIds> {
+/** The models a build of several leagues fits. */
+export const CORE_MODELS: readonly (keyof ModelIds)[] = ['xg', 'xgot', 'xt', 'vaep'];
+
+/** A model outside `fitted` has no files and reads as 'none'. */
+export async function readModelIds(
+  exportsDir: string,
+  fitted?: readonly (keyof ModelIds)[],
+): Promise<ModelIds> {
   const ids: Partial<ModelIds> = {};
   for (const [model, [folder, file, field]] of Object.entries(ID_FIELDS)) {
+    if (fitted && !fitted.includes(model as keyof ModelIds)) {
+      ids[model as keyof ModelIds] = 'none';
+      continue;
+    }
     const body = await readJson<Record<string, string>>(join(exportsDir, folder, file));
     ids[model as keyof ModelIds] = body[field] ?? 'none';
   }
