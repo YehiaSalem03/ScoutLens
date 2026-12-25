@@ -207,3 +207,171 @@ export async function createSeededDb(comps: 1 | 2 = 2): Promise<string> {
   }
   return path;
 }
+
+/**
+ * The one-competition database plus what the chat's data tools read: a short season of four
+ * matches between teams 10 and 11, and players who make the ranking and name cases.
+ */
+export async function createAnalystDb(): Promise<string> {
+  const path = await createSeededDb(1);
+  const instance = await DuckDBInstance.create(path);
+  const conn = await instance.connect();
+  const comp = q('9001_1');
+  try {
+    // [id, name, nickname, team, group, minutes, age, [metric, per90, percentile][]]
+    const extra: [
+      number,
+      string,
+      string | null,
+      number,
+      string,
+      number,
+      number,
+      [string, number, number][],
+    ][] = [
+      // A midfielder who ranks higher among midfielders than any striker does among strikers.
+      [
+        8,
+        'Midfield Man',
+        null,
+        11,
+        'DM_CM',
+        2700,
+        27,
+        [
+          ['np_goals', 0.2, 99],
+          ['xa', 0.3, 99],
+        ],
+      ],
+      [9, 'Ashley Young', null, 11, 'FB', 1500, 30, [['xa', 0.05, 40]]],
+      [10, 'Luke Young', null, 10, 'FB', 400, 22, []],
+      [
+        11,
+        'Sergio Leonel Agüero del Castillo',
+        'Sergio Agüero',
+        11,
+        'ST',
+        1800,
+        27,
+        [
+          ['np_goals', 0.5, 80],
+          ['npxg', 0.5, 85],
+          ['xa', 0.25, 90],
+        ],
+      ],
+    ];
+    for (const [id, name, nickname, team, group, minutes, age, metrics] of extra) {
+      await conn.run(
+        `INSERT INTO players (player_id, name, nickname) VALUES (${id}, ${q(name)}, ${nickname ? q(nickname) : 'NULL'})`,
+      );
+      await conn.run(
+        `INSERT INTO player_season VALUES (${comp}, ${id}, ${team}, ${minutes}, 20, ${q(group)}, ${age}, NULL, NULL)`,
+      );
+      for (const [metric, per90, pct] of metrics)
+        await conn.run(
+          `INSERT INTO player_season_metric VALUES (${comp}, ${id}, ${q(metric)}, ${per90 * 20}, ${per90}, ${pct}, 40)`,
+        );
+    }
+
+    await conn.run('UPDATE matches SET match_week = 1 WHERE match_id = 1');
+    await conn.run(
+      `INSERT INTO matches VALUES
+       (2, ${comp}, '2015-09-12', 'Regular Season', 11, 10, 2, 2, NULL, 2),
+       (3, ${comp}, '2016-01-16', 'Regular Season', 10, 11, 0, 1, NULL, 3),
+       (4, ${comp}, '2016-04-02', 'Regular Season', 11, 10, 0, 3, NULL, 4)`,
+    );
+    // [match, team, opponent, gf, ga, xg for, xg against, points, expected points]
+    const teamMatches = [
+      [1, 10, 11, 1, 0, 0.9, 0.2, 3, 2.1],
+      [1, 11, 10, 0, 1, 0.2, 0.9, 0, 0.5],
+      [2, 10, 11, 2, 2, 1.4, 1.6, 1, 1.3],
+      [2, 11, 10, 2, 2, 1.6, 1.4, 1, 1.4],
+      [3, 10, 11, 0, 1, 1.1, 0.7, 0, 1.4],
+      [3, 11, 10, 1, 0, 0.7, 1.1, 3, 1.3],
+      [4, 10, 11, 3, 0, 1.8, 0.4, 3, 2.4],
+      [4, 11, 10, 0, 3, 0.4, 1.8, 0, 0.3],
+    ];
+    for (const [match, team, opp, gf, ga, xgf, xga, pts, xpts] of teamMatches)
+      await conn.run(
+        `INSERT INTO team_match (match_id, team_id, opp_id, gf, ga, own_goals_for, own_goals_against, xg_for, xg_against, xpts, pts)
+         VALUES (${match}, ${team}, ${opp}, ${gf}, ${ga}, 0, 0, ${xgf}, ${xga}, ${xpts}, ${pts})`,
+      );
+    const seasons = [
+      {
+        team: 10,
+        pts: 7,
+        gf: 6,
+        ga: 3,
+        xgf: 5.2,
+        xga: 2.9,
+        xpts: 7.2,
+        ppda: 8.5,
+        tilt: 0.62,
+        r: 1,
+      },
+      {
+        team: 11,
+        pts: 4,
+        gf: 3,
+        ga: 6,
+        xgf: 2.9,
+        xga: 5.2,
+        xpts: 3.5,
+        ppda: 12.5,
+        tilt: 0.38,
+        r: 2,
+      },
+    ];
+    for (const t of seasons)
+      await conn.run(
+        `INSERT INTO team_season (comp_season, team_id, matches, pts, gf, ga, own_goals_for, own_goals_against,
+           xg_for, xg_against, xpts, ppda, field_tilt, directness, npxg_per_shot, high_turnovers, high_turnover_shots,
+           league_rank_pts, league_rank_xg_for, league_rank_xg_against, league_rank_ppda, league_rank_xpts,
+           league_rank_field_tilt, league_rank_directness, league_rank_npxg_per_shot, league_rank_high_turnovers)
+         VALUES (${comp}, ${t.team}, 4, ${t.pts}, ${t.gf}, ${t.ga}, 0, 0, ${t.xgf}, ${t.xga}, ${t.xpts}, ${t.ppda},
+           ${t.tilt}, 0.3, 0.11, 20, 4, ${t.r}, ${t.r}, ${t.r}, ${t.r}, ${t.r}, ${t.r}, ${t.r}, ${t.r}, ${t.r})`,
+      );
+    await conn.run(
+      `INSERT INTO team_match_formation VALUES (1, 10, '442'), (2, 10, '442'), (3, 10, '4231')`,
+    );
+    await conn.run(
+      `INSERT INTO position_strength VALUES (${comp}, 10, 'ST', 80, 3200), (${comp}, 10, 'FB', NULL, 400)`,
+    );
+    const setPieces = [
+      [10, 'for', 12, 2, 1.5, 1],
+      [10, 'against', 6, 1, 0.6, 1],
+      [11, 'for', 6, 1, 0.6, 2],
+      [11, 'against', 12, 2, 1.5, 2],
+    ];
+    for (const [team, side, shots, goals, xg, rank] of setPieces)
+      await conn.run(
+        `INSERT INTO team_set_piece (comp_season, team_id, side, origin, shots, goals, xg, rank_xg)
+         VALUES (${comp}, ${team}, ${q(String(side))}, 'set_pieces', ${shots}, ${goals}, ${xg}, ${rank})`,
+      );
+    // Target plays every match but only scores in matches 1 and 3: match 2 has no metric row.
+    for (const match of [1, 2, 3, 4])
+      await conn.run(
+        `INSERT INTO player_match (match_id, player_id, team_id, minutes, started, position_group)
+         VALUES (${match}, 1, 10, 90, TRUE, 'ST')`,
+      );
+    for (const match of [1, 3])
+      await conn.run(
+        `INSERT INTO player_match_metric VALUES (${comp}, ${match}, 1, 'np_goals', 90, 1)`,
+      );
+    // The events behind match 1's shots, which the match stats page joins on.
+    await conn.run(
+      `INSERT INTO events (event_id, match_id, idx, period, minute, team_id, player_id, type, under_pressure, counterpress)
+       SELECT event_id, match_id, row_number() OVER (), 1, minute, team_id, player_id, 'Shot', FALSE, FALSE
+       FROM shots WHERE match_id = 1`,
+    );
+    await conn.run(
+      `INSERT INTO action_value (event_id, match_id, player_id, team_id, vaep)
+       SELECT event_id, match_id, player_id, team_id, xg / 2 FROM shots WHERE match_id = 1`,
+    );
+    await conn.run('CHECKPOINT');
+  } finally {
+    conn.closeSync();
+    instance.closeSync();
+  }
+  return path;
+}

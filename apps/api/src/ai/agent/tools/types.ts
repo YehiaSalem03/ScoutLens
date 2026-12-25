@@ -7,6 +7,8 @@ import type { SimilarityService } from '../../../similarity/similarity.service';
 import type { SquadLabService } from '../../../squad-lab/squad-lab.service';
 import type { TeamsService } from '../../../teams/teams.service';
 import type { ToolOutcome } from '../agent-state';
+import type { DataOutcome } from '../data/figures';
+import type { ScoutDataService } from '../data/scout-data.service';
 
 /**
  * The read-only services the tools call. `Pick` narrows each to the methods a tool may use, so a
@@ -39,6 +41,31 @@ export function defineTool<S extends z.ZodType>(def: {
   run: (args: z.infer<S>, deps: AgentDeps) => Promise<ToolOutcome>;
 }): ToolDef {
   return def as unknown as ToolDef;
+}
+
+/** What the data tools read. */
+export interface DataDeps {
+  data: Pick<
+    ScoutDataService,
+    'rankPlayers' | 'playerReport' | 'teamReport' | 'rankTeams' | 'findMatches'
+  >;
+}
+
+/** A tool that returns structured rows of figures, for the citation layer to number. */
+export interface DataToolDef {
+  name: string;
+  description: string;
+  schema: z.ZodType;
+  run(args: unknown, deps: DataDeps): Promise<DataOutcome>;
+}
+
+export function defineDataTool<S extends z.ZodType>(def: {
+  name: string;
+  description: string;
+  schema: S;
+  run: (args: z.infer<S>, deps: DataDeps) => Promise<DataOutcome>;
+}): DataToolDef {
+  return def as unknown as DataToolDef;
 }
 
 /** Position-group and role text for an entity descriptor (no digits: see ToolEntity). */

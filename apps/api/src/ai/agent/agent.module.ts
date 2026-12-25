@@ -10,6 +10,7 @@ import { LlmModule } from '../llm/llm.module';
 import { NarrationModule } from '../narration/narration.module';
 import { AgentService } from './agent.service';
 import { ChatController } from './chat.controller';
+import { ScoutDataService } from './data/scout-data.service';
 import { InvestigateController } from './investigate.controller';
 import { InvestigateService } from './investigate.service';
 
@@ -26,7 +27,7 @@ import { InvestigateService } from './investigate.service';
     MatchesModule,
   ],
   controllers: [ChatController, InvestigateController],
-  providers: [AgentService, InvestigateService],
-  exports: [AgentService],
+  providers: [AgentService, InvestigateService, ScoutDataService],
+  exports: [AgentService, ScoutDataService],
 })
 export class AgentModule {}
