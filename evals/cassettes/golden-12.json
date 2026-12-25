@@ -2,11 +2,11 @@
   "id": "golden-12",
   "source": "scripted",
   "entries": {
-    "63c27bdb84a8b4b9bcaad3b73232ad07771b86ab216b0c449274e39694cde95e": {
+    "a031a898bf6ea350461902163694a87e32919f95ddcf0486e9062ef851f0093c": {
       "content": "DONE",
       "toolCalls": []
     },
-    "635a26f1f6451118f5031a1603a19ab89b3cedfa6a8b8def6d248f8f8ae766c5": {
+    "8e6dcb3f542582aeafc8cfba08ec9344dea1dd2def0b6059b383a500bdeb8094": {
       "content": "**The event data holds nothing about club staff, so that cannot be answered here.**",
       "toolCalls": []
     }

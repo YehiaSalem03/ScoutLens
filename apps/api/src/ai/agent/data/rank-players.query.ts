@@ -244,7 +244,7 @@ export async function rankPlayers(
         r.rate ? r.value(p.player_id) : m?.per90,
         `${name} ${r.label}${r.rate ? '' : ' per 90'}`,
         r.def.unit,
-        { percentile: m?.percentile, sample },
+        { percentile: m?.percentile, sample, lower: r.def.polarity === 'lower_better' },
       );
       if (order === 'season_total' && !r.rate)
         totals[r.id] = figure(m?.total, `${name} ${r.label} in the season`, 'season total');

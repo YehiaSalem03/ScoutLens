@@ -209,9 +209,22 @@ function sentencesOf(result: ToolResult): string[] {
 }
 
 /** Whole sentences only, up to `maxChars`; a sentence two lookups share is said once. */
+/** The same matches looked up for both teams say the same thing twice. */
+function withoutRepeats(results: readonly ToolResult[]): ToolResult[] {
+  const seen = new Set<string>();
+  return results.filter((r) => {
+    if (r.tool !== 'find_matches') return true;
+    const ids = rowsOf(r.data['matches']).map((m) => String(m['match_id']));
+    const key = ids.sort().join(',');
+    if (ids.length > 0 && seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export function computedSummary(results: readonly ToolResult[], maxChars: number): string {
   let out = '';
-  for (const next of new Set(results.flatMap(sentencesOf))) {
+  for (const next of new Set(withoutRepeats(results).flatMap(sentencesOf))) {
     const joined = out ? `${out} ${next}` : next;
     if (joined.length > maxChars) break;
     out = joined;

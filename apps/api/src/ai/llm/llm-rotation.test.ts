@@ -15,9 +15,10 @@ const KEYS = {
   c: 'fake-key-CCCC',
   d: 'fake-key-DDDD',
   e: 'fake-key-EEEE',
+  f: 'fake-key-FFFF',
   groq: 'fake-key-GROQ',
 };
-const GEMINI_KEYS = [KEYS.a, KEYS.b, KEYS.c, KEYS.d, KEYS.e];
+const GEMINI_KEYS = [KEYS.a, KEYS.b, KEYS.c, KEYS.d, KEYS.e, KEYS.f];
 
 const HELIUM: ModelRef = { provider: 'gemini', model: 'gemini-helium' };
 const LITE: ModelRef = { provider: 'gemini', model: 'gemini-3.5-flash-lite' };
@@ -84,7 +85,12 @@ const START = Date.parse('2026-12-08T10:00:00Z');
  * Transports are told apart by the key they were built with. `calls` lists the keys used, in
  * order; a key with no mock answers.
  */
-function setup(byKey: Record<string, Run> = {}, cfg: LlmConfig = config(), start = START) {
+function setup(
+  byKey: Record<string, Run> = {},
+  cfg: LlmConfig = config(),
+  start = START,
+  overlap?: () => Promise<void>,
+) {
   const lines: string[] = [];
   const warnings: string[] = [];
   const calls: string[] = [];
@@ -110,6 +116,7 @@ function setup(byKey: Record<string, Run> = {}, cfg: LlmConfig = config(), start
     sleep: async (ms) => {
       t += ms;
     },
+    ...(overlap ? { overlap } : {}),
     now: () => t,
     logger: { warn: (m) => warnings.push(m) },
   });
@@ -153,10 +160,10 @@ function spend(ledger: UsageLedger, slot: string, model: string, n: number) {
 }
 
 describe('key rotation', () => {
-  it.each([1, 2, 3, 5])('takes %i keys in strict turn over seven requests', async (n) => {
+  it.each([1, 2, 3, 5, 6])('takes %i keys in strict turn over thirteen requests', async (n) => {
     const { client, calls } = setup({}, config({}, n));
-    await times(7, client);
-    expect(calls).toEqual(Array.from({ length: 7 }, (_, i) => GEMINI_KEYS[i % n]));
+    await times(13, client);
+    expect(calls).toEqual(Array.from({ length: 13 }, (_, i) => GEMINI_KEYS[i % n]));
   });
 
   it('moves the turn past the key that answered, so no neighbour answers twice', async () => {
@@ -408,19 +415,73 @@ describe('a request with a time budget', () => {
     expect(seen).toEqual([[HELIUM.model, 2_000]]);
   });
 
-  it('leaves an overloaded model after one key and passes over it for a few minutes', async () => {
+  /** A client whose slow models answer when the test says so. */
+  const slow = () => {
+    const waiting = new Map<string, (r: TransportResponse) => void>();
+    const asked: string[] = [];
+    let join = () => {};
+    const run: Run = (req) => {
+      asked.push(req.model);
+      return new Promise((r) => waiting.set(req.model, r));
+    };
+    const keys = { [KEYS.a]: run, [KEYS.b]: run, [KEYS.c]: run, [KEYS.groq]: run };
+    const overlap = () => new Promise<void>((r) => (join = r));
+    const s = setup(keys, config({}, 3), START, overlap);
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+    return {
+      ...s,
+      asked,
+      answer: (model: string, text: string) => waiting.get(model)?.(ok(text)),
+      joinNext: async () => {
+        join();
+        await tick();
+      },
+      tick,
+    };
+  };
+
+  it('lets the next model join a slow one, and uses whichever answers first', async () => {
+    const s = slow();
+    const answer = write(s.client, 20_000);
+    await s.tick();
+    expect(s.asked).toEqual([HELIUM.model]);
+    await s.joinNext();
+    expect(s.asked).toEqual([HELIUM.model, LITE.model]);
+    s.answer(HELIUM.model, 'from the strong one');
+    expect((await answer).content).toBe('from the strong one');
+    s.answer(LITE.model, 'too late');
+    await s.joinNext();
+    expect(s.asked).toHaveLength(2);
+  });
+
+  it('asks the model that just answered in time first', async () => {
+    const s = slow();
+    const answer = s.client.complete({
+      kind: 'chat',
+      role: 'write',
+      messages: msgs,
+      budgetMs: 20_000,
+      prefer: LITE.model,
+    });
+    await s.tick();
+    expect(s.asked).toEqual([LITE.model]);
+    s.answer(LITE.model, 'x');
+    await answer;
+  });
+
+  it('asks a second key when the first is refused, then passes over the model for a while', async () => {
     const models: string[] = [];
     const run: Run = async (req) => {
       models.push(req.model);
-      if (req.model === HELIUM.model && models.length < 4) throw overloaded();
+      if (req.model === HELIUM.model && models.length < 5) throw overloaded();
       return ok('x');
     };
     const { client, advance } = setup({ [KEYS.a]: run, [KEYS.b]: run, [KEYS.c]: run });
     await write(client, 20_000);
-    expect(models).toEqual([HELIUM.model, LITE.model]);
+    expect(models).toEqual([HELIUM.model, HELIUM.model, LITE.model]);
     await write(client, 20_000);
-    expect(models).toEqual([HELIUM.model, LITE.model, LITE.model]);
-    advance(4 * 60_000);
+    expect(models).toEqual([HELIUM.model, HELIUM.model, LITE.model, LITE.model]);
+    advance(3 * 60_000);
     await write(client, 20_000);
     expect(models.at(-1)).toBe(HELIUM.model);
   });

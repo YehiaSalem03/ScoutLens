@@ -65,8 +65,7 @@ function citeFigure(f: Figure, registry: FactRegistry, handle: string): string {
 
   const display = formatFigure(f.value);
   const id = register(f.value, display, f.unit, f.label);
-  if (f.unit === 'rank') return `${ordinal(f.value)} [${id}]`;
-  if (f.unit === 'place') return `${ordinal(f.value)} [${id}] in this list, not in the league`;
+  if (f.unit === 'rank' || f.unit === 'place') return `${ordinal(f.value)} [${id}]`;
   const main = `${display}${f.unit === '%' ? '%' : ''} [${id}]${UNIT_WORDS[f.unit] ?? ''}`;
   const notes: string[] = [];
   if (f.percentile !== undefined) {
@@ -74,6 +73,7 @@ function citeFigure(f: Figure, registry: FactRegistry, handle: string): string {
     const rank = register(f.percentile, String(whole), 'percentile', `${f.label}, percentile`);
     notes.push(`${ordinal(whole)} percentile [${rank}]${band ? `, ${BAND_WORDS[band]}` : ''}`);
   }
+  if (f.lower) notes.push('fewer is better here, and the percentile already counts that');
   if (f.sample) notes.push(f.sample);
   return notes.length > 0 ? `${main} (${notes.join('; ')})` : main;
 }
@@ -90,6 +90,7 @@ const KEY_WORDS: Record<string, string> = {
   ppda: 'PPDA',
   sca: 'shot-creating actions',
   pct: 'rate',
+  gk: 'goalkeeper',
 };
 
 const POSITION_WORDS: Record<string, string> = {
@@ -116,7 +117,11 @@ function inWords(value: unknown, registry: FactRegistry, handle: string): unknow
   if (Array.isArray(value)) return value.map((v) => inWords(v, registry, handle));
   if (value === null || typeof value !== 'object') return value;
   return Object.fromEntries(
-    Object.entries(value).map(([k, v]) => [keyWords(k), inWords(v, registry, handle)]),
+    Object.entries(value).map(([k, v]) => [
+      // First in a narrowed list is not first in the league, and the name is what a model repeats.
+      isFigure(v) && v.unit === 'place' ? 'place in this list' : keyWords(k),
+      inWords(v, registry, handle),
+    ]),
   );
 }
 

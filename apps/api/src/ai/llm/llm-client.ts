@@ -80,10 +80,13 @@ const DEFAULT_COOLDOWN_MS = 60_000;
 
 export interface CompleteRequest {
   /**
-   * Most time to spend on this request over all models, in ms. A caller sets it when it has a faster
-   * way to answer; models found overloaded are then passed over for a few minutes.
+   * Most time to spend on this request over all models, in ms, for a person who is waiting. The
+   * models then overlap: the next one starts when the last is slow, and the first answer is used.
+   * Models found overloaded are passed over for a few minutes.
    */
   budgetMs?: number;
+  /** With a budget: the model to ask first, such as the one that has just answered in time. */
+  prefer?: string;
   kind: LlmKind;
   role: LlmRole;
   messages: LlmMessage[];
@@ -99,6 +102,8 @@ export interface LlmClientDeps {
   ledger: UsageLedger;
   transportFactory?: TransportFactory;
   sleep?: (ms: number) => Promise<void>;
+  /** The wait before a slow model is joined by the next; apart from `sleep` so tests can hold it. */
+  overlap?: (ms: number) => Promise<void>;
   now?: () => number;
   logger?: LlmLogger;
 }
@@ -263,12 +268,29 @@ export function toOpenAiMessage(
 /** Below this much time left, starting another request only wastes one of the day's. */
 const MIN_ATTEMPT_MS = 1_000;
 /** How long an overloaded model is passed over. Google's demand spikes last minutes, not seconds. */
-const BUSY_MODEL_MS = 3 * MINUTE_MS;
+const BUSY_MODEL_MS = 2 * MINUTE_MS;
+/**
+ * How long a model has the request to itself. On 25 Dec 2026 Helium took 3 to 50 s and Hydrogen 3
+ * to 15 s by the minute, so asking them one after the other used up the time a person will wait.
+ */
+const OVERLAP_MS = 5_000;
+/** Refusals ("high demand") from different keys before a model counts as overloaded. */
+const REFUSALS_TO_REST = 2;
 
 /** A timeout, a dropped connection or a 5xx, as opposed to a request the provider refused. */
 function isOverload(err: unknown): boolean {
   const { status } = err as { status?: number };
   return status === undefined || status >= 500;
+}
+
+/** One error for several models: what the providers said when any was asked, else the first reason. */
+function joined(errors: readonly unknown[]): unknown {
+  const asked = errors.filter((e) => e instanceof LlmProviderError);
+  if (asked.length === 0) return errors[0];
+  return new LlmProviderError(
+    asked.map((e) => e.message).join('; '),
+    asked.flatMap((e) => e.causes),
+  );
 }
 
 export class LlmClient {
@@ -447,7 +469,7 @@ export class LlmClient {
   }
 
   async complete(req: CompleteRequest): Promise<LlmResult> {
-    const { config, ledger } = this.deps;
+    const { config } = this.deps;
     if (!config.enabled) throw new LlmUnavailableError('AI is switched off.', 'disabled');
     if (config.providers.length === 0) {
       throw new LlmUnavailableError('No AI provider is configured.', 'not_configured');
@@ -459,10 +481,69 @@ export class LlmClient {
         'not_configured',
       );
     }
+    if (req.budgetMs === undefined) return this.inTurn(req, refs, null);
+    const first = refs.filter((r) => r.model === req.prefer);
+    const others = refs.filter((r) => r.model !== req.prefer);
+    return this.overlapping(req, [...first, ...others], this.now() + req.budgetMs);
+  }
+
+  /** Each model on its own, the next joining when the last fails or is slow. First answer wins. */
+  private overlapping(
+    req: CompleteRequest,
+    refs: readonly ModelRef[],
+    deadline: number,
+  ): Promise<LlmResult> {
+    const wait =
+      this.deps.overlap ??
+      ((ms: number) =>
+        new Promise<void>((r) => {
+          setTimeout(r, ms).unref();
+        }));
+    return new Promise((resolve, reject) => {
+      const errors: unknown[] = [];
+      let started = 0;
+      let running = 0;
+      let settled = false;
+      const start = () => {
+        const ref = refs[started];
+        if (settled || !ref) return;
+        started += 1;
+        running += 1;
+        const mine = started;
+        const isLatest = () => mine === started;
+        this.inTurn(req, [ref], deadline).then(
+          (result) => {
+            settled = true;
+            resolve(result);
+          },
+          (e: unknown) => {
+            errors.push(e);
+            running -= 1;
+            if (isLatest()) start();
+            if (running === 0 && !settled) {
+              settled = true;
+              reject(joined(errors));
+            }
+          },
+        );
+        void wait(OVERLAP_MS).then(() => {
+          if (isLatest()) start();
+        });
+      };
+      start();
+    });
+  }
+
+  /** The models in order, each over its keys in turn. */
+  private async inTurn(
+    req: CompleteRequest,
+    refs: readonly ModelRef[],
+    deadline: number | null,
+  ): Promise<LlmResult> {
+    const { ledger } = this.deps;
     const estimate = this.estimateTokens(req);
     const waitMax = TUNABLES.ai.rateLimitWaitMaxMs.value;
     let waitedForPacing = 0;
-    const deadline = req.budgetMs === undefined ? null : this.now() + req.budgetMs;
     const outOfTime = () => deadline !== null && deadline - this.now() < MIN_ATTEMPT_MS;
 
     for (;;) {
@@ -475,6 +556,7 @@ export class LlmClient {
       for (const [m, ref] of refs.entries()) {
         const passOver = () =>
           deadline !== null && (outOfTime() || (this.busy.get(modelKey(ref)) ?? 0) > this.now());
+        let refusals = 0;
         // Read when the model is reached, so turns taken while waiting on another are seen.
         const lanes = this.lanesOf(ref);
         for (const [i, lane] of lanes.entries()) {
@@ -527,8 +609,13 @@ export class LlmClient {
               this.rest(lane, e);
             } else {
               breaker.onFailure();
-              if (deadline !== null && isOverload(e))
-                this.busy.set(modelKey(ref), this.now() + BUSY_MODEL_MS);
+              if (deadline !== null && isOverload(e)) {
+                // A refusal comes back at once, so another key is worth asking; a timeout is not.
+                refusals += 1;
+                const refused = (e as { status?: number }).status !== undefined;
+                if (!refused || refusals >= REFUSALS_TO_REST)
+                  this.busy.set(modelKey(ref), this.now() + BUSY_MODEL_MS);
+              }
             }
             const message = (e as Error).message;
             failures.push({ provider: lane.provider.id, lane: lane.id, message });
@@ -545,7 +632,8 @@ export class LlmClient {
       if (skippedBusy) throw new LlmUnavailableError('The AI models are busy.', 'rate_limited');
       // Every usable lane is inside its per-minute window: a short wait beats refusing the user.
       if (soonest !== null) {
-        if (waitedForPacing + soonest <= waitMax) {
+        // With a budget another model is asked instead of waiting for this one's window.
+        if (deadline === null && waitedForPacing + soonest <= waitMax) {
           waitedForPacing += soonest;
           await this.sleep(soonest + 50);
           continue;

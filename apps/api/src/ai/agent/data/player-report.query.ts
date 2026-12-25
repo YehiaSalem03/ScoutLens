@@ -122,6 +122,7 @@ export async function playerReport(
           ? figure(rate ? m.total : m.per90, `${name} ${label}${rate ? '' : ' per 90'}`, def.unit, {
               percentile: m.percentile,
               sample,
+              lower: def.polarity === 'lower_better',
             })
           : figure(m.total, `${name} ${label} in the season`, 'season total', { sample });
       if (f) figures[id] = f;

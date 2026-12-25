@@ -118,6 +118,38 @@ export function wrongMeasure(line: string, end: number, fact: Fact): MeaningProb
   return null;
 }
 
+/** A place in a filtered list, told as one in the league. */
+export function placeAsRank(line: string, facts: readonly Fact[]): MeaningProblem | null {
+  if (!facts.some((f) => f.unit === 'place') || facts.some((f) => f.unit === 'rank')) return null;
+  const hit =
+    /\b(?:1st|2nd|3rd|\d{1,2}th|first|second|third|place)\b[^.;:]{0,20}\bin the (?:league|division)\b/i.exec(
+      withoutCites(line).replace(/\s+/g, ' '),
+    );
+  if (!hit) return null;
+  return {
+    code: 'superlative',
+    message: `"${hit[0]}": that place is in the filtered list only. Say it without the league.`,
+    excerpt: hit[0],
+  };
+}
+
+const DRAWBACK =
+  /\b(?:weak\w*|struggl\w*|poor\w*|lacks?|lacking|often|limited|loses?|losing|concern\w*|vulnerable|careless|wasteful|weakness)\b/i;
+
+/** A caution that calls a good figure a fault: "loses the ball often" beside a strong percentile. */
+export function praiseAsCaution(line: string, facts: readonly Fact[]): MeaningProblem | null {
+  const banded = facts.filter((f) => f.band);
+  const good = banded.every((f) => f.band === 'excellent' || f.band === 'good');
+  if (banded.length === 0 || banded.length < facts.length || !good) return null;
+  const hit = DRAWBACK.exec(withoutCites(line));
+  if (!hit) return null;
+  return {
+    code: 'measure',
+    message: `"${hit[0]}" is wrong: the evidence rates this figure as good. Choose a real drawback, or leave the caution out.`,
+    excerpt: hit[0],
+  };
+}
+
 const TENS = 'twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety';
 const ONES = 'one|two|three|four|five|six|seven|eight|nine';
 const TEENS =

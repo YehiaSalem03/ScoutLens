@@ -72,4 +72,13 @@ describe('annotate', () => {
       position: 'central midfielder',
     });
   });
+
+  it('says when fewer is better, and names a place as one in the list', () => {
+    const { out } = read({
+      lost: figure(1.3, 'dispossessed per 90', 'per 90', { percentile: 85, lower: true }),
+      rank: figure(2, 'place on goals, place of 9', 'place'),
+    });
+    expect(out.lost).toMatch(/85th percentile \[f2\], strong; fewer is better here/);
+    expect(out['place in this list']).toBe('2nd [f3]');
+  });
 });

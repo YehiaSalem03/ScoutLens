@@ -9,7 +9,14 @@
  */
 import type { Band, Fact } from '@scoutlens/shared';
 import type { ToolEntity } from '../agent/agent-state';
-import { spelledNumber, unprovenSuperlative, wrongMeasure, wrongSubject } from './cite-meaning';
+import {
+  placeAsRank,
+  praiseAsCaution,
+  spelledNumber,
+  unprovenSuperlative,
+  wrongMeasure,
+  wrongSubject,
+} from './cite-meaning';
 import { splitCites } from './cites';
 import { findForm, foldedName, nameForms, plainText, type NameForm } from './common-words';
 import type { FactRegistry } from './facts';
@@ -394,6 +401,10 @@ export function checkAnswer(
     const facts = block.type === 'verdict' ? everyFact : factsIn(line);
     const superlative = unprovenSuperlative(line, facts);
     if (superlative) add(superlative.code, superlative.message, superlative.excerpt);
+    const place = placeAsRank(line, factsIn(line));
+    if (place) add(place.code, place.message, place.excerpt);
+    const praise = block.type === 'caution' ? praiseAsCaution(line, factsIn(line)) : null;
+    if (praise) add(praise.code, praise.message, praise.excerpt);
     for (const p of judge(plain, facts)) problems.push({ block: i, ...p });
   });
   return problems;

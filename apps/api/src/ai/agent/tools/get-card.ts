@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { CardBuilder } from '../../../cards/card';
 import type { MatchDetail, MatchStats } from '../../../matches/matches.schemas';
 import type { ToolEntity } from '../agent-state';
+import { mapFigures, mapKind } from '../data/map-figures';
 import { ToolInputError, defineTool, describePlayer, type AgentDeps } from './types';
 
 const schema = z.object({
@@ -19,7 +20,7 @@ const schema = z.object({
     .min(1)
     .max(60)
     .describe(
-      'e.g. form_trend, key_metrics_table, gd_bridge, weak_positions, xpts_by_match, radar_overlay, metric_table, compare_context, match_stats.',
+      'e.g. form_trend, key_metrics_table, shot_map, chances_created, heatmap, gd_bridge, weak_positions, xpts_by_match, radar_overlay, metric_table, compare_context, match_stats.',
     ),
   comp: z.string().max(40).optional(),
   window: z.enum(['last_5', 'last_10', 'season']).optional(),
@@ -113,6 +114,33 @@ async function load(
       entities,
       card,
       caveats: card.caveats.slice(0, 4),
+    };
+  }
+
+  const kind = args.view === 'player' ? mapKind(args.card_id) : undefined;
+  if (kind) {
+    const [header, map] = await Promise.all([
+      deps.players.header(id, args.comp),
+      deps.players.pitch(id, kind, args.comp),
+    ]);
+    const rows = mapFigures(args.card_id, map);
+    const card = new CardBuilder({
+      id: `${args.card_id}_figures`,
+      title: `${map.title} in figures`,
+      type: 'table',
+      subtitle: map.subtitle,
+      rows: map.has_data ? (rows ?? []) : [],
+      emptyReason: map.has_data
+        ? rows
+          ? null
+          : 'The map shows only part of the points, so they are not counted.'
+        : (map.empty_reason ?? 'Nothing to show on this map.'),
+    }).toCard();
+    return {
+      title: `${map.title} for ${header.name}`,
+      entities: [{ kind: 'player', id, name: header.name }],
+      card,
+      caveats: map.caveats.slice(0, 4),
     };
   }
 

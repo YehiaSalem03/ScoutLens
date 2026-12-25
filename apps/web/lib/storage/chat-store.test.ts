@@ -96,6 +96,28 @@ describe('chat store', () => {
     expect(loaded[1]?.dataVersion).toBe('dv1');
   });
 
+  it('keeps the lines of an answer and the ids its names link to', () => {
+    const store = storeOver(memoryStorage());
+    const turn = answer(1);
+    store.save([
+      user(1),
+      {
+        ...turn,
+        response: {
+          ...response(),
+          facts: [{ ...response().facts[0]!, entity_id: '7' }],
+          blocks: [
+            { type: 'verdict', template: '{f1} is the pick.' },
+            { type: 'caution', template: 'Watch: {f1} is light on minutes.' },
+          ],
+        },
+      },
+    ]);
+    const restored = store.load()[1]?.response;
+    expect(restored?.blocks?.map((b) => b.type)).toEqual(['verdict', 'caution']);
+    expect(restored?.facts[0]?.entity_id).toBe('7');
+  });
+
   it('keeps at most 20 turns, the newest, starting at a question', () => {
     const many: ChatTurn[] = [];
     for (let i = 1; i <= 15; i += 1) many.push(user(i), answer(i));

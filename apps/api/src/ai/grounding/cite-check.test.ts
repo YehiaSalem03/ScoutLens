@@ -227,3 +227,51 @@ describe('checkAnswer', () => {
     expect(codes('He has 0.51 [f1] np_goals per 90.')).toContain('format');
   });
 });
+
+describe('good figures, places and scores', () => {
+  const reg = new FactRegistry();
+  annotate(
+    {
+      data: {
+        lost: figure(1.31, 'Alan Testman dispossessed per 90', 'per 90', {
+          percentile: 85,
+          lower: true,
+        }),
+        place: figure(1, 'Alan Testman place on goals, place of 9', 'place'),
+        us: figure(3, 'Testford goals for', 'goals'),
+        them: figure(0, 'Testford goals against', 'goals'),
+        few: figure(1043, 'Boris Sample minutes', 'minutes'),
+        high: figure(0.69, 'Boris Sample goals per 90', 'per 90', { percentile: 96 }),
+      },
+    },
+    reg,
+  );
+  const found = (line: string) =>
+    checkAnswer(`**A verdict.**\n${line}`, reg, entities, [], '').map((p) => p.code);
+
+  it('refuses a caution that calls a good figure a fault', () => {
+    expect(
+      found(
+        '- Watch: Alan Testman loses the ball often, dispossessed 1.31 [f1] per 90 (85th percentile [f2]).',
+      ),
+    ).toEqual(['measure']);
+  });
+
+  it('allows a caution that sets a doubt beside a good figure', () => {
+    expect(
+      found(
+        '- Watch: Boris Sample has 0.69 [f7] goals per 90, strong form in a limited 1043 [f6] minutes.',
+      ).filter((c) => c === 'measure'),
+    ).toEqual([]);
+  });
+
+  it('refuses a place in a filtered list told as one in the league', () => {
+    expect(found('- Alan Testman is 1st [f3] in the league.')).toContain('superlative');
+    expect(found('- Alan Testman is 1st [f3] of the players found.')).toEqual([]);
+  });
+
+  it('reads a score with a citation on each side', () => {
+    expect(found('- Testford won 3 [f4]-0 [f5].')).toEqual([]);
+    expect(found('- Testford won 3 [f4]-1 [f5].')).toEqual(['number']);
+  });
+});

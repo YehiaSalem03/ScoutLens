@@ -17,7 +17,10 @@ import type { ScoutDataService } from '../data/scout-data.service';
  */
 export interface AgentDeps {
   search: Pick<SearchService, 'searchPlayers'>;
-  players: Pick<PlayersService, 'header' | 'dashboard' | 'shotExplanations' | 'topActions'>;
+  players: Pick<
+    PlayersService,
+    'header' | 'dashboard' | 'shotExplanations' | 'pitch' | 'topActions'
+  >;
   compare: Pick<CompareService, 'compare'>;
   similarity: Pick<SimilarityService, 'similar'>;
   teams: Pick<TeamsService, 'leagueTable' | 'header' | 'dashboard'>;

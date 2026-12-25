@@ -2,7 +2,7 @@
   "id": "team-01",
   "source": "scripted",
   "entries": {
-    "a71adb24cc89c9837d11053a7f339d502b81b103f36cf62020412902aabdbfba": {
+    "6e8377bb81282b1d56ac412b8c64a648bb0f0f027ee31ceafb6ca7f09751402e": {
       "content": null,
       "toolCalls": [
         {
@@ -12,11 +12,11 @@
         }
       ]
     },
-    "d2b04b70d568674fa8e6b9c3b61afa61d0899e4a36a0d59c9a37c689be662ef6": {
+    "708dd06123f15570e4b411ba01fee6cfe4c31c18a8ea432cb471b99aeed0a5f7": {
       "content": "DONE",
       "toolCalls": []
     },
-    "dd387bf65153b457c61229131703fdc681b2756737400848bc9b1112729104ed": {
+    "561a6a5681fb206853e577205a45fe60d743b41f819169ab4bf65e68f3eddf7b": {
       "content": "**Synthetic FC Alpha are covered by the team report.**\n- The first figure in the report is 2 [f2].",
       "toolCalls": []
     }

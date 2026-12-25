@@ -163,12 +163,24 @@ function cardData(outcome: ToolOutcome): Record<string, unknown> {
   const wanted = outcome.figureCardIds ? new Set(outcome.figureCardIds) : null;
   const cards = outcome.cards
     .filter((c) => c.has_data && !NON_NARRATABLE_TYPES.has(c.type) && (!wanted || wanted.has(c.id)))
-    .map((card) => ({
+    .map((card) => {
+      // "Season 0.72" says nothing without the measure, which only the card's one line names.
+      const only = card.series.length === 1 ? card.series[0]?.['name'] : null;
+      const seen = new Set<string>();
+      const kpis = card.kpis.flatMap((kpi) => {
+        const same = `${String(kpi['value'])}|${String(kpi['minutes'])}`;
+        // A window over the whole season repeats the season's figure.
+        if (typeof only === 'string' && seen.has(same)) return [];
+        seen.add(same);
+        const label = labelOf(kpi, card.title);
+        return [typeof only === 'string' ? { ...kpi, label: `${only}, ${label}` } : kpi];
+      });
+      return { card, kpis };
+    })
+    .map(({ card, kpis }) => ({
       card: card.title,
       ...(card.subtitle ? { shows: card.subtitle } : {}),
-      ...(card.kpis.length > 0
-        ? { kpis: card.kpis.slice(0, rowCap).map((r) => row(r, card.title)) }
-        : {}),
+      ...(kpis.length > 0 ? { kpis: kpis.slice(0, rowCap).map((r) => row(r, card.title)) } : {}),
       ...(card.rows.length > 0
         ? { rows: card.rows.slice(0, rowCap).map((r, i) => row(r, `row ${i + 1}`)) }
         : {}),

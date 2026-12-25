@@ -17,6 +17,8 @@ export interface Figure {
   percentile?: number;
   band?: Band;
   sample?: string;
+  /** A low number is the good one, so a high percentile means few of these. */
+  lower?: true;
   /** Marks a figure that says why a result happened; causal wording needs one. */
   driver?: true;
 }
@@ -33,6 +35,7 @@ export interface DataOutcome {
 export interface FigureExtra {
   percentile?: number | null | undefined;
   sample?: string | null | undefined;
+  lower?: boolean;
   driver?: boolean;
 }
 
@@ -52,6 +55,7 @@ export function figure(
     label,
     ...(band ? { percentile: extra.percentile as number, band } : {}),
     ...(extra.sample ? { sample: extra.sample } : {}),
+    ...(band && extra.lower ? { lower: true } : {}),
     ...(extra.driver ? { driver: true } : {}),
   };
 }

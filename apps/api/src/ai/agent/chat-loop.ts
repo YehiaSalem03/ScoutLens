@@ -230,7 +230,11 @@ class Turn {
     role: LlmRole,
     of: 'tools' | 'answer',
     messages: LlmMessage[],
-    { tools, budgetMs }: { tools?: ReturnType<typeof toolSpecs>; budgetMs?: number } = {},
+    {
+      tools,
+      budgetMs,
+      prefer,
+    }: { tools?: ReturnType<typeof toolSpecs>; budgetMs?: number; prefer?: string | null } = {},
   ): Promise<LlmResult> {
     let asked = messages;
     for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -244,6 +248,7 @@ class Turn {
           messages: asked,
           ...(tools ? { tools } : {}),
           ...(budgetMs !== undefined ? { budgetMs } : {}),
+          ...(prefer ? { prefer } : {}),
           maxOutputTokens:
             of === 'answer'
               ? CHAT_LIMITS.writeMaxOutputTokens.value
@@ -272,7 +277,7 @@ class Turn {
   }
 
   /** The strong models write; when none can in time, the light one does, through the same checks. */
-  async write(messages: LlmMessage[]): Promise<Draft> {
+  async write(messages: LlmMessage[], prefer: string | null = null): Promise<Draft> {
     let result: LlmResult;
     const started = Date.now();
     try {
@@ -280,7 +285,7 @@ class Turn {
         'write',
         'answer',
         messages,
-        this.input.mode?.patient ? {} : { budgetMs: this.writeBudget() },
+        this.input.mode?.patient ? {} : { budgetMs: this.writeBudget(), prefer },
       );
     } catch (e) {
       if (!(e instanceof LlmError)) throw e;
@@ -593,11 +598,14 @@ async function writeAnswer({
     let second = first;
     let secondModel = model;
     try {
-      const retried = await turn.write([
-        ...messages,
-        { role: 'assistant', content: draft.slice(0, 4_000) },
-        { role: 'user', content: retryMessage(first.problems) },
-      ]);
+      const retried = await turn.write(
+        [
+          ...messages,
+          { role: 'assistant', content: draft.slice(0, 4_000) },
+          { role: 'user', content: retryMessage(first.problems) },
+        ],
+        model,
+      );
       second = inspect(retried.text.replace(GENERAL_MARKER, ''), ctx);
       secondModel = retried.model;
     } catch (e) {

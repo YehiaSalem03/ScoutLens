@@ -4,7 +4,7 @@
  * Design position: sessionStorage, not localStorage. A conversation is about the page the user was
  * on and the data build they were looking at; it should not follow them into a new tab next week.
  * Each stored answer is trimmed to what the panel needs to show it again (text with its
- * placeholders, facts, caveats, tool trace, source). Cards are dropped: they can be large, and they
+ * placeholders, its lines, facts, caveats, tool trace, source). Cards are dropped: they can be large, and they
  * are rebuilt from the same tools by asking again. Each turn carries the `data_version` it was
  * written against, so an answer from an older build can say so.
  *
@@ -30,6 +30,12 @@ const factSchema = z.object({
   display: upTo(300),
   card_ref: z.nullable(upTo(200)),
   field: upTo(300),
+  entity_id: z.optional(upTo(20)),
+});
+
+const blockSchema = z.object({
+  type: z.enum(['verdict', 'point', 'caution', 'next', 'para']),
+  template: upTo(2_000),
 });
 
 const toolSchema = z.object({
@@ -45,6 +51,7 @@ const storedResponseSchema = z.object({
   text: upTo(2_000),
   template: upTo(2_000),
   facts: z.array(factSchema).check(z.maxLength(60)),
+  blocks: z.optional(z.array(blockSchema).check(z.maxLength(30))),
   caveats: z.array(upTo(300)).check(z.maxLength(10)),
   available: z.boolean(),
   reason: z.nullable(upTo(300)),
@@ -84,6 +91,7 @@ export function trimResponse(r: ChatResponse): StoredResponse {
     text: r.text,
     template: r.template,
     facts: r.facts,
+    ...(r.blocks ? { blocks: r.blocks } : {}),
     caveats: r.caveats,
     available: r.available,
     reason: r.reason,
