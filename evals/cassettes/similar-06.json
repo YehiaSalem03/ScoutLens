@@ -2,18 +2,22 @@
   "id": "similar-06",
   "source": "scripted",
   "entries": {
-    "6de9937a9b83f85b1e5b72aad492c020c496f9ab8a7805cb99a9708a4d0bdc75": {
+    "3db5dc069780cd1c9673a9c07e47e1d93567655daee2aefa4b473ccd45afeab1": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "find_similar",
-          "arguments": "{\"player_id\":90106}"
+          "name": "rank_players",
+          "arguments": "{\"similar_to\":\"Mirko Synthetic901x6\",\"min_minutes\":0,\"limit\":3}"
         }
       ]
     },
-    "55befe6cad98145f88619fd4003e1a7161d96da58deed89935124e5141430759": {
-      "content": "The similarity result is shown below, with the limits it states.",
+    "6b7be8cb1d92fa66a51478221458b70e66d9e11782128212ea6c0bd7d3dfdbe6": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "6ced020a66d1fe3f22b2e33641943ce27dbef439226fb83aabb9748cfa382d47": {
+      "content": "**The tools returned nothing that answers that, so there is nothing to report.**",
       "toolCalls": []
     }
   }

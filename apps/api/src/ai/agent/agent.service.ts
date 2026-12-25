@@ -14,15 +14,14 @@ import type { KnownName } from '../grounding/validator';
 import { runChat, type ChatLlm, type ChatResult } from './chat-loop';
 import type { AgentDeps } from './tools';
 import type { ChatEvent, ChatRequestDto, ChatResponse } from './chat.schemas';
-import { buildFollowUps } from './follow-ups';
-import { personaSuffix } from './personas';
+import { ScoutDataService } from './data/scout-data.service';
 
 /**
  * POST /ai/chat's service: wires the read-only services into the loop and maps its result.
  *
  * Design position: no chat is stored (no accounts, PLAN section 4 "not ported": chat_memory). The
  * state of a turn lives in the loop and dies with it, so there is nothing to leak between users.
- * Concurrency is bounded because one turn can make up to six sequential model calls.
+ * Concurrency is bounded because one turn can make several sequential model calls.
  */
 @Injectable()
 export class AgentService {
@@ -39,6 +38,7 @@ export class AgentService {
     @Inject(TeamsService) private readonly teams: TeamsService,
     @Inject(SquadLabService) private readonly squadLab: SquadLabService,
     @Inject(MatchesService) private readonly matches: MatchesService,
+    @Inject(ScoutDataService) private readonly data: ScoutDataService,
   ) {}
 
   async chat(body: ChatRequestDto): Promise<ChatResponse> {
@@ -48,12 +48,11 @@ export class AgentService {
         messages: body.messages,
         context: body.context,
         focus: body.focus,
-        mode: { systemSuffix: personaSuffix(body.persona) },
+        persona: body.persona,
         logger: { warn: (m) => this.logger.warn(m), log: (m) => this.logger.log(m) },
       }),
     );
-    const asked = body.messages.at(-1)?.content ?? '';
-    return toResponse(result, buildFollowUps(result.facts, body.persona, asked));
+    return toResponse(result);
   }
 
   /**
@@ -75,9 +74,10 @@ export class AgentService {
           messages: body.messages,
           context: body.context,
           focus: body.focus,
+          persona: body.persona,
           mode: {
-            systemSuffix: personaSuffix(body.persona),
             aborted,
+            onWriting: () => emit({ type: 'writing' }),
             onStep: (step) => {
               n += 1;
               emit({
@@ -93,11 +93,7 @@ export class AgentService {
           logger: { warn: (m) => this.logger.warn(m), log: (m) => this.logger.log(m) },
         }),
       );
-      const asked = body.messages.at(-1)?.content ?? '';
-      emit({
-        type: 'answer',
-        response: toResponse(result, buildFollowUps(result.facts, body.persona, asked)),
-      });
+      emit({ type: 'answer', response: toResponse(result) });
     } catch (e) {
       this.logger.error(`streamed chat failed: ${String(e)}`);
       emit({ type: 'error', message: 'The analyst could not answer. Try again.' });
@@ -121,6 +117,7 @@ export class AgentService {
           teams: this.teams,
           squadLab: this.squadLab,
           matches: this.matches,
+          data: this.data,
         },
         names,
       }),
@@ -128,8 +125,7 @@ export class AgentService {
   }
 }
 
-/** `followUps` is chat's; investigate answers carry none. */
-export function toResponse(r: ChatResult, followUps: string[] = []): ChatResponse {
+export function toResponse(r: ChatResult): ChatResponse {
   const ai = r.source === 'ai';
   return {
     insight_source: r.source,
@@ -137,6 +133,7 @@ export function toResponse(r: ChatResult, followUps: string[] = []): ChatRespons
     text: r.text,
     template: r.template,
     facts: r.facts,
+    ...(r.blocks.length > 0 ? { blocks: r.blocks } : {}),
     caveats: r.caveats,
     available: r.available,
     reason: r.reason,
@@ -145,6 +142,6 @@ export function toResponse(r: ChatResult, followUps: string[] = []): ChatRespons
     cards: r.cards,
     rounds: r.rounds,
     kind: r.kind,
-    follow_ups: followUps,
+    follow_ups: r.followUps,
   };
 }

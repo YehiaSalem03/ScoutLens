@@ -21,20 +21,39 @@ function lines(text: string): Array<Record<string, unknown>> {
     .map((l) => JSON.parse(l) as Record<string, unknown>);
 }
 
+interface Step {
+  gate?: Promise<void>;
+  calls?: boolean;
+  content?: string;
+}
+
+interface Request {
+  role: string;
+  messages: Array<{ role: string; content: string | null }>;
+}
+
 /** A scripted model: each call takes the next step, and a step may wait on a gate first. */
-function scriptedLlm(steps: Array<{ gate?: Promise<void>; calls?: boolean }>) {
+function scriptedLlm(steps: Step[]) {
   let calls = 0;
+  const requests: Request[] = [];
   const fake = {
     availability: () => ({ available: true, reason: null, code: 'ok' }),
-    complete: async () => {
+    complete: async (req: Request) => {
       const step = steps[calls];
       calls += 1;
+      requests.push(structuredClone({ role: req.role, messages: req.messages }));
       if (!step) throw new Error('no scripted reply');
       await step.gate;
       return {
-        content: null,
+        content: step.content ?? null,
         toolCalls: step.calls
-          ? [{ id: `c${calls}`, name: 'search_players', arguments: JSON.stringify({ limit: 1 }) }]
+          ? [
+              {
+                id: `c${calls}`,
+                name: 'rank_teams',
+                arguments: JSON.stringify({ measure: 'points' }),
+              },
+            ]
           : [],
         usage: null,
         finishReason: 'stop',
@@ -45,7 +64,7 @@ function scriptedLlm(steps: Array<{ gate?: Promise<void>; calls?: boolean }>) {
       };
     },
   };
-  return { fake, count: () => calls };
+  return { fake, requests, count: () => calls };
 }
 
 async function appWith(fake: unknown): Promise<INestApplication> {
@@ -117,8 +136,12 @@ describe('POST /ai/chat/stream with no provider configured', () => {
 });
 
 describe('POST /ai/chat/stream with a scripted model', () => {
-  it('sends the step events before the answer', async () => {
-    const { fake } = scriptedLlm([{ calls: true }, {}]);
+  it('sends the steps, then the writing event, then the checked answer', async () => {
+    const { fake, requests } = scriptedLlm([
+      { calls: true },
+      { content: 'DONE' },
+      { content: '**Synthetic FC Alpha are in the table.**' },
+    ]);
     app = await appWith(fake);
     const res = await request(app.getHttpServer())
       .post('/ai/chat/stream')
@@ -130,7 +153,20 @@ describe('POST /ai/chat/stream with a scripted model', () => {
     expect(types.indexOf('step')).toBeGreaterThan(0);
     expect(types.indexOf('step')).toBeLessThan(types.indexOf('answer'));
     const step = lines(res.text).find((e) => e['type'] === 'step');
-    expect(step).toMatchObject({ n: 1, tool: 'search_players', ok: true });
+    expect(step).toMatchObject({ n: 1, tool: 'rank_teams', ok: true });
+    expect(types.slice(-2)).toEqual(['writing', 'answer']);
+    expect(requests.map((r) => r.role)).toEqual(['lookup', 'lookup', 'write']);
+    expect(requests[2]?.messages[1]?.content).toMatch(/Synthetic FC Alpha points.*|\[f1\]/);
+    const answer = lines(res.text).at(-1)?.['response'] as Record<string, unknown>;
+    expect(answer).toMatchObject({
+      insight_source: 'ai',
+      text: 'Synthetic FC Alpha are in the table.',
+      blocks: [{ type: 'verdict' }],
+      cards: [{ id: 'rank_teams', type: 'table' }],
+    });
+    expect(answer['facts']).toEqual([
+      expect.objectContaining({ kind: 'team', entity_id: expect.any(String) }),
+    ]);
   });
 
   it('stops spending model calls once the client closes the connection', async () => {

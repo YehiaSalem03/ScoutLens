@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LANE_LIMITS, laneDefault } from './limits';
+import { CHAT_LIMITS, LANE_LIMITS, laneDefault } from './limits';
 
 describe('AI limits', () => {
   it('says where every limit comes from', () => {
@@ -7,6 +7,13 @@ describe('AI limits', () => {
       expect(limit.provenance.length, name).toBeGreaterThan(20);
       expect(limit.value.perMinute, name).toBeGreaterThan(0);
       expect(limit.value.perDay, name).toBeGreaterThanOrEqual(limit.value.perMinute);
+    }
+  });
+
+  it('says where every chat bound comes from', () => {
+    for (const [name, limit] of Object.entries(CHAT_LIMITS)) {
+      expect(limit.provenance.length, name).toBeGreaterThan(20);
+      expect(limit.value, name).toBeGreaterThan(0);
     }
   });
 

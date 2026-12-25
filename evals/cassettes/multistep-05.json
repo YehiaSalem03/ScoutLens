@@ -2,28 +2,42 @@
   "id": "multistep-05",
   "source": "scripted",
   "entries": {
-    "fb2ff83d742c8f988c9c6e87139f12c807be72b5ddfb10aa69d3be8a3cbcfe89": {
+    "4dcf2860d7df0a0e655f51afbefebb1925d9d9aa072d0b9af17d81af87bfbecb": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "search_players",
-          "arguments": "{\"sort\":\"age\",\"dir\":\"asc\",\"limit\":2}"
+          "name": "rank_players",
+          "arguments": "{\"metrics\":[\"goals\"],\"min_minutes\":0,\"order_by\":\"minutes\",\"limit\":2,\"age_max\":30}"
         }
       ]
     },
-    "2029c2ead9b09369f095e2d84b08b561267996557115d2e3f5bd6299e4645322": {
+    "820b8f809947d88b45c1e9bb9fcbdbec6f5ad24d753b557ee7aef7b1b912a93d": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_1",
-          "name": "compare_players",
-          "arguments": "{\"ids\":[90101,90102]}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Nandu Synthetic901x1\"}"
         }
       ]
     },
-    "9eb18c632bd4c1cc75f40b2f8d0172398fc35a28b80c0883bbb239ce064c3cbf": {
-      "content": "{f1} and {f2} were found and compared.",
+    "b4b233d922abb45c8ce3562930afd51503a33b11a223121925f9056425b2f221": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_2",
+          "name": "player_report",
+          "arguments": "{\"name\":\"Bjorn Synthetic901x2\"}"
+        }
+      ]
+    },
+    "8c8ff657f8a038f3eeada74cf9cdf9e6bf3fd89232c20a9db0e549808988e345": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "0e2e5ab89aa981a2c9c71e7978402be3f790df38a936ce190608bc3f4f763065": {
+      "content": "**Synthetic FC Alpha was found and compared below.**",
       "toolCalls": []
     }
   }

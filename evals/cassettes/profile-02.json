@@ -2,18 +2,22 @@
   "id": "profile-02",
   "source": "scripted",
   "entries": {
-    "a2833f8c7e065b8208d88cde1f67a74af8aa633b203b64214fb5f99657a7fe45": {
+    "beee05bad33df4681b82fd2cd45ed2d28b818163a5d442149da14fcb8a8f3a0c": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "get_player_profile",
-          "arguments": "{\"player_id\":90102}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Bjorn Synthetic901x2\"}"
         }
       ]
     },
-    "37fb86372dd084e3192c2d36de210c4619a5fb2c89d5ab45747b4e823ed86871": {
-      "content": "{f1} is profiled in the data; the profile cards hold the details.",
+    "a1121ef999370144b53500e43bf88bd11894894c5ebb0cd270b0b0984ccceaeb": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "ca9766048ea72d8d3d41a925286bfe80c7768178e551e7de97fdf38e11408d2d": {
+      "content": "**Bjørn Synthetic901x2 is covered in the data.**\n- The first figure in the report is 192 [f1].",
       "toolCalls": []
     }
   }

@@ -2,18 +2,22 @@
   "id": "team-03",
   "source": "scripted",
   "entries": {
-    "b2d2ba967c20493f669d24403978f48f3121d91f3f4a6401ca87d89e84f37d89": {
+    "ffea95bdfb6b03acc7cd5d7d3192efb7a742aa5598171fe47eabea1dace55fe4": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "team_summary",
-          "arguments": "{\"team_id\":901}"
+          "name": "rank_teams",
+          "arguments": "{\"measure\":\"points\"}"
         }
       ]
     },
-    "28db00777f35811a6af25fd658cca15923077cb42f568563e615453d7e25427f": {
-      "content": "{f1} are placed {f2}.",
+    "0f9365130f5d1c70016ba53a2cc069221341383526e7cc8139344208b0a2ff64": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "81af043c74dfc1a419fd85a7993e8afd7d8359dc356d8ba9c72953a4f8419962": {
+      "content": "**Synthetic FC Alpha head the list of teams.**\n- The first figure in the list is 1 [f1].",
       "toolCalls": []
     }
   }

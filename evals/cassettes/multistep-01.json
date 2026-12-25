@@ -2,28 +2,32 @@
   "id": "multistep-01",
   "source": "scripted",
   "entries": {
-    "dc087ebee7cbef5d344ea3d1e4c43fbe1e918e7c44be01c9e777cda38f9ec54a": {
+    "a7b8ea69b1360c911b1c221a53823a55e33c5013b8ec09141d303078779af40a": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "search_players",
-          "arguments": "{\"pos\":\"ST\",\"limit\":1}"
+          "name": "rank_players",
+          "arguments": "{\"metrics\":[\"goals\"],\"min_minutes\":0,\"order_by\":\"minutes\",\"limit\":1,\"position\":[\"ST\"]}"
         }
       ]
     },
-    "3b7724ed9c15187c5806630639dcc31df01ba0009d762be37d33f35a75d96cef": {
+    "226a9205dc61893f55fe798caf897007f175ee2c9898e6efe2ce789c976ffbfd": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_1",
-          "name": "find_similar",
-          "arguments": "{\"player_id\":90101}"
+          "name": "rank_players",
+          "arguments": "{\"similar_to\":\"Nandu Synthetic901x1\",\"min_minutes\":0,\"limit\":3}"
         }
       ]
     },
-    "e1d7d1c9ac4d1dd010c1984c56472bc2dd13ea20398aeaab20a0a4cbe6fa0b0e": {
-      "content": "{f1} was found, and the similarity result is shown.",
+    "10bfea83210bc4377f6a21c64b585b22ee550e9bce0d8714b39ae98ba05fc4b8": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "51a594d4ca687305f57f44491d2092d0ed8bd1d30ef983f749ac42bfe2da8c13": {
+      "content": "**Noor Synthetic901x10 was found, and the closest matches are listed below.**",
       "toolCalls": []
     }
   }

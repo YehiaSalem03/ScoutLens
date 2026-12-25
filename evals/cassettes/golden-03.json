@@ -2,28 +2,22 @@
   "id": "golden-03",
   "source": "scripted",
   "entries": {
-    "304c4bcb49ddbfc19e49a76cafb9ffcb037e82fca8011b469b1ef29834a8fa31": {
+    "9af071460ac6024c64878ef49264c89736d5d323961756784ac434e61e2e880f": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "search_players",
-          "arguments": "{\"q\":\"Bjorn\",\"limit\":1}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Bjorn Synthetic901x2\"}"
         }
       ]
     },
-    "f55780d4653a00a682380f9d52e74d64cc695b4a4ff94a97ab7ff62120c262cf": {
-      "content": null,
-      "toolCalls": [
-        {
-          "id": "call_1",
-          "name": "get_player_profile",
-          "arguments": "{\"player_id\":90102}"
-        }
-      ]
+    "aef2690c4449b4908765fc88b9ee25845671ae567c9b5a17c97deb1a0af54d38": {
+      "content": "DONE",
+      "toolCalls": []
     },
-    "6e2ad610f1160122ce9c0c69edcd1555aa149cc603f87a2d7b33ae3599661a98": {
-      "content": "{f1} was found and profiled.",
+    "03c23fb9af1abf1d436faa5ff894ff55b50139ee79876bceafd33bb8d7ea5c09": {
+      "content": "**Bjørn Synthetic901x2 is covered in the data.**\n- The first figure in the report is 192 [f1].",
       "toolCalls": []
     }
   }

@@ -1,5 +1,6 @@
 /**
- * Free-tier limits of each model, per API key.
+ * Limits of the AI layer: the free-tier limits of each model per API key, and the bounds of one
+ * chat turn.
  *
  * Design position: limits belong to a lane (one key with one model), because one spent model must
  * not block its key for the others. They live here, not in the shared tunables, because editing
@@ -48,3 +49,41 @@ export function laneDefault(provider: string, model: string): RequestLimit | nul
     .sort((a, b) => b.length - a.length)[0];
   return key === undefined ? null : (LANE_LIMITS[key] as Tuned<RequestLimit>).value;
 }
+
+const DESIGN = 'Scout Desk rebuild, 25 Dec 2026 (.plan/PLAN.md, Phase 4): ';
+
+/** Bounds of one chat turn, beside the ones the shared tunables already hold. */
+export const CHAT_LIMITS = {
+  toolCallsPerRound: {
+    value: 5,
+    provenance: `${DESIGN}comparing three players needs three reports, with room for a ranking.`,
+  },
+  lookupMaxOutputTokens: {
+    value: 1_200,
+    provenance: `${DESIGN}five tool calls with their arguments fit, with room for some thinking.`,
+  },
+  writeMaxOutputTokens: {
+    value: 2_500,
+    provenance: `${DESIGN}a strong model's thinking and a 1,200 character answer fit.`,
+  },
+  answerMaxChars: {
+    value: 1_200,
+    provenance: `${DESIGN}a verdict and four points read at a glance in the docked panel.`,
+  },
+  toolResultMaxChars: {
+    value: 6_000,
+    provenance: `${DESIGN}a team report, the longest result, is about 4,700 characters.`,
+  },
+  evidenceMaxChars: {
+    value: 16_000,
+    provenance: `${DESIGN}about 4,000 tokens, under Groq Qwen's 7,000 input tokens a minute.`,
+  },
+  builtFollowUps: {
+    value: 2,
+    provenance: `${DESIGN}the writer's own question comes first, then two built by code.`,
+  },
+  caveats: {
+    value: 2,
+    provenance: `${DESIGN}more than two notes under an answer go unread.`,
+  },
+} as const satisfies Record<string, Tuned<number>>;

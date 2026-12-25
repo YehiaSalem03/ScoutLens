@@ -2,18 +2,22 @@
   "id": "team-02",
   "source": "scripted",
   "entries": {
-    "9048d734da39fa72b5d4bce1944f2598171e76868166b71205147d27b0762730": {
+    "e36ac5a1de834a00a48045b63b1cd900cba5c1fc75078d8b8895d7f82e5d3f12": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "team_summary",
-          "arguments": "{\"team_name\":\"Beta\"}"
+          "name": "team_report",
+          "arguments": "{\"name\":\"Beta\"}"
         }
       ]
     },
-    "9bf635f866eb7a449e926005b68cba03eda13aa79d5d9668a4ba32a344146899": {
-      "content": "{f1} have {f3} points, as the summary shows.",
+    "e7e99be91fb82bc748f185fa76dcedefe7902529959a8b5b63614cac21873bf3": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "102498da32e78221113c9ec8eecfa9cff7f12b7d3daf4bd527cab48e541a8255": {
+      "content": "**Synthetic FC Beta are covered by the team report.**\n- The first figure in the report is 2 [f1].",
       "toolCalls": []
     }
   }

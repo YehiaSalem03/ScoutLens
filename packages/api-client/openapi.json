@@ -131,7 +131,7 @@
         },
         "responses": {
           "200": {
-            "description": "NDJSON stream. Events: {type:\"start\"}, {type:\"step\", n, tool, handle, ok, note} per tool call, then one {type:\"answer\", response} (same shape as POST /ai/chat) or {type:\"error\", message}.",
+            "description": "NDJSON stream. Events: {type:\"start\"}, {type:\"step\", n, tool, handle, ok, note} per tool call, {type:\"writing\"}, then one {type:\"answer\", response} (same shape as POST /ai/chat) or {type:\"error\", message}.",
             "content": {
               "application/x-ndjson": {
                 "schema": {
@@ -1415,33 +1415,43 @@
             "type": "string",
             "nullable": true
           },
-          "providers": {
+          "models": {
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
-                "id": {
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "lookup",
+                    "write",
+                    "narrate"
+                  ]
+                },
+                "provider": {
                   "type": "string",
                   "enum": [
                     "groq",
                     "gemini"
                   ]
                 },
-                "models": {
-                  "type": "object",
-                  "properties": {
-                    "narrate": {
-                      "type": "string"
-                    },
-                    "agent": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "narrate",
-                    "agent"
-                  ],
-                  "additionalProperties": false
+                "model": {
+                  "type": "string"
+                },
+                "keys": {
+                  "type": "number",
+                  "description": "Keys that take turns on this model."
+                },
+                "requests_today": {
+                  "type": "number",
+                  "description": "Summed over the keys."
+                },
+                "requests_left": {
+                  "type": "number",
+                  "description": "Requests the keys may still make today, summed."
+                },
+                "tokens_today": {
+                  "type": "number"
                 },
                 "circuit": {
                   "type": "string",
@@ -1455,38 +1465,22 @@
                   "description": "ISO time an open circuit allows a probe.",
                   "type": "string",
                   "nullable": true
-                },
-                "requests_today": {
-                  "type": "number"
-                },
-                "request_stop": {
-                  "type": "number",
-                  "description": "Requests per day at which calls stop (80% of the free limit)."
-                },
-                "tokens_today": {
-                  "type": "number"
-                },
-                "token_stop": {
-                  "type": "number",
-                  "description": "Tokens per day at which calls stop (80% of the free limit)."
-                },
-                "within_budget": {
-                  "type": "boolean"
                 }
               },
               "required": [
-                "id",
-                "models",
-                "circuit",
-                "reopens_at",
+                "role",
+                "provider",
+                "model",
+                "keys",
                 "requests_today",
-                "request_stop",
+                "requests_left",
                 "tokens_today",
-                "token_stop",
-                "within_budget"
+                "circuit",
+                "reopens_at"
               ],
               "additionalProperties": false
-            }
+            },
+            "description": "By role, each in the order the models are tried."
           },
           "usage": {
             "type": "object",
@@ -1531,7 +1525,7 @@
           "configured",
           "available",
           "reason",
-          "providers",
+          "models",
           "usage"
         ],
         "additionalProperties": false
@@ -1838,15 +1832,27 @@
                   "shortlist",
                   "squad_lab",
                   "replay",
+                  "match",
                   "report"
                 ]
               },
               "id": {
-                "description": "Player or team id of the page.",
+                "description": "Player or team id of the page; the match id on a replay or match page.",
                 "type": "integer",
                 "exclusiveMinimum": true,
                 "maximum": 9007199254740991,
                 "minimum": 0
+              },
+              "ids": {
+                "description": "The players on the compare page, so \"these players\" can be resolved.",
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "exclusiveMinimum": true,
+                  "maximum": 9007199254740991,
+                  "minimum": 0
+                }
               },
               "comp": {
                 "type": "string",
@@ -1987,6 +1993,10 @@
                 "field": {
                   "type": "string",
                   "description": "Which tool result, card and field the figure was read from."
+                },
+                "entity_id": {
+                  "description": "The player or team a name stands for.",
+                  "type": "string"
                 }
               },
               "required": [
@@ -1995,6 +2005,34 @@
                 "display",
                 "card_ref",
                 "field"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "blocks": {
+            "type": "array",
+            "description": "The answer line by line, for data answers a model wrote.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "verdict",
+                    "point",
+                    "caution",
+                    "next",
+                    "para"
+                  ]
+                },
+                "template": {
+                  "type": "string",
+                  "description": "The line, with `{fN}` placeholders from `facts`."
+                }
+              },
+              "required": [
+                "type",
+                "template"
               ],
               "additionalProperties": false
             }
@@ -2219,7 +2257,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Cards the agent chose to show, built by the server from tool results."
+            "description": "Tables and cards the server built from the tool results, chosen by rule."
           },
           "rounds": {
             "type": "integer",
@@ -2238,7 +2276,7 @@
           },
           "follow_ups": {
             "type": "array",
-            "description": "Up to three questions about the players and teams the answer cited, built from templates; send one as the next user message.",
+            "description": "Up to three next questions (one from the writer, checked, the rest built from templates); send one as the next user message.",
             "items": {
               "type": "string"
             }

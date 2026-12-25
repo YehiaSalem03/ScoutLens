@@ -2,18 +2,22 @@
   "id": "profile-05",
   "source": "scripted",
   "entries": {
-    "b9921cd440ea9d4dc47ddb59940db816d9747a475420f82f972a960b30198379": {
+    "56c9bf18205e74a4562635499719c9590e4c8f3882024210bc1289e9ca2892df": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "get_player_profile",
-          "arguments": "{\"player_id\":90105}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Anders Synthetic901x5\"}"
         }
       ]
     },
-    "14ebf280158ba6ad230a56af0f13ab71b1afd8dd1b3c6757f19cfd8b423549f4": {
-      "content": "{f1} is profiled in the data; the profile cards hold the details.",
+    "97e58b0c3b36fbb8322e7c025a450fda69ff1ff778f1a06f2aeab8b024f12dfc": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "64d62499e022fdd7b631c7a9365eac2a7615dd2b1ff56085510b8359a9e1bd67": {
+      "content": "**Synthetic FC Alpha is covered in the data.**\n- The first figure in the report is 192 [f1].",
       "toolCalls": []
     }
   }

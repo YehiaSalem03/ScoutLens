@@ -2,28 +2,32 @@
   "id": "golden-09",
   "source": "scripted",
   "entries": {
-    "26b509c4ea73a8d64272649bf9d97308e90c5c72cf9f1d00fe92fa2d6753fdde": {
+    "3136fed31c4def3d6bffedcfe8323549ca56367d7a2a2d0ad2880bab169fe55c": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "search_players",
-          "arguments": "{\"pos\":\"ST\",\"sort\":\"age\",\"dir\":\"asc\",\"limit\":1}"
+          "name": "rank_players",
+          "arguments": "{\"metrics\":[\"goals\"],\"min_minutes\":0,\"order_by\":\"minutes\",\"limit\":1,\"position\":[\"ST\"],\"age_max\":30}"
         }
       ]
     },
-    "3c5248fd032bf2d654981cacc1401c4349998f2a7c184c41241f25ff78fffdf9": {
+    "f210b0b106ad2983096bb2f95677e735240e76198159f6f838d04d5058add514": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_1",
-          "name": "find_similar",
-          "arguments": "{\"player_id\":90101}"
+          "name": "rank_players",
+          "arguments": "{\"similar_to\":\"Nandu Synthetic901x1\",\"min_minutes\":0,\"limit\":3}"
         }
       ]
     },
-    "98daed12daeceadd516e826d0dac6db63d19b2e1c25d5311500101278c16e462": {
-      "content": "{f1} was found, and the similarity result is shown.",
+    "9a34226c66021b858d9940b72860ca40be2437445ee0c1326bc92aa63d2047ba": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "b5054a02204cde26e4cb83093e6f4063b060e7373df61dc596d9c6836fa4bfc8": {
+      "content": "**The tools returned nothing that answers that, so there is nothing to report.**",
       "toolCalls": []
     }
   }

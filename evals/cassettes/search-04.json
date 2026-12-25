@@ -2,18 +2,22 @@
   "id": "search-04",
   "source": "scripted",
   "entries": {
-    "a9d7a9ed4dc605bd64eeff49df337e20d443953f3450149e5a710d9395006844": {
+    "e6b637020a86d755d9f17f4a97178768f51fa2363ba70de6cdf84a1bcb722900": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "search_players",
-          "arguments": "{\"pos\":\"GK\",\"limit\":2}"
+          "name": "rank_players",
+          "arguments": "{\"metrics\":[\"goals\"],\"min_minutes\":0,\"order_by\":\"minutes\",\"limit\":2,\"position\":[\"GK\"]}"
         }
       ]
     },
-    "ccbe57881ab9bcdaabb58ca52d6c2898a2684f26edb06e067f2e37d53db4a51f": {
-      "content": "The goalkeepers found include {f1}.",
+    "5e6cc7d1eb1004e0392d99ec99df85b25a99e85bfc17391db1439678059cdd3d": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "968e3868c67af9e7d8a265f8daac2c1fe33ecba9b315be233a2bd62959fd63c0": {
+      "content": "**The list starts with Synthetic FC Alpha.**\n- The pool behind the list holds 2 [f1] players.",
       "toolCalls": []
     }
   }

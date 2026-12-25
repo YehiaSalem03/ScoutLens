@@ -2,18 +2,22 @@
   "id": "similar-02",
   "source": "scripted",
   "entries": {
-    "7ee6f481b9527781af6c2b28180aebd985c4b12ee5ab83e1c6296cf5747cf1b5": {
+    "67feaa32fe3623d6ed5e15562ef72fbdca959bb1102095e33479f1aef84b4734": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "find_similar",
-          "arguments": "{\"player_id\":90102}"
+          "name": "rank_players",
+          "arguments": "{\"similar_to\":\"Bjorn Synthetic901x2\",\"min_minutes\":0,\"limit\":3}"
         }
       ]
     },
-    "da8bcc17ed9fc52d9d12cdc265652dc754096248742d5783c1450505a35e73b5": {
-      "content": "The similarity result is shown below, with the limits it states.",
+    "719d411eec89c4b253d82a8d437bc91bcc63c25e5a29566ac54d4fefa18baed7": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "5a033c171408d82ba9eab1bb304b75f2a967c32dae256de7e2c30c9b36aad2de": {
+      "content": "**The tools returned nothing that answers that, so there is nothing to report.**",
       "toolCalls": []
     }
   }

@@ -68,6 +68,13 @@ describe('inventedFindings', () => {
     expect(inventedFindings(result({ template, text }), NAMES).map((f) => f.kind)).toContain(kind);
   });
 
+  it('lets a unit, a formation, a date, a season and a half through', () => {
+    const template =
+      '{f1} took {f2} per 90 in a 4-4-2 in the second half of 2015/16, from 6 January 2016.';
+    const text = template.replace('{f1}', 'Alex Example').replace('{f2}', '1200');
+    expect(inventedFindings(result({ template, text }), NAMES)).toEqual([]);
+  });
+
   it('flags a rendering that is not the template with its facts substituted', () => {
     const findings = inventedFindings(result({ text: 'Alex Example played 9999 minutes.' }), NAMES);
     expect(findings.map((f) => f.kind)).toEqual(['render_mismatch']);

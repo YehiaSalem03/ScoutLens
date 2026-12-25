@@ -2,18 +2,32 @@
   "id": "compare-06",
   "source": "scripted",
   "entries": {
-    "7c2d19702720271cc472a83de9e140f3090897c222b9f37d03f7e23122586290": {
+    "462d200562cdddc06118a29d703d1750c531dfbcb5a3fd8b493b23faaea1d754": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "compare_players",
-          "arguments": "{\"ids\":[90102,90106]}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Bjorn Synthetic901x2\"}"
         }
       ]
     },
-    "1182c897b502fe7547ec43011259d6a8b32dfd060cfb424a7f044773176fcd6a": {
-      "content": "The comparison cards are shown below, with the limits they state.",
+    "d963c9fab1d2dcca0d6a88c3aa93c28678b2b564b7c18d02b5017099dcf051be": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "player_report",
+          "arguments": "{\"name\":\"Mirko Synthetic901x6\"}"
+        }
+      ]
+    },
+    "2f49348f32e8c17b4d567f6807c0d2093b9ad882040518afb5452202c2df2d70": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "d0afbb1777653073ab4afbb496a86703f43563494367b82f5eed3af8f8303a9d": {
+      "content": "**Bjørn Synthetic901x2 is compared in the table shown below.**",
       "toolCalls": []
     }
   }

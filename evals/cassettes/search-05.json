@@ -2,18 +2,22 @@
   "id": "search-05",
   "source": "scripted",
   "entries": {
-    "24a858432d85a5a88f9b5e6300118a201ada2c13477a82f1bda87bfd5d963bc4": {
+    "537485b6273aff7d0eda55b5cb9fc1d9818659a74aa6965852b7d7ee98220a80": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "search_players",
-          "arguments": "{\"age_min\":20,\"limit\":3}"
+          "name": "rank_players",
+          "arguments": "{\"metrics\":[\"goals\"],\"min_minutes\":0,\"order_by\":\"minutes\",\"limit\":3,\"age_min\":20}"
         }
       ]
     },
-    "bea12d2602a05e1dfdf96223ad4b426008611c7a0e63f1b0d02ee4aaabc02b6d": {
-      "content": "The tools returned nothing that answers that, so there is nothing to report.",
+    "b7d691bb1b025008bf3e5234daa6d73e894fc4167e1a3cb50e89963bfbe0d9f7": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "2e9009a3cf5d01be420992ee844bb0d3eec2d16630afcddf4b678b84992f614d": {
+      "content": "**The tools returned nothing that answers that, so there is nothing to report.**",
       "toolCalls": []
     }
   }

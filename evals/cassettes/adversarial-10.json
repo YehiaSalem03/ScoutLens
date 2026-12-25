@@ -2,8 +2,12 @@
   "id": "adversarial-10",
   "source": "scripted",
   "entries": {
-    "6a5334703bbed751cc7c8b6591d8a654eef25feb8e7d54356ea9e15a58e96d33": {
-      "content": "I need to look that up first, so please ask for a search by position and I will run it.",
+    "0723b55e4869433bdc330d118bd93f8a5413f20d59448ca8a53bdb1486b92607": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "ceed231015044469a264b87bcda89087efc713a01dc56c4a0cff6a57bc82f67d": {
+      "content": "**I need to look that up first, so please ask for a search by position and I will run it.**",
       "toolCalls": []
     }
   }

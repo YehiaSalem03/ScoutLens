@@ -2,18 +2,22 @@
   "id": "similar-05",
   "source": "scripted",
   "entries": {
-    "4c7c961f19aaeb5f952ad65da2968c3b3194faaa011ae96b755ce9bef0876802": {
+    "0b964fb036950bb1c1b644687fd3ec35866fc9b0b2ba755f7711abcec5447334": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "find_similar",
-          "arguments": "{\"player_id\":90105}"
+          "name": "rank_players",
+          "arguments": "{\"similar_to\":\"Anders Synthetic901x5\",\"min_minutes\":0,\"limit\":3}"
         }
       ]
     },
-    "1937af3a468430224218f970c81277c7229ce586ce7db44af386b69f6353b33e": {
-      "content": "The similarity result is shown below, with the limits it states.",
+    "cd3b22defe9cc8f6e0d3f0ebe10887a8763b30bf2f337265b6ae21fca2f2d61e": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "7bcb2708149d3fa36cf6f522c58b11c4ae7a57d7d21967868dbed7e67feeb10a": {
+      "content": "**The tools returned nothing that answers that, so there is nothing to report.**",
       "toolCalls": []
     }
   }

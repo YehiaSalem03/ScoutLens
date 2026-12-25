@@ -2,18 +2,22 @@
   "id": "search-03",
   "source": "scripted",
   "entries": {
-    "ad8312f0c266821d51176f34b50d2367e4030b4379d500b178ec821eefe9d246": {
+    "4781d9f1f1ea128d2ae93eab90dc26633eb2661956e0e9702ec79613b87adc8f": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "search_players",
-          "arguments": "{\"pos\":\"ST\",\"limit\":3}"
+          "name": "rank_players",
+          "arguments": "{\"metrics\":[\"goals\"],\"min_minutes\":0,\"order_by\":\"minutes\",\"limit\":3,\"position\":[\"ST\"]}"
         }
       ]
     },
-    "85412b943384b188fb98d2f728d69f8b0379ddcda70876e74e58b66c08c848c0": {
-      "content": "The strikers found include {f1}.",
+    "e80fb45141b86a4d178f394e088b8f6a8fc901c5c9834e9515232aadd980ca93": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "d6a29bca4aab9af21ea09306051f33b8d4c93b6bca468f582bb20e67310a5a70": {
+      "content": "**The list starts with Noor Synthetic901x10.**\n- The pool behind the list holds 2 [f1] players.",
       "toolCalls": []
     }
   }

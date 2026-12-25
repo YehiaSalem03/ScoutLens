@@ -2,18 +2,22 @@
   "id": "similar-03",
   "source": "scripted",
   "entries": {
-    "5829b100303244f025c9e21993b6bbf1de633f4d826935c83c4706293deb63d5": {
+    "eb0ad86c1eccc829f05f6ae859f5ee1c449eefe80e340fb8d45704ccf5e916d5": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "find_similar",
-          "arguments": "{\"player_id\":90103}"
+          "name": "rank_players",
+          "arguments": "{\"similar_to\":\"Celik Synthetic901x3\",\"min_minutes\":0,\"limit\":3}"
         }
       ]
     },
-    "6c668995fb32b40774329cb2204408b6cf3fdfd53a94b562c75dba41396f5d3e": {
-      "content": "The similarity result is shown below, with the limits it states.",
+    "f8ee0006075db2ecb005c647939c529b066a5584af42df5667e30636c49922db": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "ff6207f3be8a62f9be305e24f758f244aa24108fcebaf618a07311f998342e05": {
+      "content": "**The tools returned nothing that answers that, so there is nothing to report.**",
       "toolCalls": []
     }
   }

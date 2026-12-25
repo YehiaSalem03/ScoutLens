@@ -2,18 +2,32 @@
   "id": "golden-04",
   "source": "scripted",
   "entries": {
-    "bb6ea5ab7623ccdb214846042d9d3f98f6caf34c524fb90c5c9836390f520637": {
+    "7c12eab2ca496ab53cec87eff1ce263cd0f954cb59e687d9c8b25c644b321a11": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "compare_players",
-          "arguments": "{\"ids\":[90102,90104]}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Bjorn Synthetic901x2\"}"
         }
       ]
     },
-    "4cdd8ef5ea142b82b2a8e9ad6ccaaba1182f2483d37c18871d4e78902ae12e21": {
-      "content": "The comparison cards are shown below, with the limits they state.",
+    "79e33c34c520e324af39b352b363cf226741220fadb3cabcab96dc5375a64b2a": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "player_report",
+          "arguments": "{\"name\":\"Lukasz Synthetic901x4\"}"
+        }
+      ]
+    },
+    "3a3b5ca3ef410c6c3aa341cb1be70789c1908c9d6126de781d7cbb482f37ed4f": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "3f46da37be941d9808aeb1d6757ce180e788265ef1e1f32ef66462d753ecd206": {
+      "content": "**Bjørn Synthetic901x2 is compared in the table shown below.**",
       "toolCalls": []
     }
   }

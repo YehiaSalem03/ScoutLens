@@ -2,18 +2,22 @@
   "id": "golden-02",
   "source": "scripted",
   "entries": {
-    "464b8c7514c6cd7d8df67a70201364b4174c0cb0f3a43e0e3f1a946f5341276b": {
+    "fe90a3b7e645fc7973d3acfeb98394e314b5b0ffc8af162c92a6f32204d17bd6": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "search_players",
-          "arguments": "{\"pos\":\"GK\",\"sort\":\"age\",\"dir\":\"desc\",\"limit\":2}"
+          "name": "rank_players",
+          "arguments": "{\"metrics\":[\"goals\"],\"min_minutes\":0,\"order_by\":\"minutes\",\"limit\":2,\"position\":[\"GK\"]}"
         }
       ]
     },
-    "211b5f8ddf43b6a275053167a37a256580b37855180cac293f03db6ebc3dbec0": {
-      "content": "The oldest goalkeepers found are {f1} and {f2}.",
+    "c46497ad69c9a7b1027b22e652702dfd0d15f8213f6707d17d81e02a8d2b4f80": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "5250f3f3872415bbc802c2c4640009059f24dbe74bb06d9bde69d072e3f60f7e": {
+      "content": "**The list starts with Synthetic FC Alpha.**\n- The pool behind the list holds 2 [f1] players.",
       "toolCalls": []
     }
   }

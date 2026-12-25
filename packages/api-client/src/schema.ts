@@ -496,24 +496,24 @@ export interface components {
             available: boolean;
             /** @description Why AI is unavailable right now; null when available. */
             reason: string | null;
-            providers: {
+            /** @description By role, each in the order the models are tried. */
+            models: {
                 /** @enum {string} */
-                id: "groq" | "gemini";
-                models: {
-                    narrate: string;
-                    agent: string;
-                };
+                role: "lookup" | "write" | "narrate";
+                /** @enum {string} */
+                provider: "groq" | "gemini";
+                model: string;
+                /** @description Keys that take turns on this model. */
+                keys: number;
+                /** @description Summed over the keys. */
+                requests_today: number;
+                /** @description Requests the keys may still make today, summed. */
+                requests_left: number;
+                tokens_today: number;
                 /** @enum {string} */
                 circuit: "closed" | "open" | "half_open";
                 /** @description ISO time an open circuit allows a probe. */
                 reopens_at: string | null;
-                requests_today: number;
-                /** @description Requests per day at which calls stop (80% of the free limit). */
-                request_stop: number;
-                tokens_today: number;
-                /** @description Tokens per day at which calls stop (80% of the free limit). */
-                token_stop: number;
-                within_budget: boolean;
             }[];
             usage: {
                 day: string;
@@ -608,9 +608,11 @@ export interface components {
             /** @description The page the drawer is open on, so "this player" can be resolved. */
             context?: {
                 /** @enum {string} */
-                view: "home" | "player" | "team" | "compare" | "similar" | "shortlist" | "squad_lab" | "replay" | "report";
-                /** @description Player or team id of the page. */
+                view: "home" | "player" | "team" | "compare" | "similar" | "shortlist" | "squad_lab" | "replay" | "match" | "report";
+                /** @description Player or team id of the page; the match id on a replay or match page. */
                 id?: number;
+                /** @description The players on the compare page, so "these players" can be resolved. */
+                ids?: number[];
                 comp?: string;
             };
             /** @description The card the user is asking about. Resend it on every turn so follow-ups keep the card in view. */
@@ -648,6 +650,15 @@ export interface components {
                 card_ref: string | null;
                 /** @description Which tool result, card and field the figure was read from. */
                 field: string;
+                /** @description The player or team a name stands for. */
+                entity_id?: string;
+            }[];
+            /** @description The answer line by line, for data answers a model wrote. */
+            blocks?: {
+                /** @enum {string} */
+                type: "verdict" | "point" | "caution" | "next" | "para";
+                /** @description The line, with `{fN}` placeholders from `facts`. */
+                template: string;
             }[];
             caveats: string[];
             available: boolean;
@@ -662,7 +673,7 @@ export interface components {
                 /** @description What the call returned, or the error the model was shown. */
                 note: string;
             }[];
-            /** @description Cards the agent chose to show, built by the server from tool results. */
+            /** @description Tables and cards the server built from the tool results, chosen by rule. */
             cards: {
                 id: string;
                 title: string;
@@ -709,7 +720,7 @@ export interface components {
              * @enum {string}
              */
             kind: "data" | "glossary" | "general";
-            /** @description Up to three questions about the players and teams the answer cited, built from templates; send one as the next user message. */
+            /** @description Up to three next questions (one from the writer, checked, the rest built from templates); send one as the next user message. */
             follow_ups?: string[];
         };
         InvestigateRequestDto: {
@@ -2274,7 +2285,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description NDJSON stream. Events: {type:"start"}, {type:"step", n, tool, handle, ok, note} per tool call, then one {type:"answer", response} (same shape as POST /ai/chat) or {type:"error", message}. */
+            /** @description NDJSON stream. Events: {type:"start"}, {type:"step", n, tool, handle, ok, note} per tool call, {type:"writing"}, then one {type:"answer", response} (same shape as POST /ai/chat) or {type:"error", message}. */
             200: {
                 headers: {
                     [name: string]: unknown;

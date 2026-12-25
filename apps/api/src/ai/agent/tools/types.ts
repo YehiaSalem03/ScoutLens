@@ -23,6 +23,7 @@ export interface AgentDeps {
   teams: Pick<TeamsService, 'leagueTable' | 'header' | 'dashboard'>;
   squadLab: Pick<SquadLabService, 'whatIf'>;
   matches: Pick<MatchesService, 'detail' | 'stats'>;
+  data: DataDeps['data'];
 }
 
 export interface ToolDef {
@@ -30,6 +31,11 @@ export interface ToolDef {
   description: string;
   /** Validates the model's raw arguments; a failure is returned to the model as a tool result. */
   schema: z.ZodType;
+  run(args: unknown, deps: AgentDeps): Promise<ToolOutcome | DataOutcome>;
+}
+
+/** A tool that draws cards from the page services. */
+export interface CardToolDef extends ToolDef {
   run(args: unknown, deps: AgentDeps): Promise<ToolOutcome>;
 }
 
@@ -39,8 +45,8 @@ export function defineTool<S extends z.ZodType>(def: {
   description: string;
   schema: S;
   run: (args: z.infer<S>, deps: AgentDeps) => Promise<ToolOutcome>;
-}): ToolDef {
-  return def as unknown as ToolDef;
+}): CardToolDef {
+  return def as unknown as CardToolDef;
 }
 
 /** What the data tools read. */

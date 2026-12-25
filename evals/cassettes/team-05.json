@@ -2,18 +2,22 @@
   "id": "team-05",
   "source": "scripted",
   "entries": {
-    "716d1c3b3e9a8d91a5b7984b646f6aad626dac0964315c34c961232b81feba71": {
+    "5e7cc88ca86d23ffe9320c2b83d794408ead3a5ab5f5d50038d49adb1b56a8bf": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "team_summary",
-          "arguments": "{\"team_name\":\"Alpha\"}"
+          "name": "team_report",
+          "arguments": "{\"name\":\"Alpha\"}"
         }
       ]
     },
-    "6190a0fd98344feeff08993b8708fb8413b9806e75f1148ce41b20df0dde5eea": {
-      "content": "{f1} have a goal difference of {f6}.",
+    "70bef54845bc5acd38dd4b8a7a75f21120f437eb4a8da300f93585dda2648c42": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "561d3dfca0d1dd82c72892016c26d76979a918feaf2dd6419a7c02c9e59deed3": {
+      "content": "**Synthetic FC Alpha are covered by the team report.**\n- The first figure in the report is 1 [f1].",
       "toolCalls": []
     }
   }

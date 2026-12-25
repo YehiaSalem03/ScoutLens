@@ -2,18 +2,22 @@
   "id": "search-07",
   "source": "scripted",
   "entries": {
-    "349fd9c6ae59f3ef855ab24bbd359cf72b563771639a980e056914b65fef1c7e": {
+    "eb795def9e189e66eccc2ee6a9664a59f4bad318fc551296c1de9ee13ab0b483": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "search_players",
-          "arguments": "{\"pos\":\"CB\",\"limit\":3}"
+          "name": "rank_players",
+          "arguments": "{\"metrics\":[\"goals\"],\"min_minutes\":0,\"order_by\":\"minutes\",\"limit\":3,\"position\":[\"CB\"]}"
         }
       ]
     },
-    "fbc6b118675b4f5482b85dc0608c9fdc8203d93b89530e49d8c39dc126d2830f": {
-      "content": "Centre-backs found include {f1}.",
+    "a9149be32e05605a60e122a612edad84f9df8f34fe7b44665e269b0064870ab3": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "46facc292c6857ca7d63eb115b408291187ffb63c55343e1c5bc368af3d57ec5": {
+      "content": "**The list starts with Çelik Synthetic901x3.**\n- The pool behind the list holds 4 [f1] players.",
       "toolCalls": []
     }
   }

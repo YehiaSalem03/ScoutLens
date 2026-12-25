@@ -2,28 +2,32 @@
   "id": "golden-07",
   "source": "scripted",
   "entries": {
-    "6eb118f77e114f52445e799dabfde743e4f6951996040230e38a785be232dd40": {
+    "5b9ab2eae12d8be6e803abe02c264bfc2ee78337e777ca618890c81ad63d2cf6": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "team_summary",
-          "arguments": "{\"team_id\":901}"
+          "name": "team_report",
+          "arguments": "{\"name\":\"Alpha\"}"
         }
       ]
     },
-    "73d05ee22236728531a61ebb0dae1ae8ac19d7f6acf7302ca103cc36c971dc19": {
+    "c5f3461f7e1886fe6b6ca56ec0d10f4f035118f48eabee722f99d23fafb6513b": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_1",
-          "name": "team_summary",
-          "arguments": "{\"team_id\":902}"
+          "name": "team_report",
+          "arguments": "{\"name\":\"Beta\"}"
         }
       ]
     },
-    "a87fc8fd61b428676885c37a7b82b5427c392c5944a999e5be457dd050c9d9c9": {
-      "content": "{f1} have a goal difference of {f6}.",
+    "acd7966d4c9a217aebbe27579e90b44aa4004b3e7748f13966705c4144aac6e9": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "4cecfaf05e4cd23151487478f9b36aacb0eb61572224778f6e4ce3fa48b1ea63": {
+      "content": "**Synthetic FC Alpha and the other side are both covered below.**",
       "toolCalls": []
     }
   }

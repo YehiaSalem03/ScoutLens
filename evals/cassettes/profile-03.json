@@ -2,18 +2,22 @@
   "id": "profile-03",
   "source": "scripted",
   "entries": {
-    "dc6555420cf7f4fefcaf520813c57e1ed5f313659937cd0fa2fbc5e2fa772347": {
+    "df9071bf6655bd0c2339e2a84174d162b5f2af3ccc9e8f0e2eb8129d012fd43e": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "get_player_profile",
-          "arguments": "{\"player_id\":90103}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Celik Synthetic901x3\"}"
         }
       ]
     },
-    "27fa4255cf5cc725c974eebe39c72e50d9cea5aa2dfa4ec53b48abfe05bb666d": {
-      "content": "{f1} is profiled in the data; the profile cards hold the details.",
+    "3cd6d8f31a3ef24cc9fac58ea2528ee9d064324e7bde5619cdf1cfb8ac137ccc": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "ef1a382494e1c12054270775d2282bf7973755de0f02df0e8bbd764a24281f3f": {
+      "content": "**Çelik Synthetic901x3 is covered in the data.**\n- The first figure in the report is 192 [f1].",
       "toolCalls": []
     }
   }

@@ -13,32 +13,35 @@ import { HttpException } from '@nestjs/common';
 import { ZodError, z } from 'zod';
 import type { LlmToolSpec } from '../../llm/types';
 import { AgentState } from '../agent-state';
-import { EMIT_CHART_DESCRIPTION, emitChart, emitChartSchema } from '../emit-chart';
-import { comparePlayersTool } from './compare-players';
 import { defineTermTool } from './define-term';
 import { explainShotTool } from './explain-shot';
-import { topActionsTool } from './top-actions';
-import { findSimilarTool } from './find-similar';
+import { findMatchesTool } from './find-matches';
 import { flagSeriesTool } from './flag-series';
 import { getCardTool } from './get-card';
-import { playerProfileTool } from './player-profile';
+import { playerReportTool } from './player-report';
 import { queryMatchesTool } from './query-matches';
-import { registerOutcome, renderForModel } from './register';
-import { searchPlayersTool } from './search-players';
+import { rankPlayersTool } from './rank-players';
+import { rankTeamsTool } from './rank-teams';
+import { evidenceText, toResult } from './register';
 import { squadWhatIfTool } from './squad-whatif';
-import { teamSummaryTool } from './team-summary';
+import { teamReportTool } from './team-report';
+import { topActionsTool } from './top-actions';
 import { ToolInputError, type AgentDeps, type ToolDef } from './types';
 
-/** Data tools, including the two investigate tools (`flag_series`, `query_matches`). */
+/** The five tools every persona and page gets. */
+export const MAIN_TOOLS: readonly ToolDef[] = [
+  rankPlayersTool,
+  playerReportTool,
+  teamReportTool,
+  rankTeamsTool,
+  findMatchesTool,
+];
+
 export const DATA_TOOLS: readonly ToolDef[] = [
+  ...MAIN_TOOLS,
   defineTermTool,
-  searchPlayersTool,
-  playerProfileTool,
-  comparePlayersTool,
-  findSimilarTool,
-  teamSummaryTool,
-  squadWhatIfTool,
   getCardTool,
+  squadWhatIfTool,
   explainShotTool,
   topActionsTool,
   flagSeriesTool,
@@ -48,37 +51,39 @@ export const DATA_TOOLS: readonly ToolDef[] = [
 const byName = (names: readonly string[]): readonly ToolDef[] =>
   names.flatMap((n) => DATA_TOOLS.filter((t) => t.name === n));
 
-/** Always offered: a term, a card on screen, a name to id. */
-const CORE_TOOLS = ['define_term', 'get_card', 'search_players'];
-const PLAYER_TOOLS = ['get_player_profile', 'compare_players', 'find_similar'];
+/** Views whose questions are about one player's shots and actions. */
+const SHOT_VIEWS = new Set(['player', 'report', 'similar', 'replay', 'match']);
+/** Views with no squad to change. */
+const NO_SWAP_VIEWS = new Set(['player', 'report', 'similar', 'replay', 'match', 'compare']);
+/** Views get_card can read. */
+export const GET_CARD_VIEWS = new Set(['player', 'team', 'compare', 'match']);
 
 /**
- * The tools worth sending for a page. Each schema costs input tokens on every model call, and the
- * free Groq tier allows only 8K tokens a minute, so a page only gets the tools its questions use.
- * Match-by-match tools are team-page only; the core three are never dropped.
+ * The tools worth sending for a page. Each schema costs input tokens on every looking-up call, so
+ * beyond the main five a page only gets what its questions use: the card reader only while a card
+ * is in focus.
  */
-const TOOLS_BY_VIEW: Record<string, readonly string[]> = {
-  player: [...CORE_TOOLS, ...PLAYER_TOOLS, 'explain_shot', 'top_actions'],
-  compare: [...CORE_TOOLS, ...PLAYER_TOOLS],
-  team: [...CORE_TOOLS, 'team_summary', 'run_squad_whatif', 'flag_series', 'query_matches'],
-  match: [...CORE_TOOLS, 'team_summary', 'get_player_profile'],
-};
-const DEFAULT_VIEW_TOOLS = [...CORE_TOOLS, ...PLAYER_TOOLS, 'team_summary', 'run_squad_whatif'];
-
-export function toolsForView(view: string | undefined): readonly ToolDef[] {
-  return byName((view && TOOLS_BY_VIEW[view]) || DEFAULT_VIEW_TOOLS);
+export function toolsForView(view: string | undefined, focusView?: string): readonly ToolDef[] {
+  const at = view ?? 'home';
+  return [
+    ...MAIN_TOOLS,
+    ...byName([
+      'define_term',
+      ...(SHOT_VIEWS.has(at) ? ['explain_shot', 'top_actions'] : []),
+      ...(NO_SWAP_VIEWS.has(at) ? [] : ['run_squad_whatif']),
+      ...(focusView && GET_CARD_VIEWS.has(focusView) ? ['get_card'] : []),
+    ]),
+  ];
 }
 
-/** What the investigation uses: the two series tools, the team card, and the core lookups. */
+/** What the investigation uses: the two series tools, the team and its matches, and terms. */
 export const INVESTIGATE_TOOLS: readonly ToolDef[] = byName([
-  'define_term',
-  'get_card',
-  'team_summary',
+  'team_report',
+  'find_matches',
   'flag_series',
   'query_matches',
+  'define_term',
 ]);
-
-export const EMIT_CHART = 'emit_chart';
 
 /**
  * Bounds the model gains nothing from: string lengths, the integer ceiling and `additionalProperties: false`. They only cost input
@@ -106,18 +111,11 @@ function jsonSchema(schema: z.ZodType): Record<string, unknown> {
 
 /** The tool specs sent to the model. */
 export function toolSpecs(tools: readonly ToolDef[] = DATA_TOOLS): LlmToolSpec[] {
-  return [
-    ...tools.map((t) => ({
-      name: t.name,
-      description: t.description,
-      parameters: jsonSchema(t.schema),
-    })),
-    {
-      name: EMIT_CHART,
-      description: EMIT_CHART_DESCRIPTION,
-      parameters: jsonSchema(emitChartSchema),
-    },
-  ];
+  return tools.map((t) => ({
+    name: t.name,
+    description: t.description,
+    parameters: jsonSchema(t.schema),
+  }));
 }
 
 export interface ToolRun {
@@ -152,59 +150,37 @@ export async function runTool(
   onUnexpected: (tool: string, error: unknown) => void = () => undefined,
   tools: readonly ToolDef[] = DATA_TOOLS,
 ): Promise<ToolRun> {
+  const failed = (message: string, content = message): ToolRun => {
+    state.trace.push({ tool: name, handle: null, ok: false, note: message });
+    return { ok: false, content: errorContent(content) };
+  };
   let args: unknown;
   try {
     args = rawArguments.trim() === '' ? {} : JSON.parse(rawArguments);
   } catch {
-    state.trace.push({
-      tool: name,
-      handle: null,
-      ok: false,
-      note: 'Arguments were not valid JSON.',
-    });
-    return { ok: false, content: errorContent('Arguments were not valid JSON.') };
-  }
-
-  if (name === EMIT_CHART) {
-    const parsed = emitChartSchema.safeParse(args);
-    if (!parsed.success) {
-      const message = safeMessage(parsed.error).message;
-      state.trace.push({ tool: name, handle: null, ok: false, note: message });
-      return { ok: false, content: errorContent(message) };
-    }
-    const reply = emitChart(parsed.data, state);
-    state.trace.push({ tool: name, handle: parsed.data.handle, ok: reply.ok, note: reply.message });
-    return {
-      ok: reply.ok,
-      content: reply.ok
-        ? `<data>\n${JSON.stringify({ ok: true, message: reply.message })}\n</data>`
-        : errorContent(reply.message),
-    };
+    return failed('Arguments were not valid JSON.');
   }
 
   const tool = tools.find((t) => t.name === name);
   if (!tool) {
-    state.trace.push({ tool: name, handle: null, ok: false, note: 'Unknown tool.' });
-    return {
-      ok: false,
-      content: errorContent(
-        `Unknown tool "${name}". Tools: ${[...tools.map((t) => t.name), EMIT_CHART].join(', ')}.`,
-      ),
-    };
+    return failed(
+      'Unknown tool.',
+      `Unknown tool "${name}". Tools: ${tools.map((t) => t.name).join(', ')}.`,
+    );
   }
   try {
     const parsed = tool.schema.parse(args);
     const outcome = await tool.run(parsed, deps);
     const handle = state.nextHandle();
-    const { stored, view } = registerOutcome(state, handle, tool.name, outcome);
-    state.results.set(handle, stored);
+    const result = toResult(handle, tool.name, parsed, outcome);
+    state.results.set(handle, result);
     state.trace.push({ tool: name, handle, ok: true, note: outcome.title });
-    return { ok: true, content: renderForModel(view) };
+    const text = evidenceText(result, state.registry, undefined, true);
+    return { ok: true, content: `<data>\n${text}\n</data>` };
   } catch (error) {
     const { message, known } = safeMessage(error);
     if (!known) onUnexpected(name, error);
-    state.trace.push({ tool: name, handle: null, ok: false, note: message });
-    return { ok: false, content: errorContent(message) };
+    return failed(message);
   }
 }
 

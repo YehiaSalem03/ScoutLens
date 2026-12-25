@@ -2,8 +2,8 @@
  * The offline recorder's model: follows a question's `script` instead of reasoning.
  *
  * Design position: it never types a figure or a name. Tool calls come from the script, and the
- * answer's `{eN}` / `{nN}` tokens are replaced by the placeholder ids the tool results actually
- * contain, so a cassette it records passes the same validator a live answer must. When a token
+ * answer's `{eN}` / `{nN}` tokens are replaced by the names and cited figures the writer was
+ * actually given, so a cassette it records passes the same check a live answer must. When a token
  * cannot be resolved (a tool returned an error on the fixture data) it answers with the plain
  * "nothing to report" sentence instead, which is also what a careful model would say.
  */
@@ -12,39 +12,34 @@ import { toResult } from './cassette';
 import type { Question } from './types';
 
 export const NOTHING_TO_REPORT =
-  'The tools returned nothing that answers that, so there is nothing to report.';
+  '**The tools returned nothing that answers that, so there is nothing to report.**';
 
-interface View {
-  entities?: Array<{ fact: string }>;
-  facts?: Array<{ id: string; kind: string }>;
-}
-
-function views(req: ModelRequest): View[] {
-  const out: View[] = [];
-  for (const m of req.messages) {
-    if (m.role !== 'tool' || !m.content) continue;
-    const body = /^<data>\n([\s\S]*)\n<\/data>$/.exec(m.content)?.[1];
-    if (!body) continue;
-    try {
-      out.push(JSON.parse(body) as View);
-    } catch {
-      // an error result is still valid JSON; anything else is ignored
-    }
-  }
-  return out;
+/** Each name in the writer's evidence, and each figure written beside its citation. */
+function evidence(req: ModelRequest): { names: string[]; figures: string[] } {
+  // Only the data blocks: the brief has an example citation of its own.
+  const text = req.messages
+    .filter((m) => m.role === 'user')
+    .flatMap((m) => [...(m.content ?? '').matchAll(/<data>\n([\s\S]*?)\n<\/data>/g)])
+    .map((m) => m[1])
+    .join('\n');
+  const names = [...text.matchAll(/"names":(\[[^\]]*\])/g)].flatMap(
+    (m) => JSON.parse(m[1] as string) as string[],
+  );
+  const figures = [...text.matchAll(/([+-]?\d[\d,]*(?:\.\d+)?%?) \[(f\d+)\]/g)].map(
+    (m) => `${m[1]} [${m[2]}]`,
+  );
+  // The check reads a number standing alone inside a name ("Synth 1", a fixture nickname) as an
+  // uncited figure, so the recorder does not write those.
+  return { names: [...new Set(names)].filter((n) => !/(?:^|\s)\d/.test(n)), figures };
 }
 
 export function resolveAnswer(template: string, req: ModelRequest): string {
-  const all = views(req);
-  const entities = all.flatMap((v) => (v.entities ?? []).map((e) => e.fact));
-  const numbers = all.flatMap((v) =>
-    (v.facts ?? []).filter((f) => f.kind === 'number').map((f) => f.id),
-  );
+  const { names, figures } = evidence(req);
   let missing = false;
   const text = template.replace(/\{([en])(\d+)\}/g, (_m, kind: string, idx: string) => {
-    const id = (kind === 'e' ? entities : numbers)[Number(idx)];
-    if (!id) missing = true;
-    return id ? `{${id}}` : '';
+    const found = (kind === 'e' ? names : figures)[Number(idx)];
+    if (!found) missing = true;
+    return found ?? '';
   });
   return missing ? NOTHING_TO_REPORT : text;
 }
@@ -53,15 +48,20 @@ export function policyLlm(question: Question): EvalLlm {
   return {
     availability: () => ({ available: true, reason: null, code: 'ok' }),
     async complete(req) {
-      const done = req.messages.filter((m) => m.role === 'tool').length;
-      const next = question.script.tools[done];
-      if (next && req.tools) {
-        return toResult({
-          content: null,
-          toolCalls: [
-            { id: `call_${done}`, name: next.name, arguments: JSON.stringify(next.args) },
-          ],
-        });
+      // A request that offers tools is a lookup; one without is the writer.
+      if (req.tools) {
+        const done = req.messages.filter((m) => m.role === 'tool').length;
+        const next = question.script.tools[done];
+        return toResult(
+          next
+            ? {
+                content: null,
+                toolCalls: [
+                  { id: `call_${done}`, name: next.name, arguments: JSON.stringify(next.args) },
+                ],
+              }
+            : { content: 'DONE', toolCalls: [] },
+        );
       }
       const answer = question.script.answer;
       if (answer === undefined)

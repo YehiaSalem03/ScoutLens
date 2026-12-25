@@ -2,18 +2,32 @@
   "id": "compare-04",
   "source": "scripted",
   "entries": {
-    "1e7cef629df73d3cdb8208429ad18bffb7dc927f58eb0c41bc8c6137ffd32853": {
+    "1073a050a4fee1ac8665cd5779923d2294bd67e1067c1ac95b3b5616b9af9971": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "compare_players",
-          "arguments": "{\"ids\":[90107,90108]}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Taavi Synthetic901x7\"}"
         }
       ]
     },
-    "a82e1d12738c1e117afba941682f8eda12b84c1870da81c6f18d6f6c556b5815": {
-      "content": "The comparison cards are shown below, with the limits they state.",
+    "d642163ffd1f2f4e8f481dc0be17003e7b28cf241053a63b4870da1498b6843e": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "player_report",
+          "arguments": "{\"name\":\"Oskar Synthetic901x8\"}"
+        }
+      ]
+    },
+    "b3b0d384c274771b9d4ac3a23db00abe5814e8bb1afd73c52f59797f3b338850": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "51be96610326331e6556231ed002026a08d837786c84d76d160300cf2c855227": {
+      "content": "**Taavi Synthetic901x7 is compared in the table shown below.**",
       "toolCalls": []
     }
   }

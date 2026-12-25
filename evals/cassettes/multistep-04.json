@@ -2,28 +2,32 @@
   "id": "multistep-04",
   "source": "scripted",
   "entries": {
-    "bb051c721dd9e2c6c55ba86c7f416017a9d01c9e490e1d2fbe9430943d43c4d3": {
+    "2a8aae793e8231756f9e346c63f10defd96d05f3c17d43699d649f0ed52830d7": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "team_summary",
-          "arguments": "{\"team_id\":901}"
+          "name": "team_report",
+          "arguments": "{\"name\":\"Alpha\"}"
         }
       ]
     },
-    "fd556d848022539ae3af2a9fc3be035925ea9f8e59e62854fc65c339ba4960cf": {
+    "0724b20e40f0f38f40a80e24af245bde7cf54f4647a1e746eb3f43798b7bccc7": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_1",
-          "name": "team_summary",
-          "arguments": "{\"team_id\":902}"
+          "name": "team_report",
+          "arguments": "{\"name\":\"Beta\"}"
         }
       ]
     },
-    "edf5e069494b3af29090d7eb2dbc407a1581637eee0e5a5d2e1e95369de213bc": {
-      "content": "{f1} and {f21} are both summarised.",
+    "0f52d81cbd1585b4e6140949768e78206affcf54f23a0377ba3a71b1d1966210": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "9ae52476cac6ef5937d813ff3da1925e973df61512a365c03859ce49d358ab16": {
+      "content": "**Synthetic FC Alpha and the other side are both covered below.**",
       "toolCalls": []
     }
   }

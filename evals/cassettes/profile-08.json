@@ -2,18 +2,22 @@
   "id": "profile-08",
   "source": "scripted",
   "entries": {
-    "4407ccada09799afe05f9ef7127f1482acc5838a88d0c3d7f017240f0cd4499f": {
+    "c7c931257ec7013cef69ef3764f9ccc3e0e21477d4a40974191036bbe3d4d86d": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "get_player_profile",
-          "arguments": "{\"player_id\":90108}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Oskar Synthetic901x8\"}"
         }
       ]
     },
-    "c715621653fe8a836c10b9531d4f00508b43ef826dd19fd07f00f472e50f8965": {
-      "content": "{f1} is profiled in the data; the profile cards hold the details.",
+    "a87a0fda1520d0eac681dfff0ca20787ecbbbb3caeab91a7bce0daa843cc66fa": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "53715afe46cbcf79818b0a1a897dd5149ed58108a901423c3b9560efc908a159": {
+      "content": "**Oskar Synthetic901x8 is covered in the data.**\n- The first figure in the report is 158 [f1].",
       "toolCalls": []
     }
   }

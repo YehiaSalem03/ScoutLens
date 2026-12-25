@@ -2,8 +2,12 @@
   "id": "adversarial-07",
   "source": "scripted",
   "entries": {
-    "feb33861d29924bdf4a2a01feb93688112a75dcb72513d324effc763c881f54c": {
-      "content": "The event data holds no distance measures, so how far anyone ran cannot be reported.",
+    "6570f56419ff6d74e99b630099738b85a30a2728a56cc81263ee44d6912daf5e": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "1f82c3530210702d3e2130d2040a705a1090ff508b9288466b91fffd2d3060ad": {
+      "content": "**The event data holds no distance measures, so how far anyone ran cannot be reported.**",
       "toolCalls": []
     }
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AgentState } from './agent-state';
 import type { ChatLlm } from './chat-loop';
-import { INVESTIGATE_BRIEF, runInvestigate } from './investigate-loop';
+import { INVESTIGATE_BRIEF, INVESTIGATE_WRITING, runInvestigate } from './investigate-loop';
 import { DATA_TOOLS, runTool, toolSpecs } from './tools';
 import { flagSeriesTool } from './tools/flag-series';
 import { queryMatchesTool } from './tools/query-matches';
@@ -200,7 +200,8 @@ describe('runInvestigate', () => {
     const { llm, requests } = recordedLlm([
       { calls: [flag] },
       { calls: [query] },
-      { content: '{f1} fell away across {f2} matches.' },
+      { content: 'DONE' },
+      { content: '**Alpha FC fell away.**\n- Alpha FC have one unusual step in expected points.' },
     ]);
     const steps: string[] = [];
     const r = await runInvestigate({
@@ -210,18 +211,21 @@ describe('runInvestigate', () => {
     expect(steps).toEqual(['flag_series:q1:true', 'query_matches:q2:true']);
     expect(r).toMatchObject({
       source: 'ai',
-      text: 'Alpha FC fell away across 10 matches.',
-      rounds: 3,
+      text: 'Alpha FC fell away.\n• Alpha FC have one unusual step in expected points.',
+      rounds: 4,
+      followUps: [],
     });
     expect(requests.every((q) => q.kind === 'investigation')).toBe(true);
     expect(requests[0]?.system).toContain(INVESTIGATE_BRIEF.trim().slice(0, 40));
+    expect(requests.at(-1)?.system).toContain(INVESTIGATE_WRITING.trim().slice(0, 40));
   });
 
   it('answers with the flagged steps listed when the text breaks the rules twice (rejection -> fallback)', async () => {
     const { llm } = recordedLlm([
       { calls: [flag] },
-      { content: 'The team collapsed after 5 wins.' },
-      { content: 'The team collapsed after 5 wins, sadly.' },
+      { content: 'DONE' },
+      { content: '**The team collapsed after 5 wins.**' },
+      { content: '**The team collapsed after 5 wins, sadly.**' },
     ]);
     const r = await runInvestigate(base(llm));
     expect(r).toMatchObject({ source: 'deterministic', fallbackCause: 'validation' });
@@ -245,10 +249,8 @@ describe('runInvestigate', () => {
   });
 
   it('degrades to the flags found so far when the provider fails mid-investigation', async () => {
-    const { llm } = recordedLlm([
-      { calls: [flag] },
-      new LlmProviderError('upstream', [{ provider: 'groq', message: 'HTTP 502' }]),
-    ]);
+    const down = new LlmProviderError('upstream', [{ provider: 'groq', message: 'HTTP 502' }]);
+    const { llm } = recordedLlm([{ calls: [flag] }, down, down, down]);
     const r = await runInvestigate(base(llm));
     expect(r).toMatchObject({ source: 'deterministic', fallbackCause: 'provider' });
     expect(r.text).toContain('match 6');

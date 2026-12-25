@@ -28,6 +28,7 @@ import { AppModule } from '../../apps/api/src/app.module';
 import { loadEnv } from '../../apps/api/src/config/env';
 import { configureApp } from '../../apps/api/src/configure-app';
 import { runChat, type ChatLlm } from '../../apps/api/src/ai/agent/chat-loop';
+import { ScoutDataService } from '../../apps/api/src/ai/agent/data/scout-data.service';
 import type { AgentDeps } from '../../apps/api/src/ai/agent/tools';
 import { LlmClient } from '../../apps/api/src/ai/llm/llm-client';
 import { KnownNamesService } from '../../apps/api/src/ai/narration/known-names.service';
@@ -133,6 +134,7 @@ it(
   async () => {
     const get = <T>(t: new (...a: never[]) => T): T => app.get(t, { strict: false });
     const deps = {
+      data: get(ScoutDataService),
       search: get(SearchService),
       players: get(PlayersService),
       compare: get(CompareService),
@@ -197,7 +199,7 @@ it(
         if ((MODE === 'record' || process.env['EVAL_RECORD'] === '1') && cassette)
           saveCassette(CASSETTES, cassette);
         const evidence = ((lastRequest as ModelRequest | null)?.messages ?? []).flatMap((m) =>
-          m.role === 'tool' && m.content ? [m.content] : [],
+          m.content?.includes('<data>') ? [m.content] : [],
         );
         return {
           question: q,

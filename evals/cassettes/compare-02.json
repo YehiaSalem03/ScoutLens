@@ -2,18 +2,32 @@
   "id": "compare-02",
   "source": "scripted",
   "entries": {
-    "1830fa5640c8b5cfacf40b4cfa4283dfdb1cabde2f5910b3b4807ee7c870722d": {
+    "3ac65c8d29eae98b069ccd579ab42729ca3bc64c95152807875d67426686c034": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "compare_players",
-          "arguments": "{\"ids\":[90103,90104]}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Celik Synthetic901x3\"}"
         }
       ]
     },
-    "5028cfbdff44a40c4e43a0dd39c52b1e004c8796775d88ada2d012cd1c90e86b": {
-      "content": "The comparison cards are shown below, with the limits they state.",
+    "c712e3b83b391d9d109630e1fff559a051579f1098fe9c1eb4844a58c48fca6e": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "player_report",
+          "arguments": "{\"name\":\"Lukasz Synthetic901x4\"}"
+        }
+      ]
+    },
+    "e38043411a8297e75277cb7b2af733ac13a3c95d8fa22889b4d6227b10d63cb1": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "187ae8f5d7d0c76dd2938af602d3a5468f0fbc1c6bdbe385353fe253673c2e11": {
+      "content": "**Çelik Synthetic901x3 is compared in the table shown below.**",
       "toolCalls": []
     }
   }

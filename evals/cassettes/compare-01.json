@@ -2,18 +2,32 @@
   "id": "compare-01",
   "source": "scripted",
   "entries": {
-    "e4605396f56646ea8c026560b26ee4adfaa2bcc669dfca942ce5a5898d6be4a0": {
+    "df7b1746d800c5675f3977c60da5f440353b0458b61f8685f42d6cad43e9af5c": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "compare_players",
-          "arguments": "{\"ids\":[90101,90102]}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Nandu Synthetic901x1\"}"
         }
       ]
     },
-    "252d491bd3053cdd2f88fa23c6044ef5e76afb6d4b7d8936931a38d756820297": {
-      "content": "The comparison cards are shown below, with the limits they state.",
+    "8257981a56c9aff5dbe9640f51938a6d952f52238123e68ae1a00d2d4bc202a7": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "player_report",
+          "arguments": "{\"name\":\"Bjorn Synthetic901x2\"}"
+        }
+      ]
+    },
+    "ffe68dae72973a4910b036abb0bb6732f995139f0f7c1eadec654c52e0a58d74": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "a0d151fea2fb62faaa492b0b08faa2471acab3fe0112b40873535f747f2b4dd2": {
+      "content": "**Synthetic FC Alpha is compared in the table shown below.**",
       "toolCalls": []
     }
   }

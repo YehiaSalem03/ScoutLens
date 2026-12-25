@@ -2,18 +2,22 @@
   "id": "team-06",
   "source": "scripted",
   "entries": {
-    "c70e2a305f711a6908f21e84bf7b04e5a00fe2c210b6e0342534bd36c5aa853a": {
+    "6ee04efeb222342c5cd07d72ea708b36417f37abfe8b00305214df528d408604": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "team_summary",
-          "arguments": "{\"team_name\":\"Beta\"}"
+          "name": "team_report",
+          "arguments": "{\"name\":\"Beta\"}"
         }
       ]
     },
-    "2efa0d3b22d5b3be5a3e0118e375e92df85b5da04c4cd1856a7dd289d10dd41a": {
-      "content": "{f1} have an expected goal difference of {f7}.",
+    "1511accd36cb6395e0084022751782d8abdc43ee7a61973b29a385778ab23d44": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "46a82620dc42ad4e6eca0ded8bbbb70f9e63653d60f57324dea62eab0bffaf1b": {
+      "content": "**Synthetic FC Beta are covered by the team report.**\n- The first figure in the report is 2 [f1].",
       "toolCalls": []
     }
   }

@@ -2,18 +2,22 @@
   "id": "search-08",
   "source": "scripted",
   "entries": {
-    "4e192447969452c6ed975f5731778b3aab12805251db7e09fa9e004aa148e696": {
+    "724d7fb2a936332c875d1e2193d6a03a4c05149b750ecedb33972c93b4f166e2": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "search_players",
-          "arguments": "{\"min_minutes\":90,\"sort\":\"name\",\"limit\":3}"
+          "name": "rank_players",
+          "arguments": "{\"metrics\":[\"goals\"],\"min_minutes\":90,\"order_by\":\"minutes\",\"limit\":3}"
         }
       ]
     },
-    "f1fd54df43128f9fc5a2a04662d982e53e3f9e0323af57323b2f67eb9bc5da2e": {
-      "content": "The first by name is {f1}, with {f4} minutes.",
+    "b78e1d2206a6cedf2cca95d8fcb31946310fa9640b160d9e79c436f87b096477": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "1afdb453b196f8d326865e5fdb8b3d59f1a85fab08a86e47b1d85d841242aca3": {
+      "content": "**The list starts with Synthetic FC Alpha.**\n- The pool behind the list holds 22 [f1] players.",
       "toolCalls": []
     }
   }

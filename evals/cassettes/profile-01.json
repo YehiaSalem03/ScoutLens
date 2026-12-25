@@ -2,18 +2,22 @@
   "id": "profile-01",
   "source": "scripted",
   "entries": {
-    "ee16a3035103add8c478c62f6adf58d2ce0ea375b22401bf0f45bcc45b3996eb": {
+    "7c322e6fe938c3677528bd9e2dfc8b4a9f4aaae48d2136adea9916fbaa6962b5": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "get_player_profile",
-          "arguments": "{\"player_id\":90101}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Nandu Synthetic901x1\"}"
         }
       ]
     },
-    "32dd3262b991661cf1c6eedf02cf8c77abb2a25092a7a38f81abf494af180000": {
-      "content": "{f1} is profiled in the data; the profile cards hold the details.",
+    "4ec2aeac8c928db0dd333803f49aef7a59cd46ac000b4fee1a9bfbc64ab6b68b": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "8f7a95712b5c5014cc2fd07adc1a946a05a506654b91bd27e6ead399c38ba29a": {
+      "content": "**Synthetic FC Alpha is covered in the data.**\n- The first figure in the report is 192 [f1].",
       "toolCalls": []
     }
   }

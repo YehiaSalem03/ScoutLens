@@ -2,18 +2,22 @@
   "id": "profile-04",
   "source": "scripted",
   "entries": {
-    "118d5e340cbfacb6f35c136f4eb1f522f51be4c2c8c1a108b260648fb65f1583": {
+    "cca1b45514e6df741a51634236254ede8fb53e9a4deba82563a7432a2d21704e": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "get_player_profile",
-          "arguments": "{\"player_id\":90104}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Lukasz Synthetic901x4\"}"
         }
       ]
     },
-    "bc7a0f3b1249511ec07eaf30be2248d2b0a28920168018478b319dc542018300": {
-      "content": "{f1} is profiled in the data; the profile cards hold the details.",
+    "f65ab686aa13c9bb8c1df8a991b487cd1bb2645bbb433e0fd4901e3aa8c350c3": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "aff6f4b0d2ad1c055bfe2794275b7dc1ae900cc6e29900c10ec16066ae9d4b8e": {
+      "content": "**Łukasz Synthetic901x4 is covered in the data.**\n- The first figure in the report is 192 [f1].",
       "toolCalls": []
     }
   }

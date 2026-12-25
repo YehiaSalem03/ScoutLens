@@ -2,18 +2,22 @@
   "id": "search-06",
   "source": "scripted",
   "entries": {
-    "1c923073e7cb746371ddd147cef666af686ad60a8ffb194d4c63a9d98f2039b6": {
+    "c1f5b1bc7737a16c0f6d52dec5f62743cfdd017924c6e6256510db6472a7b76e": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "search_players",
-          "arguments": "{\"sort\":\"age\",\"dir\":\"asc\",\"limit\":3}"
+          "name": "rank_players",
+          "arguments": "{\"metrics\":[\"goals\"],\"min_minutes\":0,\"order_by\":\"minutes\",\"limit\":3,\"age_max\":22}"
         }
       ]
     },
-    "ca3a85b1926307ab39b81b62951489a4b3f4bf11c71006717ae13cad50872270": {
-      "content": "The youngest players found include {f1}.",
+    "afc470854c8b473124028bf02f1fef7a1c53a2e2d4ad494ef2a76fb3b59ad4bc": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "16be690dd00148a449f2b371c45c5078f95bfea3ef992b5582ae8e24a2601879": {
+      "content": "**The tools returned nothing that answers that, so there is nothing to report.**",
       "toolCalls": []
     }
   }

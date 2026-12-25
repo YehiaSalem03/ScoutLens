@@ -2,28 +2,42 @@
   "id": "multistep-02",
   "source": "scripted",
   "entries": {
-    "b6f50b1115da0fc3dea4504357fce93143606eda2c1f93423f8b15053e9e7fa9": {
+    "ce323790fed0e4771b8d3d5c461e98c6143666ef832e2d4dbd4d086de7a26e13": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "team_summary",
-          "arguments": "{\"team_name\":\"Alpha\"}"
+          "name": "team_report",
+          "arguments": "{\"name\":\"Alpha\"}"
         }
       ]
     },
-    "ff79ffa36689c7cbc8864986c05dc9d992a02b54caaacf2778d8b5d397f1b1cb": {
+    "a3c5c7711813c2f725a0cbb555509d88af6531a89a398fb63c092710895abd32": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_1",
-          "name": "compare_players",
-          "arguments": "{\"ids\":[90101,90102]}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Nandu Synthetic901x1\"}"
         }
       ]
     },
-    "49b27b06ad01dac90755f6abe4920f1ca33da45f07d2b5dc2b7cc781cfc78654": {
-      "content": "{f1} is summarised, and the comparison is in the cards.",
+    "37f7d6dd3c2119942f87637178bd66490999080a7eb45c26fcd4349f13b6aff5": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_2",
+          "name": "player_report",
+          "arguments": "{\"name\":\"Bjorn Synthetic901x2\"}"
+        }
+      ]
+    },
+    "5a84f25c783b2af2d7a97146feb989ed64af320958ea86654468a71367b783a7": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "b70d156e0094c99eec39ef9896b02a3b516cb718e77fd959e805fbcd7fd9e579": {
+      "content": "**Synthetic FC Alpha are covered, and the players are compared below.**",
       "toolCalls": []
     }
   }

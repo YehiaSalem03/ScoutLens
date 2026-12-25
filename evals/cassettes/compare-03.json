@@ -2,18 +2,32 @@
   "id": "compare-03",
   "source": "scripted",
   "entries": {
-    "883896260c18ecb578d6a72ce78e487675d37fa9a1ae0b1359b375f836a7de16": {
+    "ec5c90f5aa7a5e979d3a1dfb8716c14577e0fc2e9a3dc3d13e68a7b5b1936fcb": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "compare_players",
-          "arguments": "{\"ids\":[90105,90106]}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Anders Synthetic901x5\"}"
         }
       ]
     },
-    "e880fceb2235c5d379ae287bc3a76bd7ffa2febd468bf069d462bb0a587f85a2": {
-      "content": "The comparison cards are shown below, with the limits they state.",
+    "effd0eb6ed6452b6e14b6c77b59b720f515df41aa1a15c488e85c697774e4542": {
+      "content": null,
+      "toolCalls": [
+        {
+          "id": "call_1",
+          "name": "player_report",
+          "arguments": "{\"name\":\"Mirko Synthetic901x6\"}"
+        }
+      ]
+    },
+    "8c31451d6e60f4aa1cf84931204268df4ec2c270270246ace3e4f685ce441e08": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "0c72018273440e1a755a60c968aa8132a634043340ad2bcbcc3a30e695425557": {
+      "content": "**Synthetic FC Alpha is compared in the table shown below.**",
       "toolCalls": []
     }
   }

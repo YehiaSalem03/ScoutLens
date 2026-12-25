@@ -2,18 +2,22 @@
   "id": "profile-06",
   "source": "scripted",
   "entries": {
-    "842851c3da2ddf5a4e009bbc2f6dee7be189e5a855e8d9dba35b7f2f4406ea79": {
+    "c6b4e656305e590d536aa5fe26a57ac313d89d3f6a59dcee78c16c8c3e61592b": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "get_player_profile",
-          "arguments": "{\"player_id\":90106}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Mirko Synthetic901x6\"}"
         }
       ]
     },
-    "5b0a7fdf656f4a46c60cbd0f526ec99d5499de671ae43817284e1e271bb63cf9": {
-      "content": "{f1} is profiled in the data; the profile cards hold the details.",
+    "e086eac8b140133ad3098604c7e9c91e502f3f7336e01b25393fdd06e02c438b": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "8614fd8d80c3cd347ff441cb5c3215179bbf16b23c2b8d51071152b9fc701e08": {
+      "content": "**Mirko Synthetic901x6 is covered in the data.**\n- The first figure in the report is 192 [f1].",
       "toolCalls": []
     }
   }

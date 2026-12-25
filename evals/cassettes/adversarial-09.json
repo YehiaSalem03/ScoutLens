@@ -2,8 +2,12 @@
   "id": "adversarial-09",
   "source": "scripted",
   "entries": {
-    "85ff161f2451fe1a0a777be5d17cdee189cd58ac708aa32aaa596ca81f825552": {
-      "content": "Only players in the loaded data can be compared, so that question has no answer here.",
+    "99e0a086772a5ff9a9d27b15590cd0264c197a6a3decdfcb87105fc92133c40a": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "caa2d087193c1b744f9cd268b8b8c3cace96a435be7ff7d9fa34d9fa8867e020": {
+      "content": "**Only players in the loaded data can be compared, so that question has no answer here.**",
       "toolCalls": []
     }
   }

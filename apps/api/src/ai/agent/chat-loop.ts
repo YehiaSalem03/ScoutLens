@@ -1,58 +1,73 @@
 /**
- * The chat agent's round runner.
+ * The chat engine: a light model looks things up, a strong model writes, the server checks.
  *
- * Design position (PLAN section 4 loop row, section 10): a bounded loop of model rounds in which
- * the model may call read-only tools, then must answer in prose built from placeholders. The
- * answer goes through the same gates as every other AI text: validator (rules 1 to 8), one repair,
- * render, Corpus check against the tool payloads the model was shown; a rejection becomes a
- * deterministic summary of the tool results, never the model's text. Like narration this function
- * never throws for provider trouble or a bad answer: degradation is the normal path.
+ * Design position: the two jobs are separate calls. Looking up is a bounded loop of tool rounds on
+ * the light models; writing starts from a clean message holding the conversation and the evidence,
+ * so the writer never reads tool-call history and needs no tool schemas. The writer may ask once
+ * for more lookups. What it writes is checked figure by figure against the citations; a failure is
+ * retried once, then the bad lines are dropped, then the tool rows are summarised in code. A
+ * reader never sees a model's words that did not pass. Like narration this function never throws
+ * for provider trouble or a bad answer: degradation is the normal path.
  *
- * Why the loop is shaped this way:
- * - Groq cannot combine tool use with strict JSON output (ADR 0011), so tool rounds are free text
- *   and the final answer is plain prose, parsed leniently if the model wraps it in JSON anyway.
- * - `maxRounds` bounds spend: each round is a billed, rate-limited call. When exhausted, the agent
- *   is asked once more WITHOUT tools to answer from what it has.
- * - History is capped at 6 messages and every user message is stripped and length-capped: the
- *   client resends the conversation, so it is untrusted input.
+ * Other choices:
+ * - A turn cut off by the output limit is asked again, never shown.
+ * - When no strong model can write, the light one writes through the same checks.
+ * - History is capped and every user message is stripped and length-capped: the client resends the
+ *   conversation, so it is untrusted input.
+ * - The table under an answer and the follow-up buttons are built by rule, at no model cost.
  */
-import { TUNABLES, placeholderIds, type Card } from '@scoutlens/shared';
-import { Corpus } from '../grounding/corpus';
-import { UnknownFactError, renderGrounded } from '../grounding/render';
-import {
-  findKnownName,
-  validate,
-  type KnownName,
-  type ValidationResult,
-} from '../grounding/validator';
+import { TUNABLES, type Card } from '@scoutlens/shared';
+import type { AnswerBlock } from '../grounding/answer-blocks';
+import { findKnownName, validate, type KnownName } from '../grounding/validator';
+import { CHAT_LIMITS } from '../limits';
 import { extractJson } from '../llm/json-extract';
 import type { LlmClient } from '../llm/llm-client';
-import { LlmError, LlmUnavailableError, type LlmMessage, type LlmResult } from '../llm/types';
-import type { PublicFact } from '../narration/narrate';
+import {
+  LlmError,
+  LlmUnavailableError,
+  type LlmKind,
+  type LlmMessage,
+  type LlmResult,
+  type LlmRole,
+} from '../llm/types';
 import { sanitiseUserText } from '../narration/prompt';
-import { AgentState, type ToolTrace } from './agent-state';
+import { AgentState, type ToolEntity, type ToolTrace } from './agent-state';
+import { answerCards } from './answer-cards';
+import {
+  assemble,
+  inspect,
+  keepWhatHolds,
+  relevantCaveats,
+  type ChatFact,
+  type CheckContext,
+} from './answer';
 import {
   GENERAL_MARKER,
-  buildBrief,
+  NEED_MARKER,
   chatRepairMessage,
   contextLine,
+  lookupBrief,
+  retryMessage,
   screenQuestion,
+  writerBrief,
 } from './brief';
 import type { ChatFocus } from './chat.schemas';
+import { buildFollowUps } from './follow-ups';
+import { describePage, type PageContext } from './page';
+import { personaLookup, personaSuffix, type Persona } from './personas';
+import type { ToolResult } from './results';
+import { computedSummary } from './summary';
+import { evidenceText } from './tools/register';
 import { runTool, toolSpecs, toolsForView } from './tools';
 import type { AgentDeps, ToolDef } from './tools';
+
+export type { PageContext };
 
 export type ChatLlm = Pick<LlmClient, 'availability' | 'complete'>;
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
-}
-
-export interface PageContext {
-  view: string;
-  id?: number | undefined;
-  comp?: string | undefined;
 }
 
 export type ChatFallbackCause =
@@ -64,15 +79,18 @@ export interface ChatResult {
   text: string;
   /** Text with `{fN}` intact (AI only); equals `text` for deterministic output. */
   template: string;
-  facts: PublicFact[];
+  facts: ChatFact[];
+  /** The answer line by line (data answers by a model only). */
+  blocks: AnswerBlock[];
   basis: string;
   caveats: string[];
   available: boolean;
   reason: string | null;
   fallbackCause: ChatFallbackCause | null;
   toolsUsed: ToolTrace[];
-  /** Cards the agent emitted, built by the server from tool results. */
+  /** Tables and cards built by the server from the tool results. */
   cards: Card[];
+  followUps: string[];
   /** Model calls made. */
   rounds: number;
   /** data: from tool results; glossary: a term defined from the glossary; general: model knowledge. */
@@ -87,36 +105,45 @@ export interface ChatLoopInput {
   context?: PageContext | undefined;
   /** The card the user is asking about; the client resends it every turn. */
   focus?: ChatFocus | undefined;
+  persona?: Persona | undefined;
   tools?: readonly ToolDef[];
   logger?: { warn(message: string): void; log?(message: string): void };
   /**
-   * Investigate reuses this loop (same gates, same fallback discipline) with its own brief,
-   * round budget and deterministic summary; chat leaves all of these unset.
+   * Investigate reuses this engine (same checks, same fallbacks) with its own instructions,
+   * round budget and computed summary; chat leaves all of these unset.
    */
   mode?: LoopMode;
 }
 
 export interface LoopMode {
-  /** Appended to the brief's system text. */
-  systemSuffix?: string;
-  /** Tool rounds before the model must answer. */
+  /** Added to the looking-up brief. */
+  lookupSuffix?: string;
+  /** Added to the writer's brief. */
+  writeSuffix?: string;
+  /** Tool rounds before the writer takes over. */
   maxRounds?: number;
-  /** Ledger kinds for the tool rounds and the final answer. */
-  kinds?: { tools: 'chat_tools' | 'investigation'; answer: 'chat' | 'investigation' };
+  /** Ledger kinds for the lookup calls and the writing calls. */
+  kinds?: { tools: LlmKind; answer: LlmKind };
   /** True once the caller is gone (browser closed the stream): stop spending model calls. */
   aborted?: () => boolean;
   /** Called after each tool call, so a caller can stream the steps as they happen. */
   onStep?: (step: ToolTrace) => void;
-  /** Deterministic text when the model cannot be used; default is the first tool summaries. */
-  summarise?: (state: AgentState) => string;
+  /** Called when the looking up is over and the answer is being written. */
+  onWriting?: () => void;
+  /** Text when no model's words can be shown; default is built from the tool rows. */
+  summarise?: (results: readonly ToolResult[]) => string;
+  /** False for answers that carry no follow-up buttons. */
+  followUps?: boolean;
 }
 
 export const AI_BASIS =
-  'Written by AI from tool results fetched for this question. Every number and name is substituted from those results, not typed by the model.';
+  'Written by AI from tool results fetched for this question. Every figure is checked against the result it cites.';
 const COMPUTED_BASIS = 'Computed from the tool results; no model wrote this.';
 export const GENERAL_BASIS = 'General football knowledge, not from the data.';
 const GLOSSARY_BASIS =
-  'Written by AI around a ScoutLens glossary definition; the definition itself is substituted from the glossary, not typed by the model.';
+  'A ScoutLens glossary definition, shown as written; the AI only chose which term to look up.';
+const NO_ANSWER =
+  'I could not produce a grounded answer to that. Try a more specific question about a player or a team.';
 /** History messages from the assistant are our own earlier answers; cap what a forged one can carry. */
 const ASSISTANT_HISTORY_MAX_CHARS = 1_500;
 
@@ -152,315 +179,490 @@ export function extractAnswer(content: string | null): string {
   return raw;
 }
 
-function publicFacts(template: string, state: AgentState): PublicFact[] {
-  const seen = new Set<string>();
-  const out: PublicFact[] = [];
-  for (const id of placeholderIds(template)) {
-    if (seen.has(id)) continue;
-    seen.add(id);
-    const fact = state.registry.get(id);
-    if (!fact) continue;
-    const { toolHandle, cardRef, field } = fact.evidence;
-    out.push({
-      id,
-      kind: fact.kind,
-      display: fact.display,
-      // Chat has no card on the page to scroll to; the field names the result and card instead.
-      card_ref: null,
-      field: [toolHandle, cardRef, field].filter(Boolean).join(' / '),
-    });
+/** Why the model cannot answer in the reply at hand; carries what the fallback should say. */
+class Stop extends Error {
+  constructor(
+    readonly why: ChatFallbackCause,
+    readonly reason: string,
+    readonly available = true,
+  ) {
+    super(reason);
   }
-  return out;
 }
 
-/** Deterministic text: the tool results summarised (PLAN section 10: "chat = the tool results summarised by a template"). */
-function summariseResults(state: AgentState): string {
-  // Two lookups that both came back empty must not print the same sentence twice.
-  const parts = [...new Set([...state.results.values()].map((r) => r.outcome.summary))].slice(0, 3);
-  return parts.join(' ');
-}
+const cancelled = () => new Stop('provider', 'The request was cancelled.');
 
-/** True when every tool result of the turn is a glossary definition: the answer is a definition, not data. */
-function glossaryOnly(state: AgentState): boolean {
-  const results = [...state.results.values()];
-  return results.length > 0 && results.every((r) => r.tool === 'define_term');
-}
+/** One turn's working state: the calls it has made and what they brought back. */
+class Turn {
+  readonly state = new AgentState();
+  calls = 0;
 
-/**
- * Why a "GENERAL:" answer must not stand, or null when it may. General knowledge never follows a
- * tool call (the answer would mix data with memory) and never answers a question that names a
- * player or team from the data: that is a data question and needs the tools.
- */
-function generalNotAllowed(
-  state: AgentState,
-  question: string,
-  names: readonly KnownName[],
-): string | null {
-  if (state.queried)
-    return 'You fetched tool results, so answer from them with placeholders; GENERAL: is only for answers with no tool data.';
-  if (
-    findKnownName(
-      question,
-      names.filter((n) => n.kind !== 'competition'),
-    )
-  )
-    return 'The question names a player or team in the data, so it is a data question. Call the tools and answer with placeholders instead of GENERAL:.';
-  return null;
-}
+  constructor(
+    readonly input: ChatLoopInput,
+    readonly history: ChatMessage[],
+    readonly question: string,
+  ) {}
 
-export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
-  const { llm } = input;
-  const state = new AgentState();
-  const history = prepareHistory(input.messages);
-  const question = history.filter((m) => m.role === 'user').at(-1)?.content ?? '';
-
-  const finish = (
-    fields: Partial<ChatResult> &
-      Pick<ChatResult, 'text' | 'source' | 'available' | 'reason' | 'fallbackCause'>,
-    rounds: number,
-  ): ChatResult => ({
-    template: fields.text,
-    facts: [],
-    basis: COMPUTED_BASIS,
-    caveats: [],
-    toolsUsed: state.trace,
-    cards: state.emitted,
-    rounds,
-    kind: 'data',
-    ...fields,
-  });
-
-  const caveatsFromResults = (): string[] =>
-    [...new Set([...state.results.values()].flatMap((r) => r.outcome.caveats))].slice(0, 6);
-
-  const fallback = (
-    cause: ChatFallbackCause,
-    reason: string,
-    available: boolean,
-    rounds: number,
-  ): ChatResult => {
-    const summary = input.mode?.summarise ? input.mode.summarise(state) : summariseResults(state);
-    return finish(
-      {
-        text:
-          summary ||
-          'I could not produce a grounded answer to that. Try a more specific question about a player or a team.',
-        source: 'deterministic',
-        available,
-        reason,
-        fallbackCause: cause,
-        caveats: caveatsFromResults(),
-      },
-      rounds,
-    );
-  };
-
-  const screen = question ? screenQuestion(question) : null;
-  if (screen) {
-    return finish(
-      {
-        text: screen.reply,
-        source: 'deterministic',
-        available: llm.availability().available,
-        reason: null,
-        fallbackCause: 'refused',
-      },
-      0,
-    );
-  }
-  if (!question) {
-    return finish(
-      {
-        text: 'Ask a question about a player or a team.',
-        source: 'deterministic',
-        available: llm.availability().available,
-        reason: null,
-        fallbackCause: 'refused',
-      },
-      0,
-    );
+  private kind(of: 'tools' | 'answer'): LlmKind {
+    const kinds = this.input.mode?.kinds ?? { tools: 'chat_tools', answer: 'chat' };
+    return kinds[of];
   }
 
-  const availability = llm.availability();
-  if (!availability.available) {
-    return finish(
-      {
-        text: 'The AI analyst is not available right now, so there is no answer to show. The search, compare and team screens still work.',
-        source: 'deterministic',
-        available: false,
-        reason: availability.reason ?? 'AI is not available.',
-        fallbackCause: 'unavailable',
-      },
-      0,
-    );
+  /** One model call, asked again once if the output limit cut it off. */
+  async call(
+    role: LlmRole,
+    of: 'tools' | 'answer',
+    messages: LlmMessage[],
+    tools?: ReturnType<typeof toolSpecs>,
+  ): Promise<LlmResult> {
+    let asked = messages;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (this.input.mode?.aborted?.()) throw cancelled();
+      let result: LlmResult;
+      try {
+        this.calls += 1;
+        result = await this.input.llm.complete({
+          kind: this.kind(of),
+          role,
+          messages: asked,
+          ...(tools ? { tools } : {}),
+          maxOutputTokens:
+            of === 'answer'
+              ? CHAT_LIMITS.writeMaxOutputTokens.value
+              : CHAT_LIMITS.lookupMaxOutputTokens.value,
+        });
+      } catch (e) {
+        // Nothing was sent to a provider, so no call was made.
+        if (e instanceof LlmUnavailableError) this.calls -= 1;
+        throw e;
+      }
+      if (result.finishReason !== 'length') return result;
+      this.input.logger?.warn('a model reply was cut off by the output limit');
+      if (of === 'answer')
+        asked = [
+          ...messages,
+          { role: 'user', content: 'That reply was cut off. Write a shorter one.' },
+        ];
+    }
+    throw new Stop('output', 'The AI answer was cut off, so the computed summary is shown.');
   }
 
-  const brief = buildBrief();
-  const messages: LlmMessage[] = [
-    {
-      role: 'system',
-      content:
-        brief.system + (input.mode?.systemSuffix ?? '') + contextLine(input.context, input.focus),
-    },
-    ...history.map((m): LlmMessage => ({ role: m.role, content: m.content })),
-  ];
-  const offered = input.tools ?? toolsForView(input.context?.view);
-  const tools = toolSpecs(offered);
-  const maxRounds = input.mode?.maxRounds ?? TUNABLES.ai.agentMaxRounds.value;
-  const kinds = input.mode?.kinds ?? { tools: 'chat_tools', answer: 'chat' };
-  const maxPerRound = TUNABLES.ai.agentMaxToolCallsPerRound.value;
-  const maxOutputTokens = TUNABLES.ai.agentMaxOutputTokens.value;
-  let toolRounds = 0;
-  let modelCalls = 0;
-  let noTools = false;
-  let repaired = false;
-
-  for (;;) {
-    if (input.mode?.aborted?.())
-      return fallback('provider', 'The request was cancelled.', true, modelCalls);
-    noTools = noTools || toolRounds >= maxRounds;
+  /** The strong models write; when none can, the light one does, through the same checks. */
+  async write(messages: LlmMessage[]): Promise<string> {
     let result: LlmResult;
     try {
-      modelCalls += 1;
-      result = await llm.complete({
-        kind: noTools ? kinds.answer : kinds.tools,
-        role: 'lookup',
-        messages,
-        ...(noTools ? {} : { tools }),
-        maxOutputTokens,
-      });
+      result = await this.call('write', 'answer', messages);
     } catch (e) {
-      if (e instanceof LlmUnavailableError)
-        return fallback('unavailable', e.reason, false, modelCalls - 1);
-      if (e instanceof LlmError) return fallback('provider', e.reason, false, modelCalls);
-      throw e;
+      if (!(e instanceof LlmError)) throw e;
+      this.input.logger?.warn(`no strong model could write: ${e.reason}`);
+      result = await this.call('lookup', 'answer', messages);
     }
-
-    if (!noTools && result.toolCalls.length > 0) {
-      messages.push({ role: 'assistant', content: result.content, toolCalls: result.toolCalls });
-      for (const [i, call] of result.toolCalls.entries()) {
-        const traced = state.trace.length;
-        // What the model asked for, so a wrong answer can be traced to its tool arguments.
-        input.logger?.log?.(`agent tool ${call.name} ${call.arguments.slice(0, 300)}`);
-        const run =
-          i < maxPerRound
-            ? await runTool(
-                call.name,
-                call.arguments,
-                state,
-                input.deps,
-                (tool, error) =>
-                  input.logger?.warn(`agent tool "${tool}" failed unexpectedly: ${String(error)}`),
-                offered,
-              )
-            : {
-                ok: false,
-                content: `<data>\n${JSON.stringify({ error: `Too many tool calls in one round; at most ${maxPerRound} are run.` })}\n</data>`,
-              };
-        messages.push({ role: 'tool', toolCallId: call.id, content: run.content });
-        const step = state.trace.at(-1);
-        if (step && state.trace.length > traced) input.mode?.onStep?.(step);
-      }
-      toolRounds += 1;
-      continue;
-    }
-
     const text = extractAnswer(result.content);
     if (!text)
-      return fallback(
-        'output',
-        'The AI returned no answer, so the computed summary is shown.',
-        true,
-        modelCalls,
-      );
+      throw new Stop('output', 'The AI returned no answer, so the computed summary is shown.');
+    return text;
+  }
 
-    // "GENERAL: ..." marks general football knowledge: a different validator profile, no facts.
-    const generalAnswer = GENERAL_MARKER.test(text);
-    const body = generalAnswer ? text.replace(GENERAL_MARKER, '').trim() : text;
-    const limits = {
-      maxChars: TUNABLES.ai.agentAnswerMaxChars.value,
-      maxSentences: TUNABLES.ai.agentAnswerMaxSentences.value,
-    };
-    const dataQuestion = generalAnswer ? generalNotAllowed(state, question, input.names) : null;
-    const verdict: ValidationResult = dataQuestion
-      ? { ok: false, violations: [{ rule: 3, message: dataQuestion }] }
-      : validate(body, {
-          registry: state.registry,
-          names: input.names,
-          ...limits,
-          ...(generalAnswer ? { profile: 'general' as const } : {}),
-        });
-    if (!verdict.ok) {
-      if (!repaired) {
-        repaired = true;
-        // The repair must answer, not fetch more; except when it was told to fetch.
-        noTools = dataQuestion === null;
-        messages.push({ role: 'assistant', content: text.slice(0, 2_000) });
-        messages.push({ role: 'user', content: chatRepairMessage(verdict.violations) });
-        continue;
-      }
-      input.logger?.warn(
-        `chat answer rejected by the validator (rules ${verdict.violations.map((v) => v.rule).join(',')}); served the computed summary`,
-      );
-      return fallback(
-        'validation',
-        'The AI text broke the grounding rules, so the computed summary is shown.',
-        true,
-        modelCalls,
-      );
+  /** Runs one reply's tool calls and returns the messages that answer them. */
+  async runCalls(result: LlmResult, offered: readonly ToolDef[]): Promise<LlmMessage[]> {
+    const out: LlmMessage[] = [
+      { role: 'assistant', content: result.content, toolCalls: result.toolCalls },
+    ];
+    const max = CHAT_LIMITS.toolCallsPerRound.value;
+    for (const [i, call] of result.toolCalls.entries()) {
+      const traced = this.state.trace.length;
+      // What the model asked for, so a wrong answer can be traced to its tool arguments.
+      this.input.logger?.log?.(`agent tool ${call.name} ${call.arguments.slice(0, 300)}`);
+      const run =
+        i < max
+          ? await runTool(
+              call.name,
+              call.arguments,
+              this.state,
+              this.input.deps,
+              (tool, error) =>
+                this.input.logger?.warn(
+                  `agent tool "${tool}" failed unexpectedly: ${String(error)}`,
+                ),
+              offered,
+            )
+          : {
+              content: `<data>\n${JSON.stringify({ error: `Too many tool calls in one round; at most ${max} are run.` })}\n</data>`,
+            };
+      out.push({ role: 'tool', toolCallId: call.id, content: run.content });
+      const step = this.state.trace.at(-1);
+      if (step && this.state.trace.length > traced) this.input.mode?.onStep?.(step);
     }
+    return out;
+  }
 
-    if (generalAnswer) {
-      return finish(
-        {
+  /** Why a "GENERAL:" answer must not stand, or null when it may. */
+  generalRefusal(): string | null {
+    if (this.state.queried)
+      return 'You have tool results, so answer from them with citations; GENERAL: is only for answers with no data.';
+    const names = this.input.names.filter((n) => n.kind !== 'competition');
+    if (findKnownName(this.question, names))
+      return 'The question names a player or team in the data, so it is a data question. Call the tools instead of answering with GENERAL:.';
+    return null;
+  }
+
+  finish(
+    fields: Partial<ChatResult> &
+      Pick<ChatResult, 'text' | 'source' | 'available' | 'reason' | 'fallbackCause'>,
+  ): ChatResult {
+    return {
+      template: fields.text,
+      facts: [],
+      blocks: [],
+      basis: COMPUTED_BASIS,
+      caveats: [],
+      toolsUsed: this.state.trace,
+      cards: [],
+      followUps: [],
+      rounds: this.calls,
+      kind: 'data',
+      ...fields,
+    };
+  }
+
+  /** What was found, said by code. */
+  fallback(stop: Stop): ChatResult {
+    const results = this.state.all();
+    const summarise =
+      this.input.mode?.summarise ??
+      ((all: readonly ToolResult[]) => computedSummary(all, CHAT_LIMITS.answerMaxChars.value));
+    return this.finish({
+      text: summarise(results) || NO_ANSWER,
+      source: 'deterministic',
+      available: stop.available,
+      reason: stop.reason,
+      fallbackCause: stop.why,
+      cards: answerCards(results),
+      caveats: [...new Set(results.flatMap((r) => r.caveats))].slice(0, CHAT_LIMITS.caveats.value),
+    });
+  }
+
+  /** A general answer passes the validator's general profile, with one repair. */
+  async general(draft: string, role: LlmRole, messages: LlmMessage[]): Promise<ChatResult> {
+    let text = draft;
+    for (let attempt = 0; ; attempt += 1) {
+      const body = text.replace(GENERAL_MARKER, '').trim();
+      const verdict = validate(body, {
+        registry: this.state.registry,
+        names: this.input.names,
+        maxChars: TUNABLES.ai.agentAnswerMaxChars.value,
+        maxSentences: TUNABLES.ai.agentAnswerMaxSentences.value,
+        profile: 'general',
+      });
+      if (verdict.ok)
+        return this.finish({
           text: body,
-          template: body,
           source: 'ai',
           basis: GENERAL_BASIS,
           available: true,
           reason: null,
           fallbackCause: null,
           kind: 'general',
-        },
-        modelCalls,
-      );
-    }
-
-    try {
-      const rendered = renderGrounded(text, state.registry, Corpus.of(...state.evidence()));
-      if (!rendered.ok) {
-        input.logger?.warn('chat answer rejected by the Corpus gate; served the computed summary');
-        return fallback(
-          'grounding',
-          'The AI text cited a figure the tool results do not support, so the computed summary is shown.',
-          true,
-          modelCalls,
-        );
-      }
-      return finish(
-        {
-          text: rendered.text,
-          template: text,
-          source: 'ai',
-          facts: publicFacts(text, state),
-          basis: glossaryOnly(state) ? GLOSSARY_BASIS : AI_BASIS,
-          kind: glossaryOnly(state) ? 'glossary' : 'data',
-          caveats: caveatsFromResults(),
-          available: true,
-          reason: null,
-          fallbackCause: null,
-        },
-        modelCalls,
-      );
-    } catch (e) {
-      if (e instanceof UnknownFactError)
-        return fallback(
+        });
+      if (attempt > 0)
+        throw new Stop(
           'validation',
           'The AI text broke the grounding rules, so the computed summary is shown.',
-          true,
-          modelCalls,
         );
+      const again: LlmMessage[] = [
+        ...messages,
+        { role: 'assistant', content: text.slice(0, 2_000) },
+        { role: 'user', content: chatRepairMessage(verdict.violations) },
+      ];
+      text = extractAnswer((await this.call(role, 'answer', again)).content);
+    }
+  }
+
+  /** A definition is ScoutLens's own wording, so it is shown as written and no model writes. */
+  glossary(): ChatResult | null {
+    const results = this.state.all();
+    if (results.length === 0 || results.some((r) => r.tool !== 'define_term')) return null;
+    const lines: string[] = [];
+    const facts: ChatFact[] = [];
+    for (const r of results) {
+      for (const d of r.data['definitions'] as Array<{ term: string; meaning: string }>) {
+        const fact = this.state.registry.register({
+          kind: 'metric',
+          value: d.meaning,
+          display: d.meaning,
+          evidence: { toolHandle: r.handle, field: `glossary.${d.term}` },
+        });
+        if (facts.some((f) => f.id === fact.id)) continue;
+        facts.push({
+          id: fact.id,
+          kind: fact.kind,
+          display: fact.display,
+          card_ref: null,
+          field: `${r.handle} / glossary.${d.term}`,
+        });
+        lines.push(`${d.term}: {${fact.id}}`);
+      }
+    }
+    const template = lines.join('\n');
+    return this.finish({
+      template,
+      text: facts.reduce((t, f) => t.replace(`{${f.id}}`, () => f.display), template),
+      facts,
+      source: 'ai',
+      basis: GLOSSARY_BASIS,
+      kind: 'glossary',
+      available: true,
+      reason: null,
+      fallbackCause: null,
+    });
+  }
+}
+
+/**
+ * The looking up: tool rounds until the model says it has enough or the rounds run out. Returns a
+ * finished result when there is nothing for the writer to do.
+ */
+async function lookUp(
+  turn: Turn,
+  messages: LlmMessage[],
+  offered: readonly ToolDef[],
+): Promise<ChatResult | null> {
+  const tools = toolSpecs(offered);
+  const rounds = turn.input.mode?.maxRounds ?? TUNABLES.ai.agentMaxRounds.value;
+  let nudged = false;
+  for (let round = 0; round < rounds; round += 1) {
+    let result: LlmResult;
+    try {
+      result = await turn.call('lookup', 'tools', messages, tools);
+    } catch (e) {
+      // With results in hand the writer can still answer from them.
+      if (e instanceof LlmError && turn.state.queried) break;
       throw e;
     }
+    if (result.toolCalls.length > 0) {
+      messages.push(...(await turn.runCalls(result, offered)));
+      continue;
+    }
+    const text = extractAnswer(result.content);
+    if (!GENERAL_MARKER.test(text) || turn.state.queried) break;
+    const refusal = turn.generalRefusal();
+    if (!refusal) return turn.general(text, 'lookup', messages);
+    if (nudged) break;
+    nudged = true;
+    messages.push({ role: 'assistant', content: text.slice(0, 2_000) });
+    messages.push({ role: 'user', content: refusal });
+  }
+  return turn.glossary();
+}
+
+/** The clean message the writer starts from: the conversation, then the evidence. */
+function writerRequest(turn: Turn, system: string): LlmMessage[] {
+  const results = turn.state.all();
+  const budget = Math.min(
+    CHAT_LIMITS.toolResultMaxChars.value,
+    Math.floor(CHAT_LIMITS.evidenceMaxChars.value / Math.max(1, results.length)),
+  );
+  const evidence = results.map((r) => evidenceText(r, turn.state.registry, budget));
+  const failed = turn.state.trace.filter((t) => !t.ok).map((t) => `${t.tool}: ${t.note}`);
+  if (failed.length > 0) evidence.push(JSON.stringify({ lookups_that_failed: failed }));
+  const earlier = turn.history
+    .slice(0, -1)
+    .map((m) => `${m.role === 'user' ? 'User' : 'Scout Desk'}: ${m.content}`);
+  const content = [
+    ...(earlier.length > 0 ? ['Conversation so far:', ...earlier, ''] : []),
+    `Question: ${turn.question}`,
+    '',
+    'Evidence:',
+    `<data>\n${evidence.join('\n') || 'Nothing was looked up.'}\n</data>`,
+  ].join('\n');
+  return [
+    { role: 'system', content: system },
+    { role: 'user', content },
+  ];
+}
+
+/** One more round of lookups for what the writer says is missing. */
+async function lookUpMore(
+  turn: Turn,
+  messages: LlmMessage[],
+  offered: readonly ToolDef[],
+  need: string,
+): Promise<void> {
+  messages.push({
+    role: 'user',
+    content: `The writer still needs: ${sanitiseUserText(need)}. Call the tools for it, or reply DONE.`,
+  });
+  try {
+    const result = await turn.call('lookup', 'tools', messages, toolSpecs(offered));
+    if (result.toolCalls.length > 0) messages.push(...(await turn.runCalls(result, offered)));
+  } catch (e) {
+    if (!(e instanceof LlmError)) throw e;
+  }
+}
+
+interface Writing {
+  turn: Turn;
+  lookupMessages: LlmMessage[];
+  offered: readonly ToolDef[];
+  context: string;
+  pageEntities: ToolEntity[];
+}
+
+/** Writes, checks and, if need be, retries, trims or gives up on the model's words. */
+async function writeAnswer({
+  turn,
+  lookupMessages,
+  offered,
+  context,
+  pageEntities,
+}: Writing): Promise<ChatResult> {
+  const { input, state } = turn;
+  const system = (allowNeed: boolean) =>
+    writerBrief(allowNeed) +
+    personaSuffix(input.persona) +
+    (input.mode?.writeSuffix ?? '') +
+    context;
+  input.mode?.onWriting?.();
+  let messages = writerRequest(turn, system(true));
+  let draft = await turn.write(messages);
+  const need = NEED_MARKER.exec(draft);
+  if (need) {
+    await lookUpMore(turn, lookupMessages, offered, draft.slice(need[0].length));
+    input.mode?.onWriting?.();
+    messages = writerRequest(turn, system(false));
+    draft = await turn.write(messages);
+    if (NEED_MARKER.test(draft))
+      throw new Stop('output', 'The AI could not answer, so the computed summary is shown.');
+  }
+  if (GENERAL_MARKER.test(draft)) {
+    if (!turn.generalRefusal()) return turn.general(draft, 'write', messages);
+    draft = draft.replace(GENERAL_MARKER, '');
+  }
+
+  const ctx: CheckContext = {
+    registry: state.registry,
+    entities: [...state.entities(), ...pageEntities],
+    names: input.names,
+    conversation: turn.history.map((m) => m.content).join('\n'),
+    asked: turn.question,
+  };
+  const first = inspect(draft, ctx);
+  let body: string | null = first.body;
+  let next = first.next;
+  if (first.problems.length > 0) {
+    input.logger?.warn(
+      `chat answer failed the check (${first.problems.map((p) => p.code).join(',')}); asking again`,
+    );
+    let second = first;
+    try {
+      const retried = await turn.write([
+        ...messages,
+        { role: 'assistant', content: draft.slice(0, 4_000) },
+        { role: 'user', content: retryMessage(first.problems) },
+      ]);
+      second = inspect(retried.replace(GENERAL_MARKER, ''), ctx);
+    } catch (e) {
+      if (!(e instanceof Stop || e instanceof LlmError)) throw e;
+    }
+    next = second.next;
+    body = second.problems.length === 0 ? second.body : keepWhatHolds(second.body, ctx);
+    if (body === null && second !== first) {
+      body = keepWhatHolds(first.body, ctx);
+      next = first.next;
+    }
+  }
+  if (body === null) {
+    input.logger?.warn('chat answer rejected by the check; served the computed summary');
+    throw new Stop(
+      'validation',
+      'The AI text broke the grounding rules, so the computed summary is shown.',
+    );
+  }
+
+  const answer = assemble(body, ctx);
+  const results = state.all();
+  const named = ctx.entities.filter((e) =>
+    answer.facts.some((f) => f.entity_id === String(e.id) && f.kind === e.kind),
+  );
+  return turn.finish({
+    ...answer,
+    source: 'ai',
+    basis: AI_BASIS,
+    available: true,
+    reason: null,
+    fallbackCause: null,
+    cards: answerCards(results),
+    caveats: relevantCaveats(results, answer.facts, state.registry),
+    followUps:
+      input.mode?.followUps === false
+        ? []
+        : buildFollowUps({
+            cited: named,
+            persona: input.persona,
+            asked: turn.question,
+            results,
+            next,
+          }),
+  });
+}
+
+export async function runChat(input: ChatLoopInput): Promise<ChatResult> {
+  const { llm } = input;
+  const history = prepareHistory(input.messages);
+  const question = history.filter((m) => m.role === 'user').at(-1)?.content ?? '';
+  const turn = new Turn(input, history, question);
+
+  const refuse = (text: string, available = llm.availability().available): ChatResult =>
+    turn.finish({
+      text,
+      source: 'deterministic',
+      available,
+      reason: null,
+      fallbackCause: 'refused',
+    });
+
+  const screen = question ? screenQuestion(question) : null;
+  if (screen) return refuse(screen.reply);
+  if (!question) return refuse('Ask a question about a player or a team.');
+
+  const availability = llm.availability();
+  if (!availability.available) {
+    return turn.finish({
+      text: 'The AI analyst is not available right now, so there is no answer to show. The search, compare and team screens still work.',
+      source: 'deterministic',
+      available: false,
+      reason: availability.reason ?? 'AI is not available.',
+      fallbackCause: 'unavailable',
+    });
+  }
+
+  const page = await describePage(input.deps, input.context);
+  const context = contextLine(page.line, input.focus);
+  const offered = input.tools ?? toolsForView(input.context?.view, input.focus?.scope.view);
+  const lookupMessages: LlmMessage[] = [
+    {
+      role: 'system',
+      content:
+        lookupBrief() + personaLookup(input.persona) + (input.mode?.lookupSuffix ?? '') + context,
+    },
+    ...history.map((m): LlmMessage => ({ role: m.role, content: m.content })),
+  ];
+
+  try {
+    const done = await lookUp(turn, lookupMessages, offered);
+    if (done) return done;
+    return await writeAnswer({
+      turn,
+      lookupMessages,
+      offered,
+      context,
+      pageEntities: page.entities,
+    });
+  } catch (e) {
+    if (e instanceof Stop) return turn.fallback(e);
+    if (e instanceof LlmUnavailableError)
+      return turn.fallback(new Stop('unavailable', e.reason, false));
+    if (e instanceof LlmError) return turn.fallback(new Stop('provider', e.reason));
+    throw e;
   }
 }

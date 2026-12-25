@@ -55,6 +55,13 @@ const PLACEHOLDER = /\{(f\d+)\}/g;
 const NUMBER_WORDS =
   /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|dozen|half|twice|double|triple)\b/i;
 
+/**
+ * Digits and number words that are not figures: a rate's unit, a formation, a date, a season, a
+ * half. Listed here rather than borrowed from the loop's check, so the gate stays independent.
+ */
+const NOT_FIGURES =
+  /\bper[- ]90\b|\/90\b|\b\d(?:-\d){2,4}\b|\b(?:top|bottom)[- ]\d{1,2}\b|\bof 20\b|\b\d{1,2}(?: of)? (?:January|February|March|April|May|June|July|August|September|October|November|December)\b(?:,? 20\d\d)?|\b20[12]\d(?:\s*[/–-]\s*(?:20)?\d\d)?\b|\bmatch(?:es)?\s+\d{1,2}\s*(?:-|–|to)\s*\d{1,2}\b|\b(?:1st|2nd|first|second)[- ]half\b/gi;
+
 export interface InventedFinding {
   kind: 'digit' | 'number_word' | 'name' | 'unknown_placeholder' | 'render_mismatch';
   detail: string;
@@ -67,7 +74,7 @@ export function inventedFindings(
 ): InventedFinding[] {
   if (result.source !== 'ai') return [];
   const findings: InventedFinding[] = [];
-  const bare = result.template.replace(PLACEHOLDER, ' ');
+  const bare = result.template.replace(PLACEHOLDER, ' ').replace(NOT_FIGURES, ' ');
   const digit = /\d/.exec(bare);
   if (digit)
     findings.push({

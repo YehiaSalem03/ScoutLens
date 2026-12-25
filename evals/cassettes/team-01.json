@@ -2,18 +2,22 @@
   "id": "team-01",
   "source": "scripted",
   "entries": {
-    "7cf420f874d02964cada91c7eca40357147278827b24a3daf9a2b78e78b9c8cb": {
+    "a71adb24cc89c9837d11053a7f339d502b81b103f36cf62020412902aabdbfba": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "team_summary",
-          "arguments": "{\"team_name\":\"Alpha\"}"
+          "name": "team_report",
+          "arguments": "{\"name\":\"Alpha\"}"
         }
       ]
     },
-    "37ae6d443f01134d6a6b475650eb2c28da487673605a96609bdeef6899bddde8": {
-      "content": "{f1} are {f2} in the table with {f3} points.",
+    "7222659e812f2ddc9afd3404a1dbf174251493e92837a19c91484c93a43b104e": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "f433752e5b5cf40fa6a338aa2ab8fe05c7386fb1eab53da3e753b8c26c4ac742": {
+      "content": "**Synthetic FC Alpha are covered by the team report.**\n- The first figure in the report is 1 [f1].",
       "toolCalls": []
     }
   }

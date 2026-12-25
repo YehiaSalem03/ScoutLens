@@ -20,7 +20,7 @@ import { AgentService } from './agent.service';
 import { ChatRequestDto, ChatResponseDto, type ChatEvent, type ChatResponse } from './chat.schemas';
 
 const ONE_MINUTE_MS = 60_000;
-/** One streamed turn per address at a time: a turn makes up to five sequential model calls. */
+/** One streamed turn per address at a time: a turn makes several sequential model calls. */
 const MAX_STREAMS_PER_IP = TUNABLES.ai.chatStreamConcurrency.value;
 
 /**
@@ -36,7 +36,7 @@ export class ChatController {
     @Inject(StreamRegistry) private readonly streams: StreamRegistry,
   ) {}
 
-  /** Ask the Scout Desk analyst. It calls read-only tools and answers with placeholders the server fills in. */
+  /** Ask the Scout Desk analyst. It calls read-only tools and every figure in its answer is checked. */
   @Post('chat')
   @AiQuestion()
   @HttpCode(200)
@@ -58,7 +58,7 @@ export class ChatController {
   @Throttle({ default: { limit: TUNABLES.ai.chatStreamPerMin.value, ttl: ONE_MINUTE_MS } })
   @ApiOkResponse({
     description:
-      'NDJSON stream. Events: {type:"start"}, {type:"step", n, tool, handle, ok, note} per tool call, then one {type:"answer", response} (same shape as POST /ai/chat) or {type:"error", message}.',
+      'NDJSON stream. Events: {type:"start"}, {type:"step", n, tool, handle, ok, note} per tool call, {type:"writing"}, then one {type:"answer", response} (same shape as POST /ai/chat) or {type:"error", message}.',
     content: { 'application/x-ndjson': { schema: { type: 'string' } } },
   })
   async chatStream(

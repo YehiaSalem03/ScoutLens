@@ -2,28 +2,32 @@
   "id": "golden-10",
   "source": "scripted",
   "entries": {
-    "8af944ecd49b85091f2858c3a6e695012580dc067b7a596e2c41cf501fe28bcb": {
+    "4f2189f4b7d8837f6711fbd19433839001b26604a9ac2c8b73740cc1335a738f": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_0",
-          "name": "team_summary",
-          "arguments": "{\"team_id\":901}"
+          "name": "team_report",
+          "arguments": "{\"name\":\"Alpha\"}"
         }
       ]
     },
-    "758c820b2cc9924e762933984d3f3d1d40a956a37a1fbbf68fe86667ec8100d1": {
+    "5062d090f9393fa955f8b88c0deaf0d497c29136fb29dd9164b5a62d672c2f7a": {
       "content": null,
       "toolCalls": [
         {
           "id": "call_1",
-          "name": "get_player_profile",
-          "arguments": "{\"player_id\":90108}"
+          "name": "player_report",
+          "arguments": "{\"name\":\"Oskar Synthetic901x8\"}"
         }
       ]
     },
-    "c4b7a7a6a92fa3b5f0e6c9146815cbe82af7fd887921df694b8c365360b9997b": {
-      "content": "{f1} is summarised, and the profile is in the cards.",
+    "27908638767df178543a037ab6aeac1b2a47f00ccfb39643b5cb0ffad815129f": {
+      "content": "DONE",
+      "toolCalls": []
+    },
+    "3dbc6fb9ba83359d4b134e9232ddce3a8f4f1dcd01ba40a008a2c2eb30417e08": {
+      "content": "**Synthetic FC Alpha are covered, and the player report follows.**",
       "toolCalls": []
     }
   }

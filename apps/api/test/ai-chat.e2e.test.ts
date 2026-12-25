@@ -134,3 +134,24 @@ describe('POST /ai/chat validation', () => {
       .expect(400);
   });
 });
+
+/** Its own app, so these requests do not spend the other tests' per-minute limit. */
+describe('POST /ai/chat page context', () => {
+  let own: INestApplication;
+  beforeAll(async () => {
+    own = await createTestApp({ AI_ENABLED: '1' });
+  });
+  afterAll(async () => {
+    await own.close();
+  });
+
+  it('accepts a match id for a replay page and up to three players for compare', async () => {
+    const send = (context: Record<string, unknown>) =>
+      request(own.getHttpServer())
+        .post('/ai/chat')
+        .send({ messages: [{ role: 'user', content: 'Who stood out?' }], context });
+    await send({ view: 'replay', id: 5 }).expect(200);
+    await send({ view: 'compare', ids: [90101, 90102, 90103] }).expect(200);
+    await send({ view: 'compare', ids: [1, 2, 3, 4] }).expect(400);
+  });
+});
