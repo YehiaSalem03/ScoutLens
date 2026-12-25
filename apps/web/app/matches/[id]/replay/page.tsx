@@ -4,10 +4,11 @@ import { notFound } from 'next/navigation';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ShareButton } from '@/components/ui/ShareButton';
 import { FullTimeStats } from '@/components/matches/FullTimeStats';
+import { KeyMoments } from '@/components/moments/KeyMoments';
 import { FinalScore, LineupBoards } from '@/components/replay/LineupBoard';
 import { ReplayView } from '@/components/replay/ReplayView';
 import { parseReplaySpeed } from '@/components/replay/replay-speed';
-import { fetchMatch, fetchMatchStats } from '@/lib/api';
+import { fetchMatch, fetchMatchMoments, fetchMatchStats } from '@/lib/api';
 import { previewMetadata } from '@/lib/og/metadata';
 import { loadMatchPreview } from '@/lib/og/preview-data';
 import { strings } from '@/lib/strings';
@@ -37,8 +38,12 @@ export default async function ReplayPage({
   const from = Number.isInteger(fromRaw) && fromRaw > 0 ? fromRaw : 0;
   const matchId = Number(id);
   if (!Number.isInteger(matchId) || matchId <= 0) notFound();
-  const [match, stats] = await Promise.all([
-    fetchMatch(matchId),
+  const found = fetchMatch(matchId);
+  const [match, moments, stats] = await Promise.all([
+    found,
+    // With the replay off the API has no moments to give, so it is not asked. A failed load is
+    // said in the section itself and leaves the rest of the page working.
+    found.then((m) => (m?.replay_enabled ? fetchMatchMoments(matchId).catch(() => null) : null)),
     // The panel says the stats are unavailable; a failed load must not take the whole page down.
     fetchMatchStats(matchId).catch(() => null),
   ]);
@@ -69,6 +74,13 @@ export default async function ReplayPage({
           initialSpeed={speed}
           initialFrom={from}
           score={<FinalScore match={match} />}
+          moments={
+            <KeyMoments
+              data={moments}
+              teamNames={{ home: match.home.name, away: match.away.name }}
+              comp={match.comp_season}
+            />
+          }
           fullTime={
             <FullTimeStats
               stats={stats}

@@ -42,7 +42,7 @@ async function openFirstReplay(page: Page, start = true) {
   await expect(rows.first()).toBeVisible();
   await rows.first().getByRole('link').click();
   await expect(page).toHaveURL(/\/matches\/\d+\/replay/);
-  if (start) await page.getByRole('button', { name: 'Play from kick-off' }).click();
+  if (start) await page.getByRole('button', { name: 'Watch the full match' }).click();
 }
 
 test.describe('Match replay', () => {
@@ -59,7 +59,7 @@ test.describe('Match replay', () => {
     // The fixture's starting XI records a 4-3-3 for each side.
     await expect(page.getByTestId('prematch-formation').first()).toContainText('Formation 4-3-3');
     await expect(page.getByRole('region', { name: /final score/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Play from kick-off' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Watch the full match' })).toBeVisible();
     expect(streams).toBe(0);
   });
 
@@ -117,7 +117,7 @@ test.describe('Match replay', () => {
   test('follows a player while paused and keeps the totals, in the URL', async ({ page }) => {
     await openFirstReplay(page, false);
     await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '20×' }).click();
-    await page.getByRole('button', { name: 'Play from kick-off' }).click();
+    await page.getByRole('button', { name: 'Watch the full match' }).click();
     await expect(page.getByTestId('event-feed').getByRole('listitem').first()).not.toHaveText(
       'Waiting for the first event.',
       { timeout: 20_000 },
@@ -141,7 +141,7 @@ test.describe('Match replay', () => {
     await openFirstReplay(page, false);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(' v ');
     await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '20×' }).click();
-    await page.getByRole('button', { name: 'Play from kick-off' }).click();
+    await page.getByRole('button', { name: 'Watch the full match' }).click();
     // Frames must arrive as they are sent: a buffering proxy would leave the status on "Connecting".
     await expect(page.getByTestId('replay-status')).toHaveAttribute('data-status', 'live', {
       timeout: 20_000,
@@ -214,7 +214,7 @@ test.describe('Match replay with reduced motion', () => {
   test('plays, pauses and still shows the ball and the clock', async ({ page }) => {
     await openFirstReplay(page, false);
     await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '20×' }).click();
-    await page.getByRole('button', { name: 'Play from kick-off' }).click();
+    await page.getByRole('button', { name: 'Watch the full match' }).click();
     await expect(page.getByTestId('replay-status')).toHaveAttribute('data-status', 'live', {
       timeout: 20_000,
     });

@@ -66,7 +66,7 @@ async function screens(page: Page): Promise<Screen[]> {
     {
       name: 'replay',
       path: match,
-      primary: (p) => p.getByRole('button', { name: 'Play from kick-off' }),
+      primary: (p) => p.getByRole('button', { name: 'Watch the full match' }),
     },
     {
       name: 'squad lab',

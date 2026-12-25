@@ -37,6 +37,11 @@ export type MatchSummary = components['schemas']['MatchListDto_Output'][number];
 export type MatchDetail = components['schemas']['MatchDetailDto_Output'];
 export type MatchStats = components['schemas']['MatchStatsDto_Output'];
 export type MatchPlayerStats = MatchStats['players'][number];
+export type MatchMoments = components['schemas']['MatchMomentsDto_Output'];
+export type Moment = MatchMoments['moments'][number];
+export type MomentStep = Moment['steps'][number];
+export type MomentAction = MomentStep['actions'][number];
+export type MomentPerson = NonNullable<Moment['player']>;
 export type ReplayFrame = components['schemas']['ReplayFrameDto'];
 export type SubImpact = NonNullable<ReplayFrame['sub_impact']>[number];
 export type WhatIfBody = components['schemas']['WhatIfBodyDto'];
@@ -332,6 +337,17 @@ export async function fetchMatch(id: number): Promise<MatchDetail | null> {
 /** Full-time team and player stats of one match; null when the match is unknown (404). */
 export async function fetchMatchStats(id: number): Promise<MatchStats | null> {
   const { data, error, response } = await client().GET('/matches/{id}/stats', {
+    params: { path: { id } },
+    cache: 'no-store',
+  });
+  if (data) return data;
+  if (response.status === 404) return null;
+  throw new ApiError(JSON.stringify(error), response.status);
+}
+
+/** The key moments of one match; null when the match is unknown or the replay is off (404). */
+export async function fetchMatchMoments(id: number): Promise<MatchMoments | null> {
+  const { data, error, response } = await client().GET('/matches/{id}/moments', {
     params: { path: { id } },
     cache: 'no-store',
   });

@@ -54,7 +54,7 @@ describe('buildHero shots', () => {
       homeScore: 1,
       awayScore: 0,
     });
-    expect(card.replayHref).toBe('/matches/100/replay?from=412');
+    expect(card.replayHref).toBe('/matches/100/replay?moment=412');
   });
 
   it('reads the away side when the player was not at home', () => {

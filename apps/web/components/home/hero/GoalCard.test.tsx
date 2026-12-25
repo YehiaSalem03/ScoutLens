@@ -30,7 +30,7 @@ const goal: ShotCard = {
     opponent: 'Crystal Palace',
     venue: 'home',
   },
-  replayHref: '/matches/3754058/replay?from=412',
+  replayHref: '/matches/3754058/replay?moment=412',
 };
 
 describe('GoalCard', () => {
@@ -44,14 +44,14 @@ describe('GoalCard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Watch the goal' }));
     expect(onWatch).toHaveBeenCalledOnce();
     // The replay opens only after the preview has played.
-    expect(screen.queryByRole('link', { name: 'Open the full replay' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'See how it was scored' })).toBeNull();
   });
 
   it('offers the full replay once the preview has played', () => {
     render(<GoalCard card={goal} previewed onWatch={() => {}} />);
-    expect(screen.getByRole('link', { name: 'Open the full replay' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'See how it was scored' })).toHaveAttribute(
       'href',
-      '/matches/3754058/replay?from=412',
+      '/matches/3754058/replay?moment=412',
     );
   });
 

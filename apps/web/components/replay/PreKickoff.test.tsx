@@ -177,7 +177,7 @@ describe('PreKickoff', () => {
     expect(
       within(home!).getByRole('link', { name: 'Open profile of Alpha Player10' }),
     ).toHaveAttribute('href', '/players/110?comp=2%2F27');
-    await userEvent.click(screen.getByRole('button', { name: 'Play from kick-off' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Watch the full match' }));
     expect(onStart).toHaveBeenCalledOnce();
   });
 
@@ -199,7 +199,7 @@ describe('PreKickoff', () => {
 
   it('gives the play button the soft pulse, for motion-safe visitors only', () => {
     render(<Kickoff match={match} onStart={vi.fn()} />);
-    const button = screen.getByRole('button', { name: 'Play from kick-off' });
+    const button = screen.getByRole('button', { name: 'Watch the full match' });
     expect(button.className).toContain('motion-safe:animate-[sl-play-pulse');
     expect(button.className).not.toMatch(/(^|\s)animate-/);
   });
@@ -231,7 +231,7 @@ describe('PreKickoff', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: '20×' }));
     expect(source).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: 'Play from kick-off' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Watch the full match' }));
     expect(source).toHaveBeenCalledOnce();
     expect(source).toHaveBeenCalledWith(expect.stringContaining('speed=20'));
     expect(screen.queryByTestId('pre-kickoff')).toBeNull();

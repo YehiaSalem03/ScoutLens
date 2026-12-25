@@ -114,20 +114,20 @@ so AI stays off under Docker. Without a key every AI panel says so and the rest 
 
 ## Screens
 
-| Screen       | Route                                           | What it shows                                                            |
-| ------------ | ----------------------------------------------- | ------------------------------------------------------------------------ |
-| Home         | `/`                                             | The season's headline, a live shot map, player search and filters        |
-| Profile      | `/players/[id]`                                 | Radar, form, key metrics with ranges, action values, pitch maps          |
-| Similar      | `/players/[id]/similar`                         | Closest players with shared strengths and the biggest difference, roles  |
-| Report       | `/players/[id]/report`                          | One A4 page to save as PDF: stands out, worry about, how sure            |
-| Compare      | `/compare?ids=`                                 | Up to three players on one radar, a metric table, shot maps              |
-| Teams        | `/teams`, `/teams/[id]`                         | Points against expected points, weak positions, style, set pieces        |
-| Shortlist    | `/shortlist`                                    | A board and a shadow team, stored in the browser, with export and import |
-| Squad lab    | `/squad-lab`                                    | Swap a shortlisted player into a slot: an estimate with its range        |
-| Replay       | `/matches`, `/matches/[id]/replay`              | Any match played back: score, xG, momentum, substitutions, pass network  |
-| Case study   | `/case-studies/would-scoutlens-have-found-them` | The halfway-point test: what it picked and what it missed                |
-| How it works | `/how-it-works`                                 | The data, the models, how far to trust them                              |
-| Chat         | drawer on every page                            | An assistant that uses tools and shows each call                         |
+| Screen       | Route                                           | What it shows                                                                                               |
+| ------------ | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Home         | `/`                                             | The season's headline, a live shot map, player search and filters                                           |
+| Profile      | `/players/[id]`                                 | Radar, form, key metrics with ranges, action values, pitch maps                                             |
+| Similar      | `/players/[id]/similar`                         | Closest players with shared strengths and the biggest difference, roles                                     |
+| Report       | `/players/[id]/report`                          | One A4 page to save as PDF: stands out, worry about, how sure                                               |
+| Compare      | `/compare?ids=`                                 | Up to three players on one radar, a metric table, shot maps                                                 |
+| Teams        | `/teams`, `/teams/[id]`                         | Points against expected points, weak positions, style, set pieces                                           |
+| Shortlist    | `/shortlist`                                    | A board and a shadow team, stored in the browser, with export and import                                    |
+| Squad lab    | `/squad-lab`                                    | Swap a shortlisted player into a slot: an estimate with its range                                           |
+| Replay       | `/matches`, `/matches/[id]/replay`              | Key moments explained step by step; any match played back: score, xG, momentum, substitutions, pass network |
+| Case study   | `/case-studies/would-scoutlens-have-found-them` | The halfway-point test: what it picked and what it missed                                                   |
+| How it works | `/how-it-works`                                 | The data, the models, how far to trust them                                                                 |
+| Chat         | drawer on every page                            | An assistant that uses tools and shows each call                                                            |
 
 ## Develop
 

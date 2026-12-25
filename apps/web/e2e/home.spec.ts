@@ -337,7 +337,7 @@ test.describe('Home', () => {
         await expect(page.getByTestId('hero-goal')).toHaveCount(Number(goals));
       });
 
-      test('opens a goal card on focus and goes on to the full replay', async ({ page }) => {
+      test('opens a goal card on focus and goes on to how it was scored', async ({ page }) => {
         await page.goto('/?minMinutes=0');
         test.skip(
           (await heroPitch(page).getAttribute('data-hero')) !== 'live',
@@ -360,8 +360,9 @@ test.describe('Home', () => {
         }
         await expect(card.getByText(/^vs .+/)).toBeVisible();
         await card.getByRole('button', { name: 'Watch the goal' }).click();
-        await card.getByRole('link', { name: 'Open the full replay' }).click();
-        await expect(page).toHaveURL(/\/matches\/\d+\/replay\?from=\d+/);
+        await card.getByRole('link', { name: 'See how it was scored' }).click();
+        await expect(page).toHaveURL(/\/matches\/\d+\/replay\?moment=\d+/);
+        await expect(page.getByTestId('moment-story')).toContainText('GOAL');
       });
     });
 

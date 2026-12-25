@@ -18,13 +18,14 @@ function PlayGlyph() {
 }
 
 /**
- * Where a replay opens: the final score and both starting line-ups (drawn on the server, passed in
- * as `score` and `boards`, so the pitch drawing is not client code) with one button to play from
- * kick-off. Nothing streams until it is pressed, so the page never opens on empty charts and a
- * visit that only wants the line-ups costs no replay slot.
+ * Where a replay opens: the final score, the key moments and both starting line-ups (drawn on the
+ * server and passed in, so the line-up drawing is not client code) with one button to watch the
+ * full match. Nothing streams until it is pressed, so the page never opens on empty charts and a
+ * visit that only wants a moment or the line-ups costs no replay slot.
  */
 export function PreKickoff({
   score,
+  moments,
   stats,
   boards,
   speed,
@@ -32,6 +33,8 @@ export function PreKickoff({
   onStart,
 }: {
   score: ReactNode;
+  /** The match's key moments, right after the score. */
+  moments?: ReactNode;
   /** The full-time stats panel, drawn on the server, under the score. */
   stats?: ReactNode;
   boards: ReactNode;
@@ -42,6 +45,7 @@ export function PreKickoff({
   return (
     <div data-testid="pre-kickoff" className="space-y-6">
       {score}
+      {moments}
       {stats}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <Button

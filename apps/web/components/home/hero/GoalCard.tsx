@@ -10,7 +10,7 @@ import type { ShotCard } from './hero-data';
 /**
  * What one shot was, written the way football people say it. A goal shows the match (opponent and
  * venue, score, gameweek and date), the chance, and a "Watch the goal" button that plays the
- * preview on the pitch; once it has played, the full replay opens from here. Any other shot gets a
+ * preview on the pitch; once it has played, the goal's key moment opens from here. Any other shot gets a
  * lighter card (minute, xG, outcome) with no replay. Every line is left out when its data is: a
  * goal with no match in the list shows only the chance, never a guess.
  */

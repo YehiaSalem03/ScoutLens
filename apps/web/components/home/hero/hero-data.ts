@@ -34,7 +34,7 @@ export interface ShotCard {
   bodyPart: string | null;
   isGoal: boolean;
   match: ShotCardMatch | null;
-  /** Where the full replay opens: only goals with both a match and an event index have one. */
+  /** The goal's key moment on the replay page: only goals with a match and an event index have one. */
   replayHref: string | null;
 }
 
@@ -103,7 +103,7 @@ export function buildHero(input: {
           match: found ? cardMatch(found, input.teamId) : null,
           replayHref:
             isGoal && s.matchId !== null && s.idx !== null
-              ? `/matches/${s.matchId}/replay?from=${s.idx}`
+              ? `/matches/${s.matchId}/replay?moment=${s.idx}`
               : null,
         },
       };

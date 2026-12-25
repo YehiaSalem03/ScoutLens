@@ -55,7 +55,7 @@ const R = strings.replay;
 
 /**
  * The replay screen (client). It opens on the pre-kick-off board and mounts the stream only once
- * "Play from kick-off" is pressed: the stream is `ReplayStage`, which owns `useReplay`, so a
+ * "Watch the full match" is pressed: the stream is `ReplayStage`, which owns `useReplay`, so a
  * visit that only looks at the line-ups never opens a replay connection.
  */
 export function ReplayView({
@@ -64,6 +64,7 @@ export function ReplayView({
   initialSpeed = DEFAULT_REPLAY_SPEED,
   initialFrom = 0,
   score,
+  moments,
   fullTime,
   boards,
   stats = null,
@@ -75,6 +76,7 @@ export function ReplayView({
   initialFrom?: number;
   /** The pre-kick-off final score, full-time stats panel and line-ups, drawn on the server. */
   score: ReactNode;
+  moments?: ReactNode;
   fullTime?: ReactNode;
   boards: ReactNode;
   /** Final figures of the match: the player table switches to them at full time. */
@@ -95,6 +97,7 @@ export function ReplayView({
   ) : (
     <PreKickoff
       score={score}
+      moments={moments}
       stats={fullTime}
       boards={boards}
       speed={speed}

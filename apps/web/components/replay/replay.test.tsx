@@ -550,7 +550,7 @@ function ReplayView(
 /** Opens the replay past the pre-kick-off board, the way a visitor does. */
 async function startReplay(ui: ReactElement) {
   const result = render(ui);
-  await userEvent.click(screen.getByRole('button', { name: 'Play from kick-off' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Watch the full match' }));
   return result;
 }
 
@@ -799,13 +799,13 @@ describe('ReplayView defaults and the URL speed', () => {
     const { unmount } = render(<ReplayView match={match} factory={factory} />);
     expect(screen.getByRole('button', { name: '5×' })).toHaveAttribute('aria-pressed', 'true');
     expect(FakeSource.all).toHaveLength(0);
-    await user.click(screen.getByRole('button', { name: 'Play from kick-off' }));
+    await user.click(screen.getByRole('button', { name: 'Watch the full match' }));
     expect(FakeSource.all[0]?.url).toContain('speed=5');
     unmount();
     reset();
     render(<ReplayView match={match} factory={factory} initialSpeed={20} />);
     expect(screen.getByRole('button', { name: '20×' })).toHaveAttribute('aria-pressed', 'true');
-    await user.click(screen.getByRole('button', { name: 'Play from kick-off' }));
+    await user.click(screen.getByRole('button', { name: 'Watch the full match' }));
     expect(FakeSource.all[0]?.url).toContain('speed=20');
   });
 

@@ -129,7 +129,7 @@ for (const scheme of THEMES) {
       await expectNoViolations(page);
       await rows.first().getByRole('link').click();
       await expect(page).toHaveURL(/\/matches\/\d+\/replay/);
-      await expect(page.getByRole('button', { name: 'Play from kick-off' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Watch the full match' })).toBeVisible();
       await expectNoViolations(page);
     });
 
