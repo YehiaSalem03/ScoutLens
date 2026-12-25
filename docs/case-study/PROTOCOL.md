@@ -184,7 +184,7 @@ The rule:
 - **Subtracted** for every Dribbled Past.
 - **Unchanged:** the picks, the peers, the percentile, the hit line, the random odds, the intervals and the sensitivity checks of the other views. The whole-ranking check is not run on it.
 
-Counting loose balls, and weighing both parts equally, are judgements. The measure favours defenders in weaker teams, who have more danger to stop. The formula is not changed after the real run, whatever it gives.
+Counting loose balls, and weighing both parts equally, are judgements. Two other versions had been tried: without loose balls, ScoutLens had 11 hits and goals plus assists 10; with danger stopped alone and no VAEP, 5 and 6. The measure favours defenders in weaker teams, who have more danger to stop. The formula is not changed after the real run, whatever it gives.
 
 ### 25 December 2026: A combined shortlist (added after the results)
 

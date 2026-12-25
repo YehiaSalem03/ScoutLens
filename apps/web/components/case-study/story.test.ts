@@ -3,11 +3,14 @@ import { makeCaseStudy } from '@/test/case-study';
 import type { CaseStudy, CaseStudyPlayer } from '@/lib/api';
 import { caseStudyStrings, listNames } from '@/lib/strings-case-study';
 import {
+  DANGER_VIEW,
   benchOf,
   biggestFall,
   boardEntries,
   closingTally,
+  combinedRecord,
   cutStanding,
+  dangerRecord,
   gapToLastPick,
   headToHead,
   hitsOnlyBy,
@@ -21,6 +24,7 @@ import {
   positionRecords,
   scoredGroups,
   shortAnswer,
+  sourceOf,
   standing,
 } from './story';
 
@@ -136,7 +140,12 @@ describe('the picks', () => {
     const entries = boardEntries(study);
     expect(new Set(entries.map((e) => e.player_id)).size).toBe(entries.length);
     expect(entries).toHaveLength(19);
-    expect(entries[0]?.ranks).toEqual({ scoutlens: 1, goals_assists: 1, most_minutes: 1 });
+    expect(entries[0]?.ranks).toEqual({
+      scoutlens: 1,
+      goals_assists: 1,
+      most_minutes: 1,
+      combined: 1,
+    });
     expect(scoredGroups(study)).toEqual(['CB', 'FB', 'DM_CM', 'AM_W', 'ST']);
   });
 
@@ -178,6 +187,76 @@ describe('the picks', () => {
     const unplaced = { ...study, picks: study.picks.map((p) => ({ ...p, percentile: null })) };
     expect(biggestFall(unplaced)).toBeNull();
     expect(boardEntries(unplaced)).toEqual([]);
+  });
+});
+
+describe('what was added later', () => {
+  const { combined, danger } = caseStudyStrings;
+  const before = makeCaseStudy({ additions: false });
+
+  it('reads both off the results, and neither off results scored before them', () => {
+    expect(dangerRecord(study)).toEqual({ hits: 4, theirHits: 6, proven: false });
+    expect(combinedRecord(study)).toEqual({
+      names: 15,
+      random: 5,
+      including: [mahrez, vardy].map((p) => p.player_name.split(' ').at(-1)),
+      hits: 8,
+      ours: 11,
+      theirs: 10,
+      noShots: 4,
+      theirsNoShots: 4,
+    });
+    expect(dangerRecord(before)).toBeNull();
+    expect(combinedRecord(before)).toBeNull();
+    expect(before.rates.some((r) => r.view === DANGER_VIEW || r.rule === 'combined')).toBe(false);
+  });
+
+  it('leaves the headline and the pass mark as they were', () => {
+    expect(shortAnswer(study)).toEqual(shortAnswer(before));
+    expect(passMark(study)).toBe(passMark(before));
+    expect(headToHead(study)).toEqual(headToHead(before));
+  });
+
+  it('says which list each combined name came from', () => {
+    const at = (rank: number) =>
+      study.picks.find(
+        (p) => p.rule === 'combined' && p.position_group === 'CB' && p.rank === rank,
+      )!.player_id;
+    expect([1, 2, 3].map((rank) => sourceOf(study, at(rank)))).toEqual([
+      'both',
+      'scoutlens',
+      'goals_assists',
+    ]);
+  });
+
+  it('words the danger lead for any result', () => {
+    expect(danger.lead(11, 9)).toContain('ScoutLens had 11 hits and goals plus assists had 9.');
+    expect(danger.limits(2, false)[1]).toBe('The lead is two hits, which could be luck.');
+    expect(danger.limits(1, true)[1]).toBe(
+      'The lead is one hit, more than luck would be likely to give.',
+    );
+    expect(danger.limits(-2, false)[1]).toBe('ScoutLens is two hits behind, which could be luck.');
+    expect(danger.limits(0, false)[1]).toBe('The two are level on it, so neither is ahead.');
+    expect(danger.limits(0, false)).toHaveLength(4);
+  });
+
+  it('words the combined block for any result', () => {
+    expect(combined.lead(25, 15, ['Mahrez', 'Vardy'], 6.8)).toBe(
+      'Taking turns between ScoutLens and goals plus assists gives 25 names. 15 had a strong second half, including Mahrez and Vardy. Random picks average about 7.',
+    );
+    expect(combined.lead(25, 0, [], 6.8)).toContain('None had a strong second half.');
+    const real = { hits: 15, ours: 13, theirs: 13, noShots: 13, theirsNoShots: 15 };
+    const said = combined.limits(real);
+    expect(said).toHaveLength(4);
+    expect(said[0]).toBe('It was added after the results were known. ScoutLens alone had 13.');
+    expect(said[2]).toMatch(/^Two more hits than either list alone could be luck\./);
+    expect(said[3]).toBe(
+      'Without the value of shots, goals plus assists did better on its own: 15 against 13.',
+    );
+    expect(combined.limits({ ...real, hits: 13 })[2]).toMatch(/^It had no more hits/);
+    expect(combined.limits({ ...real, hits: 12 })[2]).toMatch(/^It had fewer hits/);
+    expect(combined.limits({ ...real, theirsNoShots: 13 })[3]).toContain('did as well: 13 each.');
+    expect(combined.limits({ ...real, theirsNoShots: 11 })[3]).toContain('13 against 11.');
   });
 });
 

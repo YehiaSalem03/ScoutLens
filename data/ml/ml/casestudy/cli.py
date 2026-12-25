@@ -18,6 +18,9 @@ from typing import Any
 from ml.casestudy import report, rules
 from ml.casestudy.study import StudyData, run_study
 
+# The threat map the pipeline applies, committed by `python -m ml.xt.run`.
+XT_GRID = Path(__file__).resolve().parents[2] / "exports" / "xt" / "xt_grid.json"
+
 
 def load(frozen: Path, build: Path) -> StudyData:
     """`frozen` is data/frozen (holds build/), `build` is data/build."""
@@ -85,11 +88,19 @@ def load(frozen: Path, build: Path) -> StudyData:
             f"SELECT s.player_id, s.is_goal FROM shots s JOIN matches m ON m.match_id = s.match_id WHERE {where}",
             after,
         ).df()
+        # Only the actions the danger stopped measure reads.
+        kinds = [*rules.STOPS, rules.BEATEN]
+        after_events = con.execute(
+            "SELECT e.player_id, e.type, e.outcome, e.x, e.y FROM events e JOIN matches m ON m.match_id = e.match_id "
+            f"WHERE {where} AND e.player_id IS NOT NULL AND e.type IN ({', '.join('?' for _ in kinds)}) "
+            "ORDER BY e.match_id, e.idx",
+            [*after, *kinds],
+        ).df()
     finally:
         con.close()
     return StudyData(
         season, season_metric, before_counts, before_shots, vectors, players, dims, key_dims,
-        after_minutes, after_counts, after_shots,
+        after_minutes, after_counts, after_shots, after_events, json.loads(XT_GRID.read_text(encoding="utf-8")),
     )
 
 

@@ -231,10 +231,15 @@ export async function checkCaseStudy(conn: DuckDBConnection): Promise<CheckResul
   const [r] = await rows<{ studies: string; other: string; off: string }>(
     conn,
     `WITH main AS (SELECT * FROM case_study_rate WHERE check_id = 'main' AND rule <> 'random'),
+     views AS (
+       SELECT * FROM (VALUES ('vaep'), ('vaep_no_shots')) v(view_id)
+       UNION SELECT view_id FROM main WHERE view_id = 'vaep_danger_stopped'
+     ),
      counted AS (
        SELECT v.view_id, p.rule, count(*) AS picks,
-         count(*) FILTER (WHERE CASE v.view_id WHEN 'vaep' THEN p.hit ELSE p.hit_no_shots END) AS hits
-       FROM case_study_pick p CROSS JOIN (VALUES ('vaep'), ('vaep_no_shots')) v(view_id)
+         count(*) FILTER (WHERE CASE v.view_id
+           WHEN 'vaep' THEN p.hit WHEN 'vaep_no_shots' THEN p.hit_no_shots ELSE p.hit_danger END) AS hits
+       FROM case_study_pick p CROSS JOIN views v
        WHERE p.counted GROUP BY 1, 2
      )
      SELECT (SELECT count(*) FROM case_study)::VARCHAR AS studies,

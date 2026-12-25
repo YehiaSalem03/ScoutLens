@@ -15,7 +15,9 @@ import {
   notScored,
   picksOf,
   scoredGroups,
+  sourceOf,
   type ListRule,
+  type Source,
 } from './story';
 
 export interface PickMagnet {
@@ -29,6 +31,8 @@ export interface PickMagnet {
   percentile: string;
   /** One sentence per list that has the player. */
   ranks: Partial<Record<ListRule, string>>;
+  /** For a name on the combined shortlist, the list it came from. */
+  source?: string;
   /** Percent of the board, flat and upright. */
   flat: { x: number; y: number };
   upright: { x: number; y: number };
@@ -38,7 +42,11 @@ export interface PickMagnet {
 export interface PickList {
   rule: ListRule;
   label: string;
+  /** Set on a list that was added after the results. */
+  tag?: string;
   note: string;
+  /** The combined shortlist's names under the list each came from. */
+  sources?: { title: string; names: string[] }[];
   bench: string[];
   notScored: string[];
 }
@@ -95,18 +103,34 @@ export function pickBoardData(study: CaseStudy, layouts = pickLayouts(study)): P
       hit: entry.hit,
       percentile: W.percentile(entry.percentile),
       ranks,
+      ...(ranks.combined ? { source: W.from[sourceOf(study, entry.player_id)] } : {}),
       flat: percent(flat, spot),
       upright: percent(upright, uprightById.get(spot.player_id)!),
       nudged: spot.nudged,
     };
   });
 
-  const lists = LIST_RULES.filter((rule) => picksOf(study, rule).length > 0).map((rule) => {
+  const sources = (): PickList['sources'] => {
+    const names: Record<Source, string[]> = { both: [], scoutlens: [], goals_assists: [] };
+    for (const p of picksOf(study, 'combined'))
+      names[sourceOf(study, p.player_id)].push(p.player_name);
+    return (Object.keys(names) as Source[])
+      .filter((source) => names[source].length > 0)
+      .map((source) => ({ title: W.from[source], names: names[source] }));
+  };
+  const note = (rule: ListRule): string => {
+    if (rule === 'scoutlens') return W.scoutlensTone;
+    if (rule === 'combined') return W.combinedTone;
     const { shared, of } = listOverlap(study, rule, 'scoutlens');
+    return `${W.overlap(shared, of)} ${W.otherTone}`;
+  };
+
+  const lists = LIST_RULES.filter((rule) => picksOf(study, rule).length > 0).map((rule) => {
     return {
       rule,
       label: caseStudyStrings.rules[rule],
-      note: rule === 'scoutlens' ? W.scoutlensTone : `${W.overlap(shared, of)} ${W.otherTone}`,
+      ...(rule === 'combined' ? { tag: caseStudyStrings.addedLater, sources: sources() } : {}),
+      note: note(rule),
       bench: benchOf(study, rule).map((p) => p.player_name),
       notScored: notScored(study, rule).map((p) => p.player_name),
     };

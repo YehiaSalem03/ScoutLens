@@ -56,11 +56,14 @@ const RESULTS = [
       frozen_data_version: 'd',
     })})`,
   `INSERT INTO case_study_pick VALUES
-    ('goals_assists', 'ST', 1, 2, 11, 4, 2000, 700, FALSE, TRUE, 0.2, 40, FALSE, 0.1, 40, FALSE, NULL),
-    ('scoutlens', 'ST', 1, 1, 10, 81.25, 2000, 700, FALSE, TRUE, 0.3, 90, TRUE, 0.1, 40, FALSE, NULL),
-    ('scoutlens', 'GK', 1, 6, 10, 70, 3000, 700, FALSE, FALSE, NULL, NULL, NULL, NULL, NULL, NULL, 0.2)`,
+    ('combined', 'ST', 1, 1, 10, NULL, 2000, 700, FALSE, TRUE, 0.3, 90, TRUE, 0.1, 40, FALSE, 0.4, 80, TRUE, NULL),
+    ('goals_assists', 'ST', 1, 2, 11, 4, 2000, 700, FALSE, TRUE, 0.2, 40, FALSE, 0.1, 40, FALSE, 0.2, 30, FALSE, NULL),
+    ('scoutlens', 'ST', 1, 1, 10, 81.25, 2000, 700, FALSE, TRUE, 0.3, 90, TRUE, 0.1, 40, FALSE, 0.4, 80, TRUE, NULL),
+    ('scoutlens', 'GK', 1, 6, 10, 70, 3000, 700, FALSE, FALSE, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0.2)`,
   `INSERT INTO case_study_rate VALUES
     ('top_3', 'vaep', 'scoutlens', 1, 1, 1, 0, 1, 0.5, NULL, NULL, NULL, NULL, NULL, NULL),
+    ('main', 'vaep_danger_stopped', 'scoutlens', 1, 1, 1, 0, 1, 0.5, 0, 0, 1, 0, 0, 1),
+    ('main', 'vaep', 'combined', 1, 1, 1, 0, 1, 0.5, NULL, NULL, NULL, NULL, NULL, NULL),
     ('main', 'vaep', 'random', 1, 0.33, 0.33, 0, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
     ('main', 'vaep', 'scoutlens', 1, 1, 1, 0, 1, 0.5, 1, 0, 1, 1, 0, 1)`,
   `INSERT INTO case_study_player VALUES ('vardy', 1, 'ST', 10, 2000, 1, 3, 81.25, TRUE, TRUE,
@@ -124,13 +127,22 @@ describe('GET /case-study', () => {
         ['scoutlens', 'GK', 'Keeper', 'Team 10'],
         ['scoutlens', 'ST', 'Target', 'Team 10'],
         ['goals_assists', 'ST', 'Twin Twain', 'Team 11'],
+        ['combined', 'ST', 'Target', 'Team 10'],
       ],
     );
-    expect(study?.rates.map((r) => [r.check, r.rule])).toEqual([
-      ['main', 'scoutlens'],
-      ['main', 'random'],
-      ['top_3', 'scoutlens'],
+    expect(study?.rates.map((r) => [r.check, r.view, r.rule])).toEqual([
+      ['main', 'vaep', 'scoutlens'],
+      ['main', 'vaep', 'random'],
+      ['main', 'vaep', 'combined'],
+      ['main', 'vaep_danger_stopped', 'scoutlens'],
+      ['top_3', 'vaep', 'scoutlens'],
     ]);
+    // The combined list ranks on no value of its own.
+    expect(study?.picks.at(-1)).toMatchObject({
+      score: null,
+      percentile_danger: 80,
+      hit_danger: true,
+    });
     expect(study?.players[0]).toMatchObject({
       key: 'vardy',
       player_name: 'Target',
@@ -145,7 +157,13 @@ describe('GET /case-study', () => {
           biggest_difference: { metric_id: 'npxg', higher: 'other' },
         },
       ],
-      after: { goals: 4, key_metrics: [{ metric_id: 'np_goals', value: null }] },
+      // The seeded figures are from before the view with danger stopped.
+      after: {
+        goals: 4,
+        percentile_danger: null,
+        hit_danger: null,
+        key_metrics: [{ metric_id: 'np_goals', value: null }],
+      },
     });
   });
 

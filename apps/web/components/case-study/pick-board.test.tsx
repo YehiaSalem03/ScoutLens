@@ -65,6 +65,42 @@ describe('pick board', () => {
     expect(screen.queryByRole('group', { name: second!.name })).not.toBeInTheDocument();
   });
 
+  it('shows the list added later, with where each name came from', async () => {
+    const { container } = show();
+    expect(container.querySelector('[data-part="sources"]')).not.toBeInTheDocument();
+    const combined = data.lists.at(-1)!;
+    await userEvent.click(
+      screen.getByRole('radio', {
+        name: `${caseStudyStrings.rules.combined} ${caseStudyStrings.addedLater}`,
+      }),
+    );
+    const sources = container.querySelector<HTMLElement>('[data-part="sources"]')!;
+    const { from } = caseStudyStrings.whole;
+    expect(
+      within(sources)
+        .getAllByRole('heading')
+        .map((h) => h.textContent),
+    ).toEqual([from.both, from.scoutlens, from.goals_assists]);
+    expect(within(sources).getAllByRole('listitem')).toHaveLength(
+      combined.sources!.reduce((n, s) => n + s.names.length, 0),
+    );
+
+    const theirs = data.magnets.find((m) => m.source === from.goals_assists)!;
+    await userEvent.click(screen.getByRole('button', { name: theirs.label }));
+    const card = within(screen.getByRole('group', { name: theirs.name }));
+    expect(card.getByText(from.goals_assists)).toBeVisible();
+    expect(card.getByText(theirs.ranks.combined!)).toBeVisible();
+  });
+
+  it('keeps the combined place off the cards of the other lists', async () => {
+    show();
+    const first = data.magnets.find((m) => m.ranks.scoutlens && m.ranks.combined)!;
+    await userEvent.click(screen.getByRole('button', { name: first.label }));
+    const card = within(screen.getByRole('group', { name: first.name }));
+    expect(card.queryByText(first.ranks.combined!)).not.toBeInTheDocument();
+    expect(card.queryByText(first.source!)).not.toBeInTheDocument();
+  });
+
   it('lists who barely played and the goalkeepers under the board', () => {
     show();
     const scoutlens = data.lists[0]!;

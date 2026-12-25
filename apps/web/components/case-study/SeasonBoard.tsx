@@ -7,6 +7,7 @@
  * nothing is told by colour or position alone.
  */
 import type { CaseStudy } from '@/lib/api';
+import { Badge } from '@/components/ui/Badge';
 import { buttonClass } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { caseStudyStrings } from '@/lib/strings-case-study';
@@ -120,6 +121,12 @@ export function SeasonResults({ study }: { study: CaseStudy }) {
               {caseStudyStrings.stamps[p.label]}
             </p>
             <p className="text-sm text-chalk-2">{detailOf(p)}</p>
+            {p.after.percentile_danger !== null && (
+              <p data-part="result-danger" className="text-sm text-chalk-2">
+                {B.afterDanger(p.after.percentile_danger, p.after.hit_danger)}{' '}
+                <Badge>{caseStudyStrings.addedLater}</Badge>
+              </p>
+            )}
           </li>
         ))}
       </ul>

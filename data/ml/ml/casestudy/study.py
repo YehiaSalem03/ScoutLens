@@ -11,6 +11,7 @@ import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 import numpy as np
@@ -35,6 +36,8 @@ class StudyData:
     after_minutes: pd.DataFrame  # player_id, minutes
     after_counts: pd.DataFrame  # player_id, metric_id, total
     after_shots: pd.DataFrame  # player_id, is_goal
+    after_events: pd.DataFrame  # player_id, type, outcome, x, y
+    xt_grid: Mapping[str, Any]
 
 
 @dataclass
@@ -55,6 +58,8 @@ def evaluate(
     min_before: float = rules.MIN_MINUTES_BEFORE,
     top_n: int = rules.PICKS_PER_GROUP,
     hit_line: float = rules.HIT_PERCENTILE,
+    additions: bool = True,
+    danger: pd.Series | None = None,
 ) -> Evaluation:
     players = score.eligible(everyone, min_before)
     table = score.metric_percentiles(players, data.season_metric)
@@ -72,8 +77,12 @@ def evaluate(
         ranked[rule] = {
             g: score.order(values[rule][players["position_group"] == g], players["minutes"]) for g in groups
         }
+    if additions:
+        ranked[rules.RULE_COMBINED] = {
+            g: score.take_turns(ranked[rules.RULE_SCOUTLENS][g], ranked["goals_assists"][g]) for g in rules.OUTFIELD
+        }
     picks = {rule: {g: ids[:top_n] for g, ids in by_group.items()} for rule, by_group in ranked.items()}
-    result = score.outcome(players, players.index, data.after_minutes, data.after_counts, hit_line)
+    result = score.outcome(players, players.index, data.after_minutes, data.after_counts, hit_line, danger)
     return Evaluation(players, table, values, ranked, picks, result)
 
 
@@ -81,14 +90,14 @@ def _rate_rows(
     ev: Evaluation, check: str, view: str, drop_barely: bool, n_boot: int
 ) -> tuple[list[dict[str, Any]], np.ndarray]:
     """The rows of one check and view, and the distribution of random picks matched to ScoutLens."""
-    _, _, hit = score.VIEW_COLUMNS[view]
+    _, _, hit = score.COLUMNS[view]
     outfield = ev.players[ev.players["position_group"].isin(rules.OUTFIELD)].sort_index()
     ids = outfield.index
     result = ev.outcome.loc[ids]
     y = result[hit].to_numpy(dtype=float)
     preds: dict[str, np.ndarray] = {}
     draws_of: dict[str, list[tuple[int, int, int]]] = {}
-    for rule in rules.RANKED_RULES:
+    for rule in ev.picks:
         picked: set[int] = set()
         groups = []
         for group in rules.OUTFIELD:
@@ -107,7 +116,7 @@ def _rate_rows(
     point, draws = score.rate_draws(y, preds, outfield["team_id"].to_numpy(), n_boot, rules.SEED)
     pmfs = {rule: chance.hit_distribution(groups) for rule, groups in draws_of.items()}
     rows: dict[str, dict[str, Any]] = {}
-    for rule in rules.RANKED_RULES:
+    for rule in ev.picks:
         n_picks = int(preds[rule].sum())
         n_hits = int((y * preds[rule]).sum())
         lo, hi = percentile_interval(draws[rule]["rate"])
@@ -136,12 +145,13 @@ def _rate_rows(
     for baseline in rules.BASELINES:
         for suffix in ("", "_lo", "_hi"):
             rows["random"][f"minus_{baseline}{suffix}"] = None
-    return [rows[rule] for rule in rules.RULES], pmf
+    order = [*rules.RULES, *([rules.RULE_COMBINED] if rules.RULE_COMBINED in rows else [])]
+    return [rows[rule] for rule in order], pmf
 
 
 def whole_ranking(ev: Evaluation, view: str, n_boot: int) -> dict[str, Any]:
     """Section 7: score percentile against outcome percentile among every outfield peer."""
-    _, outcome_percentile, _ = score.VIEW_COLUMNS[view]
+    _, outcome_percentile, _ = score.COLUMNS[view]
     values = ev.values[rules.RULE_SCOUTLENS]
     peers = ev.players[
         ev.players["position_group"].isin(rules.OUTFIELD) & ev.outcome["peer"] & values.notna()
@@ -166,19 +176,23 @@ def _display_names(players: pd.DataFrame) -> dict[int, str]:
 def _pick_rows(data: StudyData, ev: Evaluation, names: Mapping[int, str]) -> list[dict[str, Any]]:
     prevented = score.totals(data.after_counts, "gk_goals_prevented", ev.players.index)
     rows = []
-    for rule in rules.RANKED_RULES:
-        for group, ids in ev.picks[rule].items():
+    for rule, by_group in ev.picks.items():
+        # The combined list ranks on no value of its own.
+        value_of = ev.values.get(rule)
+        for group, ids in by_group.items():
             counted = group in rules.OUTFIELD
             for rank, i in enumerate(ids, start=1):
                 after = ev.outcome.loc[i]
+                views = [columns for columns in score.COLUMNS.values() if columns[0] in after]
                 row = {
                     "rule": rule, "position_group": group, "rank": rank, "player_id": i, "player_name": names[i],
-                    "team_id": int(ev.players.loc[i, "team_id"]), "score": float(ev.values[rule].loc[i]),
+                    "team_id": int(ev.players.loc[i, "team_id"]),
+                    "score": None if value_of is None else float(value_of.loc[i]),
                     "minutes_before": float(ev.players.loc[i, "minutes"]),
                     "minutes_after": float(after["minutes_after"]), "barely_played": bool(after["barely_played"]),
                     "counted": counted,
                 }
-                for value, percentile, hit in score.VIEW_COLUMNS.values():
+                for value, percentile, hit in views:
                     row[value] = after[value] if counted else None
                     row[percentile] = after[percentile] if counted else None
                     row[hit] = bool(after[hit]) if counted else None
@@ -202,7 +216,13 @@ def _after_value(counts: pd.DataFrame, metric: str, player_id: int, minutes: flo
 
 
 def _player_block(
-    data: StudyData, ev: Evaluation, everyone: pd.DataFrame, names: Mapping[int, str], key: str, player_id: int
+    data: StudyData,
+    ev: Evaluation,
+    everyone: pd.DataFrame,
+    names: Mapping[int, str],
+    key: str,
+    player_id: int,
+    danger: pd.Series | None,
 ) -> dict[str, Any]:
     """Section 9 for one of the three, found or not."""
     mine = everyone.loc[[player_id]]
@@ -246,9 +266,18 @@ def _player_block(
     if player_id in ev.outcome.index:
         after = ev.outcome.loc[player_id]
     else:
-        after = score.outcome(mine, [], data.after_minutes, data.after_counts, rules.HIT_PERCENTILE).iloc[0]
+        after = score.outcome(mine, [], data.after_minutes, data.after_counts, rules.HIT_PERCENTILE, danger).iloc[0]
     minutes = float(after["minutes_after"])
     one = pd.Index([player_id])
+    added = (
+        {}
+        if danger is None
+        else {
+            "vaep_danger90": after["vaep_danger90"],
+            "percentile_danger": after["percentile_danger"],
+            "hit_danger": bool(after["hit_danger"]),
+        }
+    )
     return {
         "key": key, "player_id": player_id, "player_name": names[player_id], "position_group": group,
         "team_id": int(row["team_id"]), "minutes_before": float(row["minutes"]), "rank": rank,
@@ -263,7 +292,7 @@ def _player_block(
         "similar_method": method, "similar": neighbours,
         "after": {
             "minutes": minutes, "vaep90": after["vaep90"], "percentile": after["percentile"],
-            "hit": bool(after["hit"]), "barely_played": bool(after["barely_played"]),
+            "hit": bool(after["hit"]), "barely_played": bool(after["barely_played"]), **added,
             "goals": int(score.goals(data.after_shots, one).iloc[0]),
             "assists": int(score.totals(data.after_counts, "assists", one).iloc[0]),
             "key_metrics": [
@@ -309,11 +338,22 @@ def case_study_id(body: Mapping[str, Any]) -> str:
 
 
 def run_study(
-    data: StudyData, n_boot: int = rules.N_BOOT, expected_pools: Mapping[str, tuple[int, int, int]] | None = None
+    data: StudyData,
+    n_boot: int = rules.N_BOOT,
+    expected_pools: Mapping[str, tuple[int, int, int]] | None = None,
+    additions: bool = True,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """(results, sizes). Stops if the pools, the percentiles or the three names are not what the protocol says."""
+    """(results, sizes). Stops if the pools, the percentiles or the three names are not what the protocol says.
+
+    `additions` is off only in the tests, to show that what was added later changes no earlier figure.
+    """
     everyone = score.player_table(data.season)
-    main = evaluate(data, everyone)
+
+    danger = score.danger_stopped(data.after_events, data.xt_grid) if additions else None
+    views = (*rules.VIEWS, *([rules.ADDED_VIEW] if additions else []))
+
+    scored = partial(evaluate, data, everyone, additions=additions, danger=danger)
+    main = scored()
     reconciled = score.reconcile(main.table)
     pools = pool_sizes(everyone, main)
     if expected_pools is not None:
@@ -333,16 +373,16 @@ def run_study(
 
     checks = {
         "main": main,
-        "eligible_900": evaluate(data, everyone, min_before=rules.SENSITIVITY_MIN_BEFORE),
-        "top_3": evaluate(data, everyone, top_n=rules.SENSITIVITY_TOP_N),
-        "hit_line_75": evaluate(data, everyone, hit_line=rules.SENSITIVITY_HIT_LINES[0]),
-        "hit_line_50": evaluate(data, everyone, hit_line=rules.SENSITIVITY_HIT_LINES[1]),
+        "eligible_900": scored(min_before=rules.SENSITIVITY_MIN_BEFORE),
+        "top_3": scored(top_n=rules.SENSITIVITY_TOP_N),
+        "hit_line_75": scored(hit_line=rules.SENSITIVITY_HIT_LINES[0]),
+        "hit_line_50": scored(hit_line=rules.SENSITIVITY_HIT_LINES[1]),
         "without_barely_played": main,
     }
     rates: list[dict[str, Any]] = []
     pmfs: dict[tuple[str, str], np.ndarray] = {}
     for check in rules.CHECKS:
-        for view in rules.VIEWS:
+        for view in views:
             rows, pmf = _rate_rows(checks[check], check, view, check == "without_barely_played", n_boot)
             rates += rows
             pmfs[check, view] = pmf
@@ -387,7 +427,7 @@ def run_study(
             },
             "rates": rates,
             "picks": _pick_rows(data, main, names),
-            "players": [_player_block(data, main, everyone, names, k, i) for k, i in ids.items()],
+            "players": [_player_block(data, main, everyone, names, k, i, danger) for k, i in ids.items()],
         }
     )
     results = {"case_study_id": case_study_id(body), **body, "scored_against": {}}

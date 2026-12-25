@@ -71,6 +71,9 @@ function inserts(study: CaseStudy): string[] {
           p.vaep_no_shots90,
           p.percentile_no_shots,
           p.hit_no_shots,
+          p.vaep_danger90,
+          p.percentile_danger,
+          p.hit_danger,
           p.gk_goals_prevented90,
         ),
       )

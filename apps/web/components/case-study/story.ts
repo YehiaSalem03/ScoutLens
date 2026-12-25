@@ -11,12 +11,13 @@
 import { POSITION_GROUPS, shortName, type PositionGroupId } from '@scoutlens/shared';
 import type { CaseStudy, CaseStudyPick, CaseStudyPlayer, CaseStudyRate } from '@/lib/api';
 
-/** The methods that name players; random does not. */
+/** The methods that name players; random does not. The combined list was added later. */
 export const LIST_RULES = [
   'scoutlens',
   'goals_assists',
   'most_minutes',
   'first_half_vaep',
+  'combined',
 ] as const;
 export type ListRule = (typeof LIST_RULES)[number];
 export type Headline = CaseStudy['verdict']['headline'];
@@ -214,6 +215,61 @@ export function headToHead(study: CaseStudy) {
     shared: listOverlap(study, 'scoutlens', 'goals_assists').shared,
     missed: misses(study).length,
     theirsOnly: hitsOnlyBy(study).length,
+  };
+}
+
+/** The view added after the results were known. Results scored before it have no such rates. */
+export const DANGER_VIEW = 'vaep_danger_stopped';
+
+/** ScoutLens beside goals plus assists with danger stopped; null without that view. */
+export function dangerRecord(study: CaseStudy) {
+  const ours = mainRate(study, 'scoutlens', DANGER_VIEW);
+  const theirs = mainRate(study, 'goals_assists', DANGER_VIEW);
+  if (!ours || !theirs) return null;
+  const { minus_goals_assists_lo: lo, minus_goals_assists_hi: hi } = ours;
+  return {
+    hits: ours.hits,
+    theirHits: theirs.hits,
+    /** The interval of the gap between them excludes no gap. */
+    proven: (lo ?? 0) > 0 || (hi ?? 0) < 0,
+  };
+}
+
+/** The list or lists that put a name on the combined shortlist. */
+export type Source = 'both' | 'scoutlens' | 'goals_assists';
+
+export function sourceOf(study: CaseStudy, playerId: number): Source {
+  const on = (rule: ListRule) => countedOf(study, rule).some((p) => p.player_id === playerId);
+  if (!on('goals_assists')) return 'scoutlens';
+  return on('scoutlens') ? 'both' : 'goals_assists';
+}
+
+/** The figures of the combined shortlist's block; null for results without the list. */
+export function combinedRecord(study: CaseStudy) {
+  const combined = mainRate(study, 'combined');
+  const ours = mainRate(study, 'scoutlens');
+  const theirs = mainRate(study, 'goals_assists');
+  const random = mainRate(study, 'random');
+  const noShots = mainRate(study, 'combined', 'vaep_no_shots');
+  const theirsNoShots = mainRate(study, 'goals_assists', 'vaep_no_shots');
+  if (!combined || !ours || !theirs || !random || !noShots || !theirsNoShots) return null;
+  const hitIds = new Set(
+    countedOf(study, 'combined')
+      .filter((p) => p.hit === true)
+      .map((p) => p.player_id),
+  );
+  return {
+    names: combined.picks,
+    random: random.hits,
+    /** The named players of the study who are on the list and were hits. */
+    including: landingOrder(study.players)
+      .filter((p) => hitIds.has(p.player_id))
+      .map((p) => shortName({ name: p.player_name })),
+    hits: combined.hits,
+    ours: ours.hits,
+    theirs: theirs.hits,
+    noShots: noShots.hits,
+    theirsNoShots: theirsNoShots.hits,
   };
 }
 

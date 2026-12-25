@@ -46,8 +46,24 @@ RULES = ("scoutlens", "goals_assists", "most_minutes", "random", "first_half_vae
 RANKED_RULES = ("scoutlens", "goals_assists", "most_minutes", "first_half_vaep")
 # The two baselines ScoutLens has to beat.
 BASELINES = ("goals_assists", "most_minutes")
+# Added after the results were known (protocol, "Changes"): ScoutLens and goals plus assists taking turns.
+# Not a baseline, and no part of the verdict.
+RULE_COMBINED = "combined"
 
 VIEWS = ("vaep", "vaep_no_shots")
+# Added later too: VAEP with the danger a player stopped. An event counts when the player won the ball or blocked
+# the attack; None means every event of that type. The won outcomes are those of the pipeline's tackles_won.
+ADDED_VIEW = "vaep_danger_stopped"
+WON_OUTCOMES = ("Won", "Success In Play", "Success Out")
+STOPS: dict[str, tuple[str, ...] | None] = {
+    "Duel": WON_OUTCOMES,
+    "Interception": WON_OUTCOMES,
+    "Block": None,
+    "Clearance": None,
+    "Ball Recovery": None,
+}
+# Being beaten takes the same amount away.
+BEATEN = "Dribbled Past"
 CHECKS = ("main", "eligible_900", "top_3", "hit_line_75", "hit_line_50", "without_barely_played")
 
 # The three players: key -> (first name, last name).

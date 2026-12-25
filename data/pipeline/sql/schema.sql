@@ -288,6 +288,8 @@ CREATE TABLE case_study_pick (
   minutes_before DOUBLE, minutes_after DOUBLE, barely_played BOOLEAN, counted BOOLEAN,
   vaep90 DOUBLE NULL, percentile DOUBLE NULL, hit BOOLEAN NULL,
   vaep_no_shots90 DOUBLE NULL, percentile_no_shots DOUBLE NULL, hit_no_shots BOOLEAN NULL,
+  -- VAEP with danger stopped, added after the results were known; NULL in a results file without it.
+  vaep_danger90 DOUBLE NULL, percentile_danger DOUBLE NULL, hit_danger BOOLEAN NULL,
   gk_goals_prevented90 DOUBLE NULL,
   PRIMARY KEY (rule, position_group, rank)
 );

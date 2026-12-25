@@ -27,6 +27,9 @@ export const ordinal = (n: number): string => {
 /** A figure with a decimal only when it has one, so a rounded value cannot cross the hit line. */
 const exact = (n: number): string => String(Math.round(n * 10) / 10);
 const percent = (share: number): string => `${Math.round(share * 100)}%`;
+const hits = (n: number): string => (n === 1 ? 'hit' : 'hits');
+/** Above or below the hit line: not every named player was on a list. */
+const side = (hit: boolean | null): string => (hit ? 'above' : 'below');
 
 /** A position as the plural its pool is counted in. */
 const POOLS = {
@@ -44,6 +47,7 @@ const RULES = {
   most_minutes: 'Most minutes',
   random: 'Random',
   first_half_vaep: 'First-half VAEP (for reference)',
+  combined: 'Combined shortlist',
 } as const;
 /** The same lists named inside a sentence. */
 const RULES_INLINE = {
@@ -52,6 +56,7 @@ const RULES_INLINE = {
   most_minutes: 'most minutes',
   random: 'random picks',
   first_half_vaep: 'first-half VAEP',
+  combined: 'the combined shortlist',
 } as const;
 type Position = keyof typeof POOLS;
 
@@ -120,6 +125,8 @@ export const caseStudyStrings = {
   errorTitle: 'The case study could not be loaded',
   errorBody: 'The results did not arrive. Try again in a moment.',
   attribution: 'Data: StatsBomb Open Data.',
+  /** Marks what was added after the results were known. */
+  addedLater: 'Added later',
   description:
     'A scouting tool frozen at the halfway point of a season, then scored on the half it had not seen, misses included.',
 
@@ -165,7 +172,9 @@ export const caseStudyStrings = {
     after: (percentile: number | null, hit: boolean | null) =>
       percentile === null
         ? 'Second half: barely played.'
-        : `Second half: percentile ${exact(percentile)}, ${hit ? 'above' : 'below'} the line.`,
+        : `Second half: percentile ${exact(percentile)}, ${side(hit)} the line.`,
+    afterDanger: (percentile: number, hit: boolean | null) =>
+      `With danger stopped: percentile ${exact(percentile)}, ${side(hit)} the line.`,
   },
 
   cards: {
@@ -217,6 +226,13 @@ export const caseStudyStrings = {
     nudged: 'Magnets that would overlap are moved slightly; the exact figure is on each one.',
     scoutlensTone: 'Red: a ScoutLens pick.',
     otherTone: 'Blue: on this list only.',
+    combinedTone: 'Red: from ScoutLens’s list. Blue: from goals plus assists.',
+    /** Which list a name on the combined shortlist came from. */
+    from: {
+      both: 'From both lists',
+      scoutlens: 'From ScoutLens',
+      goals_assists: 'From goals plus assists',
+    },
     hit: 'Hit',
     miss: 'Miss',
     hitLine: (percentile: number) =>
@@ -239,6 +255,9 @@ export const caseStudyStrings = {
     mainNote: 'VAEP per 90 after the freeze. This decides the verdict.',
     noShots: 'Without shots',
     noShotsNote: 'The same picks, scored with the value of shots left out.',
+    danger: 'With danger stopped',
+    dangerNote:
+      'The same picks, scored by VAEP plus the danger each player stopped by winning the ball, less the danger that got past a player who was dribbled past.',
     of: (hits: number, picks: number) => `${exact(hits)} of ${picks}`,
     onAverage: 'on average',
     interval: (rule: string, rate: number, lo: number | null, hi: number | null) =>
@@ -255,11 +274,13 @@ export const caseStudyStrings = {
     aheadNotProven: (lists: readonly string[]) =>
       `ScoutLens is ahead of ${listNames(lists)}, but not by enough to rule out luck.`,
     allChecks: 'Show every check',
-    checksCaption: 'Hits in every sensitivity check: main scoring, then without shots',
+    checksCaption: (danger: boolean) =>
+      `Hits in every sensitivity check: main scoring, then without shots${danger ? ', then with danger stopped' : ''}`,
     checkColumn: 'Check',
-    checkCell: (main: number, other: number) => `${exact(main)} / ${exact(other)}`,
+    checkCell: (...figures: number[]) => figures.map(exact).join(' / '),
     checkOf: (picks: number) => `of ${picks}`,
-    checksNote: 'Each cell shows hits by the main scoring, then without shots.',
+    checksNote: (danger: boolean) =>
+      `Each cell shows hits by the main scoring, then without shots${danger ? ', then with danger stopped' : ''}.`,
     correlation: (n: number, r: number, lo: number | null, hi: number | null) => {
       const figures = `correlation ${r.toFixed(2)}${lo === null || hi === null ? '' : `, interval ${lo.toFixed(2)} to ${hi.toFixed(2)}`}`;
       const reading =
@@ -269,6 +290,72 @@ export const caseStudyStrings = {
             ? 'a higher ScoutLens score went with a worse second half'
             : 'the ScoutLens score showed no clear link with the second half';
       return `Across all ${n} players in the whole ranking, ${reading} (${figures}).`;
+    },
+  },
+
+  /** The view with danger stopped. */
+  danger: {
+    lead: (ours: number, theirs: number) =>
+      `VAEP barely sees defending, so we later added a second measure that credits danger stopped. On that one, ScoutLens had ${ours} ${hits(ours)} and goals plus assists had ${theirs}.`,
+    /** `lead` is ScoutLens's hits less those of goals plus assists; `proven` when its interval excludes none. */
+    limits: (lead: number, proven: boolean): string[] => {
+      const n = Math.abs(lead);
+      const luck = proven ? 'more than luck would be likely to give' : 'which could be luck';
+      const margin =
+        lead > 0
+          ? `The lead is ${word(n)} ${hits(n)}, ${luck}.`
+          : lead < 0
+            ? `ScoutLens is ${word(n)} ${hits(n)} behind, ${luck}.`
+            : 'The two are level on it, so neither is ahead.';
+      return [
+        'It was added after the results were known, and we had seen what it gave.',
+        margin,
+        'It favours defenders in weaker teams, who have more danger to stop.',
+        'Counting loose balls, and weighing both parts equally, are our judgement. In a trial without loose balls, ScoutLens had 11 hits and goals plus assists had 10.',
+      ];
+    },
+  },
+
+  /** ScoutLens and goals plus assists taking turns. */
+  combined: {
+    heading: 'Combined shortlist',
+    lead: (names: number, found: number, including: readonly string[], random: number) => {
+      const half =
+        found === 0
+          ? 'None had a strong second half.'
+          : `${found} had a strong second half${including.length > 0 ? `, including ${listNames(including)}` : ''}.`;
+      return `Taking turns between ScoutLens and goals plus assists gives ${names} names. ${half} Random picks average about ${Math.round(random)}.`;
+    },
+    /**
+     * Hits in the main scoring and without shots. The averaged and turned-round lists and the
+     * first-half tests were tried once, outside the study, so their figures are written here.
+     */
+    limits: (f: {
+      hits: number;
+      ours: number;
+      theirs: number;
+      noShots: number;
+      theirsNoShots: number;
+    }): string[] => {
+      const extra = f.hits - Math.max(f.ours, f.theirs);
+      const margin =
+        extra > 0
+          ? `${capital(word(extra))} more ${hits(extra)} than either list alone could be luck.`
+          : extra === 0
+            ? 'It had no more hits than the better of the two lists.'
+            : 'It had fewer hits than the better of the two lists.';
+      const withoutShots =
+        f.theirsNoShots > f.noShots
+          ? `Without the value of shots, goals plus assists did better on its own: ${f.theirsNoShots} against ${f.noShots}.`
+          : f.theirsNoShots === f.noShots
+            ? `Without the value of shots, goals plus assists on its own did as well: ${f.noShots} each.`
+            : `Without the value of shots, the combined shortlist still beat goals plus assists on its own: ${f.noShots} against ${f.theirsNoShots}.`;
+      return [
+        `It was added after the results were known. ScoutLens alone had ${f.ours}.`,
+        'We tried other ways to combine them. Averaging the two scores gave about 11, and taking turns the other way round gave 16. ScoutLens goes first because it is the tool being tested, not because of the score.',
+        `${margin} In tests on first-half matches only, taking turns averaged 12.9 hits against 12.6 for ScoutLens alone.`,
+        withoutShots,
+      ];
     },
   },
 
@@ -341,6 +428,8 @@ export const caseStudyStrings = {
       'The measure cannot see positioning or work off the ball, and half a season is noisy.',
     ],
     linksHeading: 'Read the evidence',
+    originalRatings:
+      'This test used ScoutLens’s original ratings. We have since changed how centre-backs and midfielders are rated.',
   },
 } as const;
 

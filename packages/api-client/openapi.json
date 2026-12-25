@@ -8112,7 +8112,8 @@
                         "goals_assists",
                         "most_minutes",
                         "random",
-                        "first_half_vaep"
+                        "first_half_vaep",
+                        "combined"
                       ]
                     }
                   }
@@ -8205,13 +8206,14 @@
                         "hit_line_50",
                         "without_barely_played"
                       ],
-                      "description": "Only `main` with view `vaep` decides the verdict."
+                      "description": "Only `main` with view `vaep` decides the verdict. The view `vaep_danger_stopped` and the rule `combined` were added later."
                     },
                     "view": {
                       "type": "string",
                       "enum": [
                         "vaep",
-                        "vaep_no_shots"
+                        "vaep_no_shots",
+                        "vaep_danger_stopped"
                       ]
                     },
                     "rule": {
@@ -8221,7 +8223,8 @@
                         "goals_assists",
                         "most_minutes",
                         "random",
-                        "first_half_vaep"
+                        "first_half_vaep",
+                        "combined"
                       ]
                     },
                     "picks": {
@@ -8307,7 +8310,8 @@
                         "goals_assists",
                         "most_minutes",
                         "random",
-                        "first_half_vaep"
+                        "first_half_vaep",
+                        "combined"
                       ]
                     },
                     "position_group": {
@@ -8385,6 +8389,18 @@
                       "type": "boolean",
                       "nullable": true
                     },
+                    "vaep_danger90": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "percentile_danger": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "hit_danger": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
                     "gk_goals_prevented90": {
                       "type": "number",
                       "nullable": true
@@ -8409,6 +8425,9 @@
                     "vaep_no_shots90",
                     "percentile_no_shots",
                     "hit_no_shots",
+                    "vaep_danger90",
+                    "percentile_danger",
+                    "hit_danger",
                     "gk_goals_prevented90"
                   ],
                   "additionalProperties": false
@@ -8520,7 +8539,8 @@
                           "goals_assists",
                           "most_minutes",
                           "random",
-                          "first_half_vaep"
+                          "first_half_vaep",
+                          "combined"
                         ]
                       }
                     },
@@ -8653,6 +8673,19 @@
                         "hit": {
                           "type": "boolean"
                         },
+                        "vaep_danger90": {
+                          "description": "VAEP per 90 with danger stopped, added later.",
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "percentile_danger": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "hit_danger": {
+                          "type": "boolean",
+                          "nullable": true
+                        },
                         "barely_played": {
                           "type": "boolean"
                         },
@@ -8696,6 +8729,9 @@
                         "vaep90",
                         "percentile",
                         "hit",
+                        "vaep_danger90",
+                        "percentile_danger",
+                        "hit_danger",
                         "barely_played",
                         "goals",
                         "assists",

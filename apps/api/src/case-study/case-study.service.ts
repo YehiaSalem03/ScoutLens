@@ -52,6 +52,10 @@ type PlayerRow = Omit<
   after_freeze: string;
 };
 
+type AddedLater = 'vaep_danger90' | 'percentile_danger' | 'hit_danger';
+/** As stored: results scored before the view with danger stopped existed do not hold its figures. */
+type StoredAfter = Omit<Player['after'], AddedLater> & Partial<Player['after']>;
+
 type StoredSimilar = Omit<
   Similar,
   'player_name' | 'team_name' | 'shared_strengths' | 'biggest_difference'
@@ -199,7 +203,7 @@ export class CaseStudyService {
     const found = await db.all<PlayerRow>('SELECT * FROM case_study_player');
     return found
       .map(({ player_key, similar_players, after_freeze, ...row }) => {
-        const after = JSON.parse(after_freeze) as Player['after'];
+        const after = JSON.parse(after_freeze) as StoredAfter;
         return {
           ...row,
           key: player_key,
@@ -214,7 +218,13 @@ export class CaseStudyService {
             shared_strengths: s.shared_strengths.map(labelled),
             biggest_difference: s.biggest_difference && labelled(s.biggest_difference),
           })),
-          after: { ...after, key_metrics: after.key_metrics.map(labelled) },
+          after: {
+            vaep_danger90: null,
+            percentile_danger: null,
+            hit_danger: null,
+            ...after,
+            key_metrics: after.key_metrics.map(labelled),
+          },
         };
       })
       .sort((a, b) => at(CASE_STUDY_PLAYERS, a.key) - at(CASE_STUDY_PLAYERS, b.key));

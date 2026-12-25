@@ -2,7 +2,12 @@ import { render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeCaseStudy, makeCaseStudyResult, noCaseStudy } from '@/test/case-study';
-import { headToHead, landingOrder, shortAnswer } from '@/components/case-study/story';
+import {
+  combinedRecord,
+  headToHead,
+  landingOrder,
+  shortAnswer,
+} from '@/components/case-study/story';
 import { answerText, caseStudyStrings } from '@/lib/strings-case-study';
 import CaseStudyRoute from './page';
 
@@ -108,19 +113,60 @@ describe('case study page', () => {
     expect(card.getByText(S.cards.fullSeason)).toBeVisible();
   });
 
-  it('shows both scorings, every check and the repository files', async () => {
+  it('shows every scoring, every check and the repository files', async () => {
     const { container } = await show();
-    for (const view of ['vaep', 'vaep_no_shots']) {
+    for (const view of ['vaep', 'vaep_no_shots', 'vaep_danger_stopped']) {
       const chart = container.querySelector(`[data-view="${view}"]`)!;
-      expect(chart.querySelectorAll('li[data-rule]')).toHaveLength(5);
+      expect(chart.querySelectorAll('li[data-rule]')).toHaveLength(6);
     }
-    expect(container.querySelectorAll('[data-part="pass-mark"]')).toHaveLength(5);
+    // On the main chart only.
+    expect(container.querySelectorAll('[data-part="pass-mark"]')).toHaveLength(6);
     const table = within(container.querySelector<HTMLElement>('[data-part="checks"]')!);
     expect(table.getAllByRole('row', { hidden: true })).toHaveLength(7);
     expect(screen.getByRole('link', { name: S.links.leakTest })).toHaveAttribute(
       'href',
       expect.stringContaining('/blob/main/'),
     );
+  });
+
+  it('tags what was added later and states its limits', async () => {
+    const { container } = await show();
+    const chart = container.querySelector<HTMLElement>('[data-view="vaep_danger_stopped"]')!;
+    expect(within(chart).getAllByText(S.addedLater)).toHaveLength(2);
+    const notes = container.querySelector<HTMLElement>('[data-part="danger-notes"]')!;
+    expect(notes).toHaveTextContent(S.danger.lead(4, 6));
+    expect(within(notes).getAllByRole('listitem')).toHaveLength(4);
+
+    const block = container.querySelector<HTMLElement>('[data-part="combined"]')!;
+    const record = combinedRecord(study)!;
+    expect(within(block).getByText(S.addedLater)).toBeVisible();
+    expect(block).toHaveTextContent(
+      S.combined.lead(record.names, record.hits, record.including, record.random),
+    );
+    expect(within(block).getAllByRole('listitem')).toHaveLength(4);
+
+    const lines = [...container.querySelectorAll('[data-part="result-danger"]')];
+    expect(lines.map((l) => l.textContent)).toEqual(
+      landingOrder(study.players).map(
+        (p) =>
+          `${S.board.afterDanger(p.after.percentile_danger!, p.after.hit_danger)} ${S.addedLater}`,
+      ),
+    );
+    // A second line, never another stamp.
+    expect(container.querySelectorAll('[data-part="result-stamp"]')).toHaveLength(3);
+    expect(screen.getByText(S.method.originalRatings)).toBeVisible();
+  });
+
+  it('leaves out what results scored earlier do not hold', async () => {
+    const before = makeCaseStudy({ additions: false });
+    fetchCaseStudy.mockResolvedValue(makeCaseStudyResult(before));
+    const { container } = await show();
+    expect(container.querySelectorAll('[data-view]')).toHaveLength(2);
+    expect(container.querySelector('[data-part="combined"]')).not.toBeInTheDocument();
+    expect(container.querySelector('[data-part="result-danger"]')).not.toBeInTheDocument();
+    expect(screen.queryByText(S.addedLater)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    expect(screen.getByText(S.method.originalRatings)).toBeVisible();
   });
 
   it('says so when nobody was missed', async () => {

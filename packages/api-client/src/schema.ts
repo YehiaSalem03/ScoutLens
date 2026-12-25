@@ -2039,7 +2039,7 @@ export interface components {
                     missed: number[];
                     /** @enum {string} */
                     headline: "yes" | "partly" | "not_these_three" | "no";
-                    ahead_not_proven: ("scoutlens" | "goals_assists" | "most_minutes" | "random" | "first_half_vaep")[];
+                    ahead_not_proven: ("scoutlens" | "goals_assists" | "most_minutes" | "random" | "first_half_vaep" | "combined")[];
                 };
                 whole_ranking: {
                     n: number;
@@ -2055,14 +2055,14 @@ export interface components {
                 };
                 rates: {
                     /**
-                     * @description Only `main` with view `vaep` decides the verdict.
+                     * @description Only `main` with view `vaep` decides the verdict. The view `vaep_danger_stopped` and the rule `combined` were added later.
                      * @enum {string}
                      */
                     check: "main" | "eligible_900" | "top_3" | "hit_line_75" | "hit_line_50" | "without_barely_played";
                     /** @enum {string} */
-                    view: "vaep" | "vaep_no_shots";
+                    view: "vaep" | "vaep_no_shots" | "vaep_danger_stopped";
                     /** @enum {string} */
-                    rule: "scoutlens" | "goals_assists" | "most_minutes" | "random" | "first_half_vaep";
+                    rule: "scoutlens" | "goals_assists" | "most_minutes" | "random" | "first_half_vaep" | "combined";
                     picks: number;
                     /** @description For random, the expected number. */
                     hits: number;
@@ -2080,7 +2080,7 @@ export interface components {
                 }[];
                 picks: {
                     /** @enum {string} */
-                    rule: "scoutlens" | "goals_assists" | "most_minutes" | "random" | "first_half_vaep";
+                    rule: "scoutlens" | "goals_assists" | "most_minutes" | "random" | "first_half_vaep" | "combined";
                     /** @enum {string} */
                     position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST";
                     rank: number;
@@ -2101,6 +2101,9 @@ export interface components {
                     vaep_no_shots90: number | null;
                     percentile_no_shots: number | null;
                     hit_no_shots: boolean | null;
+                    vaep_danger90: number | null;
+                    percentile_danger: number | null;
+                    hit_danger: boolean | null;
                     gk_goals_prevented90: number | null;
                 }[];
                 players: {
@@ -2125,7 +2128,7 @@ export interface components {
                     }[];
                     found: boolean;
                     in_top_3: boolean;
-                    also_picked_by: ("scoutlens" | "goals_assists" | "most_minutes" | "random" | "first_half_vaep")[];
+                    also_picked_by: ("scoutlens" | "goals_assists" | "most_minutes" | "random" | "first_half_vaep" | "combined")[];
                     /** @enum {string|null} */
                     similar_method: "noise_whitened_cosine" | "weighted_cosine" | null;
                     similar: {
@@ -2156,6 +2159,10 @@ export interface components {
                         vaep90: number | null;
                         percentile: number | null;
                         hit: boolean;
+                        /** @description VAEP per 90 with danger stopped, added later. */
+                        vaep_danger90: number | null;
+                        percentile_danger: number | null;
+                        hit_danger: boolean | null;
                         barely_played: boolean;
                         goals: number;
                         assists: number;

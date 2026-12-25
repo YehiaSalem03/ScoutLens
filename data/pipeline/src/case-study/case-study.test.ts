@@ -20,7 +20,7 @@ import { PIPELINE_VERSION } from '../version.ts';
 import { changedSince, runCaseStudy } from './command.ts';
 import type { CaseStudyRun } from './command.ts';
 import { CASE_STUDY_FILE, insertCaseStudy, readCaseStudy } from './load.ts';
-import { inventedResults } from './test-support.ts';
+import { inventedResults, withAdditions } from './test-support.ts';
 
 const BUILT = { pipeline_version: 'p', source_manifest_sha: 's', vaep_id: 'v' };
 const SCORED = { ...BUILT, frozen_commit: 'abc', frozen_data_version: 'def' };
@@ -129,6 +129,48 @@ describe('the case study tables', () => {
         status: 'fail',
         detail: 'differences=1',
       });
+    } finally {
+      duck.close();
+    }
+  });
+});
+
+describe('what was added to the case study later', () => {
+  it('loads with the results and is held to the same data check', async () => {
+    const duck = await emptyDb();
+    try {
+      await insertCaseStudy(duck.conn, { ...withAdditions(), scored_against: SCORED });
+      expect(await checkCaseStudy(duck.conn)).toMatchObject({ status: 'pass' });
+      expect(
+        await rows(
+          duck.conn,
+          `SELECT rule, score, percentile_danger, hit_danger FROM case_study_pick
+           WHERE rule = 'combined'`,
+        ),
+      ).toEqual([{ rule: 'combined', score: null, percentile_danger: 80, hit_danger: true }]);
+
+      await duck.conn.run(`UPDATE case_study_pick SET hit_danger = FALSE WHERE rule = 'combined'`);
+      expect(await checkCaseStudy(duck.conn)).toMatchObject({
+        status: 'fail',
+        detail: 'differences=1',
+      });
+    } finally {
+      duck.close();
+    }
+  });
+
+  it('is left empty by a results file without it', async () => {
+    const duck = await emptyDb();
+    try {
+      await insertCaseStudy(duck.conn, { ...inventedResults(), scored_against: SCORED });
+      expect(
+        await rows(
+          duck.conn,
+          `SELECT count(*)::INTEGER AS picks, count(hit_danger)::INTEGER AS added
+           FROM case_study_pick`,
+        ),
+      ).toEqual([{ picks: 5, added: 0 }]);
+      expect(await checkCaseStudy(duck.conn)).toMatchObject({ status: 'pass' });
     } finally {
       duck.close();
     }

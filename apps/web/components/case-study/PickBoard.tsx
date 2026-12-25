@@ -44,7 +44,12 @@ export function PickBoard({ data, children }: { data: PickBoardData; children: R
                 }}
                 className="sr-only"
               />
-              {l.label}
+              {l.label}{' '}
+              {l.tag && (
+                <span className="ml-2 rounded-full border border-current px-2 text-sm font-normal">
+                  {l.tag}
+                </span>
+              )}
             </label>
           ))}
         </div>
@@ -68,6 +73,7 @@ export function PickBoard({ data, children }: { data: PickBoardData; children: R
             key={m.id}
             magnet={m}
             data={data}
+            rule={rule}
             picked={m.ranks.scoutlens !== undefined}
             open={open === m.id}
             onOpen={() => setOpen(m.id)}
@@ -76,6 +82,13 @@ export function PickBoard({ data, children }: { data: PickBoardData; children: R
         ))}
       </div>
       {nudged && <p className="hidden text-sm text-chalk-2 lg:block">{data.nudgedNote}</p>}
+      {list.sources && (
+        <div data-part="sources" className="grid gap-3 border-t-2 border-line pt-3 md:grid-cols-3">
+          {list.sources.map((s) => (
+            <Names key={s.title} title={s.title} names={s.names} empty={data.none} />
+          ))}
+        </div>
+      )}
       <div className="grid gap-3 border-t-2 border-line pt-3 md:grid-cols-2">
         <Names title={data.benchLabel} names={list.bench} empty={data.none} />
         {list.notScored.length > 0 && (
@@ -111,6 +124,7 @@ function Names({ title, names, empty }: { title: string; names: string[]; empty:
 function Magnet({
   magnet,
   data,
+  rule,
   picked,
   open,
   onOpen,
@@ -118,6 +132,8 @@ function Magnet({
 }: {
   magnet: PickMagnet;
   data: PickBoardData;
+  /** The list on show. */
+  rule: ListRule;
   picked: boolean;
   open: boolean;
   onOpen: () => void;
@@ -218,10 +234,14 @@ function Magnet({
             {magnet.team && <p className="text-chalk-2">{magnet.team}</p>}
             <p className="font-semibold">{magnet.hit ? data.hit : data.miss}</p>
             <p>{magnet.percentile}</p>
+            {rule === 'combined' && magnet.source && <p>{magnet.source}</p>}
             <ul className="text-chalk-2">
-              {Object.values(magnet.ranks).map((line) => (
-                <li key={line}>{line}</li>
-              ))}
+              {/* The combined list's place is its own order, so it shows only with that list. */}
+              {Object.entries(magnet.ranks)
+                .filter(([list]) => list !== 'combined' || rule === 'combined')
+                .map(([list, line]) => (
+                  <li key={list}>{line}</li>
+                ))}
             </ul>
             <Link href={magnet.href} className="inline-flex min-h-11 items-center underline">
               {data.profile}

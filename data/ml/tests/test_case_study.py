@@ -121,6 +121,61 @@ def test_no_vaep_row_means_zero_and_shots_can_be_taken_out() -> None:
     assert score.vaep_per90(minutes, counts, without_shots=True).tolist() == [0.3, 0.0]
 
 
+# Two by two over a 120 x 80 pitch, so each corner is worth something else.
+GRID = {"l": 2, "w": 2, "pitch": {"length": 120.0, "width": 80.0}, "values": [[1.0, 2.0], [3.0, 4.0]]}
+
+
+def events_frame(rows: list[tuple[int, str, str | None, float | None, float | None]]) -> pd.DataFrame:
+    frame = pd.DataFrame(rows, columns=["player_id", "type", "outcome", "x", "y"])
+    return frame.astype({"outcome": "string", "x": float, "y": float})
+
+
+@pytest.mark.parametrize(
+    "kind, outcome, stopped",
+    [
+        ("Duel", "Won", 4.0),
+        ("Duel", "Success In Play", 4.0),
+        ("Duel", "Success Out", 4.0),
+        ("Interception", "Won", 4.0),
+        ("Interception", "Success In Play", 4.0),
+        ("Interception", "Success Out", 4.0),
+        ("Block", None, 4.0),
+        ("Clearance", None, 4.0),
+        ("Ball Recovery", None, 4.0),
+        ("Dribbled Past", None, -4.0),
+        ("Duel", "Lost In Play", 0.0),  # a lost tackle
+        ("Duel", None, 0.0),  # an aerial duel has no outcome
+        ("Interception", "Lost Out", 0.0),
+        ("Pressure", None, 0.0),
+        ("Pass", "Complete", 0.0),
+    ],
+)
+def test_each_action_that_stops_danger(kind: str, outcome: str | None, stopped: float) -> None:
+    # Deep in the player's own half is high up the pitch for the opponent: the cell worth 4.
+    danger = score.danger_stopped(events_frame([(1, kind, outcome, 10.0, 10.0)]), GRID)
+    assert danger.reindex([1], fill_value=0.0)[1] == stopped
+
+
+@pytest.mark.parametrize("x, y, seen", [(10, 10, 4.0), (110, 70, 1.0), (10, 70, 2.0), (110, 10, 3.0), (0, 0, 4.0)])
+def test_the_spot_is_read_as_the_opponent_sees_it(x: float, y: float, seen: float) -> None:
+    # (0, 0) flips to (120, 80), off the last cell: it takes the edge cell.
+    assert score.danger_stopped(events_frame([(1, "Block", None, x, y)]), GRID)[1] == seen
+
+
+def test_danger_stopped_adds_to_vaep_per_90() -> None:
+    events = events_frame(
+        [(1, "Block", None, 10, 10), (1, "Clearance", None, 110, 70), (1, "Dribbled Past", None, 10, 70),
+         (2, "Pass", "Complete", 10, 10), (3, "Block", None, None, None)]
+    )
+    danger = score.danger_stopped(events, GRID)
+    assert danger.to_dict() == {1: 3.0}  # 4 + 1 - 2; player 3's block has no position
+    minutes = pd.Series({1: 900.0, 2: 900.0, 3: 0.0})
+    counts = counts_frame([(1, "vaep", 2.0), (2, "vaep", 2.0)])
+    values = score.vaep_per90(minutes, counts, danger=danger)
+    assert values[[1, 2]].tolist() == [0.5, 0.2]  # player 2 did no defending and keeps the VAEP figure
+    assert np.isnan(values[3])
+
+
 def test_goals_plus_assists_counts_penalties() -> None:
     shots = pd.DataFrame(
         {"player_id": [1, 1, 1, 2], "is_goal": [True, True, False, False], "is_penalty": [False, True, False, True]}
@@ -140,6 +195,14 @@ def test_names_match_without_accents_and_need_both_parts() -> None:
     assert score.match_name(players, "N'Golo", "Kant\u00e9") == [1]
     assert score.match_name(players, "Riyad", "Mahrez") == [2]
     assert score.match_name(players, "Jamie", "Vardy") == []
+
+
+def test_the_combined_list_takes_turns() -> None:
+    assert score.take_turns([1, 2, 3], [4, 5, 6]) == [1, 4, 2, 5, 3, 6]
+    # 4 heads the second list and is second on the first: named once, at its first turn.
+    assert score.take_turns([1, 4, 3], [4, 5, 6]) == [1, 4, 5, 3, 6]
+    assert score.take_turns([1, 2], [2, 1]) == [1, 2]  # fewer than five names between the two
+    assert score.take_turns([1], [2, 3, 4]) == [1, 2, 3, 4]  # a short list leaves the turns to the other
 
 
 # --- random picks -----------------------------------------------------------------------------------------------
@@ -281,16 +344,19 @@ def test_neighbours_use_the_whitened_vector_or_else_weigh_the_key_metrics() -> N
 NAMED = {("DM_CM", 21): "N'Golo Kant\u00e9", ("AM_W", 19): "Riyad Mahrez", ("ST", 0): "Jamie Vardy"}
 SIZE = 22
 SUPPORT = sorted({m for pair in rules.RATES.values() for m in pair})
+LEAGUE_GRID = {**GRID, "values": [[0.0, 0.0], [0.0, 1000.0]]}
 
 
 def invented_league() -> StudyData:
     """22 players a group, player i worth i on every key metric before and in VAEP after.
 
+    Players 0 to 4 of a group also block one attack after the freeze, worth 1000 each.
+
     Minutes before fall as i rises (1800 to 1610), except players 20 and 21 on 450 and 460, so "most minutes" picks
     the worst five and "goals plus assists" does too. Everyone plays 900 minutes after but centre-back 21, on 449.
     """
     frames: dict[str, list] = {k: [] for k in ("season", "metric", "before", "shots", "players", "after", "counts")}
-    after_shots, vectors = [], []
+    after_shots, vectors, events = [], [], []
     dims = {g: list(m) for g, m in rules.KEY_METRICS.items()}
     for g, group in enumerate(rules.GROUPS):
         for i in range(SIZE):
@@ -308,6 +374,7 @@ def invented_league() -> StudyData:
             frames["counts"] += [(pid, "vaep", 10.0 * i), (pid, "assists", 1.0), (pid, "gk_goals_prevented", float(i))]
             frames["counts"] += [(pid, m, 100.0 if m in ("passes_attempted", "tackles") else 80.0) for m in SUPPORT]
             after_shots.append((pid, True))
+            events.append((pid, "Block" if i < 5 else "Pass", None, 10.0, 10.0))
             z = [float(i - 10) / 5, *[1.0] * (len(dims[group]) - 1)]
             vectors.append({"player_id": pid, "position_group": group, "z": z, "zw": None if group == "GK" else z})
     return StudyData(
@@ -323,6 +390,8 @@ def invented_league() -> StudyData:
         after_minutes=pd.DataFrame(frames["after"], columns=["player_id", "minutes"]),
         after_counts=counts_frame(frames["counts"]),
         after_shots=pd.DataFrame(after_shots, columns=["player_id", "is_goal"]),
+        after_events=events_frame(events),
+        xt_grid=LEAGUE_GRID,
     )
 
 
@@ -353,7 +422,7 @@ def test_the_league_scores_as_worked_out(results: dict) -> None:
     without = rate(results, "scoutlens", "without_barely_played")
     assert (without["picks"], without["hits"]) == (24, 24)
     assert rate(results, "scoutlens", "top_3")["picks"] == 15
-    assert len(results["rates"]) == 6 * 2 * 5
+    assert len(results["rates"]) == 6 * 3 * 6
 
     v = results["verdict"]
     assert (v["passes"], v["headline"]) == (True, "partly")
@@ -364,9 +433,68 @@ def test_the_league_scores_as_worked_out(results: dict) -> None:
     assert results["scored_against"] == {}
 
 
+def test_the_combined_shortlist_in_the_league(results: dict) -> None:
+    # ScoutLens ranks 21, 20, 19, ... and goals plus assists 0, 1, 2, ...: taking turns gives 21, 0, 20, 1, 19.
+    strikers = [p for p in results["picks"] if (p["rule"], p["position_group"]) == ("combined", "ST")]
+    assert [(p["rank"], p["player_id"], p["score"]) for p in strikers] == [
+        (1, 621, None), (2, 600, None), (3, 620, None), (4, 601, None), (5, 619, None),
+    ]
+    assert "GK" not in {p["position_group"] for p in results["picks"] if p["rule"] == "combined"}
+    # Three of five are hits in each group, and two at centre-back, where player 21 barely played.
+    combined = rate(results, "combined")
+    assert (combined["picks"], combined["hits"]) == (25, 14)
+    assert combined["random_p"] is not None and combined["lo"] <= combined["rate"] <= combined["hi"]
+    assert combined["minus_goals_assists"] is None
+    # The top-3 check stops at 21, 0 and 20.
+    assert (rate(results, "combined", "top_3")["picks"], rate(results, "combined", "top_3")["hits"]) == (15, 9)
+    # Centre-back 21 heads ScoutLens's list, so the combined list holds that pick and drops it too.
+    assert rate(results, "combined", "without_barely_played")["picks"] == 24
+    for player in results["players"]:
+        assert "combined" not in player["also_picked_by"]
+
+
+def test_the_view_with_danger_stopped_in_the_league(results: dict) -> None:
+    # The blocks put players 0 to 4 on top, so goals plus assists' picks are all hits and ScoutLens keeps two a
+    # group: players 20 and 21, or 20 and 19 at centre-back.
+    for rule, hits in (("goals_assists", 25), ("most_minutes", 25), ("scoutlens", 10)):
+        assert rate(results, rule, view="vaep_danger_stopped")["hits"] == hits
+    for check in rules.CHECKS:
+        for rule in (*rules.RULES, "combined"):
+            row = rate(results, rule, check, "vaep_danger_stopped")
+            assert row["lo"] <= row["rate"] <= row["hi"]
+            assert (row["random_p"] is None) == (rule == "random")
+    stopper = next(p for p in results["picks"] if p["player_id"] == 600)
+    assert (stopper["vaep_danger90"], stopper["percentile_danger"] > 67, stopper["hit_danger"]) == (100.0, True, True)
+    keeper = results["picks"][0]
+    assert (keeper["vaep_danger90"], keeper["hit_danger"]) == (None, None)
+    kante = next(p for p in results["players"] if p["key"] == "kante")
+    # No defending: the same figure as plain VAEP, ranked against players who had some.
+    assert kante["after"]["vaep_danger90"] == kante["after"]["vaep90"]
+    assert kante["after"]["percentile_danger"] < kante["after"]["percentile"] and kante["after"]["hit_danger"]
+
+
+DANGER_KEYS = ("vaep_danger90", "percentile_danger", "hit_danger")
+
+
+def test_the_additions_change_nothing_that_was_there(results: dict) -> None:
+    plain = run_study(invented_league(), n_boot=200, expected_pools=POOLS, additions=False)[0]
+
+    def before(row: dict) -> dict:
+        return {k: v for k, v in row.items() if k not in DANGER_KEYS}
+
+    assert plain["verdict"] == results["verdict"]
+    assert plain["whole_ranking"] == results["whole_ranking"] and plain["groups"] == results["groups"]
+    assert plain["rates"] == [
+        r for r in results["rates"] if r["rule"] != "combined" and r["view"] != "vaep_danger_stopped"
+    ]
+    assert plain["picks"] == [before(p) for p in results["picks"] if p["rule"] != "combined"]
+    assert plain["players"] == [{**p, "after": before(p["after"])} for p in results["players"]]
+    assert plain["case_study_id"] != results["case_study_id"]
+
+
 def test_picks_and_keepers(results: dict) -> None:
     ours = [p for p in results["picks"] if p["rule"] == "scoutlens"]
-    assert len(ours) == 30 and len(results["picks"]) == 30 + 3 * 25
+    assert len(ours) == 30 and len(results["picks"]) == 30 + 4 * 25
     assert [p["player_id"] for p in ours if p["position_group"] == "ST"] == [621, 620, 619, 618, 617]
     keeper = ours[0]
     assert keeper["position_group"] == "GK" and keeper["counted"] is False
@@ -453,6 +581,7 @@ def write_databases(data: StudyData, root: Path) -> tuple[Path, Path]:
             "player_match": data.after_minutes.assign(match_id=2),
             "player_match_metric": data.after_counts.assign(match_id=2, **season),
             "shots": data.after_shots.assign(match_id=2),
+            "events": data.after_events.assign(match_id=2, idx=range(len(data.after_events))),
         },
     )
     return frozen, build
@@ -463,6 +592,9 @@ def test_the_command_and_its_blind_check(
 ) -> None:
     data = invented_league()
     frozen, build = write_databases(data, tmp_path)
+    grid = tmp_path / "xt_grid.json"
+    grid.write_text(json.dumps(data.xt_grid), encoding="utf-8")
+    monkeypatch.setattr(cli, "XT_GRID", grid)
     monkeypatch.setattr(rules, "EXPECTED_POOLS", POOLS)
     monkeypatch.setattr(rules, "N_BOOT", 200)
     out = tmp_path / "out" / "case-study.json"

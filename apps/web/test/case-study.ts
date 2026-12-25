@@ -1,6 +1,7 @@
 /**
  * An invented case study for unit tests and for the e2e fixture database: three picks a position,
  * a shortlist that passes, one named player found and two not. Nothing here is a real result.
+ * `additions: false` gives results scored before the view and the list that were added later.
  *
  * Design position: deliberately unlike the real one (other pick count, other verdict), so code that
  * assumes either fails. Node also runs this file as it is, to seed the database, so it imports
@@ -26,6 +27,7 @@ export interface CaseStudyOptions {
   roster?: readonly RosterPlayer[];
   compSeason?: string;
   freezeDate?: string;
+  additions?: boolean;
 }
 
 type Rule = Exclude<CaseStudyRate['rule'], 'random'>;
@@ -49,6 +51,8 @@ const LISTS: Record<Rule, number[]> = {
   goals_assists: [0, 1, 3],
   most_minutes: [0, 2, 3],
   first_half_vaep: [1, 2, 3],
+  // A name from both lists, one from each alone.
+  combined: [0, 2, 3],
 };
 const ELIGIBLE: Record<Group, number> = { GK: 3, CB: 9, FB: 8, DM_CM: 12, AM_W: 10, ST: 7 };
 const PICKS = 3;
@@ -72,6 +76,8 @@ const INVENTED: RosterPlayer[] = SURNAMES.map((surname, i) => ({
 const barely = (p: number | null): boolean => p === null;
 const isHit = (p: number | null): boolean => p !== null && p >= HIT;
 const noShots = (p: number | null): number | null => (p === null ? null : Math.max(0, p - 15));
+/** With danger stopped, the low ones rise and the rest slip a little. */
+const stopped = (p: number): number => (p < 50 ? p + 40 : p - 10);
 
 function makePick(
   who: RosterPlayer,
@@ -87,7 +93,7 @@ function makePick(
     rule,
     position_group: group,
     rank,
-    score: 90 - rank * 5,
+    score: rule === 'combined' ? null : 90 - rank * 5,
     minutes_before: 1500 - rank * 50,
     minutes_after: barely(percentile) && counted ? 120 : 1200,
     barely_played: counted && barely(percentile),
@@ -98,11 +104,20 @@ function makePick(
     vaep_no_shots90: counted && other !== null ? other / 400 : null,
     percentile_no_shots: counted ? other : null,
     hit_no_shots: counted ? isHit(other) : null,
+    vaep_danger90: counted && percentile !== null ? stopped(percentile) / 200 : null,
+    percentile_danger: counted && percentile !== null ? stopped(percentile) : null,
+    hit_danger: counted ? percentile !== null && isHit(stopped(percentile)) : null,
     gk_goals_prevented90: counted ? null : 0.1,
   };
 }
 
-function makeRates(picks: CaseStudyPick[]): CaseStudyRate[] {
+const HIT_COLUMNS = {
+  vaep: 'hit',
+  vaep_no_shots: 'hit_no_shots',
+  vaep_danger_stopped: 'hit_danger',
+} as const;
+
+function makeRates(picks: CaseStudyPick[], additions: boolean): CaseStudyRate[] {
   const checks = [
     'main',
     'eligible_900',
@@ -117,17 +132,22 @@ function makeRates(picks: CaseStudyPick[]): CaseStudyRate[] {
     'most_minutes',
     'random',
     'first_half_vaep',
+    ...(additions ? (['combined'] as const) : []),
+  ] as const;
+  const views = [
+    'vaep',
+    'vaep_no_shots',
+    ...(additions ? (['vaep_danger_stopped'] as const) : []),
   ] as const;
   return checks.flatMap((check) =>
-    (['vaep', 'vaep_no_shots'] as const).flatMap((view) =>
+    views.flatMap((view) =>
       rules.map((rule): CaseStudyRate => {
         const scored = (r: string) =>
           picks.filter(
             (p) =>
               p.rule === r && p.counted && !(check === 'without_barely_played' && p.barely_played),
           );
-        const hitsOf = (r: string) =>
-          scored(r).filter((p) => (view === 'vaep' ? p.hit : p.hit_no_shots)).length;
+        const hitsOf = (r: string) => scored(r).filter((p) => p[HIT_COLUMNS[view]]).length;
         const mine = scored(rule === 'random' ? 'scoutlens' : rule).length;
         const hits = rule === 'random' ? mine / 3 : hitsOf(rule);
         const rate = mine ? hits / mine : null;
@@ -166,6 +186,7 @@ export function makeCaseStudy({
   roster = INVENTED,
   compSeason = '9001_1',
   freezeDate = '2001-01-01',
+  additions = true,
 }: CaseStudyOptions = {}): CaseStudy {
   if (roster.length < ROSTER_SIZE)
     throw new Error(`the invented case study needs ${ROSTER_SIZE} players, got ${roster.length}`);
@@ -177,7 +198,8 @@ export function makeCaseStudy({
   }));
   const candidate = (group: number, i: number) => cast[group * 4 + i]!;
 
-  const picks = (Object.keys(LISTS) as Rule[]).flatMap((rule) => [
+  const listed = (Object.keys(LISTS) as Rule[]).filter((r) => additions || r !== 'combined');
+  const made = listed.flatMap((rule) => [
     ...(rule === 'scoutlens'
       ? [0, 1, 2].map((i) => makePick(cast[EXTRA + 1 + i]!, rule, 'GK', i + 1, null))
       : []),
@@ -185,6 +207,9 @@ export function makeCaseStudy({
       LISTS[rule].map((i, at) => makePick(candidate(g, i), rule, group, at + 1, AFTER[group][i]!)),
     ),
   ]);
+  const picks = additions
+    ? made
+    : made.map((p) => ({ ...p, vaep_danger90: null, percentile_danger: null, hit_danger: null }));
 
   const player = (
     key: Key,
@@ -224,6 +249,9 @@ export function makeCaseStudy({
         vaep90: percentile / 200,
         percentile,
         hit,
+        vaep_danger90: additions ? stopped(percentile) / 200 : null,
+        percentile_danger: additions ? stopped(percentile) : null,
+        hit_danger: additions ? isHit(stopped(percentile)) : null,
         barely_played: false,
         goals: 4,
         assists: 2,
@@ -278,7 +306,7 @@ export function makeCaseStudy({
       ahead_not_proven: ['goals_assists'],
     },
     whole_ranking: { ...correlation, no_shots: { ...correlation, r: 0.18 } },
-    rates: makeRates(picks),
+    rates: makeRates(picks, additions),
     picks,
     players,
     scored_against: {

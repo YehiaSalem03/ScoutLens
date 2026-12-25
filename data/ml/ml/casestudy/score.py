@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import unicodedata
 from collections.abc import Collection, Mapping, Sequence
+from itertools import zip_longest
 from typing import Any
 
 import numpy as np
@@ -15,6 +16,7 @@ import pandas as pd
 
 from ml.casestudy import rules
 from ml.common.bootstrap import bootstrap_draws
+from ml.xt.grid import cell_index
 
 # A percentile is a ratio of small integers; this stops one that is exactly on the line falling a hair under it.
 PERCENTILE_PLACES = 9
@@ -104,6 +106,14 @@ def order(values: pd.Series, minutes: pd.Series) -> list[int]:
     return [int(i) for i in ranked["id"]]
 
 
+def take_turns(first: Sequence[int], second: Sequence[int]) -> list[int]:
+    """The combined shortlist: each list's 1st, then each one's 2nd, and so on. A name already on it is skipped."""
+    out: dict[int, None] = {}
+    for pair in zip_longest(first, second):
+        out.update(dict.fromkeys(i for i in pair if i is not None))
+    return list(out)
+
+
 def totals(counts: pd.DataFrame, metric_id: str, ids: pd.Index) -> pd.Series:
     """A metric's total per player. The counts are sparse: no row means zero."""
     rows = counts[counts["metric_id"] == metric_id]
@@ -120,11 +130,41 @@ def goals_assists(shots: pd.DataFrame, counts: pd.DataFrame, ids: pd.Index) -> p
     return goals(shots, ids) + totals(counts, "assists", ids)
 
 
-def vaep_per90(minutes: pd.Series, counts: pd.DataFrame, without_shots: bool = False) -> pd.Series:
-    """90 x VAEP / minutes, to 6 decimals. NaN for a player with no minutes."""
+def danger_stopped(events: pd.DataFrame, grid: Mapping[str, Any]) -> pd.Series:
+    """The threat each player stopped. `events` has player_id, type, outcome, x and y; `grid` is xt_grid.json.
+
+    An action is worth the threat of its spot as the opponent sees it, since they attack the other way.
+    """
+    won = pd.Series(False, index=events.index)
+    for kind, outcomes in rules.STOPS.items():
+        mine = events["type"] == kind
+        won |= mine if outcomes is None else mine & events["outcome"].isin(outcomes)
+    sign = won.astype(float) - (events["type"] == rules.BEATEN).astype(float)
+    counted = (sign != 0) & events[["player_id", "x", "y"]].notna().all(axis=1)
+    rows = events[counted]
+    pitch = grid["pitch"]
+    cells = cell_index(
+        pitch["length"] - rows["x"].to_numpy(dtype=float),
+        pitch["width"] - rows["y"].to_numpy(dtype=float),
+        grid["l"],
+        grid["w"],
+    )
+    threat = np.asarray(grid["values"], dtype=float).ravel()[cells]
+    return (sign[counted] * threat).groupby(rows["player_id"].astype(int)).sum()
+
+
+def vaep_per90(
+    minutes: pd.Series, counts: pd.DataFrame, without_shots: bool = False, danger: pd.Series | None = None
+) -> pd.Series:
+    """90 x VAEP / minutes, to 6 decimals. NaN for a player with no minutes.
+
+    `danger` adds the danger stopped to the VAEP total; a player without any adds nothing.
+    """
     value = totals(counts, "vaep", minutes.index)
     if without_shots:
         value = value - totals(counts, "vaep_shot", minutes.index)
+    if danger is not None:
+        value = value + danger.reindex(minutes.index, fill_value=0.0)
     return (90.0 * value / minutes.where(minutes > 0)).round(6)
 
 
@@ -133,6 +173,8 @@ VIEW_COLUMNS = {
     "vaep": ("vaep90", "percentile", "hit"),
     "vaep_no_shots": ("vaep_no_shots90", "percentile_no_shots", "hit_no_shots"),
 }
+# The protocol's two views and the one added later. VIEW_COLUMNS stays the two: the type test reads all of it.
+COLUMNS = {**VIEW_COLUMNS, rules.ADDED_VIEW: ("vaep_danger90", "percentile_danger", "hit_danger")}
 
 
 def outcome(
@@ -141,15 +183,26 @@ def outcome(
     after_minutes: pd.DataFrame,
     after_counts: pd.DataFrame,
     hit_line: float,
+    danger: pd.Series | None = None,
 ) -> pd.DataFrame:
-    """Section 5, for every player in `players`. Only those of `peer_ids` with enough minutes after are ranked."""
+    """Section 5, for every player in `players`. Only those of `peer_ids` with enough minutes after are ranked.
+
+    The view with danger stopped is scored only when `danger` is given.
+    """
     minutes = after_minutes.groupby("player_id")["minutes"].sum().reindex(players.index, fill_value=0.0).astype(float)
     out = pd.DataFrame(index=players.index)
     out["minutes_after"] = minutes
     out["barely_played"] = minutes < rules.MIN_MINUTES_AFTER
     out["peer"] = out.index.isin(list(peer_ids)) & ~out["barely_played"]
-    for view, (value, percentile, hit) in VIEW_COLUMNS.items():
-        out[value] = vaep_per90(minutes, after_counts, without_shots=view == "vaep_no_shots")
+    values = {
+        "vaep": vaep_per90(minutes, after_counts),
+        "vaep_no_shots": vaep_per90(minutes, after_counts, without_shots=True),
+    }
+    if danger is not None:
+        values[rules.ADDED_VIEW] = vaep_per90(minutes, after_counts, danger=danger)
+    for view, of_view in values.items():
+        value, percentile, hit = COLUMNS[view]
+        out[value] = of_view
         out[percentile] = np.nan
         for group in rules.GROUPS:
             mask = out["peer"] & (players["position_group"] == group)

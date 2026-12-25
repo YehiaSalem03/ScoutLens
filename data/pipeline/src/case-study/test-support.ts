@@ -40,6 +40,29 @@ const rate = (view: string, rule: string, hits: number): CaseStudyFile['rates'][
   minus_most_minutes_hi: null,
 });
 
+/** The same results with what was added later: the view with danger stopped and the combined shortlist. */
+export function withAdditions(plain: CaseStudyFile = inventedResults()): CaseStudyFile {
+  const danger = (p: CaseStudyFile['picks'][number]) => ({
+    vaep_danger90: p.counted ? 0.4 : null,
+    percentile_danger: p.counted ? 80 : null,
+    hit_danger: p.counted ? true : null,
+  });
+  const combined = { ...pick('combined', 1, true), score: null };
+  const picks: CaseStudyFile['picks'] = [...plain.picks, combined].map((p) =>
+    Object.assign({}, p, danger(p)),
+  );
+  const hits = (view: string, rule: string) => {
+    const key = view === 'vaep' ? 'hit' : view === 'vaep_no_shots' ? 'hit_no_shots' : 'hit_danger';
+    return picks.filter((p) => p.rule === rule && p.counted && p[key]).length;
+  };
+  const rates = ['vaep', 'vaep_no_shots', 'vaep_danger_stopped'].flatMap((view) =>
+    ['scoutlens', 'goals_assists', 'most_minutes', 'first_half_vaep', 'combined', 'random'].map(
+      (rule) => rate(view, rule, rule === 'random' ? 0.33 : hits(view, rule)),
+    ),
+  );
+  return { ...plain, picks, rates };
+}
+
 export function inventedResults(): CaseStudyFile {
   const rules = ['scoutlens', 'goals_assists', 'most_minutes', 'first_half_vaep'];
   return {

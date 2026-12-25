@@ -169,6 +169,32 @@ test('switches the list by keyboard and shows a pick on focus', async ({ page, r
   await expect(picks.first()).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('shows what was added later, tagged, at phone width without scrolling sideways', async ({
+  page,
+  request,
+}) => {
+  const study = await theStudy(request);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(CASE_STUDY_PATH);
+  const content = page.locator('#content');
+  const chart = content.locator('[data-view="vaep_danger_stopped"]');
+  await expect(chart.getByText('Added later').first()).toBeVisible();
+  await expect(chart.locator('li[data-rule="combined"]')).toBeVisible();
+  await expect(content.locator('[data-part="danger-notes"] li')).toHaveCount(4);
+  await expect(content.locator('[data-part="combined"] li')).toHaveCount(4);
+  await expect(content.locator('[data-part="result-danger"]')).toHaveCount(study.players.length);
+  await expect(content.locator('[data-part="original-ratings"]')).toBeVisible();
+
+  const choice = content.getByRole('radio', { name: 'Combined shortlist Added later' });
+  await (await hydrated(choice)).focus();
+  await page.keyboard.press('Space');
+  await expect(choice).toBeChecked();
+  await expect(content.locator('[data-part="sources"]')).toContainText('From goals plus assists');
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(375);
+});
+
 test('links each player to the profile and the evidence to the repository', async ({
   page,
   request,

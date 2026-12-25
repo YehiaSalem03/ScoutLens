@@ -29,6 +29,9 @@ export function Method({ study }: { study: CaseStudy }) {
           </li>
         ))}
       </ol>
+      <p data-part="original-ratings" className="max-w-prose text-base text-chalk">
+        {M.originalRatings}
+      </p>
       <div className="grid gap-8 md:grid-cols-[2fr_1fr]">
         <div>
           <h3 className="text-lg font-semibold text-chalk">{M.limitsHeading}</h3>

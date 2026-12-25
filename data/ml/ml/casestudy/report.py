@@ -29,7 +29,15 @@ CHECK_LABELS = {
     "hit_line_50": "Sensitivity check: hit line at 50",
     "without_barely_played": "Sensitivity check: barely-played picks removed",
 }
-VIEW_LABELS = {"vaep": "VAEP", "vaep_no_shots": "VAEP without shots (second view)"}
+VIEW_LABELS = {
+    "vaep": "VAEP",
+    "vaep_no_shots": "VAEP without shots (second view)",
+    "vaep_danger_stopped": "VAEP with danger stopped (added later)",
+}
+PICK_NOTES = {
+    "first_half_vaep": " (reference line, not a hurdle)",
+    "combined": " (added later, not a baseline; it has no score of its own)",
+}
 HEADLINES = {
     "yes": "Yes.",
     "partly": "Partly.",
@@ -59,8 +67,10 @@ def _table(head: Sequence[str], rows: Sequence[Sequence[Any]]) -> list[str]:
 def _rates(results: Mapping[str, Any]) -> list[str]:
     out: list[str] = []
     for check in rules.CHECKS:
-        for view in rules.VIEWS:
+        for view in (*rules.VIEWS, rules.ADDED_VIEW):
             rows = [r for r in results["rates"] if r["check"] == check and r["view"] == view]
+            if not rows:
+                continue
             out += ["", f"{CHECK_LABELS[check]} - {VIEW_LABELS[view]}"]
             out += _table(
                 ("rule", "picks", "hits", "rate", "95% interval", "random does as well"),
@@ -83,20 +93,31 @@ def _rates(results: Mapping[str, Any]) -> list[str]:
     return out
 
 
+def _ranked(results: Mapping[str, Any]) -> list[str]:
+    """The rules that named players in these results."""
+    named = {p["rule"] for p in results["picks"]}
+    return [*rules.RANKED_RULES, *([rules.RULE_COMBINED] if rules.RULE_COMBINED in named else [])]
+
+
 def _picks(results: Mapping[str, Any]) -> list[str]:
     out: list[str] = []
-    for rule in rules.RANKED_RULES:
+    for rule in _ranked(results):
         counted = [p for p in results["picks"] if p["rule"] == rule and p["counted"]]
-        out += ["", f"Picks by {rule}" + (" (reference line, not a hurdle)" if rule == "first_half_vaep" else "")]
+        out += ["", f"Picks by {rule}{PICK_NOTES.get(rule, '')}"]
+        danger = bool(counted) and "vaep_danger90" in counted[0]
         out += _table(
             ("group", "#", "player", "id", "team", "score", "min before", "min after", "VAEP90", "pctl", "hit",
-             "no-shots90", "pctl", "hit", "note"),
+             "no-shots90", "pctl", "hit", *(("danger90", "pctl", "hit") if danger else ()), "note"),
             [
                 (
                     p["position_group"], p["rank"], p["player_name"], p["player_id"], p["team_id"], _num(p["score"]),
                     _num(p["minutes_before"], 0), _num(p["minutes_after"], 0), _num(p["vaep90"]),
                     _num(p["percentile"], 1), _yes(p["hit"]), _num(p["vaep_no_shots90"]),
                     _num(p["percentile_no_shots"], 1), _yes(p["hit_no_shots"]),
+                    *(
+                        (_num(p["vaep_danger90"]), _num(p["percentile_danger"], 1), _yes(p["hit_danger"]))
+                        if danger else ()
+                    ),
                     "barely played" if p["barely_played"] else "",
                 )
                 for p in counted
@@ -148,6 +169,11 @@ def _player(p: Mapping[str, Any], results_top: int) -> list[str]:
         f"  after: {_num(after['minutes'], 0)} minutes, VAEP/90 {_num(after['vaep90'])}, percentile "
         f"{_num(after['percentile'], 1)}, hit {_yes(after['hit'])}" + (", barely played" if after["barely_played"] else "")
     )
+    if "vaep_danger90" in after:
+        out.append(
+            f"    with danger stopped (added later): {_num(after['vaep_danger90'])} per 90, percentile "
+            f"{_num(after['percentile_danger'], 1)}, hit {_yes(after['hit_danger'])}"
+        )
     values = ", ".join(f"{m['metric_id']} {_num(m['value'])}" for m in after["key_metrics"])
     out.append(f"    description only: {after['goals']} goals, {after['assists']} assists; per 90: {values}")
     out.append(f"  label: {p['label']}")
@@ -202,7 +228,7 @@ def render_check(results: Mapping[str, Any], sizes: Mapping[str, Any]) -> str:
         ("group", "450+ before", "900+ before", "450+ after"),
         [(g, *sizes["pools"][g]) for g in rules.GROUPS],
     )
-    picks = {rule: sum(p["rule"] == rule for p in results["picks"]) for rule in rules.RANKED_RULES}
+    picks = {rule: sum(p["rule"] == rule for p in results["picks"]) for rule in _ranked(results)}
     out += [
         "",
         f"eligible outfield players: {sizes['outfield_eligible']}",

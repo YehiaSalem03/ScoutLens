@@ -9,8 +9,11 @@ export const CASE_STUDY_RULES = [
   'most_minutes',
   'random',
   'first_half_vaep',
+  // Added after the results were known; no part of the verdict.
+  'combined',
 ] as const;
-export const CASE_STUDY_VIEWS = ['vaep', 'vaep_no_shots'] as const;
+// The last view was added after the results were known, too.
+export const CASE_STUDY_VIEWS = ['vaep', 'vaep_no_shots', 'vaep_danger_stopped'] as const;
 export const CASE_STUDY_CHECKS = [
   'main',
   'eligible_900',
@@ -68,6 +71,9 @@ const playerSchema = z.object({
     vaep90: maybe,
     percentile: maybe,
     hit: z.boolean(),
+    vaep_danger90: maybe.describe('VAEP per 90 with danger stopped, added later.'),
+    percentile_danger: maybe,
+    hit_danger: z.boolean().nullable(),
     barely_played: z.boolean(),
     goals: int,
     assists: int,
@@ -95,11 +101,18 @@ const pickSchema = z.object({
   vaep_no_shots90: maybe,
   percentile_no_shots: maybe,
   hit_no_shots: z.boolean().nullable(),
+  vaep_danger90: maybe,
+  percentile_danger: maybe,
+  hit_danger: z.boolean().nullable(),
   gk_goals_prevented90: maybe,
 });
 
 const rateSchema = z.object({
-  check: z.enum(CASE_STUDY_CHECKS).describe('Only `main` with view `vaep` decides the verdict.'),
+  check: z
+    .enum(CASE_STUDY_CHECKS)
+    .describe(
+      'Only `main` with view `vaep` decides the verdict. The view `vaep_danger_stopped` and the rule `combined` were added later.',
+    ),
   view: z.enum(CASE_STUDY_VIEWS),
   rule,
   picks: int,
