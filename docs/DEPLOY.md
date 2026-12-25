@@ -228,7 +228,7 @@ Change `deploy/.env`, then run `docker compose -f deploy/compose.yml up -d --wai
 | Setting | What happens | Use it for |
 |---|---|---|
 | `PUBLIC_DEMO=false` | **Everything goes.** The API answers 451 with no data, pages show "This demo is offline", and link previews show the plain logo image | A takedown request |
-| `REPLAY_ENABLED=false` | Only the match replay stops. Shot and pass maps still show single events | A problem with the replay only |
+| `REPLAY_ENABLED=false` | Only the match replay and match moments stop. Shot and pass maps still show single events | A problem with the replay only |
 | `AI_ENABLED=false` | No AI calls. The rest works | AI cost or bad answers |
 
 Taking the site offline took 11 seconds in testing. On Cloud Run, change the value in `service.yaml` and run `replace` again.

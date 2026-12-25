@@ -79,6 +79,15 @@ export const PARQUET_TABLES = {
     ['deflected', 'BOOLEAN'],
     ['gk_id', 'INTEGER'],
   ],
+  shot_player: [
+    ['event_id', 'VARCHAR'],
+    ['match_id', 'INTEGER'],
+    ['player_id', 'INTEGER'],
+    ['x', 'DOUBLE'],
+    ['y', 'DOUBLE'],
+    ['is_teammate', 'BOOLEAN'],
+    ['is_keeper', 'BOOLEAN'],
+  ],
   player_match: [
     ['match_id', 'INTEGER'],
     ['player_id', 'INTEGER'],
@@ -195,6 +204,7 @@ export class ParquetSink {
     }
     await appendFile(this.file(`events.${cs}`), ndjson(data.events), 'utf8');
     await appendFile(this.file('shots'), ndjson(data.shots), 'utf8');
+    await appendFile(this.file('shot_player'), ndjson(data.shotPlayers ?? []), 'utf8');
     await appendFile(this.file('player_match'), ndjson(data.playerMatches), 'utf8');
     await appendFile(this.file('player_match_position'), ndjson(data.spells), 'utf8');
     await appendFile(this.file('substitutions'), ndjson(data.substitutions), 'utf8');

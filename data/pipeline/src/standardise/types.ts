@@ -114,6 +114,17 @@ export interface StdShot {
   gk_id?: number | null;
 }
 
+/** One player in a shot's freeze frame, in the shooting team's frame. */
+export interface StdShotPlayer {
+  event_id: string;
+  match_id: number;
+  player_id: number | null;
+  x: number;
+  y: number;
+  is_teammate: boolean;
+  is_keeper: boolean;
+}
+
 export interface StdPlayerMatch {
   match_id: number;
   player_id: number;
@@ -168,4 +179,6 @@ export interface StdMatchData {
   substitutions: StdSubstitution[];
   /** One row per team whose Starting XI carried a formation; empty for providers without one. */
   formations: StdTeamFormation[];
+  /** One row per player in each shot's freeze frame; absent for providers without frames. */
+  shotPlayers?: StdShotPlayer[];
 }

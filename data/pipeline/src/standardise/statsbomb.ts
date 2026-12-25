@@ -18,6 +18,7 @@ import { modePositionGroup, positionGroupOf } from './positions.ts';
 import type {
   StdEvent,
   StdMatchData,
+  StdShotPlayer,
   StdMatchInfo,
   StdPlayer,
   StdPlayerMatch,
@@ -185,6 +186,7 @@ export function standardiseStatsBomb(
 
   const events: StdEvent[] = [];
   const shots: StdShot[] = [];
+  const shotPlayers: StdShotPlayer[] = [];
   const substitutions: StdSubstitution[] = [];
   const formations: StdTeamFormation[] = [];
   /** `${teamId}|${playerId}` -> position named in that team's Starting XI. */
@@ -306,6 +308,17 @@ export function standardiseStatsBomb(
       }
       const frame = freezeFrameOf(detail);
       stats.record('shot.freeze_frame', frame !== null);
+      for (const p of frame ?? []) {
+        shotPlayers.push({
+          event_id: id,
+          match_id: matchId,
+          player_id: p.playerId ?? null,
+          x: p.location.x,
+          y: p.location.y,
+          is_teammate: p.isTeammate,
+          is_keeper: p.isGoalkeeper,
+        });
+      }
       const xgStatsbomb = num(detail['statsbomb_xg']);
       stats.record('shot.statsbomb_xg', xgStatsbomb !== null);
       const keyPassId = typeof detail['key_pass_id'] === 'string' ? detail['key_pass_id'] : null;
@@ -410,5 +423,15 @@ export function standardiseStatsBomb(
     }
   }
 
-  return { match: info, events, shots, playerMatches, spells, players, substitutions, formations };
+  return {
+    match: info,
+    events,
+    shots,
+    shotPlayers,
+    playerMatches,
+    spells,
+    players,
+    substitutions,
+    formations,
+  };
 }

@@ -1331,6 +1331,39 @@
         ]
       }
     },
+    "/matches/{id}/moments": {
+      "get": {
+        "operationId": "MomentsController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "maximum": 9007199254740991,
+              "exclusiveMinimum": true,
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchMomentsDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "matches"
+        ]
+      }
+    },
     "/case-study": {
       "get": {
         "operationId": "CaseStudyController_get",
@@ -7371,6 +7404,498 @@
           "sub_impact",
           "final"
         ]
+      },
+      "MatchMomentsDto_Output": {
+        "type": "object",
+        "properties": {
+          "match_id": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "moments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Event idx of the goal, or of the best shot."
+                },
+                "period": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "minute": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "second": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "team_id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "The attacking team."
+                },
+                "side": {
+                  "type": "string",
+                  "enum": [
+                    "home",
+                    "away"
+                  ]
+                },
+                "goal": {
+                  "type": "boolean"
+                },
+                "own_goal": {
+                  "type": "boolean"
+                },
+                "outcome": {
+                  "description": "The shot's outcome; null for an own goal.",
+                  "type": "string",
+                  "nullable": true
+                },
+                "xg": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "player": {
+                  "type": "object",
+                  "properties": {
+                    "player_id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "The known name, else the legal name."
+                    }
+                  },
+                  "required": [
+                    "player_id",
+                    "name"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The shooter, or who scored the own goal.",
+                  "nullable": true
+                },
+                "score_after": {
+                  "type": "object",
+                  "properties": {
+                    "home": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "away": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "home",
+                    "away"
+                  ],
+                  "additionalProperties": false
+                },
+                "origin": {
+                  "type": "string",
+                  "enum": [
+                    "penalty",
+                    "direct_free_kick",
+                    "corner",
+                    "free_kick",
+                    "long_throw",
+                    "counter",
+                    "high_win",
+                    "build_up",
+                    "open_play"
+                  ]
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "goal",
+                      "big_chance",
+                      "counter",
+                      "high_win",
+                      "set_piece"
+                    ]
+                  }
+                },
+                "start": {
+                  "type": "object",
+                  "properties": {
+                    "how": {
+                      "type": "string",
+                      "enum": [
+                        "interception",
+                        "tackle",
+                        "recovery",
+                        "keeper",
+                        "corner",
+                        "free_kick",
+                        "throw_in",
+                        "goal_kick",
+                        "kick_off",
+                        "penalty",
+                        "other"
+                      ]
+                    },
+                    "lost_by": {
+                      "type": "object",
+                      "properties": {
+                        "player": {
+                          "type": "object",
+                          "properties": {
+                            "player_id": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "name": {
+                              "type": "string",
+                              "description": "The known name, else the legal name."
+                            }
+                          },
+                          "required": [
+                            "player_id",
+                            "name"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
+                        },
+                        "how": {
+                          "type": "string",
+                          "enum": [
+                            "pass",
+                            "corner",
+                            "miscontrol",
+                            "dispossessed",
+                            "dribble",
+                            "shot",
+                            "other"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "player",
+                        "how"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The opponent who lost the ball; null when the data does not show it.",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "how",
+                    "lost_by"
+                  ],
+                  "additionalProperties": false
+                },
+                "seconds": {
+                  "type": "number",
+                  "description": "From the start of the move; for a penalty, up to the foul."
+                },
+                "passes": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Completed passes."
+                },
+                "metres_gained": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "best_pass_step": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "The step holding the pass that added the most expected threat (xT).",
+                  "nullable": true
+                },
+                "foul": {
+                  "type": "object",
+                  "properties": {
+                    "by": {
+                      "type": "object",
+                      "properties": {
+                        "player_id": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "The known name, else the legal name."
+                        }
+                      },
+                      "required": [
+                        "player_id",
+                        "name"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "on": {
+                      "type": "object",
+                      "properties": {
+                        "player_id": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "The known name, else the legal name."
+                        }
+                      },
+                      "required": [
+                        "player_id",
+                        "name"
+                      ],
+                      "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "minute": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "second": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "by",
+                    "on",
+                    "minute",
+                    "second"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Penalties only.",
+                  "nullable": true
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "n": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991,
+                        "description": "From 1."
+                      },
+                      "minute": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "second": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "player": {
+                        "type": "object",
+                        "properties": {
+                          "player_id": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The known name, else the legal name."
+                          }
+                        },
+                        "required": [
+                          "player_id",
+                          "name"
+                        ],
+                        "additionalProperties": false,
+                        "nullable": true
+                      },
+                      "actions": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "idx": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "win",
+                                "pass",
+                                "carry",
+                                "dribble",
+                                "shot",
+                                "own_goal",
+                                "other"
+                              ]
+                            },
+                            "x": {
+                              "type": "number"
+                            },
+                            "y": {
+                              "type": "number"
+                            },
+                            "end_x": {
+                              "type": "number",
+                              "nullable": true
+                            },
+                            "end_y": {
+                              "type": "number",
+                              "nullable": true
+                            },
+                            "completed": {
+                              "type": "boolean",
+                              "description": "False only for a pass or a dribble that failed."
+                            },
+                            "cross": {
+                              "type": "boolean"
+                            },
+                            "through_ball": {
+                              "type": "boolean"
+                            },
+                            "xt": {
+                              "description": "Expected threat added; passes and carries only.",
+                              "type": "number",
+                              "nullable": true
+                            }
+                          },
+                          "required": [
+                            "idx",
+                            "kind",
+                            "x",
+                            "y",
+                            "end_x",
+                            "end_y",
+                            "completed",
+                            "cross",
+                            "through_ball",
+                            "xt"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "n",
+                      "minute",
+                      "second",
+                      "player",
+                      "actions"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "positions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": "number"
+                      },
+                      "y": {
+                        "type": "number"
+                      },
+                      "teammate": {
+                        "type": "boolean",
+                        "description": "True for the attacking team."
+                      },
+                      "keeper": {
+                        "type": "boolean"
+                      },
+                      "player": {
+                        "type": "object",
+                        "properties": {
+                          "player_id": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "The known name, else the legal name."
+                          }
+                        },
+                        "required": [
+                          "player_id",
+                          "name"
+                        ],
+                        "additionalProperties": false,
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "teammate",
+                      "keeper",
+                      "player"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Players at the shot, in the attacking team's frame; the shooter is not listed. Null when the source gave none.",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "period",
+                "minute",
+                "second",
+                "team_id",
+                "side",
+                "goal",
+                "own_goal",
+                "outcome",
+                "xg",
+                "player",
+                "score_after",
+                "origin",
+                "tags",
+                "start",
+                "seconds",
+                "passes",
+                "metres_gained",
+                "best_pass_step",
+                "foul",
+                "steps",
+                "positions"
+              ],
+              "additionalProperties": false
+            },
+            "description": "In match order."
+          }
+        },
+        "required": [
+          "match_id",
+          "moments"
+        ],
+        "additionalProperties": false
       },
       "CaseStudyResultDto_Output": {
         "type": "object",

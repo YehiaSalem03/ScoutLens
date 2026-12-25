@@ -83,6 +83,12 @@ CREATE TABLE shots (
   xgot DOUBLE NULL, xg_why VARCHAR NULL
 );
 
+-- Every player in a shot's freeze frame (the shooter is not in it), in the shooting team's frame like shots.x
+-- and shots.y. No rows for a shot without a frame. Positions are known at the shot only.
+CREATE TABLE shot_player (
+  event_id UUID, match_id INT, player_id INT NULL, x DOUBLE, y DOUBLE, is_teammate BOOLEAN, is_keeper BOOLEAN
+);
+
 -- VAEP value of every action (ml/vaep): the models' P(score) and P(concede) for the state after the action and the
 -- offensive, defensive and total value. action_type is the SPADL-like type, action_group the profile group (pass, carry,
 -- dribble, shot, defend, other). Empty when the VAEP models were not applied.

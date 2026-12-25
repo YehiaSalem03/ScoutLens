@@ -112,6 +112,30 @@ describe('shots', () => {
     expect(s.key_pass_id).not.toBeNull();
     expect(s.assist_type).toBe('Regular Play');
   });
+  it("keeps every player of the first shot's freeze frame, in the shooter's frame", () => {
+    const s = A1.shots[0]!;
+    const frame = A1.shotPlayers!.filter((p) => p.event_id === s.event_id);
+    const row = { event_id: s.event_id, match_id: 9000001 };
+    const defender = { ...row, player_id: 90204, is_teammate: false, is_keeper: false };
+    expect(frame).toEqual([
+      { ...row, player_id: 90201, x: 119, y: 40.2, is_teammate: false, is_keeper: true },
+      { ...defender, x: 115, y: 39.5 },
+      { ...defender, x: 112, y: 39 },
+      { ...defender, x: 110, y: 30 },
+      { ...row, player_id: 90104, x: 100, y: 38, is_teammate: true, is_keeper: false },
+    ]);
+  });
+  it('writes no players for a shot without a freeze frame', () => {
+    const raw = loadRawFixtureMatch('a', 9000001);
+    const id = A1.shots[0]!.event_id;
+    delete (raw.events.find((e) => e['id'] === id)!['shot'] as Record<string, unknown>)[
+      'freeze_frame'
+    ];
+    const d = standardiseStatsBomb(raw, '9001_1');
+    expect(d.shots).toHaveLength(6);
+    expect(d.shotPlayers!.filter((p) => p.event_id === id)).toEqual([]);
+    expect(d.shotPlayers).toHaveLength(A1.shotPlayers!.length - 5);
+  });
   it('flags penalties, first-time and under-pressure shots, and headers', () => {
     const second = A1.shots.find((s) => s.minute === 30);
     const pen = A1.shots.find((s) => s.is_penalty);

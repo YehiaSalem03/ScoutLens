@@ -66,6 +66,8 @@ describe('fixture A build', () => {
       teams: 2,
       matches: 2,
       shots: 10,
+      // Five in the first match's opening shot, two in each of the other nine.
+      shot_player: 23,
       substitutions: 3,
       team_match_formation: 4,
       // Two matches, two sides each; one competition-season, two teams.
@@ -213,6 +215,17 @@ describe('fixture A build', () => {
       'SELECT formation FROM team_match_formation WHERE match_id = 9000001 ORDER BY team_id',
     );
     expect(f.map((x) => x.formation)).toEqual(['433', '433']);
+  });
+
+  it("loads each shot's freeze frame beside the shot", async () => {
+    const paths = scopePaths(resolveScope('fixture', 'a'), dataDir);
+    const [r] = await query<{ shots: string; keepers: string }>(
+      paths.duckdbPath,
+      `SELECT count(DISTINCT s.event_id)::VARCHAR AS shots,
+         count(*) FILTER (WHERE p.is_keeper AND NOT p.is_teammate)::VARCHAR AS keepers
+       FROM shot_player p JOIN shots s ON s.event_id = p.event_id AND s.match_id = p.match_id`,
+    );
+    expect(r).toEqual({ shots: '10', keepers: '10' });
   });
 
   it('events_home_frame flips away-team coordinates and keeps home-team ones', async () => {

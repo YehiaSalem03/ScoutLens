@@ -18,6 +18,13 @@ import { PIPELINE_VERSION } from '../version.ts';
 import { ParquetSink } from './write.ts';
 import type { CompetitionRow } from './write.ts';
 
+/**
+ * Change this when the Parquet tables or columns change, so Parquet written before is rebuilt
+ * once without --force. It is not a PIPELINE_VERSION bump on purpose: no published number moves,
+ * and a new version would empty the case study, which is tied to it (case-study/load.ts).
+ */
+const PARQUET_FORMAT = 'shot_player';
+
 export interface StandardiseOptions {
   scope: Scope;
   provider: DataProvider;
@@ -80,9 +87,12 @@ export async function standardiseScope(options: StandardiseOptions): Promise<Sta
   const all = perComp.flatMap((c) => c.refs).sort((a, b) => a.matchId - b.matchId);
   const stamp = createHash('sha256')
     .update(
-      [PIPELINE_VERSION, scope.name, ...all.map((r) => `${r.matchId}:${r.lastUpdated ?? ''}`)].join(
-        '\n',
-      ),
+      [
+        PIPELINE_VERSION,
+        PARQUET_FORMAT,
+        scope.name,
+        ...all.map((r) => `${r.matchId}:${r.lastUpdated ?? ''}`),
+      ].join('\n'),
     )
     .digest('hex');
   if (!options.force && (await stateOf(parquetDir))?.stamp === stamp) {

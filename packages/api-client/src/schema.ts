@@ -452,6 +452,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/matches/{id}/moments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MomentsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/case-study": {
         parameters: {
             query?: never;
@@ -1865,6 +1881,114 @@ export interface components {
             /** @description The last frame of the match; an `end` event follows. */
             final: boolean;
         };
+        MatchMomentsDto_Output: {
+            match_id: number;
+            /** @description In match order. */
+            moments: {
+                /** @description Event idx of the goal, or of the best shot. */
+                id: number;
+                period: number;
+                minute: number;
+                second: number;
+                /** @description The attacking team. */
+                team_id: number;
+                /** @enum {string} */
+                side: "home" | "away";
+                goal: boolean;
+                own_goal: boolean;
+                /** @description The shot's outcome; null for an own goal. */
+                outcome: string | null;
+                xg: number | null;
+                /** @description The shooter, or who scored the own goal. */
+                player: {
+                    player_id: number;
+                    /** @description The known name, else the legal name. */
+                    name: string;
+                } | null;
+                score_after: {
+                    home: number;
+                    away: number;
+                };
+                /** @enum {string} */
+                origin: "penalty" | "direct_free_kick" | "corner" | "free_kick" | "long_throw" | "counter" | "high_win" | "build_up" | "open_play";
+                tags: ("goal" | "big_chance" | "counter" | "high_win" | "set_piece")[];
+                start: {
+                    /** @enum {string} */
+                    how: "interception" | "tackle" | "recovery" | "keeper" | "corner" | "free_kick" | "throw_in" | "goal_kick" | "kick_off" | "penalty" | "other";
+                    /** @description The opponent who lost the ball; null when the data does not show it. */
+                    lost_by: {
+                        player: {
+                            player_id: number;
+                            /** @description The known name, else the legal name. */
+                            name: string;
+                        } | null;
+                        /** @enum {string} */
+                        how: "pass" | "corner" | "miscontrol" | "dispossessed" | "dribble" | "shot" | "other";
+                    } | null;
+                };
+                /** @description From the start of the move; for a penalty, up to the foul. */
+                seconds: number;
+                /** @description Completed passes. */
+                passes: number;
+                metres_gained: number;
+                /** @description The step holding the pass that added the most expected threat (xT). */
+                best_pass_step: number | null;
+                /** @description Penalties only. */
+                foul: {
+                    by: {
+                        player_id: number;
+                        /** @description The known name, else the legal name. */
+                        name: string;
+                    } | null;
+                    on: {
+                        player_id: number;
+                        /** @description The known name, else the legal name. */
+                        name: string;
+                    } | null;
+                    minute: number;
+                    second: number;
+                } | null;
+                steps: {
+                    /** @description From 1. */
+                    n: number;
+                    minute: number;
+                    second: number;
+                    player: {
+                        player_id: number;
+                        /** @description The known name, else the legal name. */
+                        name: string;
+                    } | null;
+                    actions: {
+                        idx: number;
+                        /** @enum {string} */
+                        kind: "win" | "pass" | "carry" | "dribble" | "shot" | "own_goal" | "other";
+                        x: number;
+                        y: number;
+                        end_x: number | null;
+                        end_y: number | null;
+                        /** @description False only for a pass or a dribble that failed. */
+                        completed: boolean;
+                        cross: boolean;
+                        through_ball: boolean;
+                        /** @description Expected threat added; passes and carries only. */
+                        xt: number | null;
+                    }[];
+                }[];
+                /** @description Players at the shot, in the attacking team's frame; the shooter is not listed. Null when the source gave none. */
+                positions: {
+                    x: number;
+                    y: number;
+                    /** @description True for the attacking team. */
+                    teammate: boolean;
+                    keeper: boolean;
+                    player: {
+                        player_id: number;
+                        /** @description The known name, else the legal name. */
+                        name: string;
+                    } | null;
+                }[] | null;
+            }[];
+        };
         CaseStudyResultDto_Output: {
             available: boolean;
             /** @description Why there are no results, when there are none. */
@@ -2721,6 +2845,27 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": components["schemas"]["ReplayFrameDto"];
+                };
+            };
+        };
+    };
+    MomentsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchMomentsDto_Output"];
                 };
             };
         };

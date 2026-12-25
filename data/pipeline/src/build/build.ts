@@ -91,6 +91,7 @@ const LOAD_ORDER = [
   'team_match_formation',
   'substitutions',
   'shots',
+  'shot_player',
 ] as const;
 
 /** The data_version a build with these inputs gets. */
@@ -231,6 +232,7 @@ export async function buildDuckDb(options: BuildOptions): Promise<BuildResult> {
       'team_match_formation',
       'events',
       'shots',
+      'shot_player',
       'action_value',
       'substitutions',
       'player_season',

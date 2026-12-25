@@ -59,8 +59,9 @@ likelihood, high impact: a takedown), not a legal opinion. See ADR 0007.
    printed report (section 1.4).
 6. **Kill switches.** `PUBLIC_DEMO=false` takes everything offline with one restart: the API
    answers 451 with no data on every route but `/health`, and every page shows a short
-   notice. `REPLAY_ENABLED=false` stops only the match replay; shot and pass maps still show
-   single events, so it is not the answer to a takedown request. Steps: `docs/DEPLOY.md`.
+   notice. `REPLAY_ENABLED=false` stops only the match replay and the match moments; shot and
+   pass maps still show single events, so it is not the answer to a takedown request. Steps:
+   `docs/DEPLOY.md`.
 7. **The database reaches the server privately**: copied straight to it, or inside an image in
    a private registry. Never through git or a public registry.
 

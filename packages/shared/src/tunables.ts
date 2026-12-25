@@ -556,6 +556,38 @@ export const TUNABLES = {
     ),
     /** Concurrent replay streams one IP may hold. */
     maxStreamsPerIp: tunable(4, 'PLAN section 7: replay allows 4 concurrent streams per IP.'),
+    /** Match moments: which attacks are listed and how each is labelled (docs/METRICS.md). */
+    moments: {
+      /** Longest move, winning the ball to the shot, that the clock alone makes a counter-attack. */
+      counterMaxSeconds: tunable(
+        15,
+        "pl1516: StatsBomb's From Counter label misses clear counter-attacks, such as Vardy's goal against Manchester United. Set after looking at this season's moves.",
+      ),
+      /** A counter-attack by the clock must start short of this x (acting team's frame). */
+      counterMaxStartX: tunable(60, "The team's own half of a 120-yard pitch."),
+      /** Longest move from a high ball win to the shot. */
+      highWinMaxSeconds: tunable(
+        15,
+        'Design choice: the same window as a counter-attack, so the two labels differ only in where the ball was won.',
+      ),
+      /** Completed passes that make a move a patient build-up. */
+      buildUpMinPasses: tunable(
+        10,
+        'Design choice: the ten passes commonly used to define a build-up attack.',
+      ),
+      /** How many events before a penalty kick its foul is looked for. */
+      penaltyCauseLookback: tunable(
+        40,
+        'pl1516: the foul is within this many events of the kick for all 91 penalties.',
+      ),
+      /** How many events before the move the opponent's loss of the ball is looked for. */
+      lostByLookback: tunable(
+        10,
+        'Design choice: far enough to pass over the pressures and duels around a turnover; further back the loss may not be the one that started the move, so none is named.',
+      ),
+      /** Steps of a long move that are numbered on the pitch; earlier ones fold away. */
+      visibleSteps: tunable(8, 'Design choice: more numbered discs than this overlap on a phone.'),
+    },
   },
   /** Match page: the stats panel, the ScoutLens match rating and the replay's followed players. */
   match: {

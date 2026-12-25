@@ -451,6 +451,61 @@ events are left out. Team possession is the share of the two sides' passes (the 
 ball-in-play clock). A big chance is a shot with xG at or above `TUNABLES.match.bigChanceXg`
 (0.3). Yellow and red cards come from `events.card`.
 
+## Players at each shot
+
+`shot_player` keeps the StatsBomb freeze frame of every shot: one row per player on the pitch
+in the frame, with position, teammate or opponent, and whether he is the goalkeeper. The shooter
+is not in it (his position is on the shot). Coordinates are in the shooting team's frame, the
+same as `shots.x` and `shots.y`. A shot without a frame has no rows, and shoot-out kicks are
+not stored. Positions are known at the moment of the shot only: the data says nothing about where
+players were before or after.
+
+## Match moments
+
+`GET /matches/:id/moments` lists a match's key attacks and tells each one step by step. It is
+worked out from the events when asked, not stored. The limits are in `TUNABLES.replay.moments`.
+
+A moment is one attack by one team in one possession, up to its goal, or else its highest-xG
+shot (the earliest on a tie). The penalty shoot-out is left out. It is listed when it is a goal
+(own goals included), a big chance (`match.bigChanceXg`), a counter-attack or a high ball win.
+
+**Where a move starts.** At the team's last restart in that possession (corner, free kick,
+throw-in, goal kick, kick-off, or a penalty or direct free kick itself), else at its first
+touch. An aerial duel lost and a keeper's "shot faced" or "goal conceded" are not touches.
+
+**Label.** The first rule that fits:
+
+1. Penalty, direct free kick, corner, free kick or long throw, from `shot_origin` (see "Set
+   pieces"). Own goals are not in it: they count as a corner, or a free kick from the opponent's
+   half, when that restart started the move within `team.setPieceWindowSeconds`.
+2. Counter-attack: the data's "From Counter", or a start in the own half with the shot within
+   15 seconds.
+3. High win: a start `team.highTurnoverMetres` or less from the goal line attacked, with the
+   shot within 15 seconds.
+4. Build-up: 10 completed passes or more.
+5. Open play.
+
+A move that starts from a restart is never a counter-attack or a high win.
+
+**Penalties.** The foul is the opponent's last "Foul Committed" within 40 events before the
+kick. Steps, time, passes, metres and the start describe the attack before the foul; the kick
+follows as the last step. A handball has no player fouled.
+
+**Who lost the ball.** Only for a ball won in open play: the opponent's last touch before the
+start, at most 10 events back, when it is a failed pass or dribble, a miscontrol, a
+dispossession or a shot. Otherwise nobody is named.
+
+Each step is one player's part. Coordinates are in the attacking team's frame. A moment says
+what happened in order; it does not claim that any action caused the goal. "Best pass" is the
+pass that added the most expected threat (xT).
+
+**Season counts (PL 2015/16, 380 matches).** About 2,400 moments; 2 matches have none. Counted
+once each, in this order: 1,026 goals, 309 more big chances, about 820 more counter-attacks and
+257 more high wins. 393 of the goals are open play. All 91 penalties have their foul.
+
+The 15-second counter-attack limit was set after looking at this season, because the data's own
+label misses clear counters such as Vardy's goal against Manchester United.
+
 ## Source fields kept for later metrics
 
 Most of these are not read by a published metric yet; the ones that are say which. They are

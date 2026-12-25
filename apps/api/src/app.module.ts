@@ -19,6 +19,7 @@ import { DataModule } from './data/data.module';
 import { HealthModule } from './health/health.module';
 import { MatchesModule } from './matches/matches.module';
 import { MetaModule } from './meta/meta.module';
+import { MomentsModule } from './moments/moments.module';
 import { CaseStudyModule } from './case-study/case-study.module';
 import { CompareModule } from './compare/compare.module';
 import { PlayersModule } from './players/players.module';
@@ -82,6 +83,7 @@ export class AppModule {
         SquadLabModule,
         MatchesModule,
         ReplayModule,
+        MomentsModule,
         CaseStudyModule,
       ],
       providers: [

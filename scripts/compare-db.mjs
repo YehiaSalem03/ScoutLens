@@ -22,6 +22,7 @@ const SIDES = ['before_db', 'after_db'];
 /** For the tables the schema declares without a primary key. An empty key means one row. */
 const KEYS = {
   action_value: ['event_id'],
+  shot_player: ['event_id', 'player_id', 'x', 'y'],
   player_match_position: ['match_id', 'player_id', 'position'],
   substitutions: ['match_id', 'team_id', 'player_off', 'player_on'],
   player_match_metric: ['match_id', 'player_id', 'metric_id'],
