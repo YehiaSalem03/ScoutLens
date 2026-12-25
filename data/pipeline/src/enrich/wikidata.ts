@@ -4,10 +4,10 @@
  * Design position: StatsBomb lineups carry no birth date (docs/statsbomb-findings.md,
  * correction row 3), so age comes from Wikidata (CC0). A WRONG age is worse than no
  * age: it would put a veteran in an "under 21" shortlist with full confidence. So a
- * birth date is accepted only when the name matches a footballer AND the country or a
- * club corroborates it AND exactly one candidate (with exactly one birth date)
- * survives. Anything less certain goes to a human review file, and a player with no
- * candidate stays NULL: never a guess, never 0.
+ * birth date is accepted only when the name matches a footballer AND a club corroborates
+ * it (country alone will do only for a player with no recorded club) AND exactly one
+ * candidate (with exactly one birth date) survives. Anything less certain goes to a human
+ * review file, and a player with no candidate stays NULL: never a guess, never 0.
  *
  * The network lives in wikidata-client.ts; everything here is deterministic so it can
  * be tested against recorded synthetic responses.
@@ -70,16 +70,28 @@ export const MIN_BIRTH_DATE_PRECISION = 11;
 /** Names per SPARQL request: keeps the VALUES block small enough for the public endpoint's time limit. */
 export const NAMES_PER_QUERY = 25;
 
-/** Lowercases and strips diacritics, punctuation and spacing so "Rúben  Neves" equals "ruben neves". */
-export function foldName(value: string): string {
+/**
+ * The plain-letter spelling of a name, capitals kept ("Rúben Đorđe" to "Ruben Dorde"). SPARQL
+ * matches a label exactly, and Wikidata's label is often the unaccented one.
+ */
+export function unaccented(value: string): string {
   return value
-    .toLowerCase()
     .normalize('NFKD')
     .replace(/\p{Diacritic}/gu, '')
     .replaceAll('ß', 'ss')
     .replaceAll('ø', 'o')
+    .replaceAll('Ø', 'O')
     .replaceAll('đ', 'd')
+    .replaceAll('Đ', 'D')
     .replaceAll('ł', 'l')
+    .replaceAll('Ł', 'L')
+    .normalize('NFC');
+}
+
+/** Lowercases and strips diacritics, punctuation and spacing so "Rúben  Neves" equals "ruben neves". */
+export function foldName(value: string): string {
+  return unaccented(value)
+    .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 }
@@ -99,14 +111,23 @@ export function labelsFor(player: Pick<PlayerRef, 'name' | 'nickname'>): string[
   return out;
 }
 
+/** Wikidata keeps a name shared by all languages under "mul", and may then drop the English label. */
+const LABEL_LANGUAGES = ['en', 'mul'] as const;
+
 /** A SPARQL string literal with a language tag; quotes and backslashes are escaped (names contain `'` and `"`). */
-export function sparqlLabel(value: string): string {
+export function sparqlLabel(value: string, language = 'en'): string {
   const escaped = value
     .replaceAll('\\', '\\\\')
     .replaceAll('"', '\\"')
     .replaceAll('\n', ' ')
     .replaceAll('\r', ' ');
-  return `"${escaped}"@en`;
+  return `"${escaped}"@${language}`;
+}
+
+/** Every spelling and language one label is looked up under. */
+export function labelLiterals(label: string): string[] {
+  const spellings = [...new Set([label, unaccented(label)])];
+  return spellings.flatMap((s) => LABEL_LANGUAGES.map((l) => sparqlLabel(s, l)));
 }
 
 /** Heights outside this range (cm) are data errors on a footballer item, not a short or tall player. */
@@ -134,21 +155,27 @@ export function footOf(label: string): 'left' | 'right' | 'both' | null {
 
 /**
  * The batch query. Birth date must be day precision and not deprecated; country (P27)
- * and club (P54, which includes past clubs) are OPTIONAL so a sparse item is still a
- * candidate. Height (P2048, normalised to metres), preferred foot (P8006) and country for
- * sport (P1532) are OPTIONAL too: they are context, never a reason to reject a match.
+ * and club (P54) are OPTIONAL so a sparse item is still a candidate. Clubs are read through
+ * the statement (`p:P54`), because `wdt:P54` returns only the preferred one: a player whose
+ * current club is preferred would lose the club he had in the season we match on.
+ * Height (P2048, normalised to metres), preferred foot (P8006) and country for sport
+ * (P1532) are OPTIONAL too: they are context, never a reason to reject a match.
  * Several rows per item (countries x clubs x ...) are folded by parseResponse.
  */
 export function buildQuery(labels: string[]): string {
   return `SELECT ?label ?p ?birth ?countryLabel ?clubLabel ?heightM ?footLabel ?sportCountryLabel WHERE {
-  VALUES ?label { ${labels.map(sparqlLabel).join(' ')} }
+  VALUES ?label { ${[...new Set(labels.flatMap(labelLiterals))].join(' ')} }
   ?p rdfs:label|skos:altLabel ?label .
   ?p wdt:P31 wd:Q5 ; wdt:P106 wd:Q937857 .
   ?p p:P569 ?bs . ?bs ps:P569 ?birth ; psv:P569 ?bv ; wikibase:rank ?rank .
   ?bv wikibase:timePrecision ?precision .
   FILTER(?precision >= ${MIN_BIRTH_DATE_PRECISION} && ?rank != wikibase:DeprecatedRank)
   OPTIONAL { ?p wdt:P27 ?c . ?c rdfs:label ?countryLabel . FILTER(lang(?countryLabel) = "en") }
-  OPTIONAL { ?p wdt:P54 ?t . ?t rdfs:label ?clubLabel . FILTER(lang(?clubLabel) = "en") }
+  OPTIONAL {
+    ?p p:P54 ?ts . ?ts ps:P54 ?t ; wikibase:rank ?clubRank .
+    ?t rdfs:label ?clubLabel .
+    FILTER(?clubRank != wikibase:DeprecatedRank && lang(?clubLabel) = "en")
+  }
   OPTIONAL { ?p p:P2048 ?hs . ?hs psn:P2048 ?hn . ?hn wikibase:quantityAmount ?heightM }
   OPTIONAL { ?p wdt:P8006 ?f . ?f rdfs:label ?footLabel . FILTER(lang(?footLabel) = "en") }
   OPTIONAL { ?p wdt:P1532 ?sc . ?sc rdfs:label ?sportCountryLabel . FILTER(lang(?sportCountryLabel) = "en") }
@@ -293,6 +320,13 @@ export function resolvePlayer(player: PlayerRef, candidates: Candidate[]): Match
     return {
       status: 'ambiguous',
       reason: 'name matches but neither country nor club corroborates',
+      candidates,
+    };
+  // A namesake from the same country fits the country test too, so a missing club needs a human.
+  if (clubOnly.length === 0 && player.clubs.length > 0)
+    return {
+      status: 'ambiguous',
+      reason: 'country matches but the club is not on the Wikidata item',
       candidates,
     };
   const qids = new Set(survivors.map((s) => s.candidate.qid));

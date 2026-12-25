@@ -131,6 +131,20 @@ export const SYNTHETIC_RESPONSE: SparqlResponse = response([
     country: 'Italy',
     club: 'Eastmoor United',
   },
+  // Same country, same name: a bare item with the accented label, and the club player without accents.
+  {
+    label: 'Dušan Vranić',
+    qid: 'Q9000009',
+    birth: '1998-08-08',
+    country: 'Serbia',
+  },
+  {
+    label: 'Dusan Vranic',
+    qid: 'Q9000010',
+    birth: '1992-02-20',
+    country: 'Serbia',
+    club: 'Northvale City F.C.',
+  },
   // Found under the nickname only.
   {
     label: 'Ben Cole',

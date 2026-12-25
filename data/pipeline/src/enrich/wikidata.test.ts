@@ -14,6 +14,7 @@ import {
   profileOf,
   resolvePlayer,
   sparqlLabel,
+  unaccented,
 } from './wikidata.ts';
 import type { PlayerRef } from './wikidata.ts';
 
@@ -47,9 +48,23 @@ describe('names and queries', () => {
   it('escapes quotes and backslashes so a name cannot break out of the literal', () => {
     expect(sparqlLabel('Dara "The \\ Wall" O\'Neil')).toBe('"Dara \\"The \\\\ Wall\\" O\'Neil"@en');
     const q = buildQuery(['Tomas Brenner', 'Ivo Marsh']);
-    expect(q).toContain('"Tomas Brenner"@en "Ivo Marsh"@en');
+    expect(q).toContain('"Tomas Brenner"@en "Tomas Brenner"@mul "Ivo Marsh"@en');
     expect(q).toContain('?precision >= 11');
     expect(q).toContain('DeprecatedRank');
+  });
+
+  it('also asks for the unaccented spelling, because labels are matched exactly', () => {
+    expect(unaccented('Dušan Vranić')).toBe('Dusan Vranic');
+    expect(unaccented('Łukasz Ødegård')).toBe('Lukasz Odegard');
+    const q = buildQuery(['Dušan Vranić']);
+    expect(q).toContain('"Dušan Vranić"@en');
+    expect(q).toContain('"Dusan Vranic"@en');
+  });
+
+  it('reads every club, not only the preferred (current) one', () => {
+    const q = buildQuery(['Tomas Brenner']);
+    expect(q).toContain('ps:P54');
+    expect(q).not.toContain('wdt:P54');
   });
 });
 
@@ -148,6 +163,24 @@ describe('resolvePlayer', () => {
       player({ name: 'Ivo Marsh', country: 'England', clubs: ['Westfield Rovers'] }),
     );
     expect(r).toMatchObject({ status: 'matched', qid: 'Q9000003' });
+  });
+
+  it('prefers the namesake with the club when both share the country', () => {
+    const r = resolve(
+      player({ name: 'Dušan Vranić', country: 'Serbia', clubs: ['Northvale City'] }),
+    );
+    expect(r).toMatchObject({ status: 'matched', qid: 'Q9000010', birthDate: '1992-02-20' });
+  });
+
+  it('sends a country-only match to review when the club is missing from the item', () => {
+    const p = player({ name: 'Dušan Vranić', country: 'Serbia', clubs: ['Northvale City'] });
+    const bare = candidatesFor(p, all).filter((c) => c.qid === 'Q9000009');
+    const r = resolvePlayer(p, bare);
+    expect(r.status).toBe('ambiguous');
+    expect(r.reason).toContain('club is not on the Wikidata item');
+    expect(r.birthDate).toBeUndefined();
+    // Without a recorded club (an unused substitute) there is nothing to contradict the match.
+    expect(resolvePlayer({ ...p, clubs: [] }, bare).status).toBe('matched');
   });
 
   it('is ambiguous when two namesakes both fit', () => {

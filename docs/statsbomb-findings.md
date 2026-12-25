@@ -184,20 +184,20 @@ the risk is recorded in `docs/DATA_LICENCES.md` and `docs/PLAN.md` section 11.
 
 ## 12. Wikidata age coverage
 
-Measured 2026-12-07 on `pl1516` (`pnpm data:enrich-age --scope=pl1516`, 644 players):
+Measured 2026-12-25 on `pl1516` (`pnpm data:enrich-age --scope=pl1516`, 644 players):
 
 | Outcome | Players | Share |
 |---|---|---|
-| Birth date applied (name + country and/or club corroborated, one candidate) | 589 | **91.5%** |
-| Ambiguous: sent to `data/review/wikidata-ambiguous.csv` (kept NULL until a reviewer picks) | 27 | 4.2% |
-| Unknown: no Wikidata footballer with that name (kept NULL) | 28 | 4.3% |
+| Birth date applied (one corroborated candidate, or chosen in review) | 600 | **93.2%** |
+| Ambiguous: sent to `data/review/wikidata-ambiguous.csv` (kept NULL until a reviewer picks) | 25 | 3.9% |
+| Unknown: no Wikidata footballer with that name (kept NULL) | 19 | 3.0% |
 
-Of the 446 players with at least 90 minutes played, 426 (95.5%) have an age. Of the 589
-matches, 406 were corroborated by country and club, 150 by country only and 33 by club only.
-Ambiguous reasons: 11 name-only (no country or club agreed, for example Dutch players whose
-Wikidata citizenship is "Kingdom of the Netherlands" and a few Irish/Northern Irish players),
-10 where Wikidata holds two birth dates for one person, 6 with two or three same-name
-candidates. A wrong age is worse than none, so none of these is guessed.
+Of the 494 players with at least 90 minutes played, 479 (97.0%) have an age. Of the 600,
+493 were corroborated by country and club, 33 by club only, 72 by country only (unused
+substitutes, who have no recorded club) and 2 were chosen in review. Ambiguous reasons: 10
+where neither country nor club agreed, 9 where Wikidata holds two birth dates for one person,
+5 with two or three same-name candidates, and 1 where the club is not on the Wikidata item.
+A wrong age is worse than none, so none of these is guessed.
 
 How it works: `data/pipeline/src/enrich/wikidata*.ts`. The decision for every player is kept in
 `data/review/wikidata-state.<scope>.json` (the reviewed mapping, gitignored: back it up) and
