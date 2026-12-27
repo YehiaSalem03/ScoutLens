@@ -7,6 +7,7 @@
  */
 import { ordinal } from '@scoutlens/shared';
 import { isFigure, type Figure } from './data/figures';
+import { wholeScore } from './rating-notes';
 import {
   counted,
   measureOf,
@@ -35,7 +36,7 @@ function worded(figure: Figure, owner: string): string {
   const percentile =
     figure.percentile === undefined
       ? ''
-      : ` (${ordinal(Math.round(figure.percentile))} percentile)`;
+      : ` (${ordinal(Math.round(figure.percentile))} percentile${figure.pool ? ` among ${figure.pool}` : ''})`;
   return `${measureOf(figure, owner)} ${shown(figure)}${percentile}`;
 }
 
@@ -45,6 +46,12 @@ function place(value: unknown): string | null {
   const of = /rank of (\d+)|position of (\d+)/.exec(value.label);
   const size = of?.[1] ?? of?.[2];
   return `${ordinal(Math.round(value.value))}${size ? ` of ${size}` : ''}`;
+}
+
+/** "rated 77 out of 100", from a report's or a list row's position rating. */
+function ratedAs(value: unknown): string | null {
+  const rating = recordOf(value)['rating'];
+  return isFigure(rating) ? `rated ${wholeScore(rating)} out of 100` : null;
 }
 
 function ambiguous(data: Record<string, unknown>): string {
@@ -65,13 +72,16 @@ function rankedPlayers(data: Record<string, unknown>): string[] {
       ...Object.values(recordOf(row['season_totals'])),
     ]
       .filter(isFigure)
-      .slice(0, METRICS_SHOWN)
       .map((f) => worded(f, name));
-    const figures = values.length > 0 ? values : [counted(row['minutes'], 'minute')];
+    const said = [ratedAs(row['position_rating']), ...values]
+      .filter((v) => v !== null)
+      .slice(0, METRICS_SHOWN);
+    const figures = said.length > 0 ? said : [counted(row['minutes'], 'minute')];
     const team = textOf(row['team']);
     const rank = numberOf(row['rank']);
+    const between = row['between_roles'] ? ' is between roles' : '';
     return sentence(
-      `${rank === null ? '' : `${ordinal(rank)}: `}${name}${team ? ` (${team})` : ''}, ${list(figures, ' and ')}`,
+      `${rank === null ? '' : `${ordinal(rank)}: `}${name}${team ? ` (${team})` : ''}${between}, ${list(figures, ' and ')}`,
     );
   });
 }
@@ -85,6 +95,20 @@ function playerSentences(data: Record<string, unknown>): string[] {
       `${name}${about ? ` (${about})` : ''}${minutes ? ` has played ${minutes}` : ' is in the data'}`,
     ),
   ];
+  const rated = ratedAs(data['position_rating']);
+  if (rated) {
+    const rank = recordOf(data['position_rating'])['rank'];
+    const placed = isFigure(rank) ? `, ${ordinal(rank.value)} of ${rank.of} ${rank.pool}` : '';
+    out.push(sentence(`${rated}${placed}`));
+    const other = recordOf(recordOf(data['position_rating'])['other_group']);
+    const would = other['rank'];
+    if (isFigure(would))
+      out.push(
+        sentence(
+          `Between roles: ${ratedAs(other)} as the other kind of midfielder, and would rank ${ordinal(would.value)} of ${would.of} ${would.pool}`,
+        ),
+      );
+  }
   const figures = Object.values(recordOf(data['metric_groups']))
     .flatMap((group) => Object.values(recordOf(group)))
     .filter(isFigure);

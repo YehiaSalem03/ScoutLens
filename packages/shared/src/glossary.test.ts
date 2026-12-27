@@ -23,6 +23,7 @@ describe('shared glossary', () => {
     'small_sample',
     'luck_heavy',
     'rating',
+    'position_rating',
     'progressive_pass',
     'progressive_carry',
     'big_chance',
@@ -46,6 +47,11 @@ describe('shared glossary', () => {
       ['goalkeeping and opposition finishing', 'gk_opp_finishing'],
       ['per 90', 'per90'],
       ['luck-heavy', 'luck_heavy'],
+      ['position rating', 'position_rating'],
+      ['centre-back rating', 'position_rating'],
+      ['what is the midfield rating?', 'position_rating'],
+      ['rating', 'rating'],
+      ['match rating', 'rating'],
     ])('finds %s', (text, key) => {
       expect(lookupGlossary(text)?.key).toBe(key);
     });

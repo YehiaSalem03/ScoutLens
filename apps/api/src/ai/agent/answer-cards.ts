@@ -7,10 +7,13 @@
  */
 import { TUNABLES, ordinal, type Card } from '@scoutlens/shared';
 import { CardBuilder } from '../../cards/card';
-import { isFigure, type Figure } from './data/figures';
+import { isFigure, RATING_UNIT, type Figure } from './data/figures';
+import { shortPool, wholeScore } from './rating-notes';
 import { measureOf, recordOf, rowsOf, shown, textOf, type ToolResult } from './results';
 
 const MAX_COMPARED = 3;
+/** A report's rating rows are named for what they are, not by their figures' long labels. */
+const RATING_ROWS: Record<string, string> = { rating: 'Rating', rating_rank: 'Rating rank' };
 
 interface Column {
   key: string;
@@ -27,18 +30,26 @@ function table(
   return new CardBuilder({ id, title, type: 'table', rows, meta: { columns } }).toCard();
 }
 
-/** A cell with the percentile beside it, where the figure has one. */
+/** A cell with the percentile beside it, where the figure has one, and its pool if narrower. */
 function cell(value: unknown): string | null {
+  if (!isFigure(value)) return null;
+  if (value.unit === RATING_UNIT) return wholeScore(value);
+  // A rating rank is read against the size of its group.
+  if (value.of !== undefined) return `${ordinal(value.value)} of ${value.of}`;
   const text = shown(value);
-  if (text === null || !isFigure(value) || value.percentile === undefined) return text;
-  return `${text} (${ordinal(Math.round(value.percentile))})`;
+  if (value.percentile === undefined) return text;
+  const among = value.pool ? ` among ${shortPool(value.pool)}` : '';
+  return `${text} (${ordinal(Math.round(value.percentile))}${among})`;
 }
 
 /** Figures of one report, keyed by where they sit, so two reports line up row by row. */
 function playerFigures(data: Record<string, unknown>): Map<string, unknown> {
+  const rating = recordOf(data['position_rating']);
   const out = new Map<string, unknown>([
     ['age', data['age']],
     ['minutes', data['minutes']],
+    ['rating', rating['rating']],
+    ['rating_rank', rating['rank']],
   ]);
   for (const group of Object.values(recordOf(data['metric_groups'])))
     for (const [id, value] of Object.entries(recordOf(group))) out.set(id, value);
@@ -68,7 +79,7 @@ function comparison(
     if (at === -1) return [];
     const report = reports[at] as (typeof reports)[number];
     const row: Record<string, unknown> = {
-      measure: measureOf(report.figures.get(key) as Figure, report.name),
+      measure: RATING_ROWS[key] ?? measureOf(report.figures.get(key) as Figure, report.name),
     };
     reports.forEach((r, i) => (row[`c${i}`] = cell(r.figures.get(key))));
     return [row];
@@ -77,17 +88,21 @@ function comparison(
 }
 
 function playerShortlist(result: ToolResult): Card | null {
+  const players = rowsOf(result.data['players']);
+  const rated = players.some((p) => isFigure(recordOf(p['position_rating'])['rating']));
   const columns = new Map<string, string>([
     ['rank', 'Rank'],
     ['player', 'Player'],
     ['team', 'Team'],
+    ...(rated ? [['rating', 'Rating'] as const] : []),
   ]);
-  const rows = rowsOf(result.data['players']).map((p) => {
+  const rows = players.map((p) => {
     const name = textOf(p['name']);
     const row: Record<string, unknown> = {
       rank: shown(p['rank']),
       player: name,
       team: textOf(p['team']),
+      ...(rated ? { rating: cell(recordOf(p['position_rating'])['rating']) } : {}),
     };
     for (const [id, value] of [
       ...Object.entries(recordOf(p['metrics'])),

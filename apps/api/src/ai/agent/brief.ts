@@ -124,6 +124,7 @@ export function lookupBrief(): string {
     'Call every tool the question needs, several at once when they are independent (a comparison is player_report once for each player). Never answer about players, teams or figures from memory.',
     'When a ScoutLens term or metric is asked about (field tilt, PPDA, xG, xPts, percentile...), call define_term.',
     'When asked who plays a role, call rank_players with that position and the metrics that show the role (a false nine: strikers by key passes and xA).',
+    'Ratings: midfield six for holding midfielders, eight for box-to-box or playmakers; order_by position_rating for the best rated; one group per call.',
     `Once the results hold what the question needs, or nothing more can be fetched, reply with one of these and nothing else. ${DONE_MARKS.easy}: the answer only reads figures out of the results (a ranking by one measure, a total, a score, a date, an age, a formation), such as "who prevented the most goals", "which of those is the youngest" or "which teams press the most". ${DONE_MARKS.medium}: it sums up what the results say about one player, team, match or card, or sets two side by side, such as "how is Vardy playing", "where are Everton weakest", "compare Barkley and Sterling" or "explain this card". ${DONE_MARKS.hard}: it takes a reason, advice, a choice (which of them is better) or a replacement. When unsure, ${DONE_MARKS.hard}.`,
     GENERAL_RULE,
     DATA_LINE,
@@ -152,6 +153,7 @@ const WRITER_RULES: readonly string[] = [
   'Judgement words (elite, strong, average, weak and the like) only beside a figure the evidence labels so.',
   'Reason words (because, due to, thanks to, led to) only in a line that cites a driver figure.',
   '"Best", "most" or "worst in the league" only beside a cited rank of 1.',
+  'A rating is a score out of 100, never a percentile. A percentile among holding midfielders or box-to-box and playmakers names that group; a 6 and an 8 do different jobs. Say "highest rated", never that ratings find better players.',
   'No betting, money, injuries, predictions or certainty. Claim nothing is current or recent.',
 ];
 

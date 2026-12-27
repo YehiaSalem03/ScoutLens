@@ -20,7 +20,7 @@ const schema = z.object({
     .min(1)
     .max(60)
     .describe(
-      'e.g. form_trend, key_metrics_table, shot_map, chances_created, heatmap, gd_bridge, weak_positions, xpts_by_match, radar_overlay, metric_table, compare_context, match_stats.',
+      'e.g. form_trend, rating, key_metrics_table, shot_map, chances_created, heatmap, gd_bridge, weak_positions, xpts_by_match, radar_overlay, metric_table, compare_context, match_stats.',
     ),
   comp: z.string().max(40).optional(),
   window: z.enum(['last_5', 'last_10', 'season']).optional(),

@@ -175,6 +175,7 @@ Other choices:
 ### Where the ratings are used
 
 - **Position strength** for CB and DM_CM is the minutes-weighted mean of each player's own rating. A player with no rating carries no weight. Other groups keep the mean of the key metrics.
+- **The chat** states a player's rating and rank, ranks centre-backs, 6s and 8s one group at a time, and gives a team's CB and DM_CM strength as an average rating. For a rated midfielder, the percentiles of the rating's own stats come from the 6 or 8 pool and name it. ADR 0012 lists how the wording is checked.
 - **The frozen build** of the case study skips ratings, so its tables are unchanged.
 - **Data version.** A `ratings_id` (weights and centres) is part of `data_version`.
 - **Tables.** `player_rating` (one row per player and group), `player_rating_metric` (weight and percentile of each stat) and `midfield_style`.

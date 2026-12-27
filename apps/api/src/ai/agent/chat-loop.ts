@@ -57,6 +57,7 @@ import { difficultyOf, dodges, type Difficulty } from './difficulty';
 import { buildFollowUps } from './follow-ups';
 import { describePage, type PageContext } from './page';
 import { personaLookup, personaSuffix, type Persona } from './personas';
+import { jobsNote, listedFigures, withRatingNotes } from './rating-notes';
 import type { ToolResult } from './results';
 import { computedSummary } from './summary';
 import { evidenceText } from './tools/register';
@@ -409,7 +410,11 @@ class Turn {
       reason: stop.reason,
       fallbackCause: stop.why,
       cards: answerCards(results),
-      caveats: [...new Set(results.flatMap((r) => r.caveats))].slice(0, CHAT_LIMITS.caveats.value),
+      caveats: withRatingNotes(
+        results,
+        listedFigures(results),
+        results.flatMap((r) => r.caveats),
+      ),
     });
   }
 
@@ -542,6 +547,9 @@ function writerRequest(turn: Turn, system: string): LlmMessage[] {
   const evidence = results.map((r) => evidenceText(r, turn.state.registry, budget));
   const failed = turn.state.trace.filter((t) => !t.ok).map((t) => `${t.tool}: ${t.note}`);
   if (failed.length > 0) evidence.push(JSON.stringify({ lookups_that_failed: failed }));
+  // Told to the writer too, so the prose can say it.
+  const jobs = jobsNote(results);
+  if (jobs) evidence.push(JSON.stringify({ note: jobs }).replace(/</g, '\\u003c'));
   const earlier = turn.history
     .slice(0, -1)
     .map((m) => `${m.role === 'user' ? 'User' : 'Scout Desk'}: ${m.content}`);
@@ -703,7 +711,14 @@ async function writeAnswer({
     reason: null,
     fallbackCause: null,
     cards: answerCards(results),
-    caveats: relevantCaveats(results, answer.facts, state.registry),
+    caveats: withRatingNotes(
+      results,
+      answer.facts.flatMap((f) => {
+        const fact = state.registry.get(f.id);
+        return fact ? [{ unit: fact.unit, label: fact.evidence.field }] : [];
+      }),
+      relevantCaveats(results, answer.facts, state.registry),
+    ),
     followUps:
       input.mode?.followUps === false
         ? []

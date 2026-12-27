@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { figure } from './data/figures';
+import { figure, RATING_UNIT } from './data/figures';
 import type { ToolResult } from './results';
 import { computedSummary } from './summary';
 
@@ -66,6 +66,62 @@ describe('computedSummary', () => {
     expect(text).toContain('Alan Testman (Testford, ST) has played 2000 minutes.');
     expect(text).toContain('Strongest: xG per 90 0.61 (91st percentile)');
     expect(text).toContain('Weakest: xA per 90 0.05 (8th percentile).');
+  });
+
+  it('words a rating as a score and names the pool of a percentile', () => {
+    const rated = result('player_report', {
+      name: 'Alan Testman',
+      position_rating: {
+        rating: figure(76.6, 'Alan Testman rating', RATING_UNIT),
+        rank: figure(4, 'Alan Testman rating, rank of 36', 'rank', {
+          of: 36,
+          pool: 'holding midfielders',
+        }),
+        between_roles: true,
+        other_group: {
+          rating: figure(55.2, 'Alan Testman rating', RATING_UNIT),
+          rank: figure(3, 'Alan Testman rating, would rank, rank of 32', 'would rank', {
+            of: 32,
+            pool: 'box-to-box or playmaker midfielders',
+          }),
+        },
+      },
+      metric_groups: {
+        defending: {
+          tackles_won: figure(2.9, 'Alan Testman tackles won per 90', 'per 90', {
+            percentile: 95,
+            pool: 'holding midfielders',
+          }),
+        },
+      },
+    });
+    const text = computedSummary([rated], 1_200);
+    expect(text).toContain('Rated 77 out of 100, 4th of 36 holding midfielders.');
+    expect(text).toContain(
+      'Between roles: rated 55 out of 100 as the other kind of midfielder, and would rank 3rd of 32 box-to-box or playmaker midfielders.',
+    );
+    expect(text).toContain('2.9 (95th percentile among holding midfielders)');
+  });
+
+  it('reads a rating list with a place only for the players of that group', () => {
+    const list = result('rank_players', {
+      players: [
+        {
+          rank: figure(1, 'Alan Testman rating, rank of 36', 'rank'),
+          name: 'Alan Testman',
+          team: 'Testford',
+          position_rating: { rating: figure(90, 'x', RATING_UNIT) },
+        },
+        {
+          name: 'Bo Sample',
+          between_roles: true,
+          position_rating: { rating: figure(55, 'y', RATING_UNIT) },
+        },
+      ],
+    });
+    expect(computedSummary([list], 1_200)).toBe(
+      '1st: Alan Testman (Testford), rated 90 out of 100. Bo Sample is between roles, rated 55 out of 100.',
+    );
   });
 
   it('reads a league place as a place, not as a unit', () => {

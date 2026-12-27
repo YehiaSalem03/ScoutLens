@@ -257,5 +257,41 @@
       "title": "Shot map",
       "scope": { "view": "player", "id": 10960 }
     }
+  },
+  {
+    "id": "P1",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["How is John Stones rated as a centre-back?"]
+  },
+  {
+    "id": "P2",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["How good is N'Golo Kanté as a holding midfielder?"]
+  },
+  {
+    "id": "P3",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["What is Cesc Fàbregas's position rating?"]
+  },
+  {
+    "id": "P4",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["Is Gareth Barry a 6 or an 8, and what is the rating as each?"]
+  },
+  {
+    "id": "P5",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["Compare N'Golo Kanté and Cesc Fàbregas"]
+  },
+  {
+    "id": "P6",
+    "persona": "scouting",
+    "context": { "view": "home" },
+    "turns": ["Who are the best rated holding midfielders?"]
   }
 ]

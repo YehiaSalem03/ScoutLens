@@ -32,6 +32,12 @@ describe('data tools', () => {
     expect(rankPlayersTool.schema.safeParse({ similar_to: 'Kane' }).success).toBe(true);
   });
 
+  it('takes a midfield group and the rating order', () => {
+    const best = { midfield: 'eight', order_by: 'position_rating' };
+    expect(rankPlayersTool.schema.safeParse(best).success).toBe(true);
+    expect(rankPlayersTool.schema.safeParse({ midfield: 'ten' }).success).toBe(false);
+  });
+
   it('refuses a filter it does not know, rather than dropping it and answering something else', () => {
     expect(findMatchesTool.schema.safeParse({ team: 'Spurs', last: 3 }).success).toBe(false);
     for (const [tool, , args] of cases) {

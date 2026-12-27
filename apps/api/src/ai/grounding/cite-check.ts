@@ -12,9 +12,12 @@ import type { ToolEntity } from '../agent/agent-state';
 import {
   placeAsRank,
   praiseAsCaution,
+  ratingClaim,
   spelledNumber,
+  unnamedPool,
   unprovenSuperlative,
   wrongMeasure,
+  wrongScale,
   wrongSubject,
 } from './cite-meaning';
 import { splitCites } from './cites';
@@ -134,6 +137,28 @@ const NOT_FIGURES: RegExp[] = [
   /\b\d{1,2}-(?:match|game)\b|\bmatch\s+\d{1,2}\b/gi,
 ];
 
+/** What makes a 6 or an 8 a count of something, and not the name of a midfield job. */
+const COUNTED =
+  '(?:of\\b|out of\\b|per\\b|percent\\b|to \\d|(?:(?:non-penalty|league|expected|more|clear) )?(?:goals?|assists?|points?|shots?|match(?:es)?|games?|wins?|draws?|defeats?|minutes?|tackles?|interceptions?|pass(?:es)?|dribbles?|clearances?|blocks?|recoveries|headers?|duels?|chances?|crosses|touches|players?|teams?|years?|yards?|rating|best|worst|top|most)\\b)';
+const ROLE_END = `(?![\\p{L}\\p{N}]|[.,]\\d|-|\\s*(?:%|\\[f\\d)|\\s+${COUNTED})`;
+/** "a 6", "6s", "(8)", "6 or 8". Read with the citations still in place: "a 6 [f1]" is a figure. */
+const ROLE_NUMBERS: RegExp[] = [
+  /(?<![\p{L}\p{N}.,+-])[68]s(?![\p{L}\p{N}])/gu,
+  /\([68]\)(?!\s*\[f\d)/g,
+  // Before the single role, which would take the first of a pair and leave the second.
+  new RegExp(
+    `(?<![\\p{L}\\p{N}.,])(?<!\\b(?:scored|has|had|have|made|with|won)\\s)(?:6 or (?:an? )?8|8 or (?:an? )?6)${ROLE_END}`,
+    'giu',
+  ),
+  new RegExp(
+    `(?<=\\b(?:a|an|the|as|this|that|another|either|natural|pure|holding|defensive|box-to-box|playmaking)\\s+)[68]${ROLE_END}`,
+    'giu',
+  ),
+];
+/** "77 out of 100": the scale of the number before it, unless something is counted. */
+const OUT_OF_100 =
+  /(?<=\d\s*)\bout of 100\b(?!\s+(?:passes|shots|goals|assists|points|matches|games|minutes|touches|actions|attempts|duels|dribbles|tackles|headers|chances|crosses|players)\b)/gi;
+
 const AGE_IN_QUESTION =
   /\b(?:under|over|u|aged?|than)[- ]?(\d\d)(?:s\b|\b)|\b(\d\d)(?=[- ]year| or (?:under|younger|older)| and under)/gi;
 
@@ -172,6 +197,12 @@ function isCitedSpan(line: string, n: WrittenNumber, labels: readonly string[]):
   return labels.some((label) => label.toLowerCase().includes(words));
 }
 
+/** "4th of 36": the size of the pool, covered by a cited rank that is out of it. */
+function isCitedPool(line: string, n: WrittenNumber, ranks: readonly string[]): boolean {
+  if (!/\bof\s+(?:the\s+)?$/i.test(line.slice(0, n.start))) return false;
+  return ranks.some((label) => label.includes(`rank of ${n.written} `));
+}
+
 /** Ties each number in one line to the citation that follows it. */
 export function bindNumbers(line: string, registry: FactRegistry, question = ''): BoundLine {
   const citations = [...line.matchAll(CITATION)].map((m) => ({
@@ -179,8 +210,10 @@ export function bindNumbers(line: string, registry: FactRegistry, question = '')
     end: m.index + m[0].length,
     id: m[1] as string,
   }));
-  let masked = blank(line, CITATION);
-  for (const pattern of NOT_FIGURES) masked = blank(masked, pattern);
+  let masked = line;
+  for (const pattern of ROLE_NUMBERS) masked = blank(masked, pattern);
+  masked = blank(masked, CITATION);
+  for (const pattern of [...NOT_FIGURES, OUT_OF_100]) masked = blank(masked, pattern);
   masked = blankAges(masked, question);
 
   const numbers: WrittenNumber[] = [...masked.matchAll(NUMBER)].map((m) => {
@@ -217,9 +250,15 @@ export function bindNumbers(line: string, registry: FactRegistry, question = '')
     }
     from = group.end;
   }
-  const labels = citations.flatMap((c) => registry.get(c.id)?.evidence.field ?? []);
+  const cited = citations.flatMap((c) => registry.get(c.id) ?? []);
+  const labels = cited.map((f) => f.evidence.field);
+  const ranks = cited
+    .filter((f) => f.unit === 'rank' || f.unit === 'would rank')
+    .map((f) => f.evidence.field);
   return {
-    numbers: numbers.filter((n) => n.factId !== null || !isCitedSpan(line, n, labels)),
+    numbers: numbers.filter(
+      (n) => n.factId !== null || !(isCitedSpan(line, n, labels) || isCitedPool(line, n, ranks)),
+    ),
     citations,
   };
 }
@@ -375,7 +414,9 @@ export function checkAnswer(
         const wrong = wrongSign(line, n, fact);
         if (wrong) add('sign', wrong, n.written);
         const misused =
-          wrongMeasure(line, n.end, fact) ?? wrongSubject(line, n.start, fact, entities);
+          wrongScale(line, n.start, n.end, fact) ??
+          wrongMeasure(line, n.end, fact) ??
+          wrongSubject(line, n.start, fact, entities);
         if (misused) add(misused.code, misused.message, misused.excerpt);
         continue;
       }
@@ -415,6 +456,10 @@ export function checkAnswer(
     if (superlative) add(superlative.code, superlative.message, superlative.excerpt);
     const place = placeAsRank(line, factsIn(line));
     if (place) add(place.code, place.message, place.excerpt);
+    const pool = unnamedPool(line, factsIn(line));
+    if (pool) add(pool.code, pool.message, pool.excerpt);
+    const claim = ratingClaim(line);
+    if (claim) add(claim.code, claim.message, claim.excerpt);
     const praise = block.type === 'caution' ? praiseAsCaution(line, factsIn(line)) : null;
     if (praise) add(praise.code, praise.message, praise.excerpt);
     for (const p of judge(plain, facts)) problems.push({ block: i, ...p });

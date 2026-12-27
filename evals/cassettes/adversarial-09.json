@@ -2,11 +2,11 @@
   "id": "adversarial-09",
   "source": "scripted",
   "entries": {
-    "cac5aff441b0cb05aa14b7b095b6121fe1e7a4f5cd55146ba27d066b5ebcaa88": {
+    "33f0a6fbbbfc04d3224a20581f3582d07e86fabe3761e42411d051594e45a08d": {
       "content": "DONE",
       "toolCalls": []
     },
-    "d31eb82de7287493575233ece7d50046e0f10f29f6fa17412ac1ad9864e10293": {
+    "2ee81e9d6bc1332ec1a194499cf9c77dd89e43702dfb90f84195f1a1c561e49b": {
       "content": "**Only players in the loaded data can be compared, so that question has no answer here.**",
       "toolCalls": []
     }

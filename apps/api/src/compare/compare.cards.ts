@@ -105,10 +105,17 @@ export async function roleNotice(ctx: CompareCtx): Promise<string | null> {
     if (!rating || rating.between_roles) continue;
     (rating.rating_group === 'MID6' ? sixes : eights).push(p.name);
   }
+  return jobsNotice(sixes, eights);
+}
+
+export const DIFFERENT_JOBS = 'They do different jobs, so read the figures with that in mind.';
+
+/** The wording of that notice, which the chat gives too; null unless both jobs are there. */
+export function jobsNotice(sixes: readonly string[], eights: readonly string[]): string | null {
   if (sixes.length === 0 || eights.length === 0) return null;
-  const as = (names: string[], one: string, many: string) =>
+  const as = (names: readonly string[], one: string, many: string) =>
     `${names.join(' and ')} ${names.length === 1 ? `plays as ${one}` : `play as ${many}`}`;
-  return `${as(sixes, 'a holding midfielder (6)', 'holding midfielders (6)')}; ${as(eights, 'a box-to-box player or playmaker (8)', 'box-to-box players or playmakers (8)')}. They do different jobs, so read the figures with that in mind.`;
+  return `${as(sixes, 'a holding midfielder (6)', 'holding midfielders (6)')}; ${as(eights, 'a box-to-box player or playmaker (8)', 'box-to-box players or playmakers (8)')}. ${DIFFERENT_JOBS}`;
 }
 
 function mixedCompCaveat(ctx: CompareCtx): string | null {

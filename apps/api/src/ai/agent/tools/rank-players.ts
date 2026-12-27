@@ -34,11 +34,15 @@ const schema = z.strictObject({
     .max(80)
     .optional()
     .describe('A player name: rank only the players most like them.'),
+  midfield: z
+    .enum(['six', 'eight'])
+    .optional()
+    .describe('six: holding midfielders; eight: box-to-box or playmakers.'),
   order_by: z
     .enum(RANK_ORDERS)
     .optional()
     .describe(
-      'rate (default) is per 90 or percentage. season_total for top scorer or most assists. minutes for most played.',
+      'rate (default) is per 90 or percentage. season_total for top scorer or most assists. minutes for most played. position_rating: best rated centre-backs, or one midfield group.',
     ),
   limit: z
     .number()

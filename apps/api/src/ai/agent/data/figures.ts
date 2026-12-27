@@ -9,6 +9,9 @@
 import { TUNABLES, bandOf, displayName, type Band, type PlayerNameParts } from '@scoutlens/shared';
 import type { ToolEntity } from '../agent-state';
 
+/** A position rating is a score, not a place in the league, so it is never worded as a percentile. */
+export const RATING_UNIT = 'rating out of 100';
+
 export interface Figure {
   type: 'figure';
   value: number;
@@ -21,6 +24,10 @@ export interface Figure {
   lower?: true;
   /** Marks a figure that says why a result happened; causal wording needs one. */
   driver?: true;
+  /** Who a percentile or rank is read against when not the whole position, in words with no digits. */
+  pool?: string;
+  /** The size of the pool a rank is out of. */
+  of?: number;
 }
 
 export interface DataOutcome {
@@ -39,6 +46,8 @@ export interface FigureExtra {
   driver?: boolean;
   /** For a figure judged by something other than a percentile. */
   band?: Band | null;
+  pool?: string | undefined;
+  of?: number;
 }
 
 /** Labels are worded as a sentence would say them, because the writer copies them. */
@@ -71,6 +80,8 @@ export function figure(
     ...(extra.sample ? { sample: extra.sample } : {}),
     ...(band && extra.lower ? { lower: true } : {}),
     ...(extra.driver ? { driver: true } : {}),
+    ...(extra.pool ? { pool: extra.pool } : {}),
+    ...(extra.of !== undefined ? { of: extra.of } : {}),
   };
 }
 

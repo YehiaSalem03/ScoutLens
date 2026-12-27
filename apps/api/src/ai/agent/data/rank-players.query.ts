@@ -13,8 +13,10 @@ import {
   metricById,
   type MetricDef,
   type PositionGroupId,
+  type RatingGroupId,
 } from '@scoutlens/shared';
 import type { Db } from '../../../data/duckdb.service';
+import { RATING_PLURALS } from '../../../players/rating-card';
 import { similarQuerySchema } from '../../../similarity/similarity.schemas';
 import type { SimilarityService } from '../../../similarity/similarity.service';
 import { ToolInputError } from '../tools/types';
@@ -27,6 +29,7 @@ import {
   shownName,
   type DataOutcome,
 } from './figures';
+import { MIDFIELD_GROUPS, ratingFigure, ratingRank, seasonIsRated, type Midfield } from './ratings';
 import { findPlayer, findTeam, readPlayers, resolveComp, type PlayerRow } from './resolve';
 
 /** Season totals the catalog does not list: every goal, and finishing against xG. */
@@ -35,7 +38,7 @@ export const RANK_METRIC_IDS = [
   ...METRICS_CATALOG.map((m) => m.id),
   ...EXTRA_METRICS,
 ] as unknown as [string, ...string[]];
-export const RANK_ORDERS = ['rate', 'season_total', 'minutes'] as const;
+export const RANK_ORDERS = ['rate', 'season_total', 'minutes', 'position_rating'] as const;
 export const RANK_DEFAULT_LIMIT = 5;
 export const RANK_MAX_LIMIT = 8;
 
@@ -49,6 +52,7 @@ export interface RankPlayersArgs {
   team?: string | undefined;
   exclude_teams?: string[] | undefined;
   similar_to?: string | undefined;
+  midfield?: Midfield | undefined;
   order_by?: (typeof RANK_ORDERS)[number] | undefined;
   limit?: number | undefined;
   comp?: string | undefined;
@@ -62,6 +66,16 @@ interface MetricRow {
   total: number | null;
   per90: number | null;
   percentile: number | null;
+}
+
+/** A player's row in the one rating group a list is read in. */
+interface GroupRating {
+  player_id: number;
+  is_primary: boolean;
+  between_roles: boolean;
+  score: number;
+  rank: number;
+  pool_size: number;
 }
 
 type MetricsOf = (playerId: number, metricId: string) => MetricRow | undefined;
@@ -123,8 +137,16 @@ export async function rankPlayers(
   const ids = [...new Set(args.metrics ?? [])].slice(0, 5);
   const unknown = ids.filter((id) => !RANK_METRIC_IDS.includes(id));
   if (unknown.length > 0) throw new ToolInputError(`Unknown metric: ${unknown.join(', ')}.`);
-  if (ids.length === 0 && !args.similar_to)
+  const order = args.order_by ?? 'rate';
+  const byRating = order === 'position_rating';
+  if (ids.length === 0 && !args.similar_to && !byRating)
     throw new ToolInputError('Give metrics, similar_to or both.');
+  if (args.midfield && args.position?.length && !args.position.includes('DM_CM'))
+    throw new ToolInputError('midfield is for position DM_CM only.');
+  if (byRating && !args.midfield && args.position?.join() !== 'CB')
+    throw new ToolInputError(
+      "Ratings rank one group at a time: give position ['CB'], or midfield six or eight.",
+    );
 
   const entities = new Entities();
   const caveats: string[] = [];
@@ -165,11 +187,28 @@ export async function rankPlayers(
   const restricted = ids
     .map((id) => metricById(id))
     .filter((d) => d && (d.polarity === 'lower_better' || d.groups.join() === 'GK'));
-  const positions = args.position?.length
-    ? args.position
-    : restricted.length > 0
-      ? [...new Set(restricted.flatMap((d) => d!.groups))]
+  const positions: PositionGroupId[] | undefined = args.midfield
+    ? ['DM_CM']
+    : args.position?.length
+      ? args.position
+      : restricted.length > 0
+        ? [...new Set(restricted.flatMap((d) => d!.groups))]
+        : undefined;
+
+  const ratingGroup: RatingGroupId | undefined = args.midfield
+    ? MIDFIELD_GROUPS[args.midfield]
+    : byRating
+      ? 'CB'
       : undefined;
+  if (ratingGroup && !(await seasonIsRated(db, comp)))
+    throw new ToolInputError('This data has no position ratings.');
+  const ratings = ratingGroup
+    ? await readGroup(db, comp, ratingGroup)
+    : new Map<number, GroupRating>();
+  // A midfield pool is narrower than the stored percentiles' pool, so it is read and named.
+  const inPool = args.midfield
+    ? await readPoolPercentiles(db, comp, ratingGroup!)
+    : new Map<string, number | null>();
 
   const filtered = (await readPlayers(db, comp)).filter(
     (p) =>
@@ -178,6 +217,8 @@ export async function rankPlayers(
       (!positions || (p.position_group !== null && positions.includes(p.position_group))) &&
       (team === undefined || p.team_id === team) &&
       (p.team_id === null || !excluded.has(p.team_id)) &&
+      // A player between roles has a row in both midfield groups, so is on both lists.
+      (!ratingGroup || ratings.has(p.player_id)) &&
       (!target || similarity.has(p.player_id)),
   );
   const ageLimited = args.age_min !== undefined || args.age_max !== undefined;
@@ -208,7 +249,6 @@ export async function rankPlayers(
   const metrics: MetricsOf = (player, id) => byKey.get(`${player}|${id}`);
   const goals = ids.includes('goals') ? await readGoals(db, comp) : new Map<number, number>();
 
-  const order = args.order_by ?? 'rate';
   const readers = ids.map((id) => reader(id, order === 'season_total', metrics, goals));
   const pool = aged.filter((p) => readers.every((r) => r.value(p.player_id) !== null));
   const unranked = aged.length - pool.length;
@@ -219,7 +259,9 @@ export async function rankPlayers(
   if (minMinutes < TUNABLES.metrics.minMinutesLeague.value)
     caveats.push('Players with few minutes have no per 90 figures, so most cannot be ranked.');
 
-  const sorted = sortPool(pool, readers, order, similarity);
+  const sorted = byRating
+    ? sortByRating(pool, ratings)
+    : sortPool(pool, readers, order, similarity);
   const limit = Math.min(args.limit ?? RANK_DEFAULT_LIMIT, RANK_MAX_LIMIT);
   if (target) entities.player(target.player_id, shownName(target));
 
@@ -243,21 +285,43 @@ export async function rankPlayers(
         totals[r.id] = figure(r.value(p.player_id), `${name} ${r.label}`, unit, { sample });
         continue;
       }
+      const key = `${p.player_id}|${r.id}`;
+      const narrow = inPool.has(key);
       figures[r.id] = figure(
         r.rate ? r.value(p.player_id) : m?.per90,
         `${name} ${r.label}${r.rate ? '' : ' per 90'}`,
         r.def.unit,
-        { percentile: m?.percentile, sample, lower: r.def.polarity === 'lower_better' },
+        {
+          percentile: narrow ? inPool.get(key) : m?.percentile,
+          pool: narrow ? RATING_PLURALS[ratingGroup!] : undefined,
+          sample,
+          lower: r.def.polarity === 'lower_better',
+        },
       );
       if (order === 'season_total' && !r.rate)
         totals[r.id] = figure(m?.total, `${name} ${r.label} in the season`, 'season total');
     }
+    const rating = ratings.get(p.player_id);
+    const ranked = rating && { ...rating, rating_group: ratingGroup! };
+    const rated = byRating &&
+      ranked && {
+        rating: ratingFigure(name, ratingGroup!, ranked.score),
+        ...(ranked.is_primary
+          ? { rank: ratingRank(name, ranked, true) }
+          : { would_rank: ratingRank(name, ranked, false) }),
+      };
+    // In rating order the only rank is the rating's own, and a player of the other group has none.
+    const place = byRating
+      ? ranked?.is_primary
+        ? ratingRank(name, ranked, true)
+        : null
+      : figure(
+          i + 1,
+          `${name} place on ${names}, ${narrowed ? 'place' : 'rank'} of ${sorted.length}`,
+          narrowed ? 'place' : 'rank',
+        );
     return {
-      rank: figure(
-        i + 1,
-        `${name} place on ${names}, ${narrowed ? 'place' : 'rank'} of ${sorted.length}`,
-        narrowed ? 'place' : 'rank',
-      ),
+      ...(place ? { rank: place } : {}),
       name,
       team: entities.team(p.team_id, p.team),
       position: p.position_group,
@@ -265,6 +329,8 @@ export async function rankPlayers(
       age: ageFigure(p.age, name),
       minutes: figure(p.minutes, `${name} minutes`, 'minutes'),
       ...(sample ? { sample } : {}),
+      ...(rating?.between_roles ? { between_roles: true } : {}),
+      ...(rated ? { position_rating: rated } : {}),
       ...(target
         ? {
             similarity: figure(
@@ -278,10 +344,13 @@ export async function rankPlayers(
     };
   });
 
+  const rankedOn = byRating ? 'position rating' : names;
   return {
     title: target
-      ? `Players like ${shownName(target)}${names ? ` ranked on ${names}` : ''}`
-      : `Ranked players on ${names}`,
+      ? `Players like ${shownName(target)}${rankedOn ? ` ranked on ${rankedOn}` : ''}`
+      : byRating
+        ? `Best rated ${RATING_PLURALS[ratingGroup!]}`
+        : `Ranked players on ${names}`,
     data: {
       matched: figure(pool.length, 'players matching the filters', 'players'),
       ordering: describeOrder(readers, order),
@@ -291,6 +360,41 @@ export async function rankPlayers(
     entities: entities.all(),
     caveats,
   };
+}
+
+async function readGroup(
+  db: Db,
+  comp: string,
+  group: RatingGroupId,
+): Promise<Map<number, GroupRating>> {
+  const rows = await db.all<GroupRating>(
+    `SELECT player_id::INTEGER AS player_id, is_primary, between_roles, score,
+            rank::INTEGER AS rank, pool_size::INTEGER AS pool_size
+     FROM player_rating WHERE comp_season = ? AND rating_group = ?`,
+    [comp, group],
+  );
+  return new Map(rows.map((r) => [r.player_id, r]));
+}
+
+/** The pool percentile of every stat of the group's rating, keyed by player and metric. */
+async function readPoolPercentiles(
+  db: Db,
+  comp: string,
+  group: RatingGroupId,
+): Promise<Map<string, number | null>> {
+  const rows = await db.all<{ player_id: number; metric_id: string; percentile: number | null }>(
+    `SELECT player_id::INTEGER AS player_id, metric_id, percentile
+     FROM player_rating_metric WHERE comp_season = ? AND rating_group = ?`,
+    [comp, group],
+  );
+  return new Map(rows.map((r) => [`${r.player_id}|${r.metric_id}`, r.percentile]));
+}
+
+function sortByRating(pool: PlayerRow[], ratings: Map<number, GroupRating>): PlayerRow[] {
+  const score = (p: PlayerRow) => ratings.get(p.player_id)!.score;
+  return [...pool].sort(
+    (a, b) => score(b) - score(a) || b.minutes - a.minutes || a.player_id - b.player_id,
+  );
 }
 
 function sortPool(
@@ -328,6 +432,7 @@ function sortPool(
 
 function describeOrder(readers: Reader[], order: (typeof RANK_ORDERS)[number]): string {
   if (order === 'minutes') return 'most minutes first';
+  if (order === 'position_rating') return 'highest position rating first';
   if (readers.length === 0) return 'most similar first';
   if (readers.length > 1)
     return "by each player's weakest of these metrics, so the first names are good at all of them";

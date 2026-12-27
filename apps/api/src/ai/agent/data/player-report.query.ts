@@ -6,8 +6,9 @@
  * rebuilt from the match rows: minutes come from every match played and totals from the sparse
  * metric rows, so a match with none of an action still counts in the per 90.
  */
-import { TUNABLES, metricById } from '@scoutlens/shared';
+import { TUNABLES, metricById, ratingMetricIds } from '@scoutlens/shared';
 import type { Db } from '../../../data/duckdb.service';
+import { RATING_PLURALS } from '../../../players/rating-card';
 import { similarQuerySchema } from '../../../similarity/similarity.schemas';
 import {
   ageFigure,
@@ -19,6 +20,7 @@ import {
   type DataOutcome,
 } from './figures';
 import type { Similar } from './rank-players.query';
+import { playerRating } from './ratings';
 import { findPlayer, type PlayerRow } from './resolve';
 
 export interface PlayerReportArgs {
@@ -106,21 +108,31 @@ export async function playerReport(
   );
   const by = new Map(rows.map((r) => [r.metric_id, r]));
   const group = p.position_group;
+  const rated = await playerRating(db, p, name);
+  const primary = rated?.primary;
+  const ratingStats = primary ? ratingMetricIds(primary.rating_group) : [];
+  // A 6 or an 8 is ranked against that pool on the rating's stats, as on the player page.
+  const narrow = primary && primary.rating_group !== 'CB' ? primary : undefined;
+  const unlisted = ratingStats.filter((id) => !Object.values(GROUPS).some((g) => g.includes(id)));
 
   const groups: Record<string, Record<string, unknown>> = {};
   for (const [title, ids] of Object.entries(GROUPS)) {
     const figures: Record<string, unknown> = {};
-    for (const id of ids) {
+    // Every stat behind the rating is listed, whether or not the report's own lists have it.
+    for (const id of title === 'defending' ? [...ids, ...unlisted] : ids) {
       const m = by.get(id);
       const def = metricById(id);
-      if (!m || !def || !group || !def.groups.includes(group)) continue;
+      if (!m || !def || !group || !(def.groups.includes(group) || ratingStats.includes(id)))
+        continue;
+      const inPool = narrow?.metrics.get(id);
       const label = inSentence(def.label);
       const rate = def.kind === 'rate';
       // Under the minutes bar a count keeps only its season total.
       const f =
         rate || m.per90 !== null
           ? figure(rate ? m.total : m.per90, `${name} ${label}${rate ? '' : ' per 90'}`, def.unit, {
-              percentile: m.percentile,
+              percentile: inPool ? inPool.percentile : m.percentile,
+              pool: inPool && RATING_PLURALS[narrow!.rating_group],
               sample,
               lower: def.polarity === 'lower_better',
             })
@@ -158,7 +170,12 @@ export async function playerReport(
       minutes: figure(p.minutes, `${name} minutes`, 'minutes'),
       matches: figure(p.matches, `${name} matches`, 'matches'),
       ...(sample ? { sample } : {}),
-      percentiles_against: group ? `players in position ${group}` : null,
+      ...(rated ? { position_rating: rated.field } : {}),
+      percentiles_against: narrow
+        ? `all midfielders, except where a figure names ${RATING_PLURALS[narrow.rating_group]}`
+        : group
+          ? `players in position ${group}`
+          : null,
       metric_groups: groups,
       ...(finishing ? { finishing } : {}),
       ...(halves ? { season_halves: halves } : {}),

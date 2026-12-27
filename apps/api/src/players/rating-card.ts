@@ -102,16 +102,23 @@ export async function widerPoolNote(ctx: PlayerCtx): Promise<string | null> {
 export const ratingWeights = (group: RatingGroupId): RatingWeight[] =>
   RATINGS[group].parts.flatMap((part) => [...part.weights]);
 
-/** Why a player has no rating, in words. */
-async function unratedReason(ctx: PlayerCtx): Promise<string> {
-  const groups = ratingGroupsOf(ctx.positionGroup);
-  if (groups.length === 0) return 'Ratings cover centre-backs and midfielders only.';
-  const [comp] = await ctx.db.all<{ kind: string | null }>(
+/** The minutes a season needs before a rating, which depends on the kind of competition. */
+export async function ratingBar(db: Db, compSeason: string): Promise<number> {
+  const [comp] = await db.all<{ kind: string | null }>(
     'SELECT kind FROM competitions WHERE comp_season = ?',
-    [ctx.compSeason],
+    [compSeason],
   );
   const { minMinutesTournament, minMinutesLeague } = TUNABLES.metrics;
-  const bar = (comp?.kind === 'tournament' ? minMinutesTournament : minMinutesLeague).value;
+  return (comp?.kind === 'tournament' ? minMinutesTournament : minMinutesLeague).value;
+}
+
+/** Why a player has no rating, in words. */
+export async function unratedReason(
+  ctx: Pick<PlayerCtx, 'db' | 'compSeason' | 'positionGroup' | 'minutes'>,
+): Promise<string> {
+  const groups = ratingGroupsOf(ctx.positionGroup);
+  if (groups.length === 0) return 'Ratings cover centre-backs and midfielders only.';
+  const bar = await ratingBar(ctx.db, ctx.compSeason);
   if (ctx.minutes < bar) {
     return `A rating needs ${bar} minutes in the season; this player has ${Math.round(ctx.minutes)}.`;
   }

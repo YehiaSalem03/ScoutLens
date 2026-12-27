@@ -7,7 +7,7 @@
  * holds it to that.
  */
 import { bandOf, ordinal, type Band, type FactKind } from '@scoutlens/shared';
-import { isFigure, type DataOutcome, type Figure } from '../agent/data/figures';
+import { isFigure, RATING_UNIT, type DataOutcome, type Figure } from '../agent/data/figures';
 import type { FactRegistry } from './facts';
 
 /** One word per band, each one the judgement lexicon accepts for that band. */
@@ -57,22 +57,36 @@ function citeFigure(f: Figure, registry: FactRegistry, handle: string): string {
       ...(f.sample ? { lowSample: true } : {}),
     }).id;
 
+  // A pool narrower than the position is named in the label too, which the answer check reads.
+  const among = f.pool ? ` among ${f.pool}` : '';
+  const percentileLabel = f.pool
+    ? `${f.label.replace(/, percentile$/, '')}, percentile${among}`
+    : `${f.label}, percentile`;
+
   if (isPercentile) {
     const whole = Math.round(f.value);
-    const id = register(f.value, String(whole), f.unit, f.label);
-    return `${ordinal(whole)} percentile [${id}]${band ? ` (${BAND_WORDS[band]})` : ''}`;
+    const id = register(f.value, String(whole), f.unit, f.pool ? percentileLabel : f.label);
+    return `${ordinal(whole)} percentile${among} [${id}]${band ? ` (${BAND_WORDS[band]})` : ''}`;
   }
 
-  const display = formatFigure(f.value);
+  // A rating shows as a whole number, as on the player page.
+  const rating = f.unit === RATING_UNIT;
+  const display = rating ? String(Math.round(f.value)) : formatFigure(f.value);
   const id = register(f.value, display, f.unit, f.label);
-  if (f.unit === 'rank' || f.unit === 'place')
-    return `${ordinal(f.value)} [${id}]${f.band ? ` (${BAND_WORDS[f.band]})` : ''}`;
+  const word = f.band ? ` (${BAND_WORDS[f.band]})` : '';
+  if (rating) return `${display} out of 100 [${id}]${word}`;
+  if (f.unit === 'rank' || f.unit === 'place' || f.unit === 'would rank') {
+    const size = f.of === undefined ? '' : ` of ${f.of} ${f.pool}`;
+    return `${ordinal(f.value)} [${id}]${size}${word}`;
+  }
   const main = `${display}${f.unit === '%' ? '%' : ''} [${id}]${UNIT_WORDS[f.unit] ?? ''}`;
   const notes: string[] = [];
   if (f.percentile !== undefined) {
     const whole = Math.round(f.percentile);
-    const rank = register(f.percentile, String(whole), 'percentile', `${f.label}, percentile`);
-    notes.push(`${ordinal(whole)} percentile [${rank}]${band ? `, ${BAND_WORDS[band]}` : ''}`);
+    const rank = register(f.percentile, String(whole), 'percentile', percentileLabel);
+    notes.push(
+      `${ordinal(whole)} percentile${among} [${rank}]${band ? `, ${BAND_WORDS[band]}` : ''}`,
+    );
   }
   if (f.lower) notes.push('fewer is better here, and the percentile already counts that');
   if (f.sample) notes.push(f.sample);

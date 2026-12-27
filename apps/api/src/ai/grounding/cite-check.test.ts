@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ToolEntity } from '../agent/agent-state';
 import { figure } from '../agent/data/figures';
+import { ratingEntry } from '../agent/data/ratings';
 import { checkAnswer, parseAnswer } from './cite-check';
 import { annotate } from './cites';
 import { FactRegistry } from './facts';
@@ -293,5 +294,140 @@ describe('a span of matches', () => {
       'number',
     );
     expect(read('Alan Testman scored in 5 matches, with 1.06 [f1] xG per 90.')).toContain('number');
+  });
+});
+
+describe('position ratings', () => {
+  const rated = new FactRegistry();
+  // f1..f11, in this order.
+  annotate(
+    {
+      data: {
+        six: ratingEntry('Alan Testman', {
+          rating_group: 'MID6',
+          score: 77,
+          rank: 1,
+          pool_size: 36,
+          is_primary: true,
+          defending: null,
+          on_ball: null,
+        }),
+        tackles: figure(2.9, 'Alan Testman tackles won per 90', 'per 90', {
+          percentile: 95,
+          pool: 'holding midfielders',
+        }),
+        eight: ratingEntry('Boris Sample', {
+          rating_group: 'MID8',
+          score: 64,
+          rank: 4,
+          pool_size: 30,
+          is_primary: true,
+          defending: null,
+          on_ball: null,
+        }),
+        passing: figure(5.1, 'Boris Sample progressive passes per 90', 'per 90', {
+          percentile: 90,
+          pool: 'box-to-box or playmaker midfielders',
+        }),
+        goals: figure(8, 'Alan Testman goals', 'goals'),
+        other: ratingEntry('Boris Sample', {
+          rating_group: 'MID6',
+          score: 41,
+          rank: 1,
+          pool_size: 37,
+          is_primary: false,
+          defending: null,
+          on_ball: null,
+        }),
+      },
+    },
+    rated,
+  );
+  const found = (line: string) =>
+    checkAnswer(`**A verdict.**\n- ${line}`, rated, entities, names, '').map((p) => p.code);
+
+  it('writes the figures the rules are tried on', () => {
+    expect(rated.all().map((f) => f.display)).toEqual([
+      '77',
+      '1',
+      '2.9',
+      '95',
+      '64',
+      '4',
+      '5.1',
+      '90',
+      '8',
+      '41',
+      '1',
+    ]);
+  });
+
+  it.each([
+    'Alan Testman is rated 77 out of 100 [f1].',
+    'Alan Testman is rated 77 [f1] out of 100.',
+    'Alan Testman, a 6, is 1st [f2] of 36 holding midfielders.',
+    'Boris Sample is 4th [f6] of 30 box-to-box or playmaker midfielders.',
+    'Alan Testman is in the 95th percentile [f4] among holding midfielders.',
+    'Alan Testman wins 2.9 [f3] tackles per 90, 95th percentile [f4] among 6s.',
+    'Boris Sample makes 5.1 [f7] progressive passes, 90th percentile [f8] among 8s.',
+    'Alan Testman is the highest rated holding midfielder in the league, 1st [f2] of 36.',
+    'Boris Sample would rank 1st [f11] of 37 holding midfielders.',
+    'Alan Testman has a better rating, 77 out of 100 [f1].',
+    'ScoutLens rates Alan Testman 77 out of 100 [f1].',
+    'ScoutLens found no player, and the ratings do not pick better players.',
+    'Nothing shows that the ratings find better players.',
+    'There is no evidence the ratings pick better players.',
+  ])('accepts %s', (line) => {
+    expect(found(line)).toEqual([]);
+  });
+
+  it.each([
+    ['Alan Testman is in the 77th percentile [f1].', 'measure'],
+    ['Alan Testman has a percentile of 77 [f1].', 'measure'],
+    ['Alan Testman is at 77% [f1].', 'measure'],
+    ['Alan Testman scores 95 out of 100 [f4] among 6s.', 'measure'],
+    ['Alan Testman is rated 95 [f4] among 6s.', 'measure'],
+    ['Alan Testman has a rating of 95 [f4] among 6s.', 'measure'],
+    ['Alan Testman is in the 95th percentile [f4].', 'measure'],
+    ['Boris Sample makes 5.1 [f7] progressive passes, 90th percentile [f8].', 'measure'],
+    ['Alan Testman is 1st [f2] of 40 holding midfielders.', 'number'],
+    ['Alan Testman is one of 36 holding midfielders, rated 77 out of 100 [f1].', 'number'],
+    ['Alan Testman is the best holding midfielder in the league, 1st [f2].', 'superlative'],
+    ['Boris Sample is the highest rated 6 in the league, 1st [f11] of 37.', 'superlative'],
+    ['The ratings pick better players.', 'banned'],
+    ['There is no doubt the ratings pick better players.', 'banned'],
+    ['They are not cheap, but the ratings pick better players.', 'banned'],
+    ['The ratings are proven, and 77 out of 100 [f1] is high.', 'banned'],
+    ['ScoutLens found Alan Testman.', 'banned'],
+  ])('refuses %s', (line, code) => {
+    expect(found(line)).toContain(code);
+  });
+
+  it.each([
+    'He is a 6.',
+    'He is an 8 rather than a 6.',
+    'The 6s and 8s are ranked apart.',
+    'A midfielder (6) and a midfielder (8).',
+    'He can be a holding 6.',
+    'He is read as a 6 or 8.',
+    'He plays as No. 6.',
+  ])('reads a role in "%s" as no figure', (line) => {
+    expect(found(line)).toEqual([]);
+  });
+
+  it.each([
+    'He scored 6.',
+    'He has 8 goals.',
+    'They had a 6 goal lead.',
+    'It was an 8-goal season.',
+    'He is 8 of 10.',
+    'He averages 0.8 a match.',
+    'He made 77 out of 100 passes.',
+  ])('still wants a citation in "%s"', (line) => {
+    expect(found(line)).toContain('number');
+  });
+
+  it('takes a cited 8 as the figure it is', () => {
+    expect(found('Alan Testman has a 8 [f9] goals.')).toEqual([]);
   });
 });

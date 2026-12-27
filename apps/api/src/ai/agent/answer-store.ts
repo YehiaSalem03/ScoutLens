@@ -46,7 +46,7 @@ const sha = (parts: unknown): string =>
  * shape change in a way that makes an earlier answer one we would no longer give.
  */
 export const ANSWER_VERSION = sha([
-  2,
+  3,
   lookupBrief(),
   writerBrief(true),
   ...PERSONAS.map((p) => [personaLookup(p), personaSuffix(p)]),

@@ -6,16 +6,24 @@
  * direction put in words so a sign cannot be read the wrong way round.
  */
 import { blockMarks } from './block-marks';
-import { formationLabel } from '@scoutlens/shared';
+import {
+  formationLabel,
+  type Band,
+  type PositionGroupId,
+  type RatingGroupId,
+} from '@scoutlens/shared';
 import type { Db, SqlValue } from '../../../data/duckdb.service';
-import type { TeamSeasonRow } from '../../../teams/context';
+import { ratingGroupsOf } from '../../../players/rating-card';
+import { POSITION_LABELS, type TeamSeasonRow } from '../../../teams/context';
 import { gdBridge } from '../../../teams/gd-bridge';
+import { statusOf, type PositionStatus } from '../../../teams/weak-positions';
 import { ToolInputError } from '../tools/types';
 import {
   rankBand,
   SET_PIECE_WORDS,
   Entities,
   figure,
+  RATING_UNIT,
   shownName,
   type DataOutcome,
   type Figure,
@@ -26,6 +34,13 @@ export interface TeamReportArgs {
   name: string;
   comp?: string | undefined;
 }
+
+/** The band word that says what the team page's status says. */
+const STATUS_BANDS: Record<PositionStatus, Band> = {
+  weak: 'below_average',
+  typical: 'average',
+  strong: 'good',
+};
 
 const BLOCK_SIZE = 5;
 const KEY_PLAYERS = 3;
@@ -145,12 +160,22 @@ export async function teamReport(db: Db, args: TeamReportArgs): Promise<DataOutc
      GROUP BY f.formation ORDER BY n DESC, f.formation LIMIT 3`,
     [id, comp],
   );
-  const positions = await db.all<{ position_group: string; percentile: number | null }>(
+  const positions = await db.all<{
+    position_group: PositionGroupId;
+    percentile: number | null;
+  }>(
     `SELECT position_group, weighted_percentile AS percentile FROM position_strength
      WHERE team_id = ? AND comp_season = ?
      ORDER BY weighted_percentile DESC NULLS LAST, position_group`,
     [id, comp],
   );
+  // Where the build rated centre-backs or midfielders, their strength is an average rating.
+  const rated = await db.all<{ rating_group: RatingGroupId }>(
+    'SELECT DISTINCT rating_group FROM player_rating WHERE comp_season = ? AND is_primary',
+    [comp],
+  );
+  const onRating = (position: PositionGroupId) =>
+    ratingGroupsOf(position).some((g) => rated.some((r) => r.rating_group === g));
   const setPieces = await db.all<{
     side: 'for' | 'against';
     shots: number;
@@ -313,10 +338,28 @@ export async function teamReport(db: Db, args: TeamReportArgs): Promise<DataOutc
         formation: formationLabel(f.formation),
         matches: own(f.n, `matches in a ${formationLabel(f.formation)}`, 'matches'),
       })),
-      position_strength_best_first: positions.map((r) => ({
-        position: r.position_group,
-        percentile: own(r.percentile, `${r.position_group} strength percentile`, 'percentile'),
-      })),
+      position_strength_best_first: positions.map((r) =>
+        onRating(r.position_group)
+          ? {
+              position: r.position_group,
+              rating: figure(
+                r.percentile,
+                `${team} ${POSITION_LABELS[r.position_group].toLowerCase()} average rating`,
+                RATING_UNIT,
+                {
+                  band: r.percentile === null ? null : STATUS_BANDS[statusOf(r.percentile)],
+                },
+              ),
+            }
+          : {
+              position: r.position_group,
+              percentile: own(
+                r.percentile,
+                `${r.position_group} strength percentile`,
+                'percentile',
+              ),
+            },
+      ),
       set_pieces: Object.fromEntries(
         setPieces.map((r) => [
           r.side,

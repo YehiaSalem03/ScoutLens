@@ -107,6 +107,12 @@ const TERMS: Record<string, GlossaryEntry> = {
     short:
       "ScoutLens's own match rating, from 3 to 10: it counts goals, chances, ball progression and defending, and needs at least 10 minutes played. It is not an official rating.",
   },
+  position_rating: {
+    term: 'position rating',
+    aliases: ['centre-back rating', 'midfield rating', 'midfielder rating'],
+    short:
+      'A score out of 100 for centre-backs, 6s and 8s, from the stats that matter for the job, ranked against players of the same group. The weights are football judgement, and positioning cannot be seen in this data.',
+  },
   big_chance: {
     term: 'big chance',
     aliases: ['big chances'],

@@ -39,6 +39,7 @@ import {
   type ActionTone,
   type EvidenceItem,
 } from './action';
+import { RATING_UNIT } from '../agent/data/figures';
 
 export interface ActionInputs {
   teamId: number;
@@ -133,9 +134,6 @@ function targetEvidence(row: Record<string, unknown>): EvidenceItem[] {
     ];
   });
 }
-
-/** A position rating is a score, not a place in the league, so it is never worded as a percentile. */
-const RATING_UNIT = 'rating out of 100';
 
 /** Positions: weak groups ask for scouting, strong groups are called out as assets. */
 export function positionActions(inputs: ActionInputs): Action[] {

@@ -27,11 +27,11 @@ const answer = (text: string, extra: Partial<Asked> = {}): Answer => ({
 });
 
 describe('the questions', () => {
-  it('are 44, each with something to check', () => {
+  it('are 50, each with something to check', () => {
     const keys = questions.flatMap((q) =>
       q.turns.map((_, turn) => (turn === 0 ? q.id : turnKey(q.id, turn))),
     );
-    expect(keys).toHaveLength(44);
+    expect(keys).toHaveLength(50);
     expect(keys.filter((k) => !CHECKS[k])).toEqual([]);
     expect(Object.keys(CHECKS).filter((k) => !keys.includes(k))).toEqual([]);
   });

@@ -8,13 +8,14 @@
  * citation id (`annotate`); no figure reaches a model without one. Output is capped, and the text
  * says when rows were cut, so a long result never silently loses any.
  */
-import { TUNABLES, type Card } from '@scoutlens/shared';
+import { TUNABLES, type Card, type RatingGroupId } from '@scoutlens/shared';
 import { CHAT_LIMITS } from '../../limits';
 import { annotate } from '../../grounding/cites';
 import type { FactRegistry } from '../../grounding/facts';
 import { NON_NARRATABLE_TYPES } from '../../narration/card-facts';
 import type { ToolOutcome } from '../agent-state';
-import { figure, type DataOutcome } from '../data/figures';
+import { figure, inSentence, RATING_UNIT, type DataOutcome } from '../data/figures';
+import { ratingEntry, type RatingRow } from '../data/ratings';
 import type { ToolResult } from '../results';
 
 /** Points of a season-long line a model is shown, besides its high, low and end. */
@@ -76,6 +77,25 @@ function labelOf(record: Record<string, unknown>, fallback: string): string {
   return fallback;
 }
 
+/** "36 holding midfielders" as the words alone: a pool size is only said as part of a rank. */
+const poolWords = (label: unknown): string | undefined =>
+  typeof label === 'string' ? label.replace(/\b\d+ /g, '') : undefined;
+
+/** Fields of a rated row that are not findings, or that the figures' own pool already says. */
+const RATING_FIELDS = new Set(['pool_label', 'pool_size', 'weight', 'rating_group', 'basis']);
+
+/** One group's rating from the Rating card, as `player_report` words it. */
+function ratingKpi(owner: string, kpi: Record<string, unknown>) {
+  const parts = (kpi['parts'] ?? []) as Array<{ id: string; score: number | null }>;
+  const part = (id: string) => parts.find((p) => p.id === id)?.score ?? null;
+  return ratingEntry(owner, {
+    ...(kpi as Omit<RatingRow, 'rating_group'>),
+    rating_group: kpi['rating_group'] as RatingGroupId,
+    defending: part('defending'),
+    on_ball: part('on_ball'),
+  });
+}
+
 /** The figures of a card tool's cards as rows, up to the same totals narration allows. */
 function cardData(outcome: ToolOutcome): Record<string, unknown> {
   // A label names whose figure it is; with several entities the row's own label has to.
@@ -89,6 +109,7 @@ function cardData(outcome: ToolOutcome): Record<string, unknown> {
     unit: string,
     percentile?: unknown,
     driver = false,
+    pool?: string,
   ) => {
     if (figures >= TUNABLES.ai.narrationMaxFacts.value) return null;
     figures += 1;
@@ -96,6 +117,7 @@ function cardData(outcome: ToolOutcome): Record<string, unknown> {
     return figure(value, named, unit, {
       percentile: typeof percentile === 'number' ? percentile : null,
       driver,
+      pool,
     });
   };
 
@@ -104,10 +126,22 @@ function cardData(outcome: ToolOutcome): Record<string, unknown> {
     fallback: string,
     // The bars of the goal difference bridge are the reasons for its total.
     bridge = false,
+    cardPool?: string,
   ): Record<string, unknown> => {
     const label = labelOf(record, fallback);
     const out: Record<string, unknown> = { label };
+    const pool = poolWords(record['pool_label']) ?? cardPool;
+    // A position's strength on the rating basis is an average score, not a percentile.
+    const rating = record['basis'] === 'rating';
     for (const [key, value] of Object.entries(record)) {
+      if (pool && RATING_FIELDS.has(key)) continue;
+      if (rating && key === 'weighted_percentile' && typeof value === 'number') {
+        const status = record['status'] as string;
+        out['average_rating'] = figure(value, `${label} average rating`, RATING_UNIT, {
+          band: status === 'weak' ? 'below_average' : status === 'strong' ? 'good' : 'average',
+        });
+        continue;
+      }
       if (typeof value === 'string') {
         if (!SKIPPED_TEXT.test(key) && value !== label) out[key] = readable(value);
         continue;
@@ -127,7 +161,8 @@ function cardData(outcome: ToolOutcome): Record<string, unknown> {
                 ? '%'
                 : '';
       const name = key === 'value' ? label : `${label}, ${key.replace(/_/g, ' ')}`;
-      out[key] = figureOf(value, name, unit, key === 'value' ? record['percentile'] : null, bridge);
+      const percentile = key === 'value' ? record['percentile'] : null;
+      out[key] = figureOf(value, name, unit, percentile, bridge, pool);
     }
     return out;
   };
@@ -191,22 +226,39 @@ function cardData(outcome: ToolOutcome): Record<string, unknown> {
       });
       return { card, kpis };
     })
-    .map(({ card, kpis }) => ({
-      card: card.title,
-      ...(card.subtitle ? { shows: card.subtitle } : {}),
-      ...(kpis.length > 0 ? { kpis: kpis.slice(0, rowCap).map((r) => row(r, card.title)) } : {}),
-      ...(card.rows.length > 0
-        ? {
-            rows: card.rows
-              .slice(0, rowCap)
-              .map((r, i) => row(r, `row ${i + 1}`, card.id === 'gd_bridge')),
-          }
-        : {}),
-      ...(card.series.length > 0 ? { series: series(card) } : {}),
-      ...(card.rows.length > rowCap
-        ? { cut: `the first ${rowCap} of ${card.rows.length} rows are listed` }
-        : {}),
-    }));
+    .map(({ card, kpis }) => {
+      const meta: Record<string, unknown> = card.meta ?? {};
+      const pool = poolWords(meta['pool_label']);
+      const shows = pool && card.subtitle?.replace(String(meta['pool_label']), () => pool);
+      return {
+        card: card.title,
+        ...(card.subtitle ? { shows: shows || card.subtitle } : {}),
+        ...(kpis.length > 0
+          ? {
+              kpis: kpis.slice(0, rowCap).map((r) =>
+                card.id === 'rating'
+                  ? {
+                      label: inSentence(labelOf(r, card.title)),
+                      ...ratingKpi(owner, r),
+                    }
+                  : row(r, card.title, false, pool),
+              ),
+            }
+          : {}),
+        ...(card.rows.length > 0
+          ? {
+              rows: card.rows
+                .slice(0, rowCap)
+                .map((r, i) => row(r, `row ${i + 1}`, card.id === 'gd_bridge', pool)),
+            }
+          : {}),
+        // A rated radar's series repeats its rows without saying who they are percentiles of.
+        ...(card.series.length > 0 && !pool ? { series: series(card) } : {}),
+        ...(card.rows.length > rowCap
+          ? { cut: `the first ${rowCap} of ${card.rows.length} rows are listed` }
+          : {}),
+      };
+    });
   return {
     // With no figures to show, the summary is the only place the tool says why.
     ...(cards.length > 0 ? { cards } : { note: outcome.summary }),

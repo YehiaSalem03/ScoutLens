@@ -57,6 +57,7 @@ const team = (sql: string, min = 1) => ({ sql, min, kind: 'team' as const });
 
 const CHANCES = ['chance', 'xg', 'expected', 'shot'];
 const REASONS = ['xg', 'expected', 'chance', 'defen', 'finishing', 'conced', 'goalkeep'];
+const OUT_OF_100 = ['out of 100'];
 const MIDFIELD = `'AM_W', 'DM_CM'`;
 const LAST_ARSENAL = `SELECT t.name AS value FROM team_match tm
   JOIN matches m USING (match_id) JOIN teams t ON t.team_id = tm.opp_id
@@ -196,4 +197,17 @@ export const CHECKS: Readonly<Record<string, Check>> = {
   C2: { names: player(playerById(10960)), words: ['match', 'form', 'game'] },
   C3: { names: team(teamNamed('Leicester City')), words: REASONS },
   C4: { names: player(playerById(10960)), words: CHANCES },
+
+  P1: { names: player(playerNamed('John Stones')), words: OUT_OF_100 },
+  P2: { names: player(playerNamed('Kant')), words: OUT_OF_100 },
+  P3: { names: player(playerNamed('bregas')), words: OUT_OF_100 },
+  P4: { names: player(playerNamed('Gareth Barry')), words: ['between'] },
+  P5: { names: player(`${playerNamed('Kant')} OR name ILIKE '%bregas%'`, 2) },
+  P6: {
+    names: player(
+      `SELECT p.name, p.nickname FROM player_rating r JOIN players p USING (player_id)
+       WHERE r.rating_group = 'MID6' AND r.is_primary ORDER BY r.rank LIMIT 4`,
+      2,
+    ),
+  },
 };

@@ -2,7 +2,7 @@
   "id": "golden-01",
   "source": "scripted",
   "entries": {
-    "c4971c9a0bdc2756d0bd60c9b20c8f04fe96642632e63aadde8b13144fb17871": {
+    "764ddcea7c6095257940eb40961a648bc5eaadd34a6e4b91afde388937cffbb7": {
       "content": null,
       "toolCalls": [
         {
@@ -12,11 +12,11 @@
         }
       ]
     },
-    "4a2c45f167f83d52eb4bc362d33e83eb5025b92d8aaa71bde41171ad4fb33d54": {
+    "76563c0720eb69993da13be10e3cdb8803c259726108cb3ef0252c4bcfc2bb34": {
       "content": "DONE",
       "toolCalls": []
     },
-    "05d8db168a6df40130fdb79ec7aa8165b910fd4acda5649127cc7e1f2560ba5e": {
+    "19fea9623523691348835b78bb05d1fa5c66461135ee1a7f1fdfcd28c4e4c66f": {
       "content": "**The list starts with Noor Synthetic901x10.**\n- The pool behind the list holds 2 [f1] players.",
       "toolCalls": []
     }
