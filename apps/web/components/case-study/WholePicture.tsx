@@ -6,7 +6,7 @@ import { PickBackdrop } from './PickBackdrop';
 import { PickBoard } from './PickBoard';
 import { pickBoardData, pickLayouts } from './pick-board-data';
 import { Rates } from './Rates';
-import { combinedRecord, headToHead } from './story';
+import { COMBINED_ANCHOR, combinedRecord, headToHead } from './story';
 
 const W = caseStudyStrings.whole;
 const C = caseStudyStrings.combined;
@@ -52,7 +52,7 @@ export function WholePicture({ study }: { study: CaseStudy }) {
         </p>
       </div>
       {data.magnets.length > 0 && data.lists.length > 0 && (
-        <div className="space-y-3">
+        <div id={COMBINED_ANCHOR} className="space-y-3">
           <h3 className="text-lg font-semibold text-chalk">{W.board}</h3>
           <p className="max-w-prose text-base text-chalk-2">{W.boardNote}</p>
           <PickBoard data={data}>

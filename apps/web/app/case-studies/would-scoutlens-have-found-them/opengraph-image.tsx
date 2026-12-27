@@ -9,7 +9,7 @@ export const contentType = 'image/png';
 /** Drawn on request: a build has no API, and would keep the fallback picture for good. */
 export const dynamic = 'force-dynamic';
 
-/** Link preview of the case study: the finished board, the question and the short answer. */
+/** Link preview of the case study (lib/og/case-study.tsx). */
 export default async function Image() {
   return renderPreview(loadCaseStudyPreview, (p, logo) => <CaseStudyImage p={p} logo={logo} />);
 }

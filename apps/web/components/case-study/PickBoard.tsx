@@ -19,6 +19,28 @@ import type { ListRule } from './story';
 export function PickBoard({ data, children }: { data: PickBoardData; children: ReactNode }) {
   const [rule, setRule] = useState<ListRule>(data.lists[0]!.rule);
   const [open, setOpen] = useState<number | null>(null);
+  // The hero's link to the combined list lands here, so the board must show that list.
+  const { combinedAnchor } = data;
+  const hasCombined = data.lists.some((l) => l.rule === 'combined');
+  useEffect(() => {
+    if (!hasCombined) return;
+    const show = () => {
+      if (window.location.hash !== `#${combinedAnchor}`) return;
+      setRule('combined');
+      setOpen(null);
+    };
+    // A second click on the link changes no hash, so the link itself is watched too.
+    const clicked = (e: MouseEvent) => {
+      if ((e.target as Element).closest?.(`a[href="#${combinedAnchor}"]`)) setTimeout(show);
+    };
+    show();
+    window.addEventListener('hashchange', show);
+    document.addEventListener('click', clicked);
+    return () => {
+      window.removeEventListener('hashchange', show);
+      document.removeEventListener('click', clicked);
+    };
+  }, [combinedAnchor, hasCombined]);
   const shown = data.magnets.filter((m) => m.ranks[rule] !== undefined);
   const list = data.lists.find((l) => l.rule === rule)!;
   const nudged = shown.some((m) => m.nudged);

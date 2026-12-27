@@ -474,6 +474,11 @@ table {
   }
 }
 
+/* The hero's links land on these, clear of the top bar. */
+[data-part='case-study'] :is(#case-players, #case-combined-list) {
+  scroll-margin-top: 5rem;
+}
+
 /* The season board's grass, lit and unlit: far enough apart that the floodlights change the scene. */
 .case-board {
   --case-grass: color-mix(in srgb, var(--night-1) 94%, #2f8f5b);

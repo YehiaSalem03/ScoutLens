@@ -20,6 +20,8 @@ export const LIST_RULES = [
   'combined',
 ] as const;
 export type ListRule = (typeof LIST_RULES)[number];
+/** The pick board's anchor; a link to it also switches the board to the combined list. */
+export const COMBINED_ANCHOR = 'case-combined-list';
 export type Headline = CaseStudy['verdict']['headline'];
 export type PlayerLabel = CaseStudyPlayer['label'];
 
@@ -340,4 +342,87 @@ export function gapToLastPick(study: CaseStudy, player: CaseStudyPlayer): PickGa
     .at(-1);
   if (player.found || player.score === null || !last || last.score === null) return null;
   return { last, score: player.score, lastScore: last.score, gap: last.score - player.score };
+}
+
+/**
+ * The one editorial choice on the page: the finds the headline names, in order, when they are among
+ * the finds (Van Dijk, Mané, Payet). Any place left goes to the best-placed finds.
+ */
+export const FEATURED_IDS: readonly number[] = [3669, 3629, 3491];
+
+/** A second-half percentile turned back into a place among `peers`: 1 is best. */
+export const placeInPosition = (percentile: number, peers: number): number =>
+  Math.round(peers - (percentile / 100) * peers + 0.5);
+
+export interface Find {
+  pick: CaseStudyPick;
+  /** Place after the freeze and how many it is among; null without a percentile or peers. */
+  place: number | null;
+  peers: number;
+}
+
+/** ScoutLens's hits that goals plus assists did not list, best place first. */
+export function finds(study: CaseStudy): Find[] {
+  return hitsOnlyBy(study, 'scoutlens', 'goals_assists')
+    .map((pick) => {
+      const peers = study.groups.find((g) => g.position_group === pick.position_group)?.peers ?? 0;
+      const place =
+        pick.percentile === null || peers < 1 ? null : placeInPosition(pick.percentile, peers);
+      return { pick, place, peers };
+    })
+    .sort(
+      (a, b) =>
+        (a.place ?? Infinity) - (b.place ?? Infinity) ||
+        b.peers - a.peers ||
+        a.pick.player_id - b.pick.player_id,
+    );
+}
+
+/** Up to three finds for the headline's sentence; `found` is already in order of place. */
+export function featuredFinds(found: readonly Find[]): Find[] {
+  const chosen = FEATURED_IDS.flatMap((id) => found.filter((f) => f.pick.player_id === id));
+  const rest = found.filter((f) => !FEATURED_IDS.includes(f.pick.player_id));
+  return [...chosen, ...rest].slice(0, 3);
+}
+
+/** The finds that the most minutes list did not have either. */
+export function notOnMostMinutes(study: CaseStudy, found: readonly Find[]): number {
+  const listed = new Set(countedOf(study, 'most_minutes').map((p) => p.player_id));
+  return found.filter((f) => !listed.has(f.pick.player_id)).length;
+}
+
+/** The combined list, only when it did better than both lists it is made of; null otherwise. */
+export function together(study: CaseStudy) {
+  const record = combinedRecord(study);
+  return record && record.hits > record.ours && record.hits > record.theirs ? record : null;
+}
+
+export type TallyRule = 'combined' | 'scoutlens' | 'goals_assists' | 'random';
+
+/** Hits of each list out of ScoutLens's picks, the combined list first and only when better. */
+export function tally(study: CaseStudy): {
+  picks: number;
+  rows: { rule: TallyRule; hits: number }[];
+} {
+  const rules: TallyRule[] = ['scoutlens', 'goals_assists', 'random'];
+  if (together(study)) rules.unshift('combined');
+  return {
+    picks: headToHead(study).picks,
+    rows: rules.flatMap((rule) => {
+      const rate = mainRate(study, rule);
+      return rate ? [{ rule, hits: rate.hits }] : [];
+    }),
+  };
+}
+
+/** The figures of the hero's line on the official result. */
+export function officialRecord(study: CaseStudy) {
+  const { hits, theirHits, picks } = headToHead(study);
+  return {
+    headline: study.verdict.headline,
+    ours: hits,
+    theirs: theirHits,
+    picks,
+    combined: together(study) !== null,
+  };
 }

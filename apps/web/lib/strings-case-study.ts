@@ -69,6 +69,18 @@ const CHECKS = {
   without_barely_played: 'Leaving out those who barely played',
 } as const;
 
+/** The hit line in words: the 67th percentile is the top third. */
+const topShare = (hitPercentile: number): string =>
+  hitPercentile === 67 ? 'top third' : `top ${100 - hitPercentile}%`;
+
+/** The official verdict in a word or a few. */
+const VERDICTS: Record<ShortAnswer['headline'], string> = {
+  yes: 'Yes',
+  partly: 'Partly',
+  not_these_three: 'No, not these three',
+  no: 'No',
+};
+
 /** Why a shortlist that failed did so; see `shortAnswer` in components/case-study/story.ts. */
 const REASONS = {
   goals_assists_level: 'Goals plus assists did as well',
@@ -130,10 +142,98 @@ export const caseStudyStrings = {
   description:
     'A scouting tool frozen at the halfway point of a season, then scored on the half it had not seen, misses included.',
 
+  /** The page as it leads when ScoutLens found players goals plus assists did not. */
+  story: {
+    headline: (n: number) =>
+      `${n} ${n === 1 ? 'player' : 'players'} that goals and assists walked right past.`,
+    featured: (date: string, names: readonly string[], hitPercentile: number) => {
+      const n = names.length;
+      const none =
+        n === 1 ? 'did not have that name' : n === 2 ? 'had neither of them' : 'had none of them';
+      const all = n === 1 ? 'That player was' : n === 2 ? 'Both were' : `All ${word(n)} were`;
+      return `On ${date}, ScoutLens picked ${listNames(names)}. A list built on goals plus assists ${none}. ${all} in the ${topShare(hitPercentile)} for their position from then to the end of the season.`;
+    },
+    together: (found: number, picks: number, including: readonly string[]) =>
+      `Put the two lists together and you find ${found} of ${picks}${including.length > 0 ? `, including ${listNames(including)}` : ''}.`,
+    seeCombined: 'See the combined list',
+    official: (f: {
+      headline: ShortAnswer['headline'];
+      ours: number;
+      theirs: number | null;
+      picks: number;
+      combined: boolean;
+    }): string => {
+      const verdict = `The official result is ${f.combined ? 'still ' : ''}${VERDICTS[f.headline]}.`;
+      const theirs =
+        f.theirs === null
+          ? ''
+          : f.theirs === f.ours
+            ? ', level with goals plus assists'
+            : `, ${f.ours > f.theirs ? 'more' : 'fewer'} than goals plus assists, which found ${f.theirs}`;
+      const alone = `${f.combined ? 'On its own, ' : ''}ScoutLens found ${f.ours} of ${f.picks}${theirs}.`;
+      return `${verdict} ${alone}${f.combined ? ' We combined the lists afterwards.' : ''}`;
+    },
+    /** Says who "them" is, since other names come before the question. */
+    asked: (names: readonly string[]) => `The official test asked about ${listNames(names)}.`,
+    seePlayers: (n: number) =>
+      n === 1 ? 'See the player we asked about' : `See the ${word(n)} players we asked about`,
+    tallyCaption: (picks: number) => `Strong second halves out of ${picks} picks`,
+    tallyRows: {
+      combined: 'Both lists together',
+      scoutlens: 'ScoutLens',
+      goals_assists: 'Goals plus assists',
+      random: 'Random picks',
+    },
+    tallyFigure: (found: number, picks: number) => `${exact(found)} of ${picks}`,
+    /** Random's hits are an average, so they are rounded and called that. */
+    tallyAbout: (found: number, picks: number) => `about ${Math.round(found)} of ${picks}`,
+  },
+
+  /** Who ScoutLens found and goals plus assists did not. */
+  finds: {
+    heading: 'Found by ScoutLens, missed by goals and assists',
+    place: (place: number, peers: number, position: Position, date: string) =>
+      `${ordinal(place)} of ${peers} ${POOLS[position]} after ${date}`,
+    placeNote: (minutes: number) =>
+      `Places are by VAEP per 90, among players with at least ${minutes} minutes in that half.`,
+    /** `missing` of the `total` finds were not on the most minutes list either. */
+    notMinutes: (missing: number, total: number): string => {
+      if (missing === total)
+        return total === 1
+          ? 'That player was not on the most minutes list either.'
+          : 'None of them were on the most minutes list either.';
+      return `${missing} of them ${missing === 1 ? 'was' : 'were'} not on the most minutes list either.`;
+    },
+    bothWays: (theirs: number) =>
+      `It works both ways. Goals plus assists had ${theirs} that ScoutLens missed.`,
+    bestTogether: 'That is why we put the two together.',
+  },
+
+  /** How the test was kept honest. */
+  steps: {
+    heading: (date: string) => `We froze the season on ${date}`,
+    freezeTitle: 'Freeze',
+    freeze: (before: number) =>
+      `ScoutLens saw only the ${matches(before)} played before that date.`,
+    hideTitle: 'Hide',
+    hide: (after: number, picks: number) =>
+      `The other ${after} stayed hidden while it picked ${picks}.`,
+    checkTitle: 'Check',
+    check: (hitPercentile: number) =>
+      `Then we checked who was in the ${topShare(hitPercentile)} for their position, by how much their actions changed the chance of scoring and conceding (VAEP).`,
+    rules: 'The rules for ScoutLens’s own list were written before any result was seen.',
+    rulesLink: 'Read the rules',
+  },
+
   /** The band on Home. */
   band: {
     open: 'Read the case study',
-    previewAlt: 'The finished board of the case study, with its question and answer',
+    previewAlt: 'The case study’s headline and the players it is about',
+    /** Under the combined figure in the preview image, which is seen without the page. */
+    afterOfficial: (ours: number, picks: number) =>
+      `Combined after the official test, where ScoutLens alone found ${ours} of ${picks}.`,
+    /** Finds the preview image has no room to draw. */
+    more: (n: number) => `and ${n} more`,
     board: (players: readonly string[]) =>
       `The finished board of the case study. ${players.join(' ')}`,
   },

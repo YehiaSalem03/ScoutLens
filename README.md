@@ -14,9 +14,11 @@ _Demo clip: coming soon._
 **Live demo:** _coming soon_
 <!-- LIVE:END -->
 
-**Does it work?** Frozen at 1 January 2016, its 25 picks included 13 players who went on to a
-strong second half: level with simply counting goals plus assists, and it missed Vardy and
-Kanté. [Read the case study](docs/case-study/WRITEUP.md).
+**Does it work?** Frozen at 1 January 2016, ScoutLens found 12 players with a strong second half
+that counting goals plus assists did not pick, and putting the two lists together finds 15 of 25
+(added later). The official result is still No: on its own, ScoutLens had 13 of 25, level with
+goals plus assists, which had 12 that ScoutLens missed. It also missed Vardy and Kanté.
+[Read the case study](docs/case-study/WRITEUP.md).
 
 Built by Yehia Salem · [yehiasalem03.github.io](https://yehiasalem03.github.io/) ·
 Data: [StatsBomb Open Data](https://github.com/statsbomb/open-data)

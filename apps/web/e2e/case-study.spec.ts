@@ -60,9 +60,9 @@ async function scrollToTheReveal(page: Page) {
     .toMatch(/^(playing|done)$/);
 }
 
-test('sends the question and the answer in the first HTML', async ({ request }) => {
+test('sends the headline and the answer in the first HTML', async ({ request }) => {
   const html = await (await request.get(CASE_STUDY_PATH)).text();
-  const heading = html.indexOf('Would ScoutLens have found them?</h1>');
+  const heading = html.search(/players? that goals and assists walked right past\.<\/h1>/);
   const answer = html.indexOf('data-part="answer"');
   expect(heading).toBeGreaterThan(-1);
   expect(answer).toBeGreaterThan(heading);
@@ -195,6 +195,25 @@ test('shows what was added later, tagged, at phone width without scrolling sidew
   expect(width).toBeLessThanOrEqual(375);
 });
 
+test('leads with the finds and keeps the official result in reach, on a phone too', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(CASE_STUDY_PATH);
+  const content = page.locator('#content');
+  await expect(content.getByRole('heading', { level: 1 })).toContainText('walked right past');
+  await expect(content.locator('[data-part="answer"]')).toContainText('The official result is');
+  await expect(content.locator('[data-part="tally"] li')).not.toHaveCount(0);
+  await expect(content.locator('[data-part="finds"] li')).not.toHaveCount(0);
+  await content.getByRole('link', { name: /^See the .* we asked about$/ }).click();
+  await expect(
+    content.getByRole('heading', { level: 2, name: 'Would ScoutLens have found them?' }),
+  ).toBeInViewport();
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(375);
+});
+
 test('links each player to the profile and the evidence to the repository', async ({
   page,
   request,
@@ -211,7 +230,8 @@ test('links each player to the profile and the evidence to the repository', asyn
     ).toHaveAttribute('href', profileOf(study, player.player_id));
   }
   for (const file of Object.values(CASE_STUDY_FILES)) {
-    await expect(content.locator(`a[href$="/blob/main/${file}"]`)).toHaveAttribute(
+    // The rules are linked twice: from the three steps and from the evidence.
+    await expect(content.locator(`a[href$="/blob/main/${file}"]`).first()).toHaveAttribute(
       'href',
       /^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\/main\//,
     );

@@ -198,3 +198,7 @@ The rule:
 - It is not counted in "Also picked by".
 
 ScoutLens goes first because it is the tool being tested, not because of the score.
+
+### 27 December 2026: The page leads with the finds (after the results)
+
+Chosen by the author after the results were known. The case study page, its band on Home and its preview image now lead with the players ScoutLens found and goals plus assists did not, and with the combined shortlist, marked as added later. No rule, pick or figure changed. **The verdict is unchanged** and is still shown in the first part of the page, with the count of hits goals plus assists had that ScoutLens did not under the finds.

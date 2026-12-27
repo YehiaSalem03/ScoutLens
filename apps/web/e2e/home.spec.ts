@@ -15,10 +15,11 @@ test.describe('Home', () => {
   test('follows the hero with the case study, ahead of the rest', async ({ page }) => {
     await page.goto('/?minMinutes=0');
     const band = page.locator('#content').getByTestId('home-case-study');
-    await expect(band.getByRole('heading', { level: 2 })).toHaveText(
-      'Would ScoutLens have found them?',
+    await expect(band.getByRole('heading', { level: 2 })).toContainText(
+      'that goals and assists walked right past.',
     );
-    await expect(band.getByRole('img', { name: /finished board/ })).toBeVisible();
+    const found = band.getByRole('list', { name: /^Found by ScoutLens/ });
+    await expect(found.getByRole('listitem').first()).toBeVisible();
     await expect(band.getByRole('link', { name: 'Read the case study' })).toHaveAttribute(
       'href',
       CASE_STUDY_PATH,

@@ -1,13 +1,15 @@
 /**
- * The case study's link preview: its question and one-line answer beside the finished season
- * board, inside the shared frame.
+ * The case study's link preview, inside the shared frame. With finds: the page's headline and the
+ * combined list beside the finds as magnets. Without: the question and one-line answer beside the
+ * finished season board.
  *
- * Design position: the board is the same still the Home band draws (geometry.ts through
- * `stillBoard`), so the picture cannot say other than the page. Satori draws no text inside an
+ * Design position: the words and figures are the page's own, and the board is the same still the
+ * Home band draws (geometry.ts through `stillBoard`), so the picture cannot say other than the
+ * page. Satori draws no text inside an
  * SVG and resolves no gradient by url, so the shapes are plain SVG and every word is a positioned
  * box over them. Drawn at request time from the API, never committed.
  */
-import { shortAnswer } from '@/components/case-study/story';
+import { finds, shortAnswer, together, type Find } from '@/components/case-study/story';
 import { stillBoard, STILL_FONT } from '@/components/case-study/season-labels';
 import { initialsOf } from '@/components/ui/MagnetToken';
 import { fetchCaseStudy, fetchMeta, type CaseStudy } from '@/lib/api';
@@ -22,6 +24,9 @@ const S = caseStudyStrings;
 const BOARD_WIDTH = 672;
 /** Wide enough for any one name, so a box can be hung from its anchor. */
 const TEXT_WIDTH = 320;
+
+/** Magnets the picture has room for; the rest are counted. */
+const MAGNETS = 12;
 
 /** `share` of `a` over `b`, both `#rrggbb`: what `color-mix` does for the page's board. */
 export function mix(a: string, b: string, share: number): string {
@@ -241,7 +246,115 @@ function Board({ study }: { study: CaseStudy }) {
   );
 }
 
+/** Everything after the first name, so "Virgil van Dijk" keeps his "van". */
+const surname = (name: string): string => name.replace(/^\S+\s+/, '');
+
+function Magnets({ found }: { found: Find[] }) {
+  const more = found.length - MAGNETS;
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', width: BOARD_WIDTH, rowGap: 22 }}>
+      {found.slice(0, MAGNETS).map(({ pick }) => (
+        <div
+          key={pick.player_id}
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            width: BOARD_WIDTH / 4,
+            gap: 10,
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: 80,
+              height: 80,
+              borderRadius: 40,
+              border: `5px solid ${OG_COLORS.yellow}`,
+              backgroundColor: OG_COLORS.red,
+              color: OG_COLORS.ink,
+              fontSize: 26,
+              fontWeight: 800,
+            }}
+          >
+            {initialsOf(pick.player_name)}
+          </div>
+          <div style={{ display: 'flex', fontSize: 22, fontWeight: 600 }}>
+            {surname(pick.player_name)}
+          </div>
+        </div>
+      ))}
+      {more > 0 && (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'center',
+            width: BOARD_WIDTH,
+            fontSize: 22,
+            color: OG_COLORS.chalk2,
+          }}
+        >
+          {S.band.more(more)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FoundImage({ p, logo, found }: { p: CaseStudyPreview; logo: string; found: Find[] }) {
+  const pair = together(p.study);
+  return (
+    <OgFrame kicker={p.comp} logo={logo}>
+      <div
+        style={{
+          display: 'flex',
+          width: '100%',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', width: 372, gap: 20 }}>
+          <div style={{ display: 'flex', fontSize: 44, fontWeight: 800, lineHeight: 1.1 }}>
+            {S.story.headline(found.length)}
+          </div>
+          {pair && (
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'flex-start',
+                gap: 12,
+                paddingTop: 18,
+                borderTop: `2px solid ${OG_COLORS.line}`,
+              }}
+            >
+              <div style={{ display: 'flex', fontSize: 25, lineHeight: 1.3 }}>
+                {S.story.together(pair.hits, pair.names, pair.including)}
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  color: OG_COLORS.chalk2,
+                  fontSize: 20,
+                  lineHeight: 1.3,
+                }}
+              >
+                {S.band.afterOfficial(pair.ours, pair.names)}
+              </div>
+            </div>
+          )}
+        </div>
+        <Magnets found={found} />
+      </div>
+    </OgFrame>
+  );
+}
+
 export function CaseStudyImage({ p, logo }: { p: CaseStudyPreview; logo: string }) {
+  const found = finds(p.study);
+  if (found.length > 0) return <FoundImage p={p} logo={logo} found={found} />;
   return (
     <OgFrame kicker={p.comp} logo={logo}>
       <div

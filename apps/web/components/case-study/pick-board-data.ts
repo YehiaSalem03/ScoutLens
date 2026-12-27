@@ -8,6 +8,7 @@ import { caseStudyStrings } from '@/lib/strings-case-study';
 import { profileHref } from './format';
 import { pickBoard, type PickBoard } from './geometry';
 import {
+  COMBINED_ANCHOR,
   LIST_RULES,
   benchOf,
   boardEntries,
@@ -52,6 +53,8 @@ export interface PickList {
 }
 
 export interface PickBoardData {
+  /** The page anchor that opens the board on the combined list. */
+  combinedAnchor: string;
   lists: PickList[];
   magnets: PickMagnet[];
   flat: { width: number; height: number };
@@ -137,6 +140,7 @@ export function pickBoardData(study: CaseStudy, layouts = pickLayouts(study)): P
   });
 
   return {
+    combinedAnchor: COMBINED_ANCHOR,
     lists,
     magnets,
     flat: { width: flat.width, height: flat.height },

@@ -11,6 +11,13 @@ import {
   combinedRecord,
   cutStanding,
   dangerRecord,
+  featuredFinds,
+  finds,
+  notOnMostMinutes,
+  officialRecord,
+  placeInPosition,
+  tally,
+  together,
   gapToLastPick,
   headToHead,
   hitsOnlyBy,
@@ -304,5 +311,70 @@ describe('the lead sentences', () => {
     );
     expect(wrong.lead(0, 15, 2)).toContain('missed, but goals plus assists had 2 hits');
     expect(wrong.lead(15, 15, 0)).toMatch(/^All 15 of its picks missed/);
+  });
+});
+
+/** The fixture's combined list made better than both lists. */
+const better: CaseStudy = {
+  ...study,
+  rates: study.rates.map((r) => (r.rule === 'combined' ? { ...r, hits: 12 } : r)),
+};
+const idsOf = (s: CaseStudy) => finds(s).map((f) => f.pick.player_id);
+/** The study with one of its players under another id. */
+const renumbered = (from: number, to: number): CaseStudy => ({
+  ...study,
+  picks: study.picks.map((p) => (p.player_id === from ? { ...p, player_id: to } : p)),
+});
+
+describe('what only ScoutLens found', () => {
+  it('turns a percentile back into a place', () => {
+    expect(placeInPosition(98.5294, 34)).toBe(1);
+    expect(placeInPosition(70, 8)).toBe(3);
+    expect(placeInPosition(100, 1)).toBe(1);
+  });
+
+  it('lists the hits goals plus assists did not have, by place and then more peers', () => {
+    expect(names(finds(study).map((f) => f.pick))).toEqual(['Sam Cedar', 'Sam Gorse']);
+    expect(finds(study).map((f) => [f.place, f.peers])).toEqual([
+      [3, 8],
+      [3, 7],
+    ]);
+    expect(finds(empty)).toEqual([]);
+    expect(finds({ ...study, groups: [] })[0]!.place).toBeNull();
+  });
+
+  it('names the chosen players first when found, else the best placed', () => {
+    const chosen = (s: CaseStudy) => featuredFinds(finds(s)).map((f) => f.pick.player_id);
+    expect(chosen(study)).toEqual(idsOf(study));
+    const last = idsOf(study)[1]!;
+    expect(chosen(renumbered(last, 3629))).toEqual([3629, idsOf(study)[0]]);
+  });
+
+  it('counts those the most minutes list did not have either', () => {
+    expect(notOnMostMinutes(study, finds(study))).toBe(0);
+    expect(notOnMostMinutes({ ...study, picks: [] }, finds(study))).toBe(2);
+  });
+});
+
+describe('the two lists together', () => {
+  it('shows only when better than both lists', () => {
+    expect(together(study)).toBeNull();
+    expect(together(better)?.hits).toBe(12);
+    expect(together(makeCaseStudy({ additions: false }))).toBeNull();
+  });
+
+  it('adds its row to the tally only then', () => {
+    expect(tally(study).rows.map((r) => r.rule)).toEqual(['scoutlens', 'goals_assists', 'random']);
+    expect(tally(better).rows[0]).toEqual({ rule: 'combined', hits: 12 });
+    expect(tally(better).picks).toBe(15);
+    expect(tally(empty).rows).toEqual([]);
+    expect(officialRecord(study).combined).toBe(false);
+    expect(officialRecord(better)).toMatchObject({
+      headline: 'partly',
+      ours: 11,
+      theirs: 10,
+      picks: 15,
+      combined: true,
+    });
   });
 });

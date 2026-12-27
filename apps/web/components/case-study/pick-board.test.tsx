@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -25,6 +25,24 @@ const listed = (rule: 'scoutlens' | 'goals_assists') =>
   data.magnets.filter((m) => m.ranks[rule] !== undefined);
 
 describe('pick board', () => {
+  it('switches to the combined list when its link is followed, also a second time', async () => {
+    const { container } = render(
+      <>
+        <a href={`#${data.combinedAnchor}`}>See it</a>
+        <PickBoard data={data}>{null}</PickBoard>
+      </>,
+    );
+    const combined = () => container.querySelector('input[value="combined"]');
+    expect(combined()).not.toBeChecked();
+    await userEvent.click(screen.getByRole('link', { name: 'See it' }));
+    await waitFor(() => expect(combined()).toBeChecked());
+    await userEvent.click(screen.getByRole('radio', { name: 'Goals plus assists' }));
+    expect(combined()).not.toBeChecked();
+    await userEvent.click(screen.getByRole('link', { name: 'See it' }));
+    await waitFor(() => expect(combined()).toBeChecked());
+    window.location.hash = '';
+  });
+
   it('keeps a shared player in place when the list is switched', async () => {
     const { container } = show();
     expect(magnets(container)).toHaveLength(listed('scoutlens').length);
