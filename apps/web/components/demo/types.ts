@@ -1,0 +1,53 @@
+/** The demo's plain data: built on the server, sent to the browser and kept in the session. */
+export const DEMO_ROUTES = ['scout', 'analyst', 'fan'] as const;
+export type DemoRoute = (typeof DEMO_ROUTES)[number];
+
+export type DemoFacts = Record<string, string | number>;
+
+export interface DemoStop {
+  id: string;
+  href: string;
+  /** The `data-demo` value of what the stop is about. */
+  target: string;
+  act: 'read' | 'press' | 'guess' | 'pick' | 'finish';
+  /** The `data-demo` value of the button to press. */
+  press?: string;
+  /** What to press first while the target is not on screen, such as a tab. */
+  open?: string;
+  /** The path the press leads to, when it leaves the page. */
+  lands?: string;
+  /** What to point out on that page. */
+  shows?: string;
+  seconds: number;
+  facts: DemoFacts;
+  optional?: boolean;
+}
+
+export interface DemoCandidate {
+  key: 'A' | 'B' | 'C';
+  playerId: number;
+  name: string;
+  team: string;
+  figures: { label: string; value: string }[];
+  verdict: { likes: string; warns: string };
+}
+
+export interface DemoScript {
+  route: DemoRoute;
+  stops: DemoStop[];
+  candidates?: DemoCandidate[];
+}
+
+export function isRoute(value: unknown): value is DemoRoute {
+  return (DEMO_ROUTES as readonly unknown[]).includes(value);
+}
+
+/** A link without its query. */
+export function pathOf(href: string): string {
+  return href.split(/[?#]/)[0]!;
+}
+
+/** The pages a stop can be on: its own, and the one its button leads to. */
+export function stopPaths(stop: Pick<DemoStop, 'href' | 'lands'>): string[] {
+  return stop.lands ? [pathOf(stop.href), stop.lands] : [pathOf(stop.href)];
+}
