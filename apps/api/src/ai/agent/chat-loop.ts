@@ -12,7 +12,8 @@
  *
  * Other choices:
  * - A turn cut off by the output limit is asked again, never shown.
- * - When no strong model can write within the time budget, the light one writes through the same checks.
+ * - One strong model is asked, so nobody waits on two. When it cannot write in time a backup model
+ *   does, through the same checks: Qwen with thinking on, then the light one.
  * - History is capped and every user message is stripped and length-capped: the client resends the
  *   conversation, so it is untrusted input.
  * - The table under an answer and the follow-up buttons are built by rule, at no model cost.
@@ -20,9 +21,9 @@
 import { TUNABLES, type Card } from '@scoutlens/shared';
 import type { AnswerBlock } from '../grounding/answer-blocks';
 import { findKnownName, validate, type KnownName } from '../grounding/validator';
-import { CHAT_LIMITS, MEDIUM_MODEL } from '../limits';
+import { CHAT_LIMITS, MEDIUM_MODEL, STRONG_MODELS } from '../limits';
 import { extractJson } from '../llm/json-extract';
-import type { LlmClient } from '../llm/llm-client';
+import type { CompleteRequest, LlmClient } from '../llm/llm-client';
 import {
   LlmError,
   LlmUnavailableError,
@@ -53,7 +54,7 @@ import {
   writerBrief,
 } from './brief';
 import type { ChatFocus } from './chat.schemas';
-import { difficultyOf, dodges, type Difficulty } from './difficulty';
+import { difficultyOf, dodges, strongModelsFor, type Difficulty } from './difficulty';
 import { buildFollowUps } from './follow-ups';
 import { describePage, type PageContext } from './page';
 import { personaLookup, personaSuffix, type Persona } from './personas';
@@ -212,12 +213,18 @@ const draftOf = (result: LlmResult): Draft => ({
   model: result.requestedModel ?? null,
 });
 
+/** Asks about this league or season, so a general explanation is half an answer at most. */
+const ASKS_ABOUT_LEAGUE = /\b(?:this (?:league|season)|in the league)\b/i;
+
 /** One turn's working state: the calls it has made and what they brought back. */
 class Turn {
   readonly state = new AgentState();
   calls = 0;
-  /** Set after the looking up; an easy question moves up when the light model's draft falls short. */
-  difficulty: Difficulty = 'hard';
+  /**
+   * From the wording at first, then again after the looking up. An easy question moves up when the
+   * light model's draft falls short.
+   */
+  difficulty: Difficulty;
   /** Time spent waiting for the strong models, over this turn's drafts. */
   private writingMs = 0;
 
@@ -225,7 +232,9 @@ class Turn {
     readonly input: ChatLoopInput,
     readonly history: ChatMessage[],
     readonly question: string,
-  ) {}
+  ) {
+    this.difficulty = difficultyOf(question, '', 0);
+  }
 
   private kind(of: 'tools' | 'answer'): LlmKind {
     const kinds = this.input.mode?.kinds ?? { tools: 'chat_tools', answer: 'chat' };
@@ -237,11 +246,10 @@ class Turn {
     role: LlmRole,
     of: 'tools' | 'answer',
     messages: LlmMessage[],
-    {
-      tools,
-      budgetMs,
-      prefer,
-    }: { tools?: ReturnType<typeof toolSpecs>; budgetMs?: number; prefer?: string | null } = {},
+    options: Pick<
+      CompleteRequest,
+      'tools' | 'budgetMs' | 'modelMs' | 'oneTry' | 'maxOutputTokens' | 'prefer' | 'only' | 'skip'
+    > = {},
   ): Promise<LlmResult> {
     let asked = messages;
     for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -253,14 +261,12 @@ class Turn {
           kind: this.kind(of),
           role,
           messages: asked,
-          ...(tools ? { tools } : {}),
-          ...(budgetMs !== undefined ? { budgetMs, modelMs: CHAT_LIMITS.writeModelMs.value } : {}),
           ...(role === 'lookup' ? { attemptMs: CHAT_LIMITS.lookupAttemptMs.value } : {}),
-          ...(prefer ? { prefer } : {}),
           maxOutputTokens:
             of === 'answer'
               ? CHAT_LIMITS.writeMaxOutputTokens.value
               : CHAT_LIMITS.lookupMaxOutputTokens.value,
+          ...options,
         });
       } catch (e) {
         // Nothing was sent to a provider, so no call was made.
@@ -278,12 +284,12 @@ class Turn {
     throw new Stop('output', 'The AI answer was cut off, so the computed summary is shown.');
   }
 
-  /** How long the strong models may take over the next draft; null when too little time is left. */
+  /** How long a strong model may take over the next draft; null when too little time is left. */
   private writeBudget(): number | null {
     const left = CHAT_LIMITS.writeTotalMs.value - this.writingMs;
     return left < CHAT_LIMITS.writeMinMs.value
       ? null
-      : Math.min(CHAT_LIMITS.writeBudgetMs.value, left);
+      : Math.min(CHAT_LIMITS.writeModelMs.value, left);
   }
 
   /** The light model was not up to it, so a stronger one writes from here on. */
@@ -303,27 +309,69 @@ class Turn {
     return null;
   }
 
+  /** The strong models kept for this kind of question, or null when none can write in time. */
+  private async writeStrong(messages: LlmMessage[], prefer: string | null) {
+    const only = strongModelsFor(this.difficulty);
+    const budgetMs = this.writeBudget();
+    // A retry goes back to the model that wrote the draft, which may be a backup one.
+    if (budgetMs === null || (prefer && !only.includes(prefer))) return null;
+    try {
+      return await this.call('write', 'answer', messages, {
+        budgetMs,
+        oneTry: true,
+        only,
+        ...(prefer ? { prefer } : {}),
+      });
+    } catch (e) {
+      if (!(e instanceof LlmError)) throw e;
+      this.input.logger?.warn(`no strong model could write: ${e.reason}`);
+      return null;
+    }
+  }
+
+  /** The rest of the write list, then the light model by the way that always waits for it. */
+  private async writeBackup(messages: LlmMessage[], prefer: string | null): Promise<LlmResult> {
+    try {
+      return await this.call('write', 'answer', messages, {
+        budgetMs: CHAT_LIMITS.backupBudgetMs.value,
+        modelMs: CHAT_LIMITS.backupModelMs.value,
+        maxOutputTokens: CHAT_LIMITS.backupMaxOutputTokens.value,
+        skip: STRONG_MODELS.value,
+        ...(prefer ? { prefer } : {}),
+      });
+    } catch (e) {
+      if (!(e instanceof LlmError)) throw e;
+      this.input.logger?.warn(`no backup model could write: ${e.reason}`);
+      return this.call('lookup', 'answer', messages);
+    }
+  }
+
+  /** With nobody waiting, the whole write list in turn, for as long as it needs. */
+  private async writePatiently(messages: LlmMessage[], prefer: string | null): Promise<LlmResult> {
+    const first = prefer ?? (this.difficulty === 'medium' ? MEDIUM_MODEL.value : null);
+    try {
+      return await this.call('write', 'answer', messages, first ? { prefer: first } : {});
+    } catch (e) {
+      if (!(e instanceof LlmError)) throw e;
+      this.input.logger?.warn(`no model could write: ${e.reason}`);
+      return this.call('lookup', 'answer', messages);
+    }
+  }
+
   /**
-   * An easy question goes to the light model. Otherwise the strong models write, a medium question
-   * starting with the one kept for those, and when none can in time the light one does, through the
-   * same checks.
+   * An easy question goes to the light model. Otherwise the strong models of its kind write, and
+   * when none can in time a backup model does, through the same checks.
    */
   async write(messages: LlmMessage[], prefer: string | null = null): Promise<Draft> {
     const easy = this.difficulty === 'easy' ? await this.writeEasy(messages) : null;
     if (easy) return easy;
-    const first = prefer ?? (this.difficulty === 'medium' ? MEDIUM_MODEL.value : null);
-    const patient = this.input.mode?.patient === true;
-    const budgetMs = this.writeBudget();
     let result: LlmResult;
     const started = Date.now();
     try {
-      if (patient) result = await this.call('write', 'answer', messages);
-      else if (budgetMs === null) result = await this.call('lookup', 'answer', messages);
-      else result = await this.call('write', 'answer', messages, { budgetMs, prefer: first });
-    } catch (e) {
-      if (!(e instanceof LlmError)) throw e;
-      this.input.logger?.warn(`no strong model could write: ${e.reason}`);
-      result = await this.call('lookup', 'answer', messages);
+      result = this.input.mode?.patient
+        ? await this.writePatiently(messages, prefer)
+        : ((await this.writeStrong(messages, prefer)) ??
+          (await this.writeBackup(messages, prefer)));
     } finally {
       this.writingMs += Date.now() - started;
     }
@@ -373,6 +421,8 @@ class Turn {
     const names = this.input.names.filter((n) => n.kind !== 'competition');
     if (findKnownName(this.question, names))
       return 'The question names a player or team in the data, so it is a data question. Call the tools instead of answering with GENERAL:.';
+    if (ASKS_ABOUT_LEAGUE.test(this.question))
+      return 'The question asks about players or teams in this league, so it is a data question. Call the tools for that part instead of answering with GENERAL:.';
     return null;
   }
 

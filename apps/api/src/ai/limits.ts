@@ -54,20 +54,27 @@ const DESIGN = 'Scout Desk rebuild, 25 Dec 2026 (.plan/PLAN.md, Phase 4): ';
 
 const SAVED = 'Scout Desk rebuild, 25 Dec 2026 (.plan/PLAN.md, Phase 5): ';
 
+/** The strongest models, kept for hard questions because their day is short. */
+export const HARD_MODELS: Tuned<readonly string[]> = {
+  value: ['gemini-helium', 'gemini-4-hydrogen'],
+  provenance:
+    'About 50 to 55 on the Artificial Analysis index v5 at their highest thinking, read 28 Dec 2026, against 22 for 3.8 Flash at low. ADR 0011.',
+};
+
+/** The strong model of a medium question, so the other two last the day for hard ones. */
+export const MEDIUM_MODEL: Tuned<string> = {
+  value: 'gemini-3.8-flash',
+  provenance:
+    'Third in the write list, so its 20 requests a day per key went unused: it wrote none of about 300 live answers (25 Dec 2026). Its own answers are not yet compared.',
+};
+
 /**
  * The models whose answer is kept as it is. A saved answer from any other model is asked again once
  * one of these is free.
  */
 export const STRONG_MODELS: Tuned<readonly string[]> = {
-  value: ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash'],
+  value: [...HARD_MODELS.value, MEDIUM_MODEL.value],
   provenance: 'The three strong models of the write list (.plan/PLAN.md, Phase 1). ADR 0011.',
-};
-
-/** The strong model asked first for a medium question, so the better ones are kept for hard ones. */
-export const MEDIUM_MODEL: Tuned<string> = {
-  value: 'gemini-3.8-flash',
-  provenance:
-    'Third in the write list, so its 20 requests a day per key went unused: it wrote none of about 300 live answers (25 Dec 2026). Its own answers are not yet compared.',
 };
 
 /** Bounds of the chat, beside the ones the shared tunables already hold. */
@@ -94,17 +101,27 @@ export const CHAT_LIMITS = {
     provenance:
       'Helium answered in 4 to 12 s when quiet and took 20 to 80 s when Google was overloaded (25 Dec 2026), so an answer later than this is unlikely to come in time.',
   },
-  writeBudgetMs: {
-    value: 35_000,
-    provenance: `${DESIGN}one strong model at a time, two at most, so a slow question costs two requests and not three.`,
-  },
   writeTotalMs: {
     value: 45_000,
-    provenance: `${DESIGN}a first draft and its retry together, before the light model takes over.`,
+    provenance: `${DESIGN}a first draft and its retry together, before the backup models take over.`,
   },
   writeMinMs: {
     value: 10_000,
-    provenance: `${DESIGN}with less time a strong model would only be cut off, so the light one writes.`,
+    provenance: `${DESIGN}with less time a strong model would only be cut off, so a backup model writes.`,
+  },
+  backupModelMs: {
+    value: 10_000,
+    provenance:
+      'Qwen on Groq wrote 2,168 tokens in 4.8 s (28 Dec 2026), so the longest reply allowed takes about 8 s.',
+  },
+  backupMaxOutputTokens: {
+    value: 3_500,
+    provenance:
+      'Qwen spent 1,962 tokens thinking and 206 on the answer to a comparison (28 Dec 2026), too near the 2,500 of the strong models.',
+  },
+  backupBudgetMs: {
+    value: 20_000,
+    provenance: 'Two backup models at 10 s each: Qwen on Groq, then Flash-Lite (28 Dec 2026).',
   },
   answerMaxChars: {
     value: 1_200,

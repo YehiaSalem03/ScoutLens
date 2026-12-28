@@ -41,8 +41,8 @@ describe('models per role', () => {
       'gemini:gemini-helium',
       'gemini:gemini-4-hydrogen',
       'gemini:gemini-3.8-flash',
-      'gemini:gemini-3.5-flash-lite',
       'groq:qwen/qwen3.8-27b',
+      'gemini:gemini-3.5-flash-lite',
     ]);
     expect(ids(keys, 'narrate')).toEqual([
       'groq:openai/gpt-oss-20b',
@@ -113,36 +113,48 @@ describe('thinking level', () => {
   ] as const)('%s %s thinks %s', (provider, model, effort) => {
     expect(modelProfile(provider, model).reasoningEffort).toBe(effort);
   });
+
+  it('lets Qwen think when it writes an answer, out of sight, and never in a lookup', () => {
+    const qwen = (role: LlmRole) => modelProfile('groq', 'qwen/qwen3.8-27b', role);
+    expect(qwen('write')).toMatchObject({ reasoningEffort: 'medium', reasoningFormat: 'hidden' });
+    expect(qwen('lookup').reasoningEffort).toBe('none');
+    expect(qwen('lookup').reasoningFormat).toBeUndefined();
+  });
 });
 
-describe('Gemini keys and limits', () => {
-  const gemini = (env: Record<string, string>) =>
-    llmConfigFromEnv(loadEnv(env)).providers.find((p) => p.id === 'gemini');
+describe.each([
+  ['groq', 'GROQ_API_KEY'],
+  ['gemini', 'GEMINI_API_KEY'],
+])('%s keys', (id, name) => {
+  const provider = (env: Record<string, string>) =>
+    llmConfigFromEnv(loadEnv(env)).providers.find((p) => p.id === id);
 
-  it('reads GEMINI_API_KEY_1..9 as separate slots and skips blank ones', () => {
-    const p = gemini({
-      GEMINI_API_KEY: '',
-      GEMINI_API_KEY_1: 'k1',
-      GEMINI_API_KEY_2: '',
-      GEMINI_API_KEY_3: 'k3',
-      GEMINI_API_KEY_9: 'k9',
+  it('reads _1 to _9 as separate slots and skips blank ones', () => {
+    const p = provider({
+      [name]: '',
+      [`${name}_1`]: 'k1',
+      [`${name}_2`]: '',
+      [`${name}_3`]: 'k3',
+      [`${name}_9`]: 'k9',
     });
     expect(slotsOf(p!)).toEqual([
-      { slot: 'gemini#1', apiKey: 'k1' },
-      { slot: 'gemini#3', apiKey: 'k3' },
-      { slot: 'gemini#9', apiKey: 'k9' },
+      { slot: `${id}#1`, apiKey: 'k1' },
+      { slot: `${id}#3`, apiKey: 'k3' },
+      { slot: `${id}#9`, apiKey: 'k9' },
     ]);
   });
 
-  it('names the base key slot gemini#0 and puts it first', () => {
-    const p = gemini({ GEMINI_API_KEY: 'base', GEMINI_API_KEY_1: 'k1' });
-    expect(slotsOf(p!).map((k) => k.slot)).toEqual(['gemini#0', 'gemini#1']);
+  it('names the base key slot 0 and puts it first', () => {
+    const p = provider({ [name]: 'base', [`${name}_1`]: 'k1' });
+    expect(slotsOf(p!).map((k) => k.slot)).toEqual([`${id}#0`, `${id}#1`]);
   });
 
-  it('leaves Gemini out when every key is blank', () => {
-    expect(gemini({ GEMINI_API_KEY: '', GEMINI_API_KEY_1: '' })).toBeUndefined();
+  it('is left out when every key is blank', () => {
+    expect(provider({ [name]: '', [`${name}_1`]: '' })).toBeUndefined();
   });
+});
 
+describe('limits per key', () => {
   const HELIUM = 'gemini:gemini-helium';
   const LITE = 'gemini:gemini-3.5-flash-lite';
   const QWEN = 'groq:qwen/qwen3.8-27b';

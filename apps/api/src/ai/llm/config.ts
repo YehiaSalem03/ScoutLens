@@ -1,7 +1,7 @@
 /**
  * Turns the validated Env into the LLM layer's configuration.
  *
- * Design position: one place knows which models serve each role and in what order, which Gemini
+ * Design position: one place knows which models serve each role and in what order, which
  * keys exist (one rotation slot each), what each model may use per key, and how each model wants its
  * parameters. Everything the client does is driven by this object, so tests build it directly and
  * never touch process.env. Only models of a provider with a key are listed; no key disables AI.
@@ -19,7 +19,7 @@ import {
   type TransportRequest,
 } from './types';
 
-/** One API key as its own rotation slot. `slot` is a non-secret id ("groq", "gemini#2"); never the key. */
+/** One API key as its own rotation slot. `slot` is a non-secret id ("groq#1", "gemini#2"); never the key. */
 export interface ProviderKey {
   slot: string;
   apiKey: string;
@@ -57,22 +57,14 @@ export function slotsOf(provider: ProviderConfig): ProviderKey[] {
   return provider.keys ?? [{ slot: provider.id, apiKey: provider.apiKey }];
 }
 
-/** Gemini keys in slot order: `GEMINI_API_KEY` is slot 0, `GEMINI_API_KEY_N` is slot N. Blank ones are skipped. */
-function geminiKeys(env: Env): ProviderKey[] {
-  const named: Array<[number, string | undefined]> = [
-    [0, env.GEMINI_API_KEY],
-    [1, env.GEMINI_API_KEY_1],
-    [2, env.GEMINI_API_KEY_2],
-    [3, env.GEMINI_API_KEY_3],
-    [4, env.GEMINI_API_KEY_4],
-    [5, env.GEMINI_API_KEY_5],
-    [6, env.GEMINI_API_KEY_6],
-    [7, env.GEMINI_API_KEY_7],
-    [8, env.GEMINI_API_KEY_8],
-    [9, env.GEMINI_API_KEY_9],
-  ];
-  return named.flatMap(([n, apiKey]) =>
-    apiKey?.trim() ? [{ slot: `gemini#${n}`, apiKey: apiKey.trim() }] : [],
+const KEY_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
+/** A provider's keys in slot order: the base key is slot 0, `_N` is slot N. Blank ones are skipped. */
+function keysOf(env: Env, provider: ProviderId): ProviderKey[] {
+  const name = provider === 'groq' ? 'GROQ_API_KEY' : 'GEMINI_API_KEY';
+  const values = [env[name], ...KEY_NUMBERS.map((n) => env[`${name}_${n}`])];
+  return values.flatMap((value, n) =>
+    value?.trim() ? [{ slot: `${provider}#${n}`, apiKey: value.trim() }] : [],
   );
 }
 
@@ -109,17 +101,10 @@ function laneLimit(env: Env, ref: ModelRef): LaneLimit {
 
 export function llmConfigFromEnv(env: Env): LlmConfig {
   const providers: ProviderConfig[] = [];
-  if (env.GROQ_API_KEY) {
-    providers.push({ id: 'groq', apiKey: env.GROQ_API_KEY, baseURL: env.GROQ_BASE_URL });
-  }
-  const gemini = geminiKeys(env);
-  if (gemini[0]) {
-    providers.push({
-      id: 'gemini',
-      apiKey: gemini[0].apiKey,
-      keys: gemini,
-      baseURL: env.GEMINI_BASE_URL,
-    });
+  const urls = { groq: env.GROQ_BASE_URL, gemini: env.GEMINI_BASE_URL };
+  for (const id of ['groq', 'gemini'] as const) {
+    const keys = keysOf(env, id);
+    if (keys[0]) providers.push({ id, apiKey: keys[0].apiKey, keys, baseURL: urls[id] });
   }
   const keyed = new Set(providers.map((p) => p.id));
   const listed = (refs: readonly ModelRef[]): ModelRef[] =>
@@ -153,6 +138,7 @@ export function llmConfigFromEnv(env: Env): LlmConfig {
 export interface ModelProfile {
   tokenParam: TransportRequest['tokenParam'];
   reasoningEffort?: TransportRequest['reasoningEffort'];
+  reasoningFormat?: TransportRequest['reasoningFormat'];
   /** Provider enforces the schema server-side (Groq `strict: true`). Otherwise JSON mode + zod. */
   strictSchema: boolean;
 }
@@ -166,8 +152,9 @@ const GROQ_STRICT_MODELS = ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'];
  * retry loop's `adapt` is the second line of defence for a name this table does not know.
  * gpt-oss needs a reasoning effort of low/medium/high (it rejects "none"); without a low
  * effort it spends the whole output budget on hidden reasoning and returns empty content.
+ * Qwen thinks only when it writes an answer: a lookup has to be quick.
  */
-export function modelProfile(provider: ProviderId, model: string): ModelProfile {
+export function modelProfile(provider: ProviderId, model: string, role?: LlmRole): ModelProfile {
   if (model.startsWith('openai/gpt-oss')) {
     return {
       tokenParam: 'max_completion_tokens',
@@ -176,6 +163,14 @@ export function modelProfile(provider: ProviderId, model: string): ModelProfile 
     };
   }
   if (model.startsWith('qwen/')) {
+    if (role === 'write') {
+      return {
+        tokenParam: 'max_completion_tokens',
+        reasoningEffort: 'medium',
+        reasoningFormat: 'hidden',
+        strictSchema: false,
+      };
+    }
     return { tokenParam: 'max_completion_tokens', reasoningEffort: 'none', strictSchema: false };
   }
   // The strong Gemini models write better with some thinking, and hydrogen rejects `minimal`.

@@ -2,7 +2,7 @@
   "id": "whatif-01",
   "source": "scripted",
   "entries": {
-    "0d550212ec5e7a9a77bb957f68cc54e5b9fa7961f3412d800fe20f204d3d03c5": {
+    "8b11bc28b7987f6f521c1c2ace434b41db8b7f1f82bc29d77fb01796a8aef98f": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "1304f2669c762da3e665d6954f81479f50f864d8aafcd227890fadb6cfa430b9": {
+    "a1f038c723298abc284dd6b482d7a338e8a6c497592468c0f775fc0b4d42612c": {
       "content": "DONE",
       "toolCalls": []
     },

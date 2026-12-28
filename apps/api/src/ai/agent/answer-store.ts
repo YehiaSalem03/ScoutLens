@@ -34,6 +34,7 @@ import {
   type ChatRequestDto,
   type ChatResponse,
 } from './chat.schemas';
+import { difficultyOf, strongModelsFor } from './difficulty';
 import { PERSONAS, personaLookup, personaSuffix } from './personas';
 
 export const ANSWER_DIR = 'ai_answers';
@@ -274,7 +275,9 @@ export class SavedAnswers {
     const id = answerKey(body, version);
     if (id === null) return null;
     const hit = this.store.get(version, id) ?? null;
-    const serve = hit !== null && !(hit.light && this.llm.freeNow('write', STRONG_MODELS.value));
+    // Only a model that would write the new answer counts: another one being free changes nothing.
+    const better = strongModelsFor(difficultyOf(body.messages[0]?.content ?? '', '', 0));
+    const serve = hit !== null && !(hit.light && this.llm.freeNow('write', better));
     return { id, version, hit, serve };
   }
 

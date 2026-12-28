@@ -2,7 +2,7 @@
   "id": "multistep-02",
   "source": "scripted",
   "entries": {
-    "4db0e232c7aadf9fbda179006bf8cac6f3d9f54b55413791b3d7d01c6669b47f": {
+    "9ec987165718a924eebae383ce8725da4e2992a50b9d740ada03eeb1d5a673fd": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "2d94b5e4b6f9bb9130004e5261a86d2e056dd20d3d8263887ab7998d6f4ba940": {
+    "91a850ab3074cb7dfecfd7a03f0568de08c8f812a7af95e0b9695b7784e22396": {
       "content": null,
       "toolCalls": [
         {
@@ -22,7 +22,7 @@
         }
       ]
     },
-    "41732f4131ae81f8ae76fdcc8b4ab9f5022a5fa1640707bc8c58bb462d4faf5a": {
+    "35d6157877272d021e5a282a18880a63a1ac69cec24f9b3ff3c122e83f29fa59": {
       "content": null,
       "toolCalls": [
         {
@@ -32,7 +32,7 @@
         }
       ]
     },
-    "82c68051a0b5a7b63f86550693535a62346ce8f86c6392083eee9cb7577e2e21": {
+    "77f4d9df1b1807ca869249aba4ea3418ed47f15b35a7591e3669957f82996dae": {
       "content": "DONE",
       "toolCalls": []
     },

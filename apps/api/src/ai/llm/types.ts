@@ -88,6 +88,8 @@ export interface TransportRequest {
   tokenParam: 'max_tokens' | 'max_completion_tokens';
   /** Omitted for models that reject it. */
   reasoningEffort?: 'none' | 'minimal' | 'low' | 'medium' | 'high';
+  /** Keeps the thinking out of the reply, for a provider that writes it there by default. */
+  reasoningFormat?: 'hidden';
   temperature?: number;
   timeoutMs: number;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHAT_LIMITS, LANE_LIMITS, STRONG_MODELS, laneDefault } from './limits';
+import { CHAT_LIMITS, HARD_MODELS, LANE_LIMITS, STRONG_MODELS, laneDefault } from './limits';
 
 describe('AI limits', () => {
   it('says where every limit comes from', () => {
@@ -16,6 +16,7 @@ describe('AI limits', () => {
       expect(limit.value, name).toBeGreaterThan(0);
     }
     expect(STRONG_MODELS.provenance.length).toBeGreaterThan(20);
+    expect(HARD_MODELS.provenance.length).toBeGreaterThan(20);
   });
 
   it('gives each model its own limit, and a family its shared one', () => {

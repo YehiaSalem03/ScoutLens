@@ -147,7 +147,7 @@ so one spent model blocked its key for every model.
 | Setting | Job | Default |
 |---|---|---|
 | `LLM_LOOKUP_MODELS` | gather data with tools | `gemini-3.5-flash-lite`, then Groq `qwen/qwen3.8-27b` |
-| `LLM_WRITE_MODELS` | write the answer | `gemini-helium`, `gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`, then Qwen |
+| `LLM_WRITE_MODELS` | write the answer | `gemini-helium`, `gemini-4-hydrogen`, `gemini-3.8-flash`, Qwen, then `gemini-3.5-flash-lite` |
 | `LLM_NARRATE_MODELS` | card text, Ask why, search | Groq `openai/gpt-oss-20b`, then `gemini-3.5-flash-lite` |
 
 They replace `LLM_AGENT_PROVIDERS`, `LLM_NARRATE_PROVIDERS`, `LLM_MODEL_AGENT`,
@@ -158,19 +158,19 @@ replacement.
 **Easy, medium and hard questions.** The model that looks things up ends by saying which kind the
 question was (`agent/difficulty.ts`):
 
-| Kind | What it takes | Written first by |
+| Kind | What it takes | Strong models asked |
 |---|---|---|
 | easy | reading figures out | the lookup models |
-| medium | summing up one player, team, match or card, or setting two side by side | `gemini-3.8-flash`, then helium, hydrogen |
-| hard | a reason, advice or a choice, such as who is better | helium, then hydrogen, 3.8 Flash |
+| medium | everything else: summing up, comparing, explaining, giving a reason, finding a kind of player | `gemini-3.8-flash` |
+| hard | advice (whom to sign, how to replace someone, how to play a team) or an opinion no figure settles, such as who is underrated | helium, or hydrogen once helium's day is used up |
 
-The wording of the question and the number of lookups can move the rating up, never down, and
-anything unclear is hard. An easy answer that fails the check moves up to medium. 3.8 Flash was third
+The wording of the question and the number of lookups can move an easy question up to medium, and
+anything unclear is medium. Only the wording makes a question hard: when the light model could call it
+hard, half of the real questions were, and helium's day ran out. An easy answer that fails the check moves up to medium. 3.8 Flash was third
 in the write list and wrote none of about 300 live answers, so its 20 requests a day per key went
 unused while helium's ran out.
 
-**Slow models.** One writing model is asked at a time, to spare the small daily allowance. The first
-has 20 seconds, is then stopped, and the next has 15; after that the light model writes. After 8
+**Slow models.** One strong model is asked, for up to 20 seconds; after that a backup model writes. After 8
 seconds the panel says it is taking longer than expected. A model that hung or refused is passed over
 for 30 seconds. An earlier version asked the next model beside a slow one, which was quicker but could
 spend three strong requests on one question. A request that timed out still counts against the day, as
@@ -190,8 +190,38 @@ a daily quota rests the lane until the time the provider gives. Google wraps its
 array that the SDK drops, so the client unwraps it to read the delay.
 
 **Thinking.** `low` for helium, hydrogen and 3.8 Flash (hydrogen rejects `minimal`), `minimal` for
-Flash-Lite, none for Qwen.
+Flash-Lite. Qwen: see the update of 28 December.
 
 **Caveat.** Google's terms forbid working around its limits, and several keys could be read that
 way. The owner chose rotation knowing this. With one key the client behaves the same, only with
 less room.
+
+## Update 2026-12-28: Qwen with thinking as the backup writer
+
+**Why.** Google's three strong models went hours without answering in time, and the light model wrote
+everything. Qwen on Groq was last in the write list with its thinking off. On the Artificial Analysis
+index v5 it scores 10 that way and 17 to 18 with medium thinking, against 12 for Flash-Lite and 22 for
+3.8 Flash at the low thinking used here (read 28 December 2026).
+
+**Order.** A question is asked of the strong models of its kind only, so a medium one no longer spends
+helium's or hydrogen's day. When none answers in time, the rest of the write list is asked: Qwen for up
+to 10 seconds, then Flash-Lite. A hard question waits on one strong model only: when Google is
+overloaded both hang, and asking hydrogen after helium only made the reader wait 35 seconds instead of
+20. Hydrogen is asked once helium's day is used up, which takes no time to find out. A rewrite after a failed check goes back to the model that wrote the
+draft. Preparing starter answers still goes through the whole list, as nobody is waiting.
+
+**Thinking.** `medium` when Qwen writes, none when it looks things up, which has to be quick. Groq puts
+the thinking in the reply unless `reasoning_format` is `hidden`.
+
+**Limits.** Groq's free plan allows Qwen 100 requests and 200,000 tokens a day, and 8,000 tokens a
+minute, so one key writes about one answer a minute. After that the light model takes over.
+
+**Several Groq keys.** `GROQ_API_KEY_1` to `_9` take turns as the Gemini keys do, each a slot
+(`groq#1`) with its own limits; the plain `GROQ_API_KEY` still works and is `groq#0`. Groq counts its
+limits per organisation, so extra keys add room only when they come from different ones. The caveat
+above about rotating Google's keys applies to Groq's too.
+
+**Other free providers looked at.** None had both a strong model and useful limits. OpenRouter allows
+50 requests a day, but its best free model had not answered in a week. Cloudflare's daily allowance
+covers about 15 answers. NVIDIA's free terms are for testing only and Cohere's for evaluation. GitHub
+Models has closed, and Cerebras now needs a card.

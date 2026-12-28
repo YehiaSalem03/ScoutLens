@@ -88,8 +88,17 @@ export interface CompleteRequest {
   budgetMs?: number;
   /** With a budget: how long one model may take before it is stopped and the next is asked. */
   modelMs?: number;
-  /** With a budget: the model to ask first, such as the one that has just answered in time. */
+  /**
+   * With a budget: stop at the first model that fails or is overloaded, so nobody waits on two. One
+   * whose day is used up costs no time, so the next is still asked.
+   */
+  oneTry?: boolean;
+  /** The model to ask first, such as the one that has just answered in time. */
   prefer?: string;
+  /** Ask only these models of the role's list. */
+  only?: readonly string[];
+  /** Leave these models of the role's list out. */
+  skip?: readonly string[];
   kind: LlmKind;
   role: LlmRole;
   messages: LlmMessage[];
@@ -163,6 +172,7 @@ export const openAiTransportFactory: TransportFactory = (provider, config) => {
         [req.tokenParam]: req.maxOutputTokens,
       };
       if (req.reasoningEffort) body['reasoning_effort'] = req.reasoningEffort;
+      if (req.reasoningFormat) body['reasoning_format'] = req.reasoningFormat;
       if (req.temperature !== undefined) body['temperature'] = req.temperature;
       if (req.tools?.length) {
         body['tools'] = req.tools.map((t) => ({
@@ -474,17 +484,22 @@ export class LlmClient {
     if (config.providers.length === 0) {
       throw new LlmUnavailableError('No AI provider is configured.', 'not_configured');
     }
-    const refs = config.models[req.role].filter((r) => this.providerOf(r));
+    const refs = config.models[req.role].filter(
+      (r) =>
+        this.providerOf(r) && (req.only?.includes(r.model) ?? true) && !req.skip?.includes(r.model),
+    );
     if (refs.length === 0) {
       throw new LlmUnavailableError(
         'No AI provider with a key is listed for this role.',
         'not_configured',
       );
     }
-    if (req.budgetMs === undefined) return this.inTurn(req, refs, null);
-    const first = refs.filter((r) => r.model === req.prefer);
-    const others = refs.filter((r) => r.model !== req.prefer);
-    return this.oneByOne(req, [...first, ...others], this.now() + req.budgetMs);
+    const preferred = [
+      ...refs.filter((r) => r.model === req.prefer),
+      ...refs.filter((r) => r.model !== req.prefer),
+    ];
+    if (req.budgetMs === undefined) return this.inTurn(req, preferred, null);
+    return this.oneByOne(req, preferred, this.now() + req.budgetMs);
   }
 
   /**
@@ -507,6 +522,8 @@ export class LlmClient {
         );
       } catch (e) {
         errors.push(e);
+        const spent = e instanceof LlmUnavailableError && e.code === 'budget';
+        if (req.oneTry && !spent) break;
       }
     }
     throw joined(errors);
@@ -688,7 +705,7 @@ export class LlmClient {
     once = false,
   ): Promise<LlmResult> {
     const { provider, model } = lane;
-    const profile = modelProfile(provider.id, model);
+    const profile = modelProfile(provider.id, model, req.role);
     const request: TransportRequest = {
       model,
       messages: req.messages,
@@ -700,6 +717,7 @@ export class LlmClient {
         deadline === null ? Infinity : deadline - this.now(),
       ),
       ...(profile.reasoningEffort ? { reasoningEffort: profile.reasoningEffort } : {}),
+      ...(profile.reasoningFormat ? { reasoningFormat: profile.reasoningFormat } : {}),
       ...(req.temperature !== undefined ? { temperature: req.temperature } : {}),
       ...(req.tools?.length ? { tools: req.tools } : {}),
     };

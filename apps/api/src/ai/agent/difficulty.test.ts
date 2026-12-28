@@ -15,36 +15,39 @@ describe('difficultyOf', () => {
   it.each([
     'Explain this card',
     'Compare the top two',
-    'Harry Kane vs Romelu Lukaku',
+    'Compare Harry Kane and Romelu Lukaku. Who is the better striker and why?',
     'Where are Leicester City weakest?',
     'Give me a proper scouting report on Jamie Vardy',
-  ])('rates "%s" medium at least', (question) => {
-    expect(difficultyOf(question, 'DONE EASY', 1)).toBe('medium');
-    expect(difficultyOf(question, 'DONE MEDIUM', 1)).toBe('medium');
+    'Why did Leicester win the league?',
+    "Is Riyad Mahrez's finishing sustainable?",
+    'Is there anyone better?',
+    'I need a full-back under 25 who can cross and also defend',
+  ])('rates "%s" medium, whatever the model says', (question) => {
+    for (const reply of ['DONE EASY', 'DONE MEDIUM', 'DONE HARD', 'DONE', ''])
+      expect(difficultyOf(question, reply, 1)).toBe('medium');
   });
 
   it.each([
-    'Why?',
-    'Compare Kane and Lukaku. Who is the better striker?',
-    'Is there anyone better?',
     'Should we sign him?',
-    'Who could replace him?',
-    'I need a full-back under 25 who can cross',
+    "Leicester are losing N'Golo Kanté. Who could replace him?",
+    'We play Arsenal next week. How should we set up against them?',
+    'How do we beat Arsenal?',
+    'Who is the most underrated player in the league?',
   ])('always rates "%s" hard', (question) => {
     expect(difficultyOf(question, 'DONE EASY', 1)).toBe('hard');
-    expect(difficultyOf(question, 'DONE MEDIUM', 1)).toBe('hard');
+    expect(difficultyOf(question, '', 0)).toBe('hard');
   });
 
-  it('counts anything unclear as hard', () => {
-    const question = 'How old are they?';
+  it('counts anything unclear as medium', () => {
+    const question = 'What does a false nine do, and who plays like one in this league?';
     for (const reply of ['DONE', 'DONE HARD', '', 'That was easy.'])
-      expect(difficultyOf(question, reply, 1)).toBe('hard');
-    expect(difficultyOf(question, 'DONE EASY', 0)).toBe('hard');
+      expect(difficultyOf(question, reply, 1)).toBe('medium');
+    expect(difficultyOf(question, 'DONE EASY', 0)).toBe('medium');
   });
 
-  it('moves a question that took many lookups up a level', () => {
+  it('never moves a question up to hard for its many lookups', () => {
     expect(difficultyOf('How old are they?', 'DONE EASY', 3)).toBe('medium');
-    expect(difficultyOf('How are they playing?', 'DONE MEDIUM', 3)).toBe('hard');
+    expect(difficultyOf('How are they playing?', 'DONE MEDIUM', 6)).toBe('medium');
   });
 });
 

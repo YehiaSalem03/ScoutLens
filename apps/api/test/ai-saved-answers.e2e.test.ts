@@ -156,12 +156,15 @@ describe('a saved answer', () => {
     expect(still.body.saved).toBe(true);
   });
 
-  it('from a lighter model is replaced once a strong one is free', async () => {
-    const busy = await start({ down: STRONG });
+  it.each([
+    ['every strong model', STRONG],
+    ['the one kept for its kind of question', ['gemini-3.8-flash']],
+  ])('from a lighter model is kept while %s is busy, then replaced', async (_, down) => {
+    const busy = await start({ down });
     await post(busy, 'Who stands out up front?').expect(200);
     const [light] = await busy.get(SavedAnswers).list();
     expect(light).toMatchObject({ light: true, model: 'gemini-3.5-flash-lite' });
-    // The strong lanes are resting, so the lighter answer is what there is.
+    // Its strong lanes are resting, so the lighter answer is what there is.
     calls = [];
     const kept = await post(busy, 'Who stands out up front?').expect(200);
     expect(kept.body.saved).toBe(true);

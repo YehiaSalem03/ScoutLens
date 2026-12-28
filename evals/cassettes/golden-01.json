@@ -2,7 +2,7 @@
   "id": "golden-01",
   "source": "scripted",
   "entries": {
-    "764ddcea7c6095257940eb40961a648bc5eaadd34a6e4b91afde388937cffbb7": {
+    "52aa7c6af76bba523ab3a23c47c79b4c6aaa8e84166ab3ccbeaac8bcc31fefc7": {
       "content": null,
       "toolCalls": [
         {
@@ -12,7 +12,7 @@
         }
       ]
     },
-    "76563c0720eb69993da13be10e3cdb8803c259726108cb3ef0252c4bcfc2bb34": {
+    "6c6cef57910b5fd900c861e68c53114583423b661c03a9007c9fc610386255c3": {
       "content": "DONE",
       "toolCalls": []
     },

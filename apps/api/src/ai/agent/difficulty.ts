@@ -1,29 +1,34 @@
 /**
  * How hard a question is, which decides the model that writes its answer.
  *
- * Design position: the strong models allow few requests a day and take longer, so each kind of
- * question goes to the lightest model that does it well. An easy answer reads figures out, a
- * medium one sums up what they say about one subject or sets two side by side, a hard one weighs them into a reason, a
- * choice or advice. The looking-up model has read the question and the results by the time it
- * stops, so it says which kind this is in the same reply, at no extra request. It is a light
- * model, so the wording of the question can move its rating up, never down. Anything unclear is
- * hard: rated too high a question costs one request, rated too low it costs a good answer.
+ * Design position: medium is the rule. Its model is strong and has a daily allowance of its own,
+ * while the two models kept for hard questions run out first. An easy answer only reads figures
+ * out, and the looking-up model says so in the reply that ends its lookups, at no extra request.
+ * It is a light model, so the wording of the question can move its rating up, never down. Only a
+ * request for advice, or for an opinion no figure settles, is hard, and the wording alone decides
+ * that: the light model called too much hard.
  */
+import { HARD_MODELS, MEDIUM_MODEL } from '../limits';
+
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
-export const DONE_MARKS: Readonly<Record<Difficulty, string>> = {
+/** The strong models that may write for a question that is not easy, in the order they are asked. */
+export function strongModelsFor(difficulty: Difficulty): readonly string[] {
+  return difficulty === 'hard' ? HARD_MODELS.value : [MEDIUM_MODEL.value];
+}
+
+export const DONE_MARKS: Readonly<Record<Exclude<Difficulty, 'hard'>, string>> = {
   easy: 'DONE EASY',
   medium: 'DONE MEDIUM',
-  hard: 'DONE HARD',
 };
 
-/** Asks for a reason, a choice or advice: hard whatever the model thinks. */
-const NEEDS_WEIGHING =
-  /\b(?:why|how come|should|better|worth|replac\w+|recommend\w*|suggest\w*|sign(?:ing)?|under-?rated|over-?rated|sustain\w*|set up|improve|find me|looking for|i need|we need)\b/i;
+/** Asks what to do: whom to sign, how to replace someone, how to play against a team. */
+const ASKS_ADVICE =
+  /\b(?:should|how (?:do|can|could|would) we|replac(?:e|es|ing|ements?)|recommend\w*|sign(?:ing)?|buy)\b/i;
 
-/** Asks what the figures say about someone, or two side by side, so reading them out is not enough. */
+/** Asks what the figures say or why, so reading them out is not enough. */
 const NEEDS_SUMMING_UP =
-  /\b(?:compare[ds]?|comparison|versus|vs|explain|scouting|strengths?|weak\w*)\b/i;
+  /\b(?:compare[ds]?|comparison|versus|vs|explain|scouting|strengths?|weak\w*|why|how come|better|worth|sustain\w*|improve|find me|looking for|i need|we need)\b/i;
 
 /** Asks for an opinion no single figure settles. */
 const ASKS_OPINION = /\b(?:under-?rated|over-?rated|best value|hidden gems?|most improved)\b/i;
@@ -35,13 +40,11 @@ export function dodges(question: string, draft: string): boolean {
   return ASKS_OPINION.test(question) && DODGES.test(draft.trim().split('\n')[0] ?? '');
 }
 
-/** Results from this many lookups take some putting together, so the question moves up a level. */
+/** Results from this many lookups take some putting together, so reading them out is not enough. */
 const MANY_RESULTS = 3;
 
 export function difficultyOf(question: string, reply: string, results: number): Difficulty {
-  const said = /^\W*done\W+(easy|medium)\b/i.exec(reply)?.[1]?.toLowerCase();
-  if (!said || results === 0 || NEEDS_WEIGHING.test(question)) return 'hard';
-  const many = results >= MANY_RESULTS;
-  if (said === 'medium') return many ? 'hard' : 'medium';
-  return many || NEEDS_SUMMING_UP.test(question) ? 'medium' : 'easy';
+  if (ASKS_ADVICE.test(question) || ASKS_OPINION.test(question)) return 'hard';
+  const readsOut = /^\W*done\W+easy\b/i.test(reply) && results > 0 && results < MANY_RESULTS;
+  return readsOut && !NEEDS_SUMMING_UP.test(question) ? 'easy' : 'medium';
 }

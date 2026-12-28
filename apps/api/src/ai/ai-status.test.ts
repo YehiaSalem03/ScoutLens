@@ -62,8 +62,8 @@ describe('AiStatusService', () => {
       'gemini-helium',
       'gemini-4-hydrogen',
       'gemini-3.8-flash',
-      'gemini-3.5-flash-lite',
       'qwen/qwen3.8-27b',
+      'gemini-3.5-flash-lite',
     ]);
     expect(s.models.find((m) => m.model === 'gemini-helium')).toMatchObject({
       role: 'write',

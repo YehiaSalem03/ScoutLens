@@ -388,6 +388,35 @@ describe('a refused or spent lane', () => {
   });
 });
 
+describe('Groq keys', () => {
+  it('take turns, and one at its limit hands over to the next at once', async () => {
+    const names = [KEYS.a, KEYS.b, KEYS.c, KEYS.d];
+    const base = config();
+    const groq = {
+      id: 'groq' as const,
+      apiKey: KEYS.a,
+      keys: names.map((apiKey, i) => ({ slot: `groq#${i + 1}`, apiKey })),
+      baseURL: 'https://groq.test/v1',
+    };
+    const full: Run = async () => {
+      throw rateLimited();
+    };
+    const { client, calls } = setup(
+      { [KEYS.b]: full },
+      { ...base, providers: [groq], models: { ...base.models, write: [QWEN] } },
+    );
+    const slots: string[] = [];
+    for (let i = 0; i < 5; i += 1)
+      slots.push(
+        (await client.complete({ kind: 'chat', role: 'write', messages: msgs, budgetMs: 20_000 }))
+          .slot,
+      );
+    expect(slots).toEqual(['groq#1', 'groq#3', 'groq#4', 'groq#1', 'groq#3']);
+    // The full key is asked once, then rests.
+    expect(calls.filter((key) => key === KEYS.b)).toHaveLength(1);
+  });
+});
+
 describe('a request with a time budget', () => {
   const write = (client: LlmClient, budgetMs?: number) =>
     client.complete({
@@ -492,7 +521,7 @@ describe('a request with a time budget', () => {
     expect(timeouts).toEqual([2_000]);
   });
 
-  it('asks the preferred model first', async () => {
+  it.each([20_000, undefined])('asks the preferred model first (budget: %s)', async (budgetMs) => {
     const models: string[] = [];
     const run: Run = async (req) => {
       models.push(req.model);
@@ -503,10 +532,78 @@ describe('a request with a time budget', () => {
       kind: 'chat',
       role: 'write',
       messages: msgs,
-      budgetMs: 20_000,
+      ...(budgetMs === undefined ? {} : { budgetMs }),
       prefer: LITE.model,
     });
     expect(models).toEqual([LITE.model]);
+  });
+
+  it.each([
+    [{ only: [LITE.model] }, LITE.model],
+    [{ skip: [HELIUM.model, LITE.model] }, QWEN.model],
+  ])('keeps to the models the request allows: %o', async (allowed, expected) => {
+    const models: string[] = [];
+    const run: Run = async (req) => {
+      models.push(req.model);
+      return ok('x');
+    };
+    const { client } = setup({ [KEYS.a]: run, [KEYS.groq]: run });
+    await client.complete({
+      kind: 'chat',
+      role: 'write',
+      messages: msgs,
+      budgetMs: 20_000,
+      ...allowed,
+    });
+    expect(models).toEqual([expected]);
+  });
+
+  it('with one try, does not ask a second model after one that fails or is overloaded', async () => {
+    const models: string[] = [];
+    const run: Run = async (req) => {
+      models.push(req.model);
+      throw new Error('Request timed out.');
+    };
+    const { client } = setup({ [KEYS.a]: run, [KEYS.b]: run, [KEYS.c]: run });
+    const once = () =>
+      client.complete({
+        kind: 'chat',
+        role: 'write',
+        messages: msgs,
+        budgetMs: 20_000,
+        oneTry: true,
+      });
+    await expect(once()).rejects.toThrow(/timed out/);
+    // It is passed over for a while, and the next model still is not asked.
+    await expect(once()).rejects.toBeInstanceOf(LlmUnavailableError);
+    expect(models).toEqual([HELIUM.model]);
+  });
+
+  it('with one try, goes to the next model when the first has used up its day', async () => {
+    const models: string[] = [];
+    const run: Run = async (req) => {
+      models.push(req.model);
+      return ok('x');
+    };
+    const spent = { ...limits(), [modelKey(HELIUM)]: lane(null, 1) };
+    const { client } = setup({ [KEYS.a]: run }, config({ limits: spent }, 1));
+    for (let i = 0; i < 2; i += 1)
+      await client.complete({
+        kind: 'chat',
+        role: 'write',
+        messages: msgs,
+        budgetMs: 20_000,
+        oneTry: true,
+      });
+    expect(models).toEqual([HELIUM.model, LITE.model]);
+  });
+
+  it('says so when the request allows no listed model', async () => {
+    const { client, calls } = setup();
+    await expect(
+      client.complete({ kind: 'chat', role: 'write', messages: msgs, only: ['gemini-none'] }),
+    ).rejects.toBeInstanceOf(LlmUnavailableError);
+    expect(calls).toEqual([]);
   });
 
   it('asks a second key when the first is refused, then passes over the model for a while', async () => {

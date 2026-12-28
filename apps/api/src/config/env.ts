@@ -65,8 +65,8 @@ const WRITE_MODELS = [
   'gemini:gemini-helium',
   'gemini:gemini-4-hydrogen',
   'gemini:gemini-3.8-flash',
-  'gemini:gemini-3.5-flash-lite',
   'groq:qwen/qwen3.8-27b',
+  'gemini:gemini-3.5-flash-lite',
 ].join(',');
 const NARRATE_MODELS = 'groq:openai/gpt-oss-20b,gemini:gemini-3.5-flash-lite';
 
@@ -111,13 +111,22 @@ export const envSchema = z.object({
     .default(TUNABLES.replay.maxStreamsPerIp.value),
   /** Master kill switch for the AI layer (PLAN section 10); 0 serves deterministic text only. */
   AI_ENABLED: bool.default(true),
-  /** Groq key; blank leaves Groq out of the provider chain. Secret: never logged or returned. */
-  GROQ_API_KEY: z.string().min(1).optional(),
-  GROQ_BASE_URL: z.url().default('https://api.groq.com/openai/v1'),
   /**
-   * Gemini keys; blank ones are skipped and none leaves Gemini out of the chain. Each key is its
-   * own rotation slot (`gemini#0` for the base key, `gemini#N` for `_N`). Secrets: never logged.
+   * Groq and Gemini keys; blank ones are skipped and a provider with none is left out of the chain.
+   * Each key is its own rotation slot (`groq#0` for the base key, `groq#N` for `_N`). Secrets: never
+   * logged or returned.
    */
+  GROQ_API_KEY: z.string().min(1).optional(),
+  GROQ_API_KEY_1: z.string().min(1).optional(),
+  GROQ_API_KEY_2: z.string().min(1).optional(),
+  GROQ_API_KEY_3: z.string().min(1).optional(),
+  GROQ_API_KEY_4: z.string().min(1).optional(),
+  GROQ_API_KEY_5: z.string().min(1).optional(),
+  GROQ_API_KEY_6: z.string().min(1).optional(),
+  GROQ_API_KEY_7: z.string().min(1).optional(),
+  GROQ_API_KEY_8: z.string().min(1).optional(),
+  GROQ_API_KEY_9: z.string().min(1).optional(),
+  GROQ_BASE_URL: z.url().default('https://api.groq.com/openai/v1'),
   GEMINI_API_KEY: z.string().min(1).optional(),
   GEMINI_API_KEY_1: z.string().min(1).optional(),
   GEMINI_API_KEY_2: z.string().min(1).optional(),
@@ -148,7 +157,7 @@ export const envSchema = z.object({
   LLM_DAILY_BUDGET_USD: z.coerce.number().min(0).default(0),
   /** The Gemini key is billed: price calls at the paid rates so the USD ceiling can stop them. */
   LLM_GEMINI_PAID: bool.default(false),
-  /** A lower daily limit for every model of a provider, when an account allows less. */
+  /** A lower daily limit, per key, for every model of a provider, when an account allows less. */
   LLM_GROQ_RPD: z.coerce.number().int().min(1).optional(),
   LLM_GROQ_TPD: z.coerce.number().int().min(1).optional(),
   /** Gemini limits are per key. RPD and RPM only lower a model's figure; TPD gates only when set. */

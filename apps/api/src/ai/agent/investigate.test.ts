@@ -250,7 +250,7 @@ describe('runInvestigate', () => {
 
   it('degrades to the flags found so far when the provider fails mid-investigation', async () => {
     const down = new LlmProviderError('upstream', [{ provider: 'groq', message: 'HTTP 502' }]);
-    const { llm } = recordedLlm([{ calls: [flag] }, down, down, down]);
+    const { llm } = recordedLlm([{ calls: [flag] }, down, down, down, down]);
     const r = await runInvestigate(base(llm));
     expect(r).toMatchObject({ source: 'deterministic', fallbackCause: 'provider' });
     expect(r.text).toContain('match 6');

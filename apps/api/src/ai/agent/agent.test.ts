@@ -79,6 +79,10 @@ interface Reply {
 }
 interface Request {
   prefer?: string;
+  only?: readonly string[];
+  oneTry?: boolean;
+  budgetMs?: number;
+  skip?: readonly string[];
   kind: string;
   role: string;
   messages: Array<{ role: string; content: string | null }>;
@@ -497,14 +501,15 @@ describe('runChat', () => {
     ]);
     const r = await runChat(input(llm, 'How many xG per 90 does Alex Example take?'));
     expect(requests.map((q) => q.role)).toEqual(['lookup', 'lookup', 'lookup', 'write']);
-    expect(requests[3]?.prefer).toBe('gemini-3.8-flash');
+    expect(requests[3]?.only).toEqual(['gemini-3.8-flash']);
     expect(r).toMatchObject({ source: 'ai', difficulty: 'medium' });
   });
 
   it.each([
-    ['How is Alex Example playing?', 'gemini-3.8-flash', 'medium'],
-    ['Why is Alex Example playing well?', undefined, 'hard'],
-  ])('starts "%s" with the right strong model', async (question, prefer, difficulty) => {
+    ['How is Alex Example playing?', ['gemini-3.8-flash'], 'medium'],
+    ['Why is Alex Example playing well?', ['gemini-3.8-flash'], 'medium'],
+    ['Who could replace Alex Example?', ['gemini-helium', 'gemini-4-hydrogen'], 'hard'],
+  ])('asks only the strong models kept for "%s"', async (question, only, difficulty) => {
     const { llm, requests } = recordedLlm([
       lookup('Alex Example'),
       { content: 'DONE MEDIUM' },
@@ -512,7 +517,8 @@ describe('runChat', () => {
     ]);
     const r = await runChat(input(llm, question));
     expect(requests.map((q) => q.role)).toEqual(['lookup', 'lookup', 'write']);
-    expect(requests[2]?.prefer).toBe(prefer);
+    expect(requests[2]).toMatchObject({ only, oneTry: true });
+    expect(requests[2]?.budgetMs).toBeLessThanOrEqual(CHAT_LIMITS.writeModelMs.value);
     expect(r).toMatchObject({ source: 'ai', difficulty });
   });
 
@@ -526,7 +532,7 @@ describe('runChat', () => {
       ...input(llm, 'How many xG per 90 does Alex Example take?'),
       mode: { patient: true },
     });
-    expect(requests.at(-1)?.role).toBe('write');
+    expect(requests.at(-1)).toMatchObject({ role: 'write', prefer: 'gemini-3.8-flash' });
   });
 
   it('never shows a request for lookups as the answer', async () => {
@@ -598,7 +604,7 @@ describe('runChat', () => {
     expect(r.text.length).toBeLessThan(CHAT_LIMITS.answerMaxChars.value + 100);
   });
 
-  it('lets the light model write, through the same checks, when no strong model can', async () => {
+  it('lets a backup model write, through the same checks, when no strong model can', async () => {
     const { llm, requests } = recordedLlm([
       lookup('Alex Example'),
       DONE,
@@ -606,9 +612,41 @@ describe('runChat', () => {
       { content: GOOD },
     ]);
     const r = await runChat(input(llm, QUESTION));
-    expect(requests.map((q) => q.role)).toEqual(['lookup', 'lookup', 'write', 'lookup']);
+    expect(requests.map((q) => q.role)).toEqual(['lookup', 'lookup', 'write', 'write']);
+    expect(requests[3]?.skip).toEqual(['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash']);
     expect(requests[3]?.messages).toEqual(requests[2]?.messages);
+    // Room for the backup model's thinking.
+    expect(requests[3]?.maxOutputTokens).toBe(CHAT_LIMITS.backupMaxOutputTokens.value);
     expect(r).toMatchObject({ source: 'ai', rounds: 3 });
+  });
+
+  it('asks the light model the usual way when no backup model can write either', async () => {
+    const none = () => new LlmUnavailableError('The AI models are busy.', 'rate_limited');
+    const { llm, requests } = recordedLlm([
+      lookup('Alex Example'),
+      DONE,
+      none(),
+      none(),
+      { content: GOOD },
+    ]);
+    const r = await runChat(input(llm, QUESTION));
+    expect(requests.map((q) => q.role)).toEqual(['lookup', 'lookup', 'write', 'write', 'lookup']);
+    expect(r).toMatchObject({ source: 'ai', rounds: 3 });
+  });
+
+  it('sends a retry back to the backup model that wrote the draft', async () => {
+    const { llm, requests } = recordedLlm([
+      lookup('Alex Example'),
+      DONE,
+      new LlmUnavailableError('The AI models are busy.', 'rate_limited'),
+      { content: `**Alex Example is an elite threat.**\n${BAD_POINT}` },
+      { content: GOOD },
+    ]);
+    const r = await runChat(input(llm, QUESTION));
+    // The recorded model is called "test", which is not one of the strong ones.
+    expect(requests[4]).toMatchObject({ role: 'write', prefer: 'test' });
+    expect(requests[4]?.skip).toContain('gemini-3.8-flash');
+    expect(r.text).toContain('0.61');
   });
 
   it('still writes from the results when a later lookup fails, else summarises them', async () => {
@@ -616,7 +654,7 @@ describe('runChat', () => {
     const written = recordedLlm([lookup('Alex Example'), down, { content: GOOD }]);
     expect((await runChat(input(written.llm, QUESTION))).source).toBe('ai');
 
-    const dead = recordedLlm([lookup('Alex Example'), down, down, down]);
+    const dead = recordedLlm([lookup('Alex Example'), down, down, down, down]);
     const r = await runChat(input(dead.llm, QUESTION));
     expect(r).toMatchObject({ source: 'deterministic', fallbackCause: 'provider' });
     expect(r.text).toContain('Alex Example');
@@ -887,6 +925,21 @@ describe('general football answers', () => {
     const { llm } = recordedLlm([stats, stats]);
     const r = await runChat(input(llm, 'What is a false 9?'));
     expect(r).toMatchObject({ source: 'deterministic', fallbackCause: 'validation' });
+  });
+
+  it('looks up the part of a general question that asks about this league', async () => {
+    const { llm, requests } = recordedLlm([
+      { content: 'GENERAL: A false nine drops deep to link play.' },
+      lookup('Alex Example'),
+      DONE,
+      { content: GOOD },
+    ]);
+    const r = await runChat(
+      input(llm, 'What does a false nine do, and who plays like one in this league?'),
+    );
+    expect(requests[1]?.messages.at(-1)?.content).toContain('players or teams in this league');
+    expect(requests[3]).toMatchObject({ role: 'write', only: ['gemini-3.8-flash'] });
+    expect(r).toMatchObject({ source: 'ai', kind: 'data', difficulty: 'medium' });
   });
 
   it('keeps a question naming a player on the tools', async () => {
