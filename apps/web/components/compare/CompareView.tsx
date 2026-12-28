@@ -191,7 +191,7 @@ export function CompareView({
               {/* The radar and the metric list get a grid of their own, so the sticky radar is
                 bounded by this row and cannot ride down over the shot maps below. */}
               <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-                <div data-tour="compare" className="min-w-0 bg-board lg:sticky lg:top-20 lg:z-10">
+                <div data-demo="compare" className="min-w-0 bg-board lg:sticky lg:top-20 lg:z-10">
                   <CompareCard
                     id="radar_overlay"
                     state={stateOf('radar_overlay')}

@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { CHAT_TOGGLE_EVENT } from '@/components/ai/chat-events';
 import { formatCardDate } from '@/components/home/hero/hero-data';
 import { NAV } from '@/components/layout/nav-items';
-import { startFromHome } from '@/components/tour/tour-store';
+import { startFromHome } from '@/components/demo/demo-store';
 import { useTheme } from '@/components/ui/ThemeProvider';
 import { fetchLeagueTable, fetchMatches, fetchPlayerSearch, type PlayerSearchRow } from '@/lib/api';
 import { displayName, positionLabel } from '@/lib/format';
@@ -48,7 +48,7 @@ const GROUP_LIMIT = 5;
 const THEME_WORDS = ['theme', 'dark mode', 'light mode'];
 const CHAT_WORDS = ['chat', 'ai', 'question'];
 const SHORTCUT_WORDS = ['help', 'keyboard'];
-const TOUR_WORDS = ['tour', 'guide', 'demo'];
+const DEMO_WORDS = ['guide', 'walkthrough'];
 
 export function profileHref(row: Pick<PlayerSearchRow, 'player_id' | 'comp_season'>): string {
   return `/players/${row.player_id}?comp=${encodeURIComponent(row.comp_season)}`;
@@ -196,12 +196,12 @@ export function usePaletteSources(
   const playerId = /^\/players\/(\d+)/.exec(pathname ?? '')?.[1];
   const all: (PaletteItem & { keywords?: readonly string[] })[] = [
     {
-      id: 'action:tour',
+      id: 'action:demo',
       group: 'actions',
-      label: strings.tour.start,
-      keywords: TOUR_WORDS,
+      label: strings.demo.start,
+      keywords: DEMO_WORDS,
       run: () => {
-        if (!startFromHome()) router.push('/?tour=1');
+        if (!startFromHome()) router.push('/?ask=1');
       },
     },
     // Whatever the current page registered (for a profile, "Add to shortlist"), first.

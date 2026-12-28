@@ -87,10 +87,14 @@ export function ProfileCards({
     <NarrationScopeProvider scope={{ view: 'player', id: playerId, comp, dataVersion }}>
       <Tabs defaultValue="overview">
         <TabsList aria-label={strings.profile.tabsLabel}>
-          <TabsTrigger value="overview">{T.overview}</TabsTrigger>
+          <TabsTrigger value="overview" data-demo="overview-tab">
+            {T.overview}
+          </TabsTrigger>
           <TabsTrigger value="pitch">{T.pitch}</TabsTrigger>
           <TabsTrigger value="similar">{T.similar}</TabsTrigger>
-          <TabsTrigger value="report">{T.report}</TabsTrigger>
+          <TabsTrigger value="report" data-demo="report-tab">
+            {T.report}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="space-y-4">
           {!unrated && slot('rating')}
@@ -141,7 +145,11 @@ export function ProfileCards({
           <section className="flex flex-col items-start gap-3 rounded-board bg-slate p-5">
             <h2 className="text-lg">{strings.profile.reportTitle}</h2>
             <p className="max-w-prose text-base text-chalk-2">{strings.profile.reportBody}</p>
-            <Link href={`/players/${playerId}/report${q}`} className={buttonClass('primary', 'md')}>
+            <Link
+              href={`/players/${playerId}/report${q}`}
+              data-demo="report"
+              className={buttonClass('primary', 'md')}
+            >
               <FileText aria-hidden="true" className="size-4" />
               {strings.profile.reportLink}
             </Link>

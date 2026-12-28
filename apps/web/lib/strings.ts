@@ -51,9 +51,9 @@ export const strings = {
     crumbReport: 'Report',
     askButton: 'Ask Scout Desk',
   },
-  tour: {
-    start: 'Take the 60-second tour',
-    cannotStart: 'The tour needs the season’s data, which is not loading. Try again in a moment.',
+  demo: {
+    start: 'Start the demo',
+    cannotStart: 'The demo needs the season’s data, which is not loading. Try again in a moment.',
   },
   search: {
     title: 'Search ScoutLens',

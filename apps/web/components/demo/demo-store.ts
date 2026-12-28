@@ -1,0 +1,148 @@
+/**
+ * Whether a demo is running, and at which stop. A module store like lib/shortcuts.ts, so Home, the
+ * palette and the card share it without a provider. The state is mirrored to the session, so a
+ * reload carries on where it was; closing or finishing forgets it.
+ *
+ * This module is in every page's first load, so it stays small.
+ */
+import { useSyncExternalStore } from 'react';
+import { isRoute, stopPaths, type DemoScript, type DemoStop } from './types';
+
+export const DEMO_KEY = 'scoutlens-demo';
+
+export interface DemoState {
+  script: DemoScript;
+  index: number;
+  /** Ids of the stops whose button has done its work. */
+  done: readonly string[];
+  pick?: 'A' | 'B' | 'C';
+  guess?: number;
+  choice?: string;
+}
+
+let state: DemoState | null = null;
+const listeners = new Set<() => void>();
+
+function save(next: DemoState | null): void {
+  try {
+    if (next) window.sessionStorage.setItem(DEMO_KEY, JSON.stringify(next));
+    else window.sessionStorage.removeItem(DEMO_KEY);
+  } catch {
+    // Storage can be blocked; the demo then just does not survive a reload.
+  }
+}
+
+/** Only links into this site: the value goes to the router. */
+function isStop(value: unknown): boolean {
+  const s = value as Partial<DemoStop> | null;
+  return (
+    !!s &&
+    typeof s.id === 'string' &&
+    typeof s.target === 'string' &&
+    typeof s.href === 'string' &&
+    /^\/(?![/\\])/.test(s.href) &&
+    typeof s.seconds === 'number' &&
+    typeof s.facts === 'object' &&
+    s.facts !== null
+  );
+}
+
+export function isScript(value: unknown): value is DemoScript {
+  const s = value as Partial<DemoScript> | null;
+  return (
+    !!s && isRoute(s.route) && Array.isArray(s.stops) && s.stops.length > 0 && s.stops.every(isStop)
+  );
+}
+
+function read(): DemoState | null {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(DEMO_KEY) ?? 'null') as DemoState | null;
+    if (!saved || !isScript(saved.script) || !saved.script.stops[saved.index]) return null;
+    return Array.isArray(saved.done) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function publish(next: DemoState | null): void {
+  state = next;
+  save(next);
+  listeners.forEach((l) => l());
+}
+
+export function getDemo(): DemoState | null {
+  return state;
+}
+
+export function startDemo(script: DemoScript): void {
+  if (script.stops.length > 0) publish({ script, index: 0, done: [] });
+}
+
+export function goTo(index: number): void {
+  if (!state || !state.script.stops[index] || index === state.index) return;
+  publish({ ...state, index });
+}
+
+export function markDone(id: string): void {
+  if (!state || state.done.includes(id)) return;
+  publish({ ...state, done: [...state.done, id] });
+}
+
+export function closeDemo(): void {
+  publish(null);
+}
+
+/** Carries a saved demo on after a reload, but only on a page its stop is about. */
+export function resumeDemo(pathname: string): void {
+  if (state) return;
+  const saved = read();
+  if (saved && stopPaths(saved.script.stops[saved.index]!).includes(pathname)) publish(saved);
+  else save(null);
+}
+
+function subscribe(cb: () => void): () => void {
+  listeners.add(cb);
+  return () => void listeners.delete(cb);
+}
+
+export function useDemo(): DemoState | null {
+  return useSyncExternalStore(subscribe, getDemo, () => null);
+}
+
+let homeStarter: (() => void) | null = null;
+
+/** Home draws the opening question, so while it is mounted it is what can ask it. */
+export function registerHomeStarter(start: () => void): () => void {
+  homeStarter = start;
+  return () => {
+    if (homeStarter === start) homeStarter = null;
+  };
+}
+
+/** True when Home was there to ask; otherwise the caller goes to `/?ask=1`. */
+export function startFromHome(): boolean {
+  homeStarter?.();
+  return homeStarter !== null;
+}
+
+/** Query keys that do not make Home a shared search: the demo's own, the splash's and trackers'. */
+const PLAIN_KEYS = /^(ask|splash|nosplash|fbclid|trk|utm_.*)$/;
+
+function bareHome(): boolean {
+  if (typeof window === 'undefined') return false;
+  const { pathname, search } = window.location;
+  return (
+    pathname === '/' && [...new URLSearchParams(search).keys()].every((k) => PLAIN_KEYS.test(k))
+  );
+}
+
+// Read as this module loads, with the document: going back to Home inside the site is not a new
+// visit.
+let fresh = bareHome();
+
+/** True once per page load, and only when that load was of the bare home page. */
+export function takeFreshVisit(): boolean {
+  const was = fresh;
+  fresh = false;
+  return was;
+}

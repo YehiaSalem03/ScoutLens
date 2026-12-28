@@ -27,7 +27,7 @@ export function HomeHero({
   counts,
   hero,
   heroName,
-  tour,
+  demo,
 }: {
   compName: string | null;
   comp: string | undefined;
@@ -36,7 +36,7 @@ export function HomeHero({
   hero: HeroData | null;
   /** The player whose season the live pitch draws. */
   heroName: string;
-  tour: ReactNode;
+  demo: ReactNode;
 }) {
   const H = strings.home;
   const team = story?.over.row;
@@ -52,7 +52,7 @@ export function HomeHero({
         className="hero-scrim pointer-events-none absolute inset-0 z-[1] hidden lg:block"
       />
       <div className="pointer-events-none relative z-10 px-4 pt-8 lg:flex-1 md:px-12 md:pt-16">
-        <div data-tour="headline" className="min-w-0 max-w-xl space-y-5">
+        <div className="min-w-0 max-w-xl space-y-5">
           <h1
             id="home-finding"
             // The rolling digits read one character at a time; the label gives the sentence whole.
@@ -79,21 +79,20 @@ export function HomeHero({
                   >
                     {H.story.open(team.name)}
                   </Link>
-                  {tour}
+                  {demo}
                 </div>
               </div>
             </>
           ) : (
             <>
               <p className="max-w-prose text-lg leading-snug text-chalk">{H.fallbackBody}</p>
-              <div className="pointer-events-auto empty:hidden">{tour}</div>
+              <div className="pointer-events-auto empty:hidden">{demo}</div>
             </>
           )}
         </div>
       </div>
       <div
         data-testid="hero-pitch"
-        data-tour="pitch"
         data-hero={hero ? 'live' : 'empty'}
         className={`relative mt-6 h-[55svh] lg:absolute lg:left-[max(42%,40rem)] lg:right-0 lg:top-0 lg:mt-0 lg:h-auto ${hasStrip ? 'lg:bottom-24' : 'lg:bottom-0'}`}
       >

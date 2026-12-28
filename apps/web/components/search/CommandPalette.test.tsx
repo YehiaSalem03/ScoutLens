@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { registerHomeStarter } from '@/components/tour/tour-store';
+import { registerHomeStarter } from '@/components/demo/demo-store';
 import { CommandPalette } from './CommandPalette';
 import { RECENTS_KEY } from './recents';
 
@@ -328,7 +328,7 @@ describe('CommandPalette layout', () => {
   });
 });
 
-describe('CommandPalette tour entry', () => {
+describe('CommandPalette demo entry', () => {
   it('leads the actions, and starts from Home or goes there', async () => {
     push.mockClear();
     const user = userEvent.setup();
@@ -336,9 +336,9 @@ describe('CommandPalette tour entry', () => {
       within(screen.getByRole('group', { name: 'Actions' })).getAllByRole('option')[0]!;
 
     const away = open();
-    expect(entry()).toHaveTextContent('Take the 60-second tour');
+    expect(entry()).toHaveTextContent('Start the demo');
     await user.click(entry());
-    expect(push).toHaveBeenCalledWith('/?tour=1');
+    expect(push).toHaveBeenCalledWith('/?ask=1');
     away.unmount();
 
     push.mockClear();

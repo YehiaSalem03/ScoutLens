@@ -40,7 +40,7 @@ function Found({ study, found }: { study: CaseStudy; found: Find[] }) {
   const pair = together(study);
   const names = featuredFinds(found).map((f) => f.pick.player_name);
   return (
-    <header data-part="question" data-tour="case" className={HEADER}>
+    <header data-part="question" className={HEADER}>
       <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-10 lg:space-y-0">
         <div className="space-y-5">
           <h1 className={HEADLINE}>{S.story.headline(found.length)}</h1>
@@ -81,7 +81,7 @@ function Found({ study, found }: { study: CaseStudy; found: Find[] }) {
 function Asked({ study }: { study: CaseStudy }) {
   const { matches, freeze_date } = study;
   return (
-    <header data-part="question" data-tour="case" className={HEADER}>
+    <header data-part="question" className={HEADER}>
       {/* The page's motif, shown only where the question fills the screen (app/globals.css). */}
       <span data-part="backdrop" aria-hidden="true" />
       <h1 className={HEADLINE}>{S.title}</h1>

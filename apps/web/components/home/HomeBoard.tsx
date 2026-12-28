@@ -23,7 +23,7 @@ export function HomeBoard({
   counts,
   hero = null,
   caseStudy = null,
-  tour = null,
+  demo = null,
 }: {
   compName: string | null;
   comp?: string | undefined;
@@ -35,8 +35,8 @@ export function HomeBoard({
   hero?: HeroData | null;
   /** The case study band, drawn by the server; null when there are no results to show. */
   caseStudy?: ReactNode;
-  /** The button that opens the tour, beside the story's link. */
-  tour?: ReactNode;
+  /** The button that opens the demo, beside the story's link. */
+  demo?: ReactNode;
 }) {
   const top = spotlight[0];
   return (
@@ -48,7 +48,7 @@ export function HomeBoard({
         counts={counts}
         hero={hero}
         heroName={top ? displayName(top.row) : ''}
-        tour={tour}
+        demo={demo}
       />
 
       <div className="mx-auto max-w-7xl">

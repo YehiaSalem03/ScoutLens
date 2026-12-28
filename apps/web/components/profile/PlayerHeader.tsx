@@ -68,7 +68,7 @@ export function PlayerHeader({
         player={shortlistEntry(header)}
       />
       <header
-        data-tour="player"
+        data-demo="player"
         className={`-mx-4 grid gap-6 bg-slate px-4 py-6 md:mx-0 md:gap-10 md:rounded-board md:p-10 ${
           tally ? 'lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]' : ''
         }`}

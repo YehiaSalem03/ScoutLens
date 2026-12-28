@@ -89,7 +89,7 @@ describe('HomeBoard', () => {
   it.each([
     ['beside the story link', leagueStory(rows)],
     ['under the fallback text', null],
-  ])('places the tour button %s', (_, story) => {
+  ])('places the demo button %s', (_, story) => {
     render(
       <HomeBoard
         compName={null}
@@ -97,13 +97,12 @@ describe('HomeBoard', () => {
         spotlight={[]}
         match={null}
         counts={{ players: null, teams: null, matches: null }}
-        tour={<button type="button">Tour</button>}
+        demo={<button type="button">Demo</button>}
       />,
     );
-    const button = screen.getByRole('button', { name: 'Tour' });
-    expect(button.closest('[data-tour="headline"]')).not.toBeNull();
+    const button = screen.getByRole('button', { name: 'Demo' });
     expect(button.parentElement).toHaveTextContent(
-      story ? 'See how Leicester City did it' : 'Tour',
+      story ? 'See how Leicester City did it' : 'Demo',
     );
   });
 

@@ -105,13 +105,35 @@ for (const scheme of THEMES) {
       }
     });
 
-    test('The tour card, on Home and on the profile', async ({ page }) => {
-      await page.goto('/?tour=1&minMinutes=0');
-      const card = page.locator('[data-variant="corner"]');
-      await expect(card).toHaveAccessibleName('Points are only half the story');
+    test('The demo: the opening question, then a stop with a button to press', async ({ page }) => {
+      const path = await profileUrl(page);
+      const script = {
+        route: 'scout',
+        stops: [
+          {
+            id: 'report',
+            href: path,
+            target: 'report',
+            act: 'press',
+            press: 'report',
+            open: 'report-tab',
+            seconds: 25,
+            facts: { pick: 'Player' },
+          },
+        ],
+      };
+      await page.route('**/demo/script*', (route) =>
+        route.fulfill({ json: route.request().url().endsWith('scout') ? script : null }),
+      );
+      await page.goto('/?ask=1&minMinutes=0');
+      const question = page.getByRole('dialog', { name: 'What’s your job today?' });
+      await expect(question).toBeVisible();
+      // The card is measured once it has stopped fading in.
+      await question.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
       await expectNoViolations(page);
-      await card.getByRole('button', { name: 'Next' }).click();
-      await expect(card).toHaveAccessibleName('Ranked against the right players');
+      await question.getByRole('button', { name: /^Scout/ }).click();
+      const card = page.locator('[data-variant="corner"]');
+      await expect(card).toHaveAccessibleName('One page for the manager');
       await expect(page.getByTestId('card-radar')).toHaveAttribute('data-state', 'ready');
       await expectNoViolations(page);
     });

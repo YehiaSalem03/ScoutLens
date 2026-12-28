@@ -63,6 +63,7 @@ export function SimilarList({ result }: { result: SimilarResult }) {
           <li
             key={`${row.player_id}-${row.comp_season}`}
             data-testid="similar-row"
+            data-demo={`similar-${row.player_id}`}
             className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4 rounded-board px-3 py-3 transition-colors duration-(--dur-1) hover:bg-slate"
           >
             <MagnetToken name={displayName(row)} tone="blue" size="lg" label="" />
@@ -98,6 +99,7 @@ export function SimilarList({ result }: { result: SimilarResult }) {
               <p className="text-sm">
                 <Link
                   href={compareHref(result.player_id, row, result.comp_season)}
+                  data-demo={`compare-${row.player_id}`}
                   className="relative z-10 underline hover:no-underline"
                 >
                   {strings.similar.compareWith(displayName(row))}

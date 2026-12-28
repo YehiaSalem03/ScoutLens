@@ -118,6 +118,7 @@ export function MomentStory({
 }) {
   const [step, setStep] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [played, setPlayed] = useState(false);
   const [showEarlier, setShowEarlier] = useState(false);
   // Said aloud only for Previous and Next: during play it would talk over itself.
   const [announcement, setAnnouncement] = useState('');
@@ -135,7 +136,9 @@ export function MomentStory({
     const timer = setTimeout(() => {
       const next = Math.min(total, (step ?? 0) + 1);
       setStep(next);
-      if (next >= total) setPlaying(false);
+      if (next < total) return;
+      setPlaying(false);
+      setPlayed(true);
     }, STEP_MS);
     return () => {
       document.removeEventListener('visibilitychange', stop);
@@ -164,7 +167,7 @@ export function MomentStory({
     if (step === null || step >= total) {
       if (hidden > 0) setShowEarlier(true);
       setStep(1);
-      if (total === 1) return;
+      if (total === 1) return setPlayed(true);
     }
     setPlaying(true);
   };
@@ -184,7 +187,12 @@ export function MomentStory({
   const atShot = step === total;
 
   return (
-    <div data-testid="moment-story" className="min-w-0 space-y-3">
+    <div
+      data-testid="moment-story"
+      data-demo="moment"
+      data-demo-done={played ? '' : undefined}
+      className="min-w-0 space-y-3"
+    >
       <div className="space-y-1">
         <h3 className="text-lg font-semibold">
           <span className="num">{clock}</span>{' '}
@@ -230,7 +238,7 @@ export function MomentStory({
         >
           {M.previous}
         </Button>
-        <Button variant="primary" onClick={togglePlay}>
+        <Button variant="primary" onClick={togglePlay} data-demo="play-move">
           {playing ? M.pause : M.play}
         </Button>
         <Button

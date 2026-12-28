@@ -649,31 +649,74 @@ table {
 }
 
 /*
- * The tour (components/tour): the outline round the stop being talked about, and, while the card is
- * open, enough room under the page for everything to scroll clear of it.
+ * The demo (components/demo): the page dims round the stop being talked about, the button to press
+ * gets a ring and a label, and, while the card is open, there is room under the page for everything
+ * to scroll clear of it.
  */
 @media screen {
-  [data-tour-here] {
-    outline: 2px solid var(--handle);
-    outline-offset: 4px;
+  .demo-dim,
+  .demo-ring,
+  .demo-cursor {
+    position: fixed;
+    pointer-events: none;
   }
-  /* The pitch's section clips what hangs outside it, and a phone's profile header has no margin. */
-  [data-tour='pitch'][data-tour-here] {
-    outline-offset: -4px;
+  .demo-dim {
+    z-index: 33;
+    border: 2px solid var(--handle);
+    border-radius: var(--radius-board);
+    box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.35);
+  }
+  .demo-ring {
+    z-index: 34;
+    border: 3px solid var(--handle);
+    border-radius: var(--radius-ctl);
+    box-shadow: 0 0 14px 2px var(--handle);
+    animation: demo-pulse 1.4s ease-in-out infinite;
+  }
+  .demo-label {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    left: 0;
+    border-radius: var(--radius-token);
+    background: var(--magnet-yellow);
+    padding: 0.125rem 0.75rem;
+    color: var(--magnet-yellow-ink);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .demo-ring[data-below] .demo-label {
+    top: calc(100% + 0.5rem);
+    bottom: auto;
+  }
+  .demo-cursor {
+    top: 0;
+    left: 0;
+    z-index: 60;
+    filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.5));
+  }
+  .sl-corner[data-left] {
+    right: auto;
+    left: 0.75rem;
   }
   .sl-corner[data-state='open'] {
     animation: sl-dock-in var(--dur-2) var(--ease-out);
   }
   html:has([data-variant='corner']) {
-    scroll-padding-bottom: calc(var(--tour-clearance, 18rem) + 1.5rem);
+    scroll-padding-bottom: calc(var(--demo-clearance, 18rem) + 1.5rem);
   }
   html:has([data-variant='corner']) #content ~ footer {
-    padding-bottom: calc(var(--tour-clearance, 18rem) + 1.5rem);
+    padding-bottom: calc(var(--demo-clearance, 18rem) + 1.5rem);
   }
 }
-@media screen and (max-width: 47.99rem) {
-  [data-tour='player'][data-tour-here] {
-    outline-offset: -2px;
+@media screen and (prefers-reduced-motion: reduce) {
+  .demo-ring {
+    animation: none;
+  }
+}
+@keyframes demo-pulse {
+  50% {
+    box-shadow: 0 0 4px 0 var(--handle);
   }
 }
 /* Beside the docked Scout Desk (24rem), not over it. */

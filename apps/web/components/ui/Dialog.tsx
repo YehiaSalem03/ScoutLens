@@ -9,7 +9,7 @@ import './overlay.css';
  * - `center`: a modal card near the top of the screen (the command palette, the shortcut sheet).
  * - `sheet`: a modal sheet that slides up from the bottom (the phone menu, the chat below 1280px).
  * - `dock`: a non-modal panel rendered in place, so the layout around it makes room (the chat at 1280px and up).
- * - `corner`: a non-modal card fixed in the bottom corner, or along the bottom of a phone (the tour).
+ * - `corner`: a non-modal card fixed in the bottom corner, or along the bottom of a phone (the demo).
  *   Tab leaves it for the page, and whoever closes it places focus.
  */
 export type DialogVariant = 'center' | 'sheet' | 'dock' | 'corner';
@@ -50,8 +50,8 @@ export interface DialogProps {
 }
 
 /**
- * The one dialog primitive (Radix): nav sheet, command palette, shortcut sheet, chat panel and tour
- * card all go through it. It traps and restores focus (modal variants), closes on Escape, and marks
+ * The one dialog primitive (Radix): nav sheet, command palette, shortcut sheet, chat panel and demo
+ * cards all go through it. It traps and restores focus (modal variants), closes on Escape, and marks
  * itself `data-scoutlens-modal` so single-key shortcuts stay quiet while it is open.
  */
 export function Dialog({
@@ -88,7 +88,7 @@ export function Dialog({
       onCloseAutoFocus={(e) => {
         // Radix returns focus to a Trigger; these dialogs are opened from elsewhere, so put it back ourselves.
         e.preventDefault();
-        // Not out of the tour card: its owner places focus, and it may have taken focus while
+        // Not out of the demo card: its owner places focus, and it may have taken focus while
         // another dialog (the palette that started it) was still closing.
         if (variant === 'corner' || document.activeElement?.closest('[data-variant="corner"]'))
           return;

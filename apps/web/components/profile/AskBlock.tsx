@@ -49,6 +49,8 @@ export function AskBlock({ playerId }: { playerId: number }) {
   return (
     <div
       data-testid="ask-block"
+      data-demo="ask"
+      data-demo-done={answer || failure ? '' : undefined}
       className="grid gap-6 rounded-board bg-slate p-5 md:grid-cols-2 md:p-8"
     >
       <div className="space-y-3">
@@ -59,6 +61,7 @@ export function AskBlock({ playerId }: { playerId: number }) {
               <button
                 type="button"
                 aria-pressed={question === s}
+                data-demo={s === CHAT_PAGE_STARTERS.player[2] ? 'ask-weakest' : undefined}
                 disabled={pending}
                 onClick={() => void ask(s)}
                 className="rounded-token border border-dashed border-line-strong px-3 py-1.5 text-start text-sm text-chalk transition-colors duration-(--dur-1) hover:bg-slate-2 aria-pressed:border-solid aria-pressed:bg-slate-2 disabled:opacity-60"
