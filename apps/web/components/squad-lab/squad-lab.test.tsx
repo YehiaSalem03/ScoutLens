@@ -19,7 +19,8 @@ import {
 import { EMPTY_SHORTLIST } from '@/lib/storage/shortlist-schema';
 import { addEntry, shortlistStore } from '@/lib/storage/shortlist-store';
 import { EstimatePanel } from './EstimatePanel';
-import { placeLinkRefs, SquadLabView, type ExampleSwap } from './SquadLabView';
+import { placeLinkRefs } from './scenario';
+import { SquadLabView, type ExampleSwap } from './SquadLabView';
 import { WhatIfSliders } from './WhatIfSliders';
 
 // jsdom cannot upgrade NumberFlow's custom element (see components/motion/motion.test.tsx).
