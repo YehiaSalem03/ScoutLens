@@ -13,7 +13,7 @@ import { DuckDbService, type Db } from '../data/duckdb.service';
 import type { MatchDetail, MatchStats, MatchSummary } from './matches.schemas';
 import { buildMatchStats } from './match-stats';
 
-/** The list is a picker, not an export (PLAN.md section 11: no bulk endpoints); a league season is 380 matches. */
+/** A picker, not an export (no bulk endpoints, ADR 0007); a league season is 380 matches. */
 const MAX_MATCHES = 400;
 
 interface SummaryRow {

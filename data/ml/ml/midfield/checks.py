@@ -28,7 +28,7 @@ REPO = ML_ROOT.parents[1]
 SPLITS = 200
 SEED = 20151601
 HALF_MINUTES = 350
-# The three checks, fixed in the plan before the real build.
+# The three checks, fixed before the real build.
 MIN_GROUP = 20
 MIN_SAME_GROUP = 0.80
 MAX_POSSESSION_LINK = 0.30

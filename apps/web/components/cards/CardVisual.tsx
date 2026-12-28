@@ -20,7 +20,7 @@ const LineVisual = dynamic(() => import('./charts').then((m) => m.LineVisual), {
 });
 
 /**
- * The universal card renderer: one switch on `card.type` (PLAN section 4, FE rows). A card with
+ * The universal card renderer: one switch on `card.type`. A card with
  * no data shows its `empty_reason`; a type this screen cannot draw says so instead of rendering
  * nothing (pass_network and xg_timeline arrive with the screens that use them).
  */

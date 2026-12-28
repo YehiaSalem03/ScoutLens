@@ -2,7 +2,7 @@
 
 /**
  * Adapters from the shared Card envelope to the pitch components. The API puts points in `rows`
- * and geometry in `meta` (PLAN section 1); these narrow them so `CardVisual` stays a plain switch.
+ * and geometry in `meta`; these narrow them so `CardVisual` stays a plain switch.
  */
 import type { Card } from '@scoutlens/shared';
 import { ChancesMap } from './ChancesMap';

@@ -4,7 +4,7 @@
  * Fact registry -> strict JSON -> validator -> one repair ->
  * render -> Corpus second gate -> deterministic fallback. Every exit that is not a clean AI answer
  * is a deterministic text with the reason recorded, never an error: degradation is the normal
- * path (non-negotiable 2), so this function does not throw for provider trouble, bad output or a
+ * path, so this function does not throw for provider trouble, bad output or a
  * rejected figure. The only thing it never does is return model text that failed a gate.
  *
  * The Corpus gate's evidence is the card payload the model was shown, not the registry (see
@@ -206,7 +206,7 @@ export async function narrate(input: NarrateInput): Promise<NarrationOutcome> {
   const maxOutputTokens = TUNABLES.ai.narrationMaxOutputTokens.value;
   let attempts = 0;
 
-  // Attempt 0 is the draft, attempt 1 the single repair (PLAN section 10).
+  // Attempt 0 is the draft, attempt 1 the single repair.
   for (let attempt = 0; attempt < 2; attempt += 1) {
     let text: string;
     let raw: string;

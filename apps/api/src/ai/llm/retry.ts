@@ -5,12 +5,12 @@
  * fails identically every time, so retrying only delays the degrade-to-deterministic path
  * that is the whole point of the layer. 429 and 5xx (and connection errors, which carry no
  * status) are retried with exponential backoff. The SDK's own retries are off (maxRetries 0)
- * so the two loops never multiply (skill references/llm-config.md). A spent daily quota is not
+ * so the two loops never multiply. A spent daily quota is not
  * retried either: the caller rests that key and model until the time the provider gives.
  */
 import { TUNABLES } from '@scoutlens/shared';
 
-/** 413 added to the skill's list: a prompt over the provider's size limit never shrinks by retrying. */
+/** 413 is here because a prompt over the provider's size limit never shrinks by retrying. */
 export const NON_RETRYABLE_STATUS: ReadonlySet<number> = new Set([400, 401, 403, 404, 413, 422]);
 export const NON_RETRYABLE_MARKERS: readonly string[] = [
   'invalid_api_key',

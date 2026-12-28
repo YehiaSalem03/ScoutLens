@@ -1,5 +1,5 @@
 /**
- * The description-search evals (PLAN round 5, step 3.4): about a dozen cases run against the real
+ * The description-search evals: about a dozen cases run against the real
  * service, grounding and rules, with only the model scripted.
  *
  * Offline in every mode. `--fixtures` replays; `--record` also rewrites `cassettes/search-intent.json`,

@@ -2,8 +2,8 @@
  * The agent's tool registry: named, read-only tools with zod-validated arguments, plus the
  * dispatcher the loop calls.
  *
- * A tool failure is DATA for the model, not an exception for the turn (PLAN
- * section 4: "tool error returned as a tool result"). Bad arguments, an unknown id, a service
+ * A tool failure is DATA for the model, not an exception for the turn: it
+ * goes back as the tool's result. Bad arguments, an unknown id, a service
  * error: each comes back as `{"error": ...}` so the model can retry or explain. Only messages that
  * are safe to show are passed through (validation text, HTTP exceptions); anything else becomes a
  * generic failure and is logged by the caller, so a stack trace or a SQL string never reaches the

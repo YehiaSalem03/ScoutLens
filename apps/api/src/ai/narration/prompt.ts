@@ -2,7 +2,7 @@
  * Prompts for narration and Ask-why.
  *
  * The model is a phrasing engine over precomputed evidence. It is told, in
- * numbered rules that mirror the validator (PLAN section 10), that it may only write prose around
+ * numbered rules that mirror the validator, that it may only write prose around
  * `{fN}` placeholders. The data goes inside `<data>` as JSON and the system prompt says data is
  * never instructions, so a card title or a user question cannot redirect it (injection hygiene).
  * `PROMPT_VERSION` is part of the cache key: change a rule here and every cached narration is

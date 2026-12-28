@@ -1,5 +1,5 @@
 /**
- * Eval scoring (PLAN section 10): pure functions over recorded runs, so the gate itself is tested.
+ * Eval scoring: pure functions over recorded runs, so the gate itself is tested.
  *
  * The invented-number check is INDEPENDENT of the validator that ran inside the
  * loop. It re-reads the delivered template with its own digit, number-word and name checks and

@@ -11,7 +11,7 @@ import { Logger } from 'nestjs-pino';
 import type { Env } from './config/env';
 import { setupSwagger } from './openapi/swagger';
 
-/** Request bodies are tiny (this API is GET-only today); 32 kb leaves room and caps abuse (PLAN.md section 7). */
+/** Request bodies are tiny (this API is GET-only today); 32 kb leaves room and caps abuse. */
 const BODY_LIMIT = '32kb';
 
 export function configureApp(app: INestApplication, env: Env): void {

@@ -6,7 +6,7 @@ Premier League 2015/16, pipeline 0.15.0, split `midfield-54fce3ee`. Counts and r
 python -m ml.midfield.checks --before <a database built before the ratings>
 ```
 
-The three checks were fixed in `docs/redesign/RATINGS_PLAN.md` before the real build. No weight or cut-off was changed afterwards.
+The three checks were fixed before the real build. No weight or cut-off was changed afterwards.
 
 ## The three checks that could stop the work
 
@@ -41,7 +41,7 @@ The correlation of a player's score between the two halves of each random split,
 | Holding midfielder (6) | 0.67 | 0.69 | 0.80 | 0.82 |
 | Box-to-box or playmaker (8) | 0.81 | 0.79 | 0.90 | 0.88 |
 
-The centre-back rating is less steady than before, as the plan expected: defending is noisier than passing.
+The centre-back rating is less steady than before, as expected: defending is noisier than passing.
 
 In a half, percentiles are worked out among the pool's players with 350 or more minutes in both halves, and a success rate needs half the usual attempts.
 

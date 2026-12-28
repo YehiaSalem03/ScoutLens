@@ -1,5 +1,5 @@
 /**
- * Understat provider: an OPTIONAL, LOCAL-ONLY adapter behind `DataProvider` (PLAN D17).
+ * Understat provider: an OPTIONAL, LOCAL-ONLY adapter behind `DataProvider`.
  *
  * Understat has no published terms and no API (its `robots.txt`
  * returns an error page), so "unverified" is treated as "do not redistribute". This
@@ -62,7 +62,7 @@ const FIRST_HALF_END_MINUTE = 45;
 export class UnderstatDisabledError extends Error {
   constructor() {
     super(
-      `The Understat adapter is disabled. Its terms are unverified (docs/PLAN.md D17): set ${UNDERSTAT_ENV_FLAG}=1 to use it locally. It must never run in the public demo.`,
+      `The Understat adapter is disabled. Its terms are unverified (docs/DATA_LICENCES.md): set ${UNDERSTAT_ENV_FLAG}=1 to use it locally. It must never run in the public demo.`,
     );
     this.name = 'UnderstatDisabledError';
   }

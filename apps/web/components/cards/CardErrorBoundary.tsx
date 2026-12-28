@@ -14,7 +14,7 @@ interface State {
 }
 
 /**
- * One card throwing must not take the page down (PLAN section 8: every card is isolated). The
+ * One card throwing must not take the page down: every card is isolated. The
  * server-side twin is `failed_charts` in the dashboard payload; this catches render-time failures
  * of an otherwise valid payload (a renderer bug, an unexpected row shape).
  */

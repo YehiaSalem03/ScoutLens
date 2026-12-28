@@ -28,7 +28,7 @@ PARITY_SEED = 20260101
 ONNX_INPUT_NAME = "input"
 ONNX_GRAPH_NAME = "scoutlens_xg_xgboost"
 ONNX_OPSET = 15
-# Max allowed |python - node| for the export (plan D8).
+# Max allowed |python - node| for the export (ADR 0005).
 PARITY_TOLERANCE = 1e-5
 
 

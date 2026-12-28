@@ -58,7 +58,7 @@ test('a profile, a team page and a replay have no scrollable empty space', async
   await expectNoEmptyScroll(page);
 });
 
-/** D1: the StatsBomb logo (a licence requirement) was near-white on white in the light theme. */
+/** The StatsBomb logo (a licence requirement) was near-white on white in the light theme. */
 for (const theme of ['light', 'dark'] as const) {
   test(`the footer StatsBomb logo is visible in the ${theme} theme`, async ({ page }) => {
     await page.addInitScript((t) => localStorage.setItem('scoutlens-theme', t), theme);

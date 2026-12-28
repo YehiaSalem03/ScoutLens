@@ -1,5 +1,5 @@
 /**
- * The one place StatsBomb coordinates become SVG coordinates (PLAN section 8).
+ * The one place StatsBomb coordinates become SVG coordinates.
  *
  * Every pitch component draws in StatsBomb yards (120 x 80, attacking toward
  * x = 120, y = 0 at the top) and calls `toSvg` for every point. The vertical orientation is a

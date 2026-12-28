@@ -4,9 +4,9 @@
  * This is NOT a second agent. It is `runChat` with its own instructions, a larger
  * round budget and a different computed summary, so an investigation passes through exactly the
  * same checks as every other chat answer and can degrade the same way. What differs is the
- * contract with the reader: each tool call is reported as a step while it happens (NDJSON, section
- * 7), and when no model's words can be shown the answer is the flagged steps listed (PLAN section
- * 10: "investigate = the flagged steps listed"), which is the useful part of an investigation.
+ * contract with the reader: each tool call is reported as a step while it happens (NDJSON), and
+ * when no model's words can be shown the answer is the flagged steps listed, which is the
+ * useful part of an investigation.
  */
 import { TUNABLES } from '@scoutlens/shared';
 import type { ToolTrace } from './agent-state';

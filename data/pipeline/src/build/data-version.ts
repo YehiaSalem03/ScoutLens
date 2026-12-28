@@ -1,7 +1,7 @@
 /**
  * data_version = sha256(pipeline_version + sorted(match_id:last_updated) + xg_model_id
  * + xt_grid_id + tunables hash [+ roles_id] [+ xgot_id] [+ shrinkage_id] [+ vaep_id] [+ similarity_id] [+ ratings_id]
- * [+ settings_id] [+ case_study_id])[:12] (docs/PLAN.md s6).
+ * [+ settings_id] [+ case_study_id])[:12] (docs/ARCHITECTURE.md).
  *
  * It changes when, and only when, the data an answer was computed
  * from changes, so every API cache and AI narration keyed on it invalidates by itself.

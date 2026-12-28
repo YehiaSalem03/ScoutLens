@@ -4,7 +4,7 @@
  * A model that phrases precomputed evidence can go wrong in
  * one way review cannot catch: it writes a number nobody computed. So the rule
  * is mechanical. Every numeral in the candidate text must already appear in the
- * evidence the model was given. This is the SECOND gate (PLAN D9): the
+ * evidence the model was given. This is the SECOND gate (ADR 0006): the
  * placeholder validator is the primary one, and this runs on the rendered text.
  *
  * Two things it deliberately does not call invention, because rejecting either

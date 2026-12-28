@@ -2,7 +2,7 @@ import { DashboardSchema, TUNABLES } from '@scoutlens/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
-/** Two or three player ids, comma-separated (`?ids=1,2,3`); the bounds are the PLAN §7 limits. */
+/** Two or three player ids, comma-separated (`?ids=1,2,3`); the radar overlays three at most. */
 const IDS_PATTERN = /^\d{1,9}(,\d{1,9}){1,2}$/;
 
 /** The `ids` field, shared with the narration request so both validate the same string. */

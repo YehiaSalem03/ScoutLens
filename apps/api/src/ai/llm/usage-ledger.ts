@@ -1,7 +1,7 @@
 /**
  * Usage ledger and budget gate.
  *
- * Every provider call appends one JSONL line in the skill's format
+ * Every provider call appends one JSONL line
  * (`data/llm_logs/llm_usage.jsonl`) so "what does this cost" has a checkable answer. The day's
  * counters are derived from that append-only file, never held as private state: before every
  * check and after every write the ledger reads the lines it has not yet seen, its own and those
@@ -11,7 +11,7 @@
  * Counters are kept per lane, one key slot with one model ("gemini#2|gemini-helium"). The gate
  * counts requests per lane against its daily limit (all of it on a free key, 80% on a billed one),
  * tokens only when a token limit is set (Google meters requests, not tokens per day), and, when
- * set, USD (PLAN D13: free models cost $0, so USD alone never trips). The rows also say which key
+ * set, USD (free models cost $0, so USD alone never trips). The rows also say which key
  * each model used last, so a restart carries on the turn order. If the ledger directory is not
  * writable (Cloud Run, or the API's read-only data mount) it keeps in-memory counters and writes
  * the same lines to stdout. A recording failure never breaks the call path. A lane's day is its

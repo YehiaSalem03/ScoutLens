@@ -24,7 +24,7 @@ export interface RadarSeries {
   readouts?: (string | null)[];
 }
 
-/** The PLAN caps overlays at three: more polygons stop being comparable. */
+/** Overlays are capped at three: more polygons stop being comparable. */
 export const MAX_RADAR_SERIES = 3;
 
 const W = 460;

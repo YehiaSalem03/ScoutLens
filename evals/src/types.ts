@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** One question of `questions.yaml` (PLAN section 10). */
+/** One question of `questions.yaml`. */
 export const questionSchema = z.object({
   id: z.string().min(1),
   category: z.enum([

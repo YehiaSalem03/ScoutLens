@@ -190,7 +190,7 @@ describe('LeagueTable diverging bar', () => {
 });
 
 describe('team hero figures', () => {
-  it('prints season points as a whole number and xG to one decimal (D8)', () => {
+  it('prints season points as a whole number and xG to one decimal', () => {
     expect(formatStat(81, 'points', 'pts')).toBe('81');
     expect(formatStat(57.94, 'points', 'xpts')).toBe('57.9');
     expect(formatStat(61.236, 'xG', 'xg_for')).toBe('61.2');

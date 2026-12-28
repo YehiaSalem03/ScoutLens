@@ -48,7 +48,7 @@ export function usePitchCard(args: {
 }
 
 /**
- * A card's AI commentary, fetched after its figures (PLAN section 4: figures first, then narration).
+ * A card's AI commentary, fetched after its figures (figures first, then narration).
  * `retry: false` because the API already degrades to deterministic text with HTTP 200; a failure here
  * is a network problem and the card simply keeps its computed insight. Five-minute stale time.
  */

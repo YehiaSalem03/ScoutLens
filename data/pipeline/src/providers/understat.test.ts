@@ -1,7 +1,7 @@
 /**
  * Understat adapter tests. Every page here is SYNTHETIC: built in Understat's
  * embedding format from invented teams, players and numbers, never copied from the
- * site (the terms are unverified, PLAN D17).
+ * site (the terms are unverified, docs/DATA_LICENCES.md).
  */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -182,7 +182,7 @@ afterEach(async () => {
   await rm(rawDir, { recursive: true, force: true });
 });
 
-describe('the off-by-default guard (PLAN D17)', () => {
+describe('the off-by-default guard', () => {
   it('refuses to construct unless UNDERSTAT_ENABLED is exactly "1"', () => {
     const transport = new FakeTransport();
     for (const env of [

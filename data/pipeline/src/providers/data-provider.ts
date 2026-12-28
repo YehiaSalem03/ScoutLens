@@ -3,7 +3,7 @@
  *
  * A provider owns transport, caching and the mapping into the
  * standardised shapes; nothing downstream knows which vendor produced a row. This is
- * what lets the Understat adapter (phase 6e) sit beside StatsBomb without touching the
+ * what lets the Understat adapter sit beside StatsBomb without touching the
  * Parquet or DuckDB steps.
  */
 import type { CompSeasonSpec } from '../../config/scopes.ts';

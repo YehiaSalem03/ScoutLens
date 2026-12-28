@@ -108,7 +108,7 @@
 }
 
 /*
- * Stadium night additions: the redesign's depth tokens. They colour backgrounds, glows and
+ * Stadium night additions: the depth tokens. They colour backgrounds, glows and
  * shadows only; no text is drawn in them, so the contrast figures above are unchanged. Light
  * values are the calm base, dark overrides them on screen.
  */

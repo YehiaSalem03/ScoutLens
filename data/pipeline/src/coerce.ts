@@ -1,6 +1,6 @@
 /**
- * Field coercion for upstream JSON: `num`, `opt`, `flag` (ported behaviour of the
- * skill's `_num/_opt/_flag`, re-specified as tests in coerce.test.ts).
+ * Field coercion for upstream JSON: `num`, `opt`, `flag`
+ * (behaviour ported from earlier work and specified as tests in coerce.test.ts).
  *
  * StatsBomb encodes "unknown" and "false" by ABSENCE, and the two
  * mean different things. An absent `body_part` on a pass is UNKNOWN (55 of 1,046

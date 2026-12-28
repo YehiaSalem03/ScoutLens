@@ -27,7 +27,7 @@ import pandas as pd
 
 PITCH_LENGTH = 120.0
 PITCH_WIDTH = 80.0
-# 12 x 8 is the plan's grid (D8): coarse enough for ~10k PL shots to fill every attacking cell.
+# 12 x 8 is coarse enough for ~10k PL shots to fill every attacking cell.
 GRID_L = 12
 GRID_W = 8
 # Convergence threshold on the largest per-cell change between sweeps. 1e-5 matches

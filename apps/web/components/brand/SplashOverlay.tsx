@@ -28,7 +28,7 @@ function headerGlass(): DOMRect | null {
 }
 
 /**
- * The opening splash (docs/redesign/PLAN.md section 5.0): the glass draws itself on the night
+ * The opening splash: the glass draws itself on the night
  * board, the two magnets drop in, then it hops to the header logo and the page shows. About 1.7 s,
  * once per session (`SPLASH_MODE` in splash.ts).
  *

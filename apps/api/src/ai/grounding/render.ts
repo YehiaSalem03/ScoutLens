@@ -3,7 +3,7 @@
  *
  * Validation says the prose is shaped correctly; rendering
  * substitutes each `{fN}` with the fact's display; then the rendered text is
- * checked against the evidence the model was actually shown (PLAN D9). The
+ * checked against the evidence the model was actually shown (ADR 0006). The
  * gate's evidence is the card or tool payload, deliberately NOT the registry's
  * own display strings: a display that disagrees with its source payload is
  * exactly the bug this gate exists to catch, and checking displays against

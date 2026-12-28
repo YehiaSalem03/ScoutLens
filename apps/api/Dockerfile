@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# API image (node:24-slim, glibc: DuckDB ships glibc native binaries, PLAN.md D21).
+# API image (node:24-slim, glibc: DuckDB ships glibc native binaries, ADR 0002).
 # Build context is the REPO ROOT (see docker-compose.yml): the API bundles @scoutlens/shared
 # from packages/shared at build time.
 #
@@ -57,7 +57,7 @@ CMD ["node", "dist/main.js"]
 
 # ---------------------------------------------------------------------------------------------
 # `api-with-data`: the runtime image PLUS the built DuckDB, for hosts with no volume (Cloud Run).
-# PRIVATE ONLY (PLAN D20, docs/DATA_LICENCES.md safeguard 7): this image contains StatsBomb-derived
+# PRIVATE ONLY (docs/DATA_LICENCES.md safeguard 7): this image contains StatsBomb-derived
 # data, so build it on your own machine or in your own private registry and never push it to a
 # public one. It is not part of `docker compose up` and no CI job builds it.
 #

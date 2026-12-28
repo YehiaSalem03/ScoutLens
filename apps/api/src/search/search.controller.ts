@@ -12,7 +12,7 @@ export class SearchController {
 
   /**
    * Registered as its own controller (not on a `players/:id` controller) so the literal `search`
-   * segment can never be captured as an id. Phase 3c's PlayersController must load after it.
+   * segment can never be captured as an id. PlayersController must load after it.
    */
   @Get()
   @CachePerDataVersion(300)

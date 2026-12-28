@@ -4,7 +4,7 @@
  * The budget gate and the ledger read prices only from here (no live
  * scrape), so a price change is one reviewed line. The models in use are free-tier, so their
  * rates are 0 with `freeTier: true`: a USD budget never trips on them, which is why the
- * gate also counts requests and tokens (PLAN D13). The ledger line stays identical to the
+ * gate also counts requests and tokens (ADR 0011). The ledger line stays identical to the
  * paid-model format (`cost_usd: 0`, `priced: true`) so a later switch to paid needs no
  * schema change. Failure prevented: an unknown model silently costing "0" and hiding spend.
  */

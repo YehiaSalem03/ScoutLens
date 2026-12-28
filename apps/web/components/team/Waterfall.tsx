@@ -2,7 +2,7 @@
 
 /**
  * Waterfall: bars that each start where the previous one ended, so the eye can follow how an
- * expected figure becomes the actual one (the goal-difference bridge, PLAN section 9).
+ * expected figure becomes the actual one (the goal-difference bridge).
  *
  * The bridge must close exactly, so this component never recomputes anything.
  * It draws the `start`/`end` the API sent and the totals row as given; a row that is missing

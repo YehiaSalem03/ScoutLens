@@ -19,7 +19,7 @@ const MAX_ROWS = TUNABLES.ai.queryMatchesMaxRows.value;
 
 /**
  * A fixed vocabulary of filters and sorts, not a query language: there is no field that carries SQL
- * or an expression, so an injected instruction has nothing to execute (PLAN section 10).
+ * or an expression, so an injected instruction has nothing to execute.
  */
 const schema = z.object({
   team_id: z.number().int().positive().optional().describe('Team id, if known.'),

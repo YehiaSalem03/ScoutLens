@@ -2,7 +2,7 @@
 
 The pipeline writes `player_vectors.parquet` (comp_season, player_id, name, position_group,
 minutes, z) and `vector_dims.json` ({group: [metric ids]}) next to its other Parquet files, so
-Python never opens the DuckDB file or any StatsBomb JSON (PLAN s6).
+Python never opens the DuckDB file or any StatsBomb JSON.
 """
 
 from __future__ import annotations

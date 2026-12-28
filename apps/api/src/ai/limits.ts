@@ -50,9 +50,7 @@ export function laneDefault(provider: string, model: string): RequestLimit | nul
   return key === undefined ? null : (LANE_LIMITS[key] as Tuned<RequestLimit>).value;
 }
 
-const DESIGN = 'Scout Desk rebuild, 25 Dec 2026 (.plan/PLAN.md, Phase 4): ';
-
-const SAVED = 'Scout Desk rebuild, 25 Dec 2026 (.plan/PLAN.md, Phase 5): ';
+const DESIGN = 'Design choice, 25 Dec 2026: ';
 
 /** The strongest models, kept for hard questions because their day is short. */
 export const HARD_MODELS: Tuned<readonly string[]> = {
@@ -74,7 +72,7 @@ export const MEDIUM_MODEL: Tuned<string> = {
  */
 export const STRONG_MODELS: Tuned<readonly string[]> = {
   value: [...HARD_MODELS.value, MEDIUM_MODEL.value],
-  provenance: 'The three strong models of the write list (.plan/PLAN.md, Phase 1). ADR 0011.',
+  provenance: 'The three strong models of the write list. ADR 0011.',
 };
 
 /** Bounds of the chat, beside the ones the shared tunables already hold. */
@@ -145,42 +143,42 @@ export const CHAT_LIMITS = {
   },
   savedAnswers: {
     value: 4_000,
-    provenance: `${SAVED}about 15 MB a data version: the 1,900 prepared answers and as many again.`,
+    provenance: `${DESIGN}about 15 MB a data version: the 1,900 prepared answers and as many again.`,
   },
   savedPerMin: {
     value: 20,
-    provenance: `${SAVED}a saved answer makes no model call, so a reader may press the suggested questions one after another. Kept out of the shared tunables, which are part of the data version.`,
+    provenance: `${DESIGN}a saved answer makes no model call, so a reader may press the suggested questions one after another. Kept out of the shared tunables, which are part of the data version.`,
   },
   savedPauseMinMs: {
     value: 2_000,
-    provenance: `${SAVED}a saved answer comes at the pace of a quick live one, not all at once.`,
+    provenance: `${DESIGN}a saved answer comes at the pace of a quick live one, not all at once.`,
   },
   savedPauseMaxMs: {
     value: 5_000,
-    provenance: `${SAVED}the longest wait worth having for an answer that is already there.`,
+    provenance: `${DESIGN}the longest wait worth having for an answer that is already there.`,
   },
   warmStrongReserve: {
     value: 5,
-    provenance: `${SAVED}preparing starters leaves each key this many strong requests for questions asked today.`,
+    provenance: `${DESIGN}preparing starters leaves each key this many strong requests for questions asked today.`,
   },
   warmWaitMs: {
     value: 5_000,
-    provenance: `${SAVED}a strong model's window is 5 requests a minute, so this is checked often enough.`,
+    provenance: `${DESIGN}a strong model's window is 5 requests a minute, so this is checked often enough.`,
   },
   warmWaitMaxMs: {
     value: 10 * 60_000,
-    provenance: `${SAVED}past this the strong models are overloaded, and the run is better left for later.`,
+    provenance: `${DESIGN}past this the strong models are overloaded, and the run is better left for later.`,
   },
   warmRetryMs: {
     value: 60_000,
-    provenance: `${SAVED}a per-minute limit lifts after a minute.`,
+    provenance: `${DESIGN}a per-minute limit lifts after a minute.`,
   },
   evalParallel: {
     value: 6,
-    provenance: `${SAVED}six conversations at once stay inside the lookup model's per-minute limit.`,
+    provenance: `${DESIGN}six conversations at once stay inside the lookup model's per-minute limit.`,
   },
   warmAttempts: {
     value: 3,
-    provenance: `${SAVED}three tries a minute apart outlast a rate limit; more means something is down.`,
+    provenance: `${DESIGN}three tries a minute apart outlast a rate limit; more means something is down.`,
   },
 } as const satisfies Record<string, Tuned<number>>;

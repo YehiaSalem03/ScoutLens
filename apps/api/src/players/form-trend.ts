@@ -5,7 +5,7 @@
  * A match the player missed stays on the axis as a gap (`played: false`, value from the matches
  * that were played) because squeezing out the missing matches would make a month-long injury
  * look like consecutive form. Attackers and midfielders are read on xG + xA, defenders on
- * defensive actions (PLAN §9); goalkeepers have no per-90 form measure here. A rolling value
+ * defensive actions; goalkeepers have no per-90 form measure here. A rolling value
  * needs `formMinWindowMinutes` of play: a per-90 over one cameo is noise, not form.
  *
  * The card is `window` scope: the whole-season line is drawn, and the requested window decides

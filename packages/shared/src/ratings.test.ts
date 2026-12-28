@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { metricById } from './metrics-catalog';
 import { BETWEEN_ROLES_RATIO, RATING_GROUPS, RATINGS, ratingMetricIds } from './ratings';
 
-/** The weights of docs/redesign/RATINGS_PLAN.md, part by part. */
+/** The weights of docs/METRICS.md (position ratings), part by part. */
 const APPROVED = {
   CB: {
     defending: {

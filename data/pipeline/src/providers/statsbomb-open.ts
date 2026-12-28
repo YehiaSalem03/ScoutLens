@@ -5,7 +5,7 @@
  * safe to interrupt and re-run. Files are written atomically (temp file then rename)
  * so a kill mid-download never leaves a truncated JSON that later parses as data.
  * A match is skipped when the cache index already holds the same `last_updated` for
- * it and both files exist: idempotent by match_id + last_updated (PLAN s4 sync row).
+ * it and both files exist: idempotent by match_id + last_updated.
  * Everything is decoded as UTF-8 explicitly (trap 3).
  */
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';

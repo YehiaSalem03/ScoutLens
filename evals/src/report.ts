@@ -35,7 +35,7 @@ export function byCategory(scores: readonly QuestionScore[]): EvalReport['by_cat
   return out;
 }
 
-/** The README's results table (PLAN section 10: "generated from latest.json"). */
+/** The results table of a run, as Markdown. */
 export function markdown(report: EvalReport): string {
   const s = report.summary;
   const rows: Array<[string, string, string]> = [

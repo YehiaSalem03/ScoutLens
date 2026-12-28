@@ -120,7 +120,7 @@ export function staticCommentary(card: Card): Commentary {
  *
  * The computed insight is shown the instant the card renders and is only
  * replaced if the narration arrives as AI text. A slow or absent model therefore never delays or
- * blanks the card (non-negotiable 2: degradation is the normal path). Narration is requested only
+ * blanks the card (degradation is the normal path). Narration is requested only
  * once the card is near the viewport.
  */
 export function useCommentary(card: Card, scope: NarrationScope): Commentary {

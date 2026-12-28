@@ -1,5 +1,5 @@
 /**
- * The opening splash contract (docs/redesign/PLAN.md section 5.0). The splash itself is
+ * The opening splash contract. The splash itself is
  * components/brand/Splash.tsx; this module holds what the rest of the app needs without pulling in
  * the animation: the storage key, the finish event, the pre-paint script and `onSplashDone`.
  *

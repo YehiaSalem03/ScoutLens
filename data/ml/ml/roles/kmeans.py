@@ -1,8 +1,8 @@
 """Seeded k-means per position group, with k scored by silhouette.
 
 The choice of k is a proposal, not a verdict. The silhouette of every candidate k is
-reported so a human can pick the k whose clusters read as football roles (PLAN s9: "k chosen
-by silhouette and interpretability"); `labels.json` may pin a k with a stated reason, and
+reported so a human can pick the k whose clusters read as football roles: k is chosen
+by silhouette and interpretability. `labels.json` may pin a k with a stated reason, and
 that choice is recorded next to the score it overrode. Everything that could make two runs
 differ is fixed: row order (sorted by key), the seed, and cluster numbering (largest cluster
 first), so the same inputs always produce the same roles and the same `roles_id`.

@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * The whole scouting journey the plan promises (PLAN section 15 step 5), on the synthetic fixture:
+ * The whole scouting journey, on the synthetic fixture:
  * search, open a profile, compare with a second player, see the similar-players screen, shortlist
  * the player and print the report. Every step goes through the UI's own links, so a broken link
- * between two screens fails here even when each screen passes on its own. The AI layer is not
- * built yet, so there is no AI-off variant to run; phase 6b adds one.
+ * between two screens fails here even when each screen passes on its own. No AI key is set, so
+ * this is also the journey with the AI off.
  */
 test('search, profile, compare, similar, shortlist, report', async ({ page }) => {
   // 1. Search: the fixture lists synthetic players; remember the first two.

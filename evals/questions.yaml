@@ -1,4 +1,4 @@
-# Eval questions (PLAN section 10). `script` is the policy the offline recorder follows to author a cassette:
+# Eval questions. `script` is the policy the offline recorder follows to author a cassette:
 # tool calls in order, then an answer whose {eN} / {nN} tokens resolve to the Nth name / cited figure the writer was given.
 # Live runs ignore `script`; the model decides. JSON flow style is valid YAML.
 # `tags: ['h2h']` marks the fixed 20-question head-to-head set (`--only h2h`).

@@ -56,9 +56,9 @@ export type MetricPanel = (typeof METRIC_PANELS)[number];
 
 const OUTFIELD = ['CB', 'FB', 'DM_CM', 'AM_W', 'ST'] as const;
 
-const MORE = 'More is better: a volume of useful actions (design choice, 2c).';
+const MORE = 'More is better: a volume of useful actions (design choice).';
 const FEWER =
-  'Fewer is better: the action costs the team possession or a set piece (design choice, 2c).';
+  'Fewer is better: the action costs the team possession or a set piece (design choice).';
 
 function def(
   id: string,

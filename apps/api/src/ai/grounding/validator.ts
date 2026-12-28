@@ -1,5 +1,5 @@
 /**
- * Placeholder-output validator: the PRIMARY gate on model text (PLAN §10).
+ * Placeholder-output validator: the PRIMARY gate on model text (ADR 0006).
  *
  * A model never produces a figure or a name. It may only
  * write prose around `{fN}` placeholders, so each rule below closes one way

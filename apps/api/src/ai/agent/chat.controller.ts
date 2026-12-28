@@ -26,7 +26,7 @@ const MAX_STREAMS_PER_IP = TUNABLES.ai.chatStreamConcurrency.value;
 /**
  * POST /ai/chat. Always HTTP 200 for a well-formed request: AI off, over budget or paused is the
  * normal path and is reported in the body (`available`, `reason`) with a deterministic text
- * (non-negotiable 2). Never cached: the answer depends on a conversation, not on the URL.
+ * (degradation is the normal path). Never cached: the answer depends on a conversation, not on the URL.
  */
 @ApiTags('ai')
 @Controller('ai')

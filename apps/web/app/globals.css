@@ -267,7 +267,7 @@ table {
 }
 
 /*
- * The opening splash (components/brand/SplashOverlay.tsx, docs/redesign/PLAN.md section 5.0). The server
+ * The opening splash (components/brand/SplashOverlay.tsx). The server
  * renders it with the glass parts hidden; Splash.tsx draws them in. `splash-skip` (set before paint
  * by SPLASH_SCRIPT) hides it, `splash-running` hides the header glass and clips the word until it
  * lands, and each has a CSS-only 2 s safety net so a script that never runs cannot strand the page.

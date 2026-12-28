@@ -93,7 +93,7 @@ export const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   /** Swagger UI at /docs and the OpenAPI JSON at /docs-json. */
   DOCS_ENABLED: bool.default(true),
-  /** Requests per minute per IP for the `default` throttler (PLAN.md section 7: 120). */
+  /** Requests per minute per IP for the `default` throttler. */
   RATE_LIMIT_DEFAULT_PER_MIN: z.coerce.number().int().min(1).default(120),
   /** The same limit for the web server's own page renders (TRUST_PROXY on, no X-Forwarded-For). */
   RATE_LIMIT_SSR_PER_MIN: z.coerce.number().int().min(1).default(3000),
@@ -101,15 +101,15 @@ export const envSchema = z.object({
   AI_QUESTIONS_PER_DAY_PER_IP: z.coerce.number().int().min(1).default(30),
   /** Takedown switch (ADR 0007); off answers 451 on every route but /health. */
   PUBLIC_DEMO: bool.default(true),
-  /** Switch for the match replay stream (event-level data); off answers 404 within a restart (PLAN.md section 11, licence risk). */
+  /** Switch for the event-level replay stream (licence risk, ADR 0007); off answers 404. */
   REPLAY_ENABLED: bool.default(true),
-  /** Concurrent replay streams per client IP (PLAN.md section 7: 4). */
+  /** Concurrent replay streams per client IP. */
   REPLAY_MAX_STREAMS_PER_IP: z.coerce
     .number()
     .int()
     .min(1)
     .default(TUNABLES.replay.maxStreamsPerIp.value),
-  /** Master kill switch for the AI layer (PLAN section 10); 0 serves deterministic text only. */
+  /** Master kill switch for the AI layer; 0 serves deterministic text only. */
   AI_ENABLED: bool.default(true),
   /** Give a saved answer after a short pause, at the pace of a live one; off gives it at once. */
   AI_SAVED_PAUSE: bool.default(true),

@@ -6,7 +6,7 @@
  * independent given their shots. Convolving the shots (O(n^2)) is cheap for n <= ~40 and
  * avoids the Poisson approximation's known bias: it treats 20 half-chances like 2 certain
  * ones, which fattens the tails and understates the draw probability. The Poisson-on-total
- * version is kept only as a comparison column (PLAN §9 xPts row), never as the headline.
+ * version is kept only as a comparison column, never as the headline.
  * Own goals are not chance-driven by the beneficiary's shots, so they enter as a fixed
  * shift of the beneficiary's goal count.
  */

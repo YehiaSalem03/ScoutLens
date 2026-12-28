@@ -1,5 +1,5 @@
 /**
- * Every user-facing string lives here (PLAN section 8): one place to proofread, and the seam an
+ * Every user-facing string lives here: one place to proofread, and the seam an
  * i18n layer would replace. Functions take the values they interpolate so call sites cannot
  * build a sentence by concatenation.
  */

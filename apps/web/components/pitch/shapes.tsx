@@ -1,5 +1,5 @@
 /**
- * Mark shapes. Colour never carries meaning alone (PLAN section 8): every category also has its
+ * Mark shapes. Colour never carries meaning alone: every category also has its
  * own shape, so the maps stay readable in greyscale print and for colour-blind readers.
  */
 import type { SVGProps } from 'react';

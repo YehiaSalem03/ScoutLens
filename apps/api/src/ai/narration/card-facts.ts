@@ -5,7 +5,7 @@
  * registered here first, read straight from the card payload (`kpis`, `rows`, `series`). The walk
  * is generic on purpose: cards have heterogeneous row shapes, and a per-card extractor would be
  * one more place for a figure to drift from its source. Each fact names the card and the field it
- * came from, which is what the UI's hover link shows (PLAN section 10: fact registry).
+ * came from, which is what the UI's hover link shows.
  *
  * Pitch-geometry cards (shot maps, heatmaps, passes) are refused: their rows are coordinates, and
  * a coordinate is not a finding worth narrating.

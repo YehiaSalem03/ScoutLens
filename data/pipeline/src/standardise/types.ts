@@ -1,7 +1,7 @@
 /**
  * Standardised, provider-neutral shapes. Every provider (StatsBomb now, Understat
  * later behind DataProvider) maps into these, and everything downstream (Parquet,
- * DuckDB, the Python ML code) sees only these. Column names match docs/PLAN.md s6.
+ * DuckDB, the Python ML code) sees only these. Column names follow sql/schema.sql.
  *
  * Coordinates stay in the ACTING TEAM's frame (120 x 80, attacking left to right),
  * exactly as StatsBomb records them (trap 1). Use the `events_home_frame` view whenever two teams' events are compared.
@@ -97,7 +97,7 @@ export interface StdShot {
   is_penalty: boolean;
   outcome: string;
   is_goal: boolean;
-  /** Our own model's xG: NULL until the models are applied (phase 2b). */
+  /** Our own model's xG: NULL until the models are applied. */
   xg: number | null;
   xg_statsbomb: number | null;
   key_pass_id: string | null;

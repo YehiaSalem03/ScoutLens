@@ -20,7 +20,7 @@ import { WindowDescriptorSchema } from './windows';
 
 /**
  * Render shapes a card may declare. The first five are the reference set; the
- * rest are the football visuals (PLAN §1: pitch points go in `rows`, geometry
+ * rest are the football visuals (pitch points go in `rows`, geometry
  * hints in `meta`, the envelope itself is unchanged).
  */
 export const CHART_TYPES = [

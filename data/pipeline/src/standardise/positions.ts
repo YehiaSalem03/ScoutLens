@@ -1,5 +1,5 @@
 /**
- * Position groups (docs/PLAN.md s9): GK, CB, FB (incl. wing backs), DM_CM, AM_W, ST.
+ * Position groups (docs/METRICS.md): GK, CB, FB (incl. wing backs), DM_CM, AM_W, ST.
  *
  * A player's group for a season is the MODE BY MINUTES of the
  * groups he played in, never the first listed position (trap 5): a winger moved to

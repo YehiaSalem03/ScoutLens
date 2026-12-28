@@ -1,7 +1,7 @@
 /**
  * Pitch cards: the points behind the profile's shot map, heatmap, pass map and defensive map.
  *
- * Points go in `rows` and geometry in `meta` (PLAN §1); the envelope is
+ * Points go in `rows` and geometry in `meta`; the envelope is
  * unchanged. Coordinates are the StatsBomb frame in the acting team's own direction (120 x 80,
  * attacking toward x = 120), so a player's season overlays without flipping.
  *
@@ -18,7 +18,7 @@ import type { PlayerCtx } from './context';
 import type { PitchKind } from './players.schemas';
 
 const PITCH = { length: 120, width: 80, frame: 'statsbomb', attacking: 'right' } as const;
-/** Heatmap grid: 24 x 16 bins of 5 yards (PLAN §6 heatmap_bins). */
+/** Heatmap grid: 24 x 16 bins of 5 yards, as in the heatmap_bins table. */
 const HEATMAP_GRID = { cols: 24, rows: 16 } as const;
 
 const IN_COMP = `match_id IN (SELECT match_id FROM matches WHERE comp_season = ?)`;

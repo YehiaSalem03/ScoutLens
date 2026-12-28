@@ -18,7 +18,7 @@ const ONE_MINUTE_MS = 60_000;
 /**
  * POST /ai/narrate and POST /ai/why. Always HTTP 200: an AI that is off, over budget or paused is
  * the normal path and is reported in the body (`available`, `reason`) with deterministic text, never
- * as an error status (non-negotiable 2). Not cached by the HTTP layer; the pipeline has its own
+ * as an error status (degradation is the normal path). Not cached by the HTTP layer; the pipeline has its own
  * hash-keyed cache and the response is not a pure function of the URL.
  */
 @ApiTags('ai')

@@ -105,7 +105,7 @@ function Markings({ project }: { project: PitchContextValue['project'] }) {
 }
 
 /**
- * The pitch: 120 x 80 StatsBomb frame (PLAN section 8), drawn once. Children are marks in SVG
+ * The pitch: 120 x 80 StatsBomb frame, drawn once. Children are marks in SVG
  * user units; they get oriented coordinates from `usePitch().project`. `label` is the summary a
  * screen reader hears (mark counts and the headline fact), never a description of the colours.
  */

@@ -18,7 +18,7 @@ export interface SlotCopy {
 
 /**
  * One card position in whichever state it is in (loading, ready, failed, missing). Failure is
- * local (PLAN section 8): a failed card names itself and offers a retry while its neighbours
+ * local: a failed card names itself and offers a retry while its neighbours
  * keep rendering. `visual` is only called for a card that has data, so an empty card always
  * falls through to the generic EmptyState with the server's `empty_reason`. Used by the profile,
  * team and compare screens, so every card slot looks and fails the same way.

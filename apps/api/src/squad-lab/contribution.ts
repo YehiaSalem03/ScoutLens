@@ -5,7 +5,7 @@
  * fitted model. A player's attacking contribution is (goals or npxG) + xA per 90; the team's
  * change is the difference between incoming and outgoing, scaled by the share of the slot's
  * minutes the incoming player plays and by a user-set league-strength adjustment. xG against is
- * never estimated (PLAN §1: event data cannot attribute chances conceded to one defender).
+ * never estimated (event data cannot attribute chances conceded to one defender).
  * Everything returned is rounded to the steps in TUNABLES.squadLab, so the panel never shows more
  * precision than the method has.
  */

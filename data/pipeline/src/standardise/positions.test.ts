@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { modePositionGroup, positionGroupOf } from './positions.ts';
 
-/** StatsBomb's 25 position names, and the group each must map to (docs/PLAN.md s9). */
+/** StatsBomb's 25 position names, and the group each must map to (docs/METRICS.md). */
 const MAPPING: Record<string, string> = {
   Goalkeeper: 'GK',
   'Center Back': 'CB',

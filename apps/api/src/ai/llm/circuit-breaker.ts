@@ -3,7 +3,7 @@
  *
  * After N consecutive provider failures the circuit opens for a fixed time
  * and calls are refused locally, so a dead provider costs no latency and the chain moves to
- * the next one at once (PLAN section 10). After the window one probe is let through
+ * the next one at once. After the window one probe is let through
  * (half-open): success closes it, failure re-opens it. Budget refusals are not failures and
  * never reach here. `now` is injected so tests need no real clock.
  */

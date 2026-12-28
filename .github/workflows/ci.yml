@@ -135,7 +135,7 @@ jobs:
       - name: Fail if the xG part of methods.json is stale
         run: node scripts/methods-sync.mjs --check
 
-  # The invented-number gate (PLAN section 10): the real chat loop, tools, validator and renderer
+  # The invented-number gate: the real chat loop, tools, validator and renderer
   # replay recorded model replies against the synthetic fixture DB. No key, no network. Fails on any
   # invented figure, any forbidden phrase, or a stale cassette (a changed brief or tool needs a
   # re-record: `pnpm --filter evals eval:record`).

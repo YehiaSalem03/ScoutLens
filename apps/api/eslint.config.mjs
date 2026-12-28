@@ -6,7 +6,7 @@ export default [
   ...root,
   { files: ['**/*.ts'], rules: { '@typescript-eslint/consistent-type-imports': 'off' } },
   {
-    // PLAN section 4: the provider SDK is reached through one file so budget, retry, ledger
+    // The provider SDK is reached through one file so budget, retry, ledger
     // and the circuit breaker cannot be bypassed.
     files: ['**/*.ts'],
     ignores: ['src/ai/llm/llm-client.ts'],

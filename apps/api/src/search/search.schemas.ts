@@ -3,7 +3,7 @@ import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { MAX_CRITERIA, parseCriteria } from './search.criteria';
 
-/** Largest page a client may request (PLAN.md section 7). */
+/** Largest page a client may request. */
 export const MAX_PAGE_SIZE = 50;
 
 const metricIds = METRICS_CATALOG.map((m) => m.id);

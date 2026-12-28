@@ -152,7 +152,7 @@ function dockedNow(): boolean {
  * Dialog, so Escape closes and focus returns to where it was.
  *
  * Stateless on the server: the conversation lives here and the last six messages are resent each
- * turn (PLAN section 4). Answers are drawn by `ChatAnswer`; when the model is off, rejected or
+ * turn. Answers are drawn by `ChatAnswer`; when the model is off, rejected or
  * over budget the reply is a computed notice with a `Computed` badge, so the panel never shows
  * model text that failed the grounding gates.
  */

@@ -26,9 +26,9 @@ dependencies = [
 [project.optional-dependencies]
 # Experiment tracking: logs to a local, gitignored file store (data/ml/mlruns). Optional at run time.
 track = ["mlflow-skinny"]
-# PyTorch benchmark model (a later phase). Tests that need torch are skipped when it is absent.
+# PyTorch benchmark model. Tests that need torch are skipped when it is absent.
 dl = ["torch"]
-# Hierarchical Bayesian finishing model (a later phase). Fallback: closed-form empirical Bayes.
+# Hierarchical Bayesian finishing model. Fallback: closed-form empirical Bayes.
 bayes = ["pymc"]
 dev = ["pytest", "ruff", "mypy", "types-PyYAML"]
 

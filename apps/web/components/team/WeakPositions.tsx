@@ -252,7 +252,7 @@ function Suggestions({
 
 /**
  * Position groups ranked weakest first. Each row states its status in words and links to the
- * player search pre-filtered to that group (PLAN section 8, row 4.5): the point of finding a weak
+ * player search pre-filtered to that group: the point of finding a weak
  * group is to look for players who would fix it.
  */
 export function WeakPositions({ card, comp }: { card: Card; comp: string }) {

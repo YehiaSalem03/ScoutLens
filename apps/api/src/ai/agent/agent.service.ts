@@ -30,8 +30,8 @@ import { ScoutDataService } from './data/scout-data.service';
 /**
  * POST /ai/chat's service: wires the read-only services into the loop and maps its result.
  *
- * No conversation is stored (no accounts, PLAN section 4 "not ported":
- * chat_memory). The state of a turn lives in the loop and dies with it. The one thing kept is a
+ * No conversation is stored (no accounts, so no chat
+ * memory). The state of a turn lives in the loop and dies with it. The one thing kept is a
  * checked answer to a first question (see answer-store), which is given again without a model call.
  * Concurrency is bounded because one turn can make several sequential model calls.
  */

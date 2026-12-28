@@ -1,5 +1,5 @@
 /**
- * The eval runner (PLAN section 10). Run as a Vitest file because the API is Nest: it needs the
+ * The eval runner. Run as a Vitest file because the API is Nest: it needs the
  * SWC decorator transform that plain Node cannot do. `scripts/run.mjs` picks the mode:
  *
  *   --fixtures  replay cassettes against the synthetic fixture DB (CI; no key, no network)

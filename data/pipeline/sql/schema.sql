@@ -1,8 +1,8 @@
--- ScoutLens DuckDB schema (docs/PLAN.md section 6). Rebuilt in full for every data_version:
+-- ScoutLens DuckDB schema (docs/ARCHITECTURE.md). Rebuilt in full for every data_version:
 -- there are no migrations. Keys are StatsBomb ids; comp_season = '<competition_id>_<season_id>'.
 -- Coordinates in events/shots are in the ACTING team's frame (120 x 80, attacking left to right);
 -- use the events_home_frame view to compare two teams (trap 1).
--- Tables marked "later" are created empty here and filled by later phases (metrics, roles, ages).
+-- Some tables are created empty here and filled by the transforms that run after the load.
 
 CREATE TABLE meta (
   data_version TEXT, built_at TIMESTAMP, pipeline_version TEXT, xg_model_id TEXT,
@@ -45,7 +45,7 @@ CREATE TABLE team_match_formation (
   match_id INT, team_id INT, formation TEXT, PRIMARY KEY (match_id, team_id)
 );
 
--- Not in the plan's list: one row per position spell, so the SEASON position group can be
+-- One row per position spell, so the SEASON position group can be
 -- the mode by minutes (trap 5) without re-reading lineups.
 CREATE TABLE player_match_position (
   match_id INT, player_id INT, team_id INT, position TEXT, position_group TEXT NULL, minutes DOUBLE
@@ -101,7 +101,7 @@ CREATE TABLE substitutions (
   match_id INT, team_id INT, t_ms BIGINT, minute INT, player_off INT, player_on INT
 );
 
--- later (phase 2c)
+-- filled by the player transforms
 CREATE TABLE player_season (
   comp_season TEXT, player_id INT, team_id INT, minutes DOUBLE, matches INT,
   position_group TEXT, age_at_start DOUBLE NULL, role_id INT NULL, role_label TEXT NULL,
@@ -165,12 +165,11 @@ CREATE TABLE heatmap_bins (
   comp_season TEXT, player_id INT, bx INT, "by" INT, touches INT
 );
 
--- Team tables (phase 2d). The plan leaves the aggregate columns open; these extend the
--- section 6 list with (a) own_goals_against, so the goal-difference bridge closes from one row,
--- (b) xpts_poisson, the Poisson-on-total comparison, and (c) the raw components of each ratio
--- (ppda_*, final_third_*, fwd_gain/move_distance, np_shots/npxg), so a season ratio is
--- sum(numerator) / sum(denominator) and never a mean of per-match ratios. xG-, xT- and
--- xPts-derived columns are NULL, not 0, when the model was not applied.
+-- Team tables. Beside the aggregates they hold (a) own_goals_against, so the goal-difference
+-- bridge closes from one row, (b) xpts_poisson, the Poisson-on-total comparison, and (c) the raw
+-- components of each ratio (ppda_*, final_third_*, fwd_gain/move_distance, np_shots/npxg), so a
+-- season ratio is sum(numerator) / sum(denominator) and never a mean of per-match ratios. xG-,
+-- xT- and xPts-derived columns are NULL, not 0, when the model was not applied.
 CREATE TABLE team_match (
   match_id INT, team_id INT, opp_id INT, gf INT, ga INT, own_goals_for INT, own_goals_against INT,
   xg_for DOUBLE, xg_against DOUBLE, xpts DOUBLE, xpts_poisson DOUBLE, pts INT,

@@ -7,7 +7,7 @@
  *     numbers at the moment of the change would be a spoiler, so each frame computes sub-impact
  *     from the play seen so far, and the windows grow until both sides are as long as the
  *     smaller of "time before the change" and "time after it".
- *  2. The windows are equal-length (PLAN.md section 8 row 4.8): comparing 60 minutes before with
+ *  2. The windows are equal-length: comparing 60 minutes before with
  *     20 after would credit or blame the substitute for the game state, not for the change.
  * Penalty shoot-out events (period 5) are emitted but never counted in score, xG or momentum.
  */

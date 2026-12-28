@@ -8,7 +8,7 @@
  * the same rules; a one-cell
  * drift between them would shift every value without failing anything else.
  *
- * `xt_added` rules (docs/PLAN.md s9): a successful pass or carry gets xT(end) - xT(start); a
+ * `xt_added` rules (docs/METRICS.md): a successful pass or carry gets xT(end) - xT(start); a
  * FAILED pass gets 0 (it reaches no cell); every other event type, and a move missing a
  * coordinate, is NULL (not applicable / unknown, never a silent 0).
  */

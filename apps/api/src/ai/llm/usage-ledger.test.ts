@@ -57,7 +57,7 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('UsageLedger', () => {
-  it('writes the skill-format JSONL line with day counters', () => {
+  it('writes one JSONL line with day counters', () => {
     const l = new UsageLedger(opts());
     l.record(sample());
     l.record(sample({ kind: 'chat' }));

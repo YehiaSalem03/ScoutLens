@@ -217,7 +217,7 @@ export interface HeatGrid {
   rows: number;
 }
 
-/** The API declares the grid in `meta.grid`; the PLAN fixes it at 24 x 16 when absent. */
+/** The API declares the grid in `meta.grid`; it is 24 x 16 when absent. */
 export const DEFAULT_HEAT_GRID: HeatGrid = { cols: 24, rows: 16 };
 
 export function readGrid(meta: Row | undefined): HeatGrid {

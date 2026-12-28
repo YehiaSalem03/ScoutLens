@@ -1,5 +1,5 @@
 /**
- * Versions that feed `data_version` (docs/PLAN.md s6). Bump PIPELINE_VERSION whenever a
+ * Versions that feed `data_version` (docs/ARCHITECTURE.md). Bump PIPELINE_VERSION whenever a
  * change to standardisation or the DuckDB build alters the data, so every API cache and
  * AI narration keyed on data_version invalidates by itself.
  */

@@ -77,7 +77,7 @@ Learned candidates are fitted on a share of the players outside the query's fold
 - One league-season: 321 player-seasons across six position groups. Intervals are wide for single groups.
 - Retrieval of the same player rewards stable, distinctive profiles; it does not check that neighbours are good scouting matches. The usable check of a neighbour is the shared-strengths explanation on the page.
 - Half-season vectors are noisier than season vectors, so absolute recall understates what the page achieves; the comparison between candidates is the point.
-- The neural embedding candidate in the plan is not run: with about 60 players per group there is nothing to train on that a covariance estimate does not already capture.
+- No neural embedding candidate is run: with about 60 players per group there is nothing to train on that a covariance estimate does not already capture.
 - The whitening matrix is fitted on this season's players and applied to the same players; the benchmark's cross-fitting is what supports the claim, not the in-sample ranking.
 
 ## Licence and ethics
