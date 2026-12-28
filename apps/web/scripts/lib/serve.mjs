@@ -104,7 +104,7 @@ async function up(url, server, name) {
   throw new Error(`The ${name} did not answer ${url}:\n${server.tail}`);
 }
 
-export async function withServers(fn) {
+export async function withServers(fn, { apiEnv = {} } = {}) {
   assertBuilt();
   await assertPortFree(API_PORT);
   await assertPortFree(WEB_PORT);
@@ -130,6 +130,7 @@ export async function withServers(fn) {
       LOG_LEVEL: 'warn',
       // A measurement asks for far more than one visitor would; this is not a throttling test.
       RATE_LIMIT_DEFAULT_PER_MIN: '100000',
+      ...apiEnv,
     });
     servers.push(api);
     await up(`${API}/health`, api, 'API');

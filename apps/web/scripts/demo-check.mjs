@@ -1,0 +1,309 @@
+/**
+ * Walks the demo on the real data, which the browser tests do not have.
+ *   node apps/web/scripts/demo-check.mjs scout
+ *
+ * Every pick, on a desktop and a phone, plus the first pick at other desktop widths. It fails on a
+ * stop that does not come, on the card lying over what a stop is about, on a console error and on any
+ * call to an AI provider: both providers are pointed at a trap here, with dummy keys. A profile asks
+ * for its card summaries by itself on any visit; the browser is answered for those, so what reaches
+ * the trap is the demo's own asking. Screenshots go to .plan/shots, which is not committed. It builds
+ * the web app first.
+ */
+import { chromium } from '@playwright/test';
+import { execSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { withServers } from './lib/serve.mjs';
+
+const webDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const shots = resolve(webDir, '..', '..', '.plan', 'shots');
+const route = process.argv[2] ?? 'scout';
+if (route !== 'scout') throw new Error(`No walk for "${route}" yet: only scout.`);
+
+const TITLES = {
+  target: 'This is who you are replacing',
+  move: 'Watch him win it',
+  pick: 'Blind pick',
+  compare: 'Head to head',
+  desk: 'Ask for the weakness',
+  report: 'One page for the manager',
+  finish: 'Full time',
+};
+const PHONE = { width: 390, height: 844 };
+const desktop = (width) => ({ width, height: width === 1920 ? 1080 : width === 1440 ? 900 : 768 });
+const WALKS = [
+  ...['A', 'B', 'C'].flatMap((pick) => [
+    { pick, size: desktop(1366), theme: 'dark', shoot: pick === 'A' },
+    { pick, size: PHONE, theme: 'dark', shoot: pick === 'A' },
+  ]),
+  { pick: 'A', size: desktop(1366), theme: 'light', shoot: true },
+  { pick: 'A', size: PHONE, theme: 'light', shoot: true },
+  ...[1280, 1440, 1920].map((w) => ({ pick: 'A', size: desktop(w), theme: 'dark', shoot: true })),
+];
+
+// Built every time: a walk of an older build would pass or fail for code that is not there.
+if (!process.env.DEMO_BUILT) {
+  console.log('Building the web app for the check');
+  execSync('pnpm build', {
+    cwd: webDir,
+    stdio: 'ignore',
+    env: { ...process.env, API_URL: 'http://localhost:3201' },
+  });
+}
+
+/** Stands where the providers would: anything that reaches it is a failure. */
+const calls = [];
+const trap = createServer((request, response) => {
+  calls.push(request.url);
+  response.writeHead(503).end();
+});
+await new Promise((done) => trap.listen(0, '127.0.0.1', done));
+const trapped = `http://127.0.0.1:${trap.address().port}`;
+const keys = ['GROQ', 'GEMINI'].flatMap((name) =>
+  ['', '_1', '_2', '_3', '_4', '_5', '_6', '_7', '_8', '_9'].map((n) => `${name}_API_KEY${n}`),
+);
+const apiEnv = {
+  ...Object.fromEntries(keys.map((key) => [key, 'dummy'])),
+  GROQ_BASE_URL: trapped,
+  GEMINI_BASE_URL: trapped,
+  // Saved answers are only given while AI is on.
+  AI_ENABLED: '1',
+  AI_SAVED_PAUSE: '0',
+  LLM_USAGE_LOG_ENABLED: '0',
+  LLM_LEDGER_DIR: mkdtempSync(join(tmpdir(), 'demo-check-')),
+};
+
+/** Waits for the scrolling and the card to stop moving. */
+async function still(page) {
+  await page.waitForFunction(
+    () => {
+      const card = document.querySelector('[data-variant="corner"]')?.getBoundingClientRect();
+      const now = `${window.scrollY} ${card?.x} ${card?.y} ${card?.width} ${card?.height}`;
+      const same = window.demoStill === now;
+      window.demoStill = now;
+      return same;
+    },
+    undefined,
+    { polling: 400 },
+  );
+}
+
+/**
+ * How much of the element's top `share`, as far as it is on screen, lies under the card; and where
+ * its top is.
+ */
+function covered(page, value, share = 1) {
+  return page.evaluate(
+    ([value, share]) => {
+      const card = document.querySelector('[data-variant="corner"]').getBoundingClientRect();
+      const el = [...document.querySelectorAll(`#content [data-demo="${value}"]`)].find(
+        (e) => e.getClientRects().length > 0,
+      );
+      if (!el) return { area: -1, top: 0 };
+      const r = el.getBoundingClientRect();
+      const top = Math.max(r.top, 56);
+      const bottom = Math.min(r.top + r.height * share, window.innerHeight);
+      const w = Math.max(0, Math.min(r.right, card.right) - Math.max(r.left, card.left));
+      const h = Math.max(0, Math.min(bottom, card.bottom) - Math.max(top, card.top));
+      return { area: Math.round(w * h), top: Math.round(r.top) };
+    },
+    [value, share],
+  );
+}
+
+/** A card summary that adds nothing: the card keeps its computed line. */
+const NO_SUMMARY = {
+  insight_source: 'deterministic',
+  insight_basis: '',
+  available: true,
+  confidence: 'ok',
+  text: '',
+  template: '',
+  facts: [],
+  sentences: [],
+  caveats: [],
+};
+
+async function walk(browser, web, { pick, size, theme, shoot }, fail) {
+  const phone = size.width < 640;
+  const name = `${phone ? 'phone' : size.width}-${theme}-${pick}`;
+  const context = await browser.newContext({
+    viewport: size,
+    hasTouch: phone,
+    isMobile: phone,
+    acceptDownloads: true,
+  });
+  await context.addInitScript((value) => {
+    window.localStorage.setItem('scoutlens-theme', value);
+  }, theme);
+  await context.route('**/api/ai/narrate', (request) => request.fulfill({ json: NO_SUMMARY }));
+  const page = await context.newPage();
+  page.on('console', (m) => m.type() === 'error' && fail(`${name}: console: ${m.text()}`));
+  page.on('pageerror', (e) => fail(`${name}: page error: ${e.message}`));
+
+  const card = page.locator('[data-variant="corner"]');
+  const button = (label) => card.getByRole('button', { name: label, exact: true });
+  const marked = (value) => page.locator(`#content [data-demo="${value}"]:visible`).first();
+  const shot = async (step) => {
+    if (!shoot) return;
+    await still(page);
+    await page.screenshot({ path: join(shots, `${name}-${step}.png`) });
+  };
+  const at = async (id) => {
+    await card.getByRole('heading', { name: TITLES[id], exact: true }).waitFor({ timeout: 30_000 });
+    await still(page);
+  };
+  // A phone has room for only the top of a tall thing above the card: that part is what counts.
+  const clear = async (value, when, onPhone = 1) => {
+    await still(page);
+    const { area } = await covered(page, value, phone ? onPhone : 1);
+    if (area !== 0) fail(`${name}: ${when}: the card covers ${value} (${area})`);
+  };
+
+  try {
+    await page.goto(`${web}/?demo=scout`);
+    await at('target');
+    await marked('rating-stats').waitFor();
+    await clear('rating-stats', 'profile', 0.4);
+    await shot('1-profile');
+    await button('Next').click();
+
+    await at('move');
+    await page.locator('.demo-label').waitFor();
+    await clear('play-move', 'before the move');
+    await shot('2-move');
+    await button('Do it for me').click();
+    await page.getByTestId('moment-position').filter({ hasText: 'Step 1' }).waitFor();
+    if (phone) {
+      await still(page);
+      const pitch = await covered(page, 'moment-pitch');
+      if (pitch.top < 56) fail(`${name}: the goal is off screen while the move plays`);
+      await shot('2-playing');
+    }
+    await page.locator('#content [data-demo="moment"][data-demo-done]').waitFor();
+    const slider = card.getByRole('slider');
+    await slider.waitFor();
+    if (await page.locator('#content [data-demo-xg]').first().isVisible())
+      fail(`${name}: the xG shows before the guess`);
+    await clear('moment-pitch', 'after the move', 0.5);
+    await shot('2-played');
+    await slider.fill('30');
+    await button('Lock it in').click();
+    await card.getByTestId('guess-result').waitFor();
+    await shot('2-answer');
+    await button('Next').click();
+
+    await at('pick');
+    await shot('3-pick');
+    await button(`Pick ${pick}`).click();
+    await card.getByText('Your pick').waitFor();
+    await page.waitForTimeout(700);
+    await shot('3-turned');
+    await button('Next').click();
+
+    await at('compare');
+    await page.locator('.demo-label').waitFor();
+    const row = await page.locator('[data-demo-here]').getAttribute('data-demo');
+    // On a phone the row is taller than the room above the card: its foot may sit under it, never
+    // its button.
+    await clear(row, 'similar list', 0.9);
+    await clear(row.replace('similar-', 'compare-'), 'before Compare');
+    await button('Do it for me').click();
+    await page.waitForURL(/\/compare/);
+    await marked('compare').locator('svg').first().waitFor();
+    await clear('compare', 'after Compare', 0.4);
+    await shot('4-compare');
+    await button('Next').click();
+
+    await at('desk');
+    await page.locator('.demo-label').waitFor();
+    await clear('ask-weakest', 'before asking');
+    await button('Do it for me').click();
+    await page.getByTestId('ask-answer').waitFor({ timeout: 30_000 });
+    await clear('ask-answer', 'after asking');
+    await shot('5-desk');
+    await button('Next').click();
+
+    await at('report');
+    await page.locator('.demo-label').waitFor();
+    await button('Do it for me').click();
+    await page.waitForURL(/\/report/, { timeout: 30_000 });
+    await page.getByTestId('report').waitFor();
+    // The sheet's head and its summary: who, what stands out and what to worry about.
+    await clear('report-sheet', 'the report', 0.2);
+    await shot('6-report');
+    await button('Next').click();
+
+    await at('finish');
+    const image = card.getByRole('img');
+    await image.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => {
+      const img = document.querySelector('[data-variant="corner"] img');
+      return img?.complete && img.naturalWidth === 1200;
+    });
+    await card.evaluate((el) => el.scrollTo(0, 0));
+    await shot('7-full-time');
+    if (shoot) {
+      await card.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      await page.screenshot({ path: join(shots, `${name}-7-full-time-end.png`) });
+    }
+    const src = await image.getAttribute('src');
+    await page.goto(`${web}${src.replace('/card?', '/result?')}`);
+    await page.getByRole('link', { name: 'Try it yourself' }).waitFor();
+    await page.waitForFunction(() => document.querySelector('#content img')?.naturalWidth === 1200);
+    await shot('8-shared');
+    console.log(`${name}: walked`);
+  } catch (e) {
+    fail(`${name}: ${e.message.split('\n').slice(0, 3).join(' ')}`);
+    await page.screenshot({ path: join(shots, `${name}-failed.png`) }).catch(() => {});
+  } finally {
+    await context.close();
+  }
+}
+
+/** The opening card, which an automated browser is only shown when the address asks. */
+async function question(browser, web, size, theme) {
+  const context = await browser.newContext({ viewport: size });
+  await context.addInitScript((value) => {
+    window.localStorage.setItem('scoutlens-theme', value);
+  }, theme);
+  const page = await context.newPage();
+  await page.goto(`${web}/?ask=1&nosplash`);
+  await page.getByRole('dialog').waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(2500);
+  const name = size.width < 640 ? 'phone' : size.width;
+  await page.screenshot({ path: join(shots, `${name}-${theme}-0-question.png`) });
+  await context.close();
+}
+
+const failures = [];
+const fail = (message) => failures.push(message);
+mkdirSync(shots, { recursive: true });
+try {
+  await withServers(
+    async ({ web }) => {
+      const browser = await chromium.launch();
+      try {
+        for (const size of [desktop(1366), PHONE])
+          for (const theme of ['dark', 'light']) await question(browser, web, size, theme);
+        const only = process.env.DEMO_WALKS;
+        const walks = only ? WALKS.slice(0, Number(only)) : WALKS;
+        for (const w of walks) await walk(browser, web, w, fail);
+      } finally {
+        await browser.close();
+      }
+    },
+    { apiEnv },
+  );
+} finally {
+  trap.close();
+}
+if (calls.length > 0) fail(`${calls.length} calls reached an AI provider: ${calls.join(' ')}`);
+if (failures.length > 0) {
+  console.error(failures.join('\n'));
+  process.exit(1);
+}
+console.log('The demo walks through with every pick.');
