@@ -9,8 +9,6 @@ import type { DemoFacts, DemoRoute, DemoStop } from '@/components/demo/types';
 export interface StopWords {
   title: string;
   body: string;
-  /** The label on the button to press. */
-  press?: string;
   /** Shown while the stop's page is on its way. */
   opening: string;
 }
@@ -25,27 +23,33 @@ const stops: Record<string, (f: DemoFacts) => StopWords> = {
   }),
   move: (f) => ({
     title: 'Watch him win it',
-    body: `${f.winner} reads a pass from ${f.loser}, and ${f.seconds} seconds later ${f.scorer} scores. The chance had an xG of ${f.xg}%: that is how often a chance like this is scored.`,
-    press: 'Play the move',
+    body: `${f.winner} reads a pass from ${f.loser}, and ${f.seconds} seconds later ${f.scorer} scores. Play the move, then guess the xG: how often a chance like that is scored.`,
     opening: 'Opening the match',
+  }),
+  pick: (f) => ({
+    title: 'Blind pick',
+    body: `Who replaces ${f.name}? Three midfielders, numbers only: no names, no clubs.`,
+    opening: 'Opening the pick',
   }),
   compare: (f) => ({
     title: 'Head to head',
-    body: `${f.pick} is the closest match to ${f.name} in this data, ${f.similarity}% alike. Press Compare to put them on one radar, each ranked against players in his position.`,
-    press: 'Press Compare',
+    body: `${f.pick} is ${f.similarity}% like ${f.name} in this data. Press Compare to put them on one radar, each ranked against players in his position.`,
     opening: 'Opening the similar players',
   }),
   desk: (f) => ({
     title: 'Ask for the weakness',
     body: `Ask Scout Desk where ${f.pick} is weakest. Every figure in the answer is checked against the data.`,
-    press: 'Ask this',
     opening: 'Opening the profile',
   }),
   report: (f) => ({
     title: 'One page for the manager',
     body: `Open the report on ${f.pick}: what stands out, what to worry about and how sure the data is. It prints on one A4 page.`,
-    press: 'Open the report',
     opening: 'Opening the profile',
+  }),
+  finish: (f) => ({
+    title: 'Full time',
+    body: `You signed ${f.pick}. Here is what happened next.`,
+    opening: 'Opening the result',
   }),
 };
 
@@ -76,6 +80,7 @@ export const demoStrings = {
     stops[stop.id]?.(stop.facts) ?? { title: '', body: '', opening: 'Opening the page' },
   /** The label on what has to be opened before the button shows. */
   open: 'Open this first',
+  press: 'Press this',
   doIt: 'Do it for me',
   back: 'Back',
   next: 'Next',
@@ -87,4 +92,56 @@ export const demoStrings = {
     seconds < 60 ? 'Under a minute left' : `About ${Math.round(seconds / 60)} min left`,
   stalled: 'This page has not loaded. Go on to the next stop, or close the demo.',
   stalledLast: 'This page has not loaded. Close the demo and try the page again.',
+  sound: 'Stadium sound',
+  guess: {
+    label: 'Your xG guess',
+    value: (n: number) => `${n}%`,
+    lock: 'Lock it in',
+    yours: (n: number) => `You said ${n}%`,
+    real: (n: number) => `xG ${n}%`,
+    verdict: (guess: number, xg: number, scorer: string | number) => {
+      const off = Math.abs(guess - xg);
+      const call =
+        off <= 5 ? 'Spot on.' : guess > xg ? 'Harder than it looked.' : 'Better than you thought.';
+      return `${call} A chance like this goes in ${xg} times in 100, and ${scorer} scored it.`;
+    },
+  },
+  pick: {
+    player: (key: string) => `Player ${key}`,
+    choose: (key: string) => `Pick ${key}`,
+    likes: 'The data likes',
+    warns: 'It warns',
+    yours: 'Your pick',
+    scale:
+      'Rating is out of 100 and rank is among holding midfielders. Percentiles: higher is better.',
+    picked: (name: string, team: string) => `You picked ${name} of ${team}.`,
+  },
+  full: {
+    real: 'What really happened',
+    notOurs: 'Not from ScoutLens data',
+    source: (name: string) => `Source: ${name}`,
+    youAgreed: 'Everton saw what you saw.',
+    card: 'Your result card',
+    save: 'Save card',
+    copy: 'Copy link',
+    share: 'Share',
+    linkedIn: 'Post on LinkedIn',
+    feedback: 'Work in football? Tell me what is missing.',
+    builtBy: 'Built by Yehia Salem',
+    portfolio: 'yehiasalem03.github.io',
+    another: 'Try another job',
+    explore: 'Explore ScoutLens',
+  },
+  result: {
+    kicker: (job: string, title: string) => `${job}: ${title}`,
+    picked: (target: string) => `My replacement for ${target}`,
+    team: (team: string) => `${team} · rated among holding midfielders`,
+    guess: (xg: number) => `My xG guess (xG ${xg}%)`,
+    shared: (job: string, name: string) => `${job}’s pick: ${name}`,
+    description: (target: string) =>
+      `A blind pick to replace ${target}, with real Premier League data from 2015/16.`,
+    alt: (name: string, team: string, guess?: number) =>
+      `Result card: picked ${name} of ${team}${guess === undefined ? '' : `, guessed an xG of ${guess}%`}.`,
+    tryIt: 'Try it yourself',
+  },
 };

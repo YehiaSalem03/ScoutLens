@@ -76,6 +76,7 @@ export function AskBlock({ playerId }: { playerId: number }) {
         aria-live="polite"
         aria-label={A.answerLabel}
         role="region"
+        data-demo="ask-answer"
         className="min-h-16 space-y-2"
       >
         {pending && (

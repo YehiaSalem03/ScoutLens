@@ -107,12 +107,21 @@ function Summary({ rating }: { rating: RatingSummary }) {
 }
 
 /** One group's stats, heaviest first within each part. */
-function Stats({ rating, stats }: { rating: RatingSummary; stats: readonly Stat[] }) {
+function Stats({
+  rating,
+  stats,
+  demo,
+}: {
+  rating: RatingSummary;
+  stats: readonly Stat[];
+  /** The demo points at the player's own stats. */
+  demo?: string;
+}) {
   const R = strings.rating;
   const own = stats.filter((s) => s.group === rating.group);
   const parts = rating.parts.length > 0 ? rating.parts : [{ id: null, label: null }];
   return (
-    <div className="space-y-2">
+    <div data-demo={demo} className="space-y-2">
       <p className="text-sm text-chalk-2">{R.stats(rating.pool)}</p>
       {parts.map((part) => (
         <div key={part.id ?? 'all'} className="space-y-1">
@@ -153,7 +162,7 @@ export function RatingVisual({ card }: { card: Card }) {
           <Summary key={r.group} rating={r} />
         ))}
       </div>
-      <Stats rating={own} stats={stats} />
+      <Stats rating={own} stats={stats} demo="rating-stats" />
       {others.map((r) => (
         <details key={r.group} className="space-y-2">
           <summary className="min-h-11 cursor-pointer py-2 text-sm text-marker">

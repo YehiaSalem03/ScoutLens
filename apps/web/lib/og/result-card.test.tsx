@@ -1,0 +1,36 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import type { Result } from '@/lib/demo/result';
+import { strings } from '@/lib/strings';
+import { demoStrings as S } from '@/lib/strings-demo';
+import { ResultImage } from './result-card';
+
+// Made-up figures.
+const result: Result = {
+  query: { route: 'scout', pick: 'A', guess: 30 },
+  job: 'Scout',
+  title: 'Find the next one',
+  target: 'Holder',
+  name: 'Ned Newman',
+  team: 'Town',
+  figures: [{ label: 'Rating', value: '71' }],
+  xg: 8,
+};
+const draw = (r: Result) =>
+  renderToStaticMarkup(<ResultImage r={r} logo="data:image/png;base64,AAAA" />);
+
+describe('the result card', () => {
+  it('shows the pick, the figures, the guess and the data’s credit', () => {
+    const html = draw(result);
+    for (const text of ['Ned Newman', 'Town', '71', '30%', S.result.guess(8)])
+      expect(html).toContain(text);
+    expect(html).toContain(strings.footer.attribution);
+    expect(html).toContain('data:image/png;base64,AAAA');
+  });
+
+  it('leaves the guess off when there was none', () => {
+    expect(draw({ ...result, query: { route: 'scout', pick: 'A' } })).not.toContain(
+      S.result.guess(8),
+    );
+  });
+});

@@ -18,6 +18,8 @@ export interface DemoStop {
   lands?: string;
   /** What to point out on that page. */
   shows?: string;
+  /** What the card must stay off, when that is only part of the target. */
+  keep?: string;
   seconds: number;
   facts: DemoFacts;
   optional?: boolean;
@@ -30,12 +32,16 @@ export interface DemoCandidate {
   team: string;
   figures: { label: string; value: string }[];
   verdict: { likes: string; warns: string };
+  /** The stops after the pick, about this player. */
+  stops: DemoStop[];
 }
 
 export interface DemoScript {
   route: DemoRoute;
   stops: DemoStop[];
   candidates?: DemoCandidate[];
+  /** The site's public address; without one nothing can be posted to another site. */
+  site?: string;
 }
 
 export function isRoute(value: unknown): value is DemoRoute {

@@ -82,7 +82,8 @@ export function PlayerHeader({
             </FadeLift>
             <FadeLift delay={0.08}>
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-chalk-2">
-                {name !== header.name && <span>{header.name}</span>}
+                {/* Some full names arrive with their apostrophe doubled. */}
+                {name !== header.name && <span>{header.name.replaceAll("''", "'")}</span>}
                 <span className="font-semibold text-chalk">{header.team_name ?? '–'}</span>
                 <Badge>{position}</Badge>
                 {header.role_label && <RoleBadge label={header.role_label} />}

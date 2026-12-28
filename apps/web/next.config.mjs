@@ -23,6 +23,7 @@ const nextConfig = {
   // tracer cannot see; list them so the standalone output carries them.
   outputFileTracingIncludes: {
     '/**/opengraph-image': PREVIEW_ASSETS,
+    '/demo/card': PREVIEW_ASSETS,
     // Home's image sits in a route group, so Next serves it as `/opengraph-image-<hash>`, which
     // the pattern above does not match. The tracer happens to find these files by itself today;
     // this keeps them listed if it stops.

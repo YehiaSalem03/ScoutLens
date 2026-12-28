@@ -37,6 +37,38 @@ const saved = () => JSON.parse(window.sessionStorage.getItem(KEY) ?? 'null') as 
 beforeEach(() => window.sessionStorage.clear());
 
 describe('demo store', () => {
+  it('takes the pick once, swapping in that player’s stops, and keeps the first guess', async () => {
+    const store = await reload();
+    const after = { ...script.stops[1]!, id: 'desk', facts: { pick: 'Bea' } };
+    const picking: DemoScript = {
+      ...script,
+      candidates: ['A', 'B'].map((key) => ({
+        key: key as 'A' | 'B',
+        playerId: 1,
+        name: key,
+        team: 'Town',
+        figures: [],
+        verdict: { likes: '', warns: '' },
+        stops: key === 'B' ? [after] : [],
+      })),
+    };
+    store.startDemo(picking);
+    store.pickPlayer('B');
+    store.pickPlayer('A');
+    store.setGuess(20);
+    store.setGuess(40);
+    expect(store.getDemo()).toMatchObject({ pick: 'B', guess: 20 });
+    expect(store.getDemo()?.script.stops).toEqual([script.stops[0], after]);
+    expect(store.isScript(picking)).toBe(true);
+    const elsewhere = { ...after, href: 'https://elsewhere.example' };
+    expect(
+      store.isScript({
+        ...script,
+        candidates: [{ ...picking.candidates![0]!, stops: [elsewhere] }],
+      }),
+    ).toBe(false);
+  });
+
   it('starts, moves within the stops, marks them done and forgets on close', async () => {
     const store = await reload();
     store.startDemo({ route: 'scout', stops: [] });

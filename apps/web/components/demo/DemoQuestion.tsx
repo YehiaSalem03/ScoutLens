@@ -4,9 +4,10 @@
  * The opening question: which job to try. Only routes the server can build are offered, so it
  * appears once that is known, and not at all when there are none.
  */
+import { ArrowRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { notifyInfo } from '@/components/layout/toasts';
-import { Button } from '@/components/ui/Button';
+import { MagnetDrop } from '@/components/motion/MagnetDrop';
 import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/Dialog';
 import { strings } from '@/lib/strings';
 import { demoStrings as S } from '@/lib/strings-demo';
@@ -24,6 +25,13 @@ export async function fetchScript(route: DemoRoute): Promise<DemoScript | null> 
     return null;
   }
 }
+
+/** Each job's magnet. */
+const MAGNET: Record<DemoRoute, string> = {
+  scout: 'bg-magnet-red text-magnet-ink',
+  analyst: 'bg-magnet-blue text-magnet-ink',
+  fan: 'bg-magnet-yellow text-magnet-yellow-ink',
+};
 
 function begin(script: DemoScript): void {
   // Fetched now, so the card is there as soon as the question has gone.
@@ -67,14 +75,16 @@ export function DemoQuestion({ quiet, onClose }: { quiet: boolean; onClose: () =
       ownTitle
       ownDescription
       initialFocus={first}
-      className="max-h-[calc(100dvh-14vh)] overflow-y-auto"
+      className="demo-question max-h-[calc(100dvh-14vh)] overflow-y-auto"
     >
-      <div className="space-y-4 p-5">
+      <div className="space-y-4 p-5 sm:p-6">
         <div className="space-y-2">
-          <DialogTitle className="type-display text-2xl leading-tight">{Q.title}</DialogTitle>
+          <DialogTitle className="type-display text-2xl leading-tight sm:text-3xl">
+            {Q.title}
+          </DialogTitle>
           <DialogDescription className="text-base text-chalk-2">{Q.intro}</DialogDescription>
         </div>
-        <ul className="space-y-2">
+        <ul className="space-y-3">
           {scripts.map((script, i) => {
             const route = S.routes[script.route];
             return (
@@ -86,20 +96,38 @@ export function DemoQuestion({ quiet, onClose }: { quiet: boolean; onClose: () =
                     onClose();
                     begin(script);
                   }}
-                  className="block w-full rounded-ctl border-2 border-line-strong px-4 py-3 text-left transition-colors duration-(--dur-1) hover:border-(--handle) hover:bg-slate-2"
+                  className="group flex w-full items-center gap-4 rounded-board border-2 border-line-strong bg-slate-2 px-4 py-3 text-left sm:py-4 transition-colors duration-(--dur-1) hover:border-(--handle)"
                 >
-                  <span className="type-display block text-lg">{route.name}</span>
-                  <span className="block text-base text-chalk-2">
-                    {route.line(script.stops[0]!.facts)}
+                  <MagnetDrop delay={0.15 + i * 0.12} className="shrink-0">
+                    <span
+                      aria-hidden="true"
+                      className={`type-display flex size-12 items-center justify-center rounded-full text-xl shadow-magnet ${MAGNET[script.route]}`}
+                    >
+                      {route.name[0]}
+                    </span>
+                  </MagnetDrop>
+                  <span className="min-w-0 flex-1">
+                    <span className="type-display block text-xl">{route.name}</span>
+                    <span className="block text-base text-chalk">
+                      {route.line(script.stops[0]!.facts)}
+                    </span>
                   </span>
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-5 shrink-0 text-chalk-2 transition-transform duration-(--dur-1) group-hover:translate-x-1"
+                  />
                 </button>
               </li>
             );
           })}
         </ul>
-        <Button onClick={onClose} className="min-h-11 w-full justify-center">
+        <button
+          type="button"
+          onClick={onClose}
+          className="mx-auto block min-h-11 rounded-ctl px-3 text-sm text-chalk-2 underline underline-offset-4 hover:text-chalk"
+        >
           {Q.dismiss}
-        </Button>
+        </button>
       </div>
     </Dialog>
   );

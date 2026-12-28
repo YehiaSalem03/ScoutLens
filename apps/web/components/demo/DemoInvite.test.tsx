@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { finishSplash } from '@/components/brand/splash';
 import { strings } from '@/lib/strings';
 import { demoStrings as S } from '@/lib/strings-demo';
@@ -54,6 +54,9 @@ function serve(scripts: readonly DemoScript[]) {
   vi.stubGlobal('fetch', fetched);
   return fetched;
 }
+
+// Compiled once up front, so no test's wait is spent on it.
+beforeAll(() => import('./DemoQuestion'));
 
 beforeEach(() => {
   window.sessionStorage.clear();

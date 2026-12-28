@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PLAYERS } from './cast';
-import { buildScript } from './script';
+import { buildScript, publicSite } from './script';
 
 const api = vi.hoisted(() => ({
   fetchPlayerHeader: vi.fn(),
   fetchPlayerDashboard: vi.fn(),
+  fetchPlayerReport: vi.fn(),
   fetchSimilar: vi.fn(),
   fetchMatchMoments: vi.fn(),
 }));
@@ -12,10 +13,19 @@ vi.mock('@/lib/api', () => api);
 
 // Made-up figures: the real ones are only ever read from the data.
 const percentile = (metric_id: string, value: number) => ({
+  rating_group: 'MID6',
   metric_id,
   percentile: value,
-  pool_label: '30 midfielders',
 });
+const rating = {
+  id: 'rating',
+  kpis: [{ rating_group: 'MID6', score: 70.6, rank: 3, pool_size: 30, pool_label: '30 holders' }],
+  rows: [
+    { rating_group: 'MID8', metric_id: 'interceptions', percentile: 5 },
+    percentile('interceptions', 91.4),
+    percentile('ball_recoveries', 81.6),
+  ],
+};
 const moments = {
   moments: [
     {
@@ -28,36 +38,55 @@ const moments = {
     },
   ],
 };
+const newcomers = [
+  [PLAYERS.gueye, 'Ned Newman', 0.701],
+  [PLAYERS.coquelin, 'Cal Cole', 0.5],
+  [PLAYERS.kirchhoff, 'Kit Kerr', 0.6],
+] as const;
 
 beforeEach(() => {
-  api.fetchPlayerHeader.mockResolvedValue({
-    player_id: PLAYERS.kante,
-    name: 'Ola Holder',
-    nickname: null,
-  });
-  api.fetchPlayerDashboard.mockResolvedValue({
-    charts: [
-      {
-        rows: [percentile('interceptions', 91.4), percentile('ball_recoveries', 81.6)],
-      },
-    ],
+  api.fetchPlayerHeader.mockImplementation((id: number) =>
+    Promise.resolve({
+      player_id: id,
+      name:
+        id === PLAYERS.kante ? 'Ola Holder' : newcomers.find(([newcomer]) => newcomer === id)![1],
+      nickname: null,
+      team_name: 'Town',
+      minutes: 1234.4,
+    }),
+  );
+  api.fetchPlayerDashboard.mockResolvedValue({ charts: [rating] });
+  api.fetchPlayerReport.mockResolvedValue({
+    summary: {
+      points: [
+        {
+          id: 'stands_out',
+          text: 'Wins the ball (90th percentile, likely 80 to 95). Runs (70th).',
+        },
+        { id: 'worry', text: 'Rarely shoots (3rd percentile).' },
+      ],
+    },
   });
   api.fetchSimilar.mockResolvedValue({
-    results: [{ player_id: PLAYERS.gueye, name: 'Ned Newman', nickname: null, score: 0.701 }],
+    results: newcomers.map(([player_id, name, score]) => ({ player_id, name, score })),
   });
   api.fetchMatchMoments.mockResolvedValue(moments);
 });
 
 describe('buildScript', () => {
-  it('goes from the player to the move, the comparison, the question and the report', async () => {
+  const ids = ['target', 'move', 'pick', 'compare', 'desk', 'report', 'finish'];
+
+  it('goes from the player to the move, the pick and on to full time', async () => {
     const script = await buildScript('scout');
-    expect(script?.stops.map((s) => s.id)).toEqual(['target', 'move', 'compare', 'desk', 'report']);
+    expect(script?.stops.map((s) => s.id)).toEqual(ids);
     expect(script?.stops[0]?.facts).toEqual({
       name: 'Holder',
       interceptions: 91,
       recoveries: 82,
-      pool: '30 midfielders',
+      pool: '30 holders',
+      real: 'kanteToChelsea',
     });
+    expect(script?.stops[1]).toMatchObject({ act: 'guess', press: 'play-move' });
     expect(script?.stops[1]?.facts).toEqual({
       winner: 'Winner',
       loser: 'Lee Loser',
@@ -65,23 +94,46 @@ describe('buildScript', () => {
       seconds: 9,
       xg: 7,
     });
-    expect(script?.stops[2]).toMatchObject({
-      press: `compare-${PLAYERS.gueye}`,
+    expect(script?.stops[2]?.href).toBe(script?.stops[1]?.href);
+  });
+
+  it('offers three players, each with the stops about him', async () => {
+    const script = await buildScript('scout');
+    expect(script?.candidates?.map((c) => [c.key, c.name])).toEqual([
+      ['A', 'Ned Newman'],
+      ['B', 'Cal Cole'],
+      ['C', 'Kit Kerr'],
+    ]);
+    const second = script!.candidates![1]!;
+    expect(second.verdict).toEqual({ likes: 'Wins the ball.', warns: 'Rarely shoots.' });
+    expect(second.figures.map((f) => f.value)).toEqual([
+      '50%',
+      '71',
+      '3rd of 30',
+      '91st',
+      '82nd',
+      '1,234',
+    ]);
+    expect(second.stops.map((s) => s.id)).toEqual(ids.slice(3));
+    expect(second.stops[0]).toMatchObject({
+      press: `compare-${PLAYERS.coquelin}`,
       lands: '/compare',
-      facts: { pick: 'Ned Newman', similarity: 70 },
+      facts: { pick: 'Cal Cole', similarity: 50 },
     });
   });
 
-  it('drops the move when the match has no replay', async () => {
+  it('drops the move when the match has no replay, and picks on the profile', async () => {
     api.fetchMatchMoments.mockResolvedValue(null);
     const script = await buildScript('scout');
-    expect(script?.stops.map((s) => s.id)).toEqual(['target', 'compare', 'desk', 'report']);
+    expect(script?.stops.map((s) => s.id)).toEqual(ids.filter((id) => id !== 'move'));
+    expect(script?.stops[1]?.href).toBe(script?.stops[0]?.href);
   });
 
   it.each([
     ['the player', () => api.fetchPlayerHeader.mockResolvedValue(null)],
-    ['his percentiles', () => api.fetchPlayerDashboard.mockResolvedValue({ charts: [] })],
-    ['the replacement', () => api.fetchSimilar.mockResolvedValue({ results: [] })],
+    ['his rating', () => api.fetchPlayerDashboard.mockResolvedValue({ charts: [] })],
+    ['the replacements', () => api.fetchSimilar.mockResolvedValue({ results: [] })],
+    ['their reports', () => api.fetchPlayerReport.mockResolvedValue(null)],
     ['the API', () => api.fetchSimilar.mockRejectedValue(new Error('down'))],
   ])('has no route without %s', async (_, lose) => {
     lose();
@@ -91,5 +143,13 @@ describe('buildScript', () => {
   it('builds no other route yet', async () => {
     expect(await buildScript('analyst')).toBeNull();
     expect(await buildScript('fan')).toBeNull();
+  });
+});
+
+describe('publicSite', () => {
+  it('is the site’s origin only when others can open it', () => {
+    expect(publicSite('https://scoutlens.example/')).toBe('https://scoutlens.example');
+    for (const value of [undefined, '', 'http://scoutlens.example', 'https://localhost:3000'])
+      expect(publicSite(value)).toBeUndefined();
   });
 });

@@ -47,10 +47,17 @@ function isStop(value: unknown): boolean {
   );
 }
 
+const isStops = (value: unknown) => Array.isArray(value) && value.every(isStop);
+
 export function isScript(value: unknown): value is DemoScript {
   const s = value as Partial<DemoScript> | null;
   return (
-    !!s && isRoute(s.route) && Array.isArray(s.stops) && s.stops.length > 0 && s.stops.every(isStop)
+    !!s &&
+    isRoute(s.route) &&
+    isStops(s.stops) &&
+    s.stops!.length > 0 &&
+    (s.candidates === undefined ||
+      (Array.isArray(s.candidates) && s.candidates.every((c) => isStops(c?.stops))))
   );
 }
 
@@ -86,6 +93,20 @@ export function goTo(index: number): void {
 export function markDone(id: string): void {
   if (!state || state.done.includes(id)) return;
   publish({ ...state, done: [...state.done, id] });
+}
+
+/** The blind pick, once: the stops after it become the ones about that player. */
+export function pickPlayer(key: NonNullable<DemoState['pick']>): void {
+  if (!state || state.pick) return;
+  const candidate = state.script.candidates?.find((c) => c.key === key);
+  if (!candidate) return;
+  const stops = [...state.script.stops.slice(0, state.index + 1), ...candidate.stops];
+  publish({ ...state, pick: key, script: { ...state.script, stops } });
+}
+
+/** The visitor's xG, in whole per cent; the first answer stands. */
+export function setGuess(guess: number): void {
+  if (state && state.guess === undefined) publish({ ...state, guess });
 }
 
 export function closeDemo(): void {

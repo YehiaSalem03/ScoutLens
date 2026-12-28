@@ -110,6 +110,7 @@ export function ReportView({ report }: { report: ReportPayload }) {
   return (
     <article
       data-testid="report"
+      data-demo="report-sheet"
       className="report-sheet mx-auto max-w-[878px] space-y-4 bg-board text-chalk"
     >
       <style>{SHEET_CSS}</style>

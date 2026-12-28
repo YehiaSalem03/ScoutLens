@@ -2,11 +2,13 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { REAL_LIFE } from '@/lib/demo/real-life';
 import { demoStrings as S } from '@/lib/strings-demo';
-import { DemoCard, IDLE_MS, STALL_MS } from './DemoCard';
-import { closeDemo, getDemo, startDemo, useDemo } from './demo-store';
+import { DemoCard, STALL_MS } from './DemoCard';
+import { closeDemo, getDemo, goTo, pickPlayer, setGuess, startDemo, useDemo } from './demo-store';
 import { FLIGHT_MS } from './GhostCursor';
-import type { DemoScript } from './types';
+import type { DemoCandidate, DemoScript, DemoStop } from './types';
+import { IDLE_MS } from './useStop';
 
 const nav = vi.hoisted(() => ({ path: '/', push: vi.fn(), prefetch: vi.fn() }));
 vi.mock('next/navigation', () => ({
@@ -111,6 +113,34 @@ function Page({ missing }: { missing?: string }) {
   );
 }
 
+/** The made-up pick: two players and the one stop that follows each. */
+const candidate = (key: 'A' | 'B', name: string): DemoCandidate => ({
+  key,
+  playerId: key === 'A' ? 2 : 3,
+  name,
+  team: `${name} Town`,
+  figures: [{ label: 'Rating', value: key === 'A' ? '71' : '72' }],
+  verdict: { likes: `${name} likes.`, warns: `${name} warns.` },
+  stops: [
+    {
+      id: 'finish',
+      href: '/players/1',
+      target: 'player',
+      act: 'finish',
+      seconds: 35,
+      facts: { pick: name },
+    },
+  ],
+});
+const picking: DemoScript = {
+  route: 'scout',
+  candidates: [candidate('A', 'Ann'), candidate('B', 'Bea')],
+  stops: [
+    { id: 'pick', href: '/players/1', target: 'blind-pick', act: 'pick', seconds: 40, facts },
+    ...candidate('A', 'Ann').stops,
+  ] satisfies DemoStop[],
+};
+
 const card = () => screen.getByRole('dialog');
 const button = (name: string) => within(card()).getByRole('button', { name });
 const mark = () => document.querySelector('[data-demo-here]')?.getAttribute('data-demo');
@@ -181,7 +211,7 @@ describe('DemoCard', () => {
     const user = userEvent.setup();
     atPlay();
     expect(button(S.doIt)).toHaveFocus();
-    expect(label()).toBe('Play the move');
+    expect(label()).toBe(S.press);
     expect(mark()).toBe('moment');
 
     await user.click(screen.getByRole('button', { name: 'Play' }));
@@ -320,8 +350,96 @@ describe('DemoCard', () => {
   });
 });
 
+describe('the xG guess', () => {
+  const guessing: DemoScript = {
+    route: 'scout',
+    stops: [{ ...script.stops[1]!, act: 'guess' }, script.stops[2]!],
+  };
+  const hidden = () => document.documentElement.hasAttribute('data-demo-hide-xg');
+
+  it('is asked once the move has played, and the xG is hidden until then', async () => {
+    nav.path = '/matches/5/replay';
+    act(() => startDemo(guessing));
+    render(<Page />);
+    expect(hidden()).toBe(true);
+    expect(within(card()).queryByRole('slider')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    document.querySelector('[data-demo="moment"]')!.setAttribute('data-demo-done', '');
+    const slider = await within(card()).findByRole('slider', { name: new RegExp(S.guess.label) });
+    fireEvent.change(slider, { target: { value: '30' } });
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    expect(getDemo()?.index).toBe(0);
+
+    fireEvent.click(button(S.guess.lock));
+    expect(getDemo()?.guess).toBe(30);
+    expect(hidden()).toBe(false);
+    expect(within(card()).getByTestId('guess-result')).toHaveTextContent(
+      S.guess.verdict(30, 8, 'Scorer'),
+    );
+    expect(button(S.next)).toBeInTheDocument();
+    document.querySelector('[data-demo="moment"]')!.removeAttribute('data-demo-done');
+  });
+});
+
+describe('the blind pick and full time', () => {
+  it('names nobody until a card is picked, and will not go on without one', async () => {
+    const user = userEvent.setup();
+    act(() => startDemo(picking));
+    render(<Page />);
+    expect(card()).toHaveClass('demo-stage');
+    expect(within(card()).queryByRole('button', { name: S.next })).not.toBeInTheDocument();
+    expect(card()).not.toHaveTextContent('Ann');
+    expect(card()).not.toHaveTextContent('Town');
+    fireEvent.keyDown(button(S.close), { key: 'ArrowRight' });
+    expect(getDemo()?.index).toBe(0);
+
+    expect(button(S.pick.choose('A'))).toHaveFocus();
+    await user.click(button(S.pick.choose('B')));
+    expect(getDemo()?.pick).toBe('B');
+    expect(card()).toHaveTextContent('Bea Town');
+    expect(card()).toHaveTextContent('Ann warns.');
+    // The stops after the pick are about the player picked.
+    expect(getDemo()?.script.stops[1]?.facts['pick']).toBe('Bea');
+    await user.click(button(S.next));
+    expect(getDemo()?.index).toBe(1);
+  });
+
+  it('ends on what happened, the result card and the ways out', () => {
+    act(() => startDemo(picking));
+    act(() => pickPlayer('A'));
+    act(() => setGuess(12));
+    act(() => goTo(1));
+    render(<Page />);
+    expect(card()).toHaveTextContent(REAL_LIFE.gueyeToEverton.text);
+    expect(card()).toHaveTextContent(S.full.notOurs);
+    expect(within(card()).getByRole('img')).toHaveAttribute(
+      'src',
+      '/demo/card?route=scout&pick=A&guess=12',
+    );
+    expect(within(card()).getByRole('link', { name: S.full.save })).toHaveAttribute('download');
+    expect(within(card()).getByRole('link', { name: S.full.portfolio })).toBeInTheDocument();
+    // No public address, so nothing to post.
+    expect(within(card()).queryByRole('link', { name: S.full.linkedIn })).not.toBeInTheDocument();
+    fireEvent.click(button(S.full.explore));
+    expect(getDemo()).toBeNull();
+  });
+
+  it('goes back to the question for another job', () => {
+    act(() => startDemo(picking));
+    act(() => pickPlayer('A'));
+    act(() => goTo(1));
+    render(<Page />);
+    fireEvent.click(button(S.full.another));
+    expect(getDemo()).toBeNull();
+    expect(nav.push).toHaveBeenLastCalledWith('/?ask=1');
+  });
+});
+
 describe('demo words', () => {
-  const stops = ['target', 'move', 'compare', 'desk', 'report'].map((id) => S.stop({ id, facts }));
+  const stops = ['target', 'move', 'pick', 'compare', 'desk', 'report', 'finish'].map((id) =>
+    S.stop({ id, facts }),
+  );
 
   it('keeps every stop to two sentences of 40 words', () => {
     for (const { body } of stops) {

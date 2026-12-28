@@ -219,15 +219,20 @@ export function MomentStory({
           {facts.length > 0 && `. ${facts.join(', ')}`}
           {moment.xg !== null && (
             <>
-              {facts.length > 0 ? ', ' : '. '}
-              <Term id="xg">{M.xg(moment.xg)}</Term>
+              {/* The demo asks for a guess before showing this. */}
+              <span data-demo-xg="">
+                {facts.length > 0 ? ', ' : '. '}
+                <Term id="xg">{M.xg(moment.xg)}</Term>
+              </span>
             </>
           )}
         </p>
       </div>
 
-      <MomentPitch {...pitch} orientation="vertical" className="max-w-sm sm:hidden" />
-      <MomentPitch {...pitch} orientation="horizontal" className="hidden max-w-3xl sm:block" />
+      <div data-demo="moment-pitch" className="max-w-sm sm:max-w-3xl">
+        <MomentPitch {...pitch} orientation="vertical" className="sm:hidden" />
+        <MomentPitch {...pitch} orientation="horizontal" className="hidden sm:block" />
+      </div>
 
       <div role="group" aria-label={M.controlsLabel} className="flex flex-wrap items-center gap-2">
         {/* aria-disabled, not disabled: a button that reaches the end keeps the keyboard focus. */}

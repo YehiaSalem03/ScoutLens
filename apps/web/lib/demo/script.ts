@@ -3,28 +3,64 @@
  * is not there and no figure is typed into its words. A missing optional stop is dropped; without a
  * needed one there is no route.
  */
-import { displayName, shortName } from '@scoutlens/shared';
-import type { DemoRoute, DemoScript, DemoStop } from '@/components/demo/types';
+import { displayName, ordinal, shortName } from '@scoutlens/shared';
+import type { Card } from '@scoutlens/shared';
+import type { DemoCandidate, DemoRoute, DemoScript, DemoStop } from '@/components/demo/types';
 import {
   fetchMatchMoments,
   fetchPlayerDashboard,
   fetchPlayerHeader,
+  fetchPlayerReport,
   fetchSimilar,
+  type SimilarRow,
 } from '@/lib/api';
-import { COMP, MOMENTS, PLAYERS } from './cast';
+import { CANDIDATES, COMP, HOLDING, MOMENTS, PLAYERS } from './cast';
 
 const profile = (id: number) => `/players/${id}?comp=${COMP}`;
 
-/** A metric's percentile row, from whichever of the profile's cards holds it. */
-function percentileOf(dashboard: Awaited<ReturnType<typeof fetchPlayerDashboard>>, id: string) {
-  for (const card of dashboard.charts) {
-    for (const row of card.rows) {
-      if (row.metric_id === id && typeof row.percentile === 'number') {
-        return { rank: Math.round(row.percentile), pool: String(row.pool_label ?? '') };
-      }
-    }
+/** The site's address when others can open it, so a link to it can be posted. */
+export function publicSite(value = process.env['SITE_URL']): string | undefined {
+  try {
+    const url = new URL(value ?? '');
+    const local =
+      /^(localhost|127\.|0\.0\.0\.0|\[::1\]|10\.|192\.168\.)|\.(local|localhost|test)$/.test(
+        url.hostname,
+      );
+    return url.protocol === 'https:' && !local ? url.origin : undefined;
+  } catch {
+    return undefined;
   }
-  return null;
+}
+
+/** The holding-midfield rating on a profile: its standing and the percentiles behind it. */
+function holding(cards: readonly Card[]) {
+  const card = cards.find((c) => c.id === 'rating');
+  const summary = card?.kpis.find((k) => k['rating_group'] === HOLDING);
+  if (!card || !summary) return null;
+  const percentile = (id: string) => {
+    const row = card.rows.find((r) => r['rating_group'] === HOLDING && r['metric_id'] === id);
+    return typeof row?.['percentile'] === 'number' ? Math.round(row['percentile']) : null;
+  };
+  const score = Number(summary['score']);
+  const rank = Number(summary['rank']);
+  const interceptions = percentile('interceptions');
+  const recoveries = percentile('ball_recoveries');
+  if (!Number.isFinite(score) || !Number.isFinite(rank)) return null;
+  if (interceptions === null || recoveries === null) return null;
+  return {
+    score: Math.round(score),
+    rank,
+    size: Number(summary['pool_size']),
+    pool: String(summary['pool_label'] ?? ''),
+    interceptions,
+    recoveries,
+  };
+}
+
+/** The first claim of a report line, without its figures: "Picks up many loose balls." */
+function claim(text: string | undefined): string | null {
+  const first = text?.split(/ \(|\. |\.$/)[0]?.trim();
+  return first ? `${first}.` : null;
 }
 
 /** The interception that became a goal; null when the match or its replay is not there. */
@@ -38,8 +74,9 @@ async function moveStop(): Promise<DemoStop | null> {
     id: 'move',
     href: `/matches/${match}/replay?moment=${id}`,
     target: 'moment',
-    act: 'press',
+    act: 'guess',
     press: 'play-move',
+    keep: 'moment-pitch',
     seconds: 50,
     facts: {
       winner: shortName({ name: winner.name }),
@@ -52,6 +89,83 @@ async function moveStop(): Promise<DemoStop | null> {
   };
 }
 
+/** One of the blind pick's three, with the stops that follow choosing him. */
+async function candidate(
+  key: DemoCandidate['key'],
+  row: SimilarRow,
+  target: string,
+): Promise<DemoCandidate | null> {
+  const id = row.player_id;
+  const [header, dashboard, report] = await Promise.all([
+    fetchPlayerHeader(id, COMP),
+    fetchPlayerDashboard(id, COMP),
+    fetchPlayerReport(id, COMP),
+  ]);
+  const rating = holding(dashboard.charts);
+  const line = (part: string) => claim(report?.summary.points.find((p) => p.id === part)?.text);
+  const likes = line('stands_out');
+  const warns = line('worry');
+  if (!header?.team_name || !rating || !likes || !warns) return null;
+
+  const name = displayName(header);
+  const similarity = Math.round(row.score * 100);
+  const facts = { name: target, pick: name, team: header.team_name, similarity, playerId: id };
+  const figures = [
+    { label: `Like ${target}`, value: `${similarity}%` },
+    { label: 'Rating', value: String(rating.score) },
+    { label: 'Rank', value: `${ordinal(rating.rank)} of ${rating.size}` },
+    { label: 'Intercepts', value: ordinal(rating.interceptions) },
+    { label: 'Recoveries', value: ordinal(rating.recoveries) },
+    { label: 'Minutes', value: Math.round(header.minutes).toLocaleString('en-GB') },
+  ];
+  const stops: DemoStop[] = [
+    {
+      id: 'compare',
+      href: `/players/${PLAYERS.kante}/similar?comp=${COMP}`,
+      target: `similar-${id}`,
+      act: 'press',
+      press: `compare-${id}`,
+      lands: '/compare',
+      shows: 'compare',
+      seconds: 30,
+      facts,
+    },
+    {
+      id: 'desk',
+      href: profile(id),
+      target: 'ask',
+      act: 'press',
+      press: 'ask-weakest',
+      open: 'overview-tab',
+      keep: 'ask-answer',
+      seconds: 35,
+      facts,
+    },
+    {
+      id: 'report',
+      href: profile(id),
+      target: 'report',
+      act: 'press',
+      press: 'report',
+      open: 'report-tab',
+      lands: `/players/${id}/report`,
+      shows: 'report-sheet',
+      seconds: 25,
+      facts,
+    },
+    { id: 'finish', href: profile(id), target: 'player', act: 'finish', seconds: 35, facts },
+  ];
+  return {
+    key,
+    playerId: id,
+    name,
+    team: header.team_name,
+    figures,
+    verdict: { likes, warns },
+    stops,
+  };
+}
+
 async function scout(): Promise<DemoScript | null> {
   const [header, dashboard, similar, move] = await Promise.all([
     fetchPlayerHeader(PLAYERS.kante, COMP),
@@ -59,62 +173,48 @@ async function scout(): Promise<DemoScript | null> {
     fetchSimilar(PLAYERS.kante, { comp: COMP }),
     moveStop().catch(() => null),
   ]);
-  const interceptions = percentileOf(dashboard, 'interceptions');
-  const recoveries = percentileOf(dashboard, 'ball_recoveries');
-  const pick = similar.results.find((r) => r.player_id === PLAYERS.gueye);
-  if (!header || !interceptions || !recoveries || !pick) return null;
-
+  const rating = holding(dashboard.charts);
+  if (!header || !rating) return null;
   const name = shortName(header);
-  const picked = displayName(pick);
-  const stops: (DemoStop | null)[] = [
-    {
-      id: 'target',
-      href: profile(header.player_id),
-      target: 'player',
-      act: 'read',
-      seconds: 25,
-      facts: {
-        name,
-        interceptions: interceptions.rank,
-        recoveries: recoveries.rank,
-        pool: interceptions.pool,
-      },
+  const rows = CANDIDATES.map((c) => similar.results.find((r) => r.player_id === c.playerId));
+  if (rows.some((row) => !row)) return null;
+  const candidates = (
+    await Promise.all(CANDIDATES.map((c, i) => candidate(c.key, rows[i]!, name)))
+  ).filter((c): c is DemoCandidate => c !== null);
+  if (candidates.length !== CANDIDATES.length) return null;
+
+  const target: DemoStop = {
+    id: 'target',
+    href: profile(header.player_id),
+    target: 'rating-stats',
+    act: 'read',
+    open: 'overview-tab',
+    seconds: 25,
+    facts: {
+      name,
+      interceptions: rating.interceptions,
+      recoveries: rating.recoveries,
+      pool: rating.pool,
+      real: 'kanteToChelsea',
     },
-    move,
-    {
-      id: 'compare',
-      href: `/players/${header.player_id}/similar?comp=${COMP}`,
-      target: `similar-${pick.player_id}`,
-      act: 'press',
-      press: `compare-${pick.player_id}`,
-      lands: '/compare',
-      shows: 'compare',
-      seconds: 30,
-      facts: { name, pick: picked, similarity: Math.round(pick.score * 100) },
-    },
-    {
-      id: 'desk',
-      href: profile(pick.player_id),
-      target: 'ask',
-      act: 'press',
-      press: 'ask-weakest',
-      open: 'overview-tab',
-      seconds: 35,
-      facts: { pick: picked },
-    },
-    {
-      id: 'report',
-      href: profile(pick.player_id),
-      target: 'report',
-      act: 'press',
-      press: 'report',
-      open: 'report-tab',
-      lands: `/players/${pick.player_id}/report`,
-      seconds: 25,
-      facts: { pick: picked },
-    },
-  ];
-  return { route: 'scout', stops: stops.filter((s): s is DemoStop => s !== null) };
+  };
+  const pick: DemoStop = {
+    id: 'pick',
+    // Over the page before it, which names none of the three.
+    href: move?.href ?? target.href,
+    target: 'blind-pick',
+    act: 'pick',
+    seconds: 40,
+    facts: { name },
+  };
+  const stops = [target, move, pick, ...candidates[0]!.stops];
+  const site = publicSite();
+  return {
+    route: 'scout',
+    stops: stops.filter((s): s is DemoStop => s !== null),
+    candidates,
+    ...(site ? { site } : {}),
+  };
 }
 
 /** Null when the route cannot be built from this data, or the API does not answer. */

@@ -28,10 +28,13 @@ export function DemoSpotlight({
   target,
   press,
   label,
+  stage,
 }: {
   target: HTMLElement | null;
   press: HTMLElement | null;
   label: string;
+  /** The card has the screen: the page behind is dimmed all over. */
+  stage: boolean;
 }) {
   const dim = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
@@ -49,6 +52,7 @@ export function DemoSpotlight({
 
   return (
     <div aria-hidden="true">
+      {stage && <div className="demo-backdrop" />}
       {target && <div ref={dim} className="demo-dim" />}
       {press && (
         <div ref={ring} className="demo-ring">

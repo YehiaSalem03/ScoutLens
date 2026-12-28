@@ -699,6 +699,61 @@ table {
     right: auto;
     left: 0.75rem;
   }
+  /* The opening question lets the live pitch show through. */
+  body:has(> .demo-question) > .sl-overlay {
+    background: rgb(0 0 0 / 0.4);
+    backdrop-filter: none;
+  }
+  /* The blind pick and full time: the card takes the middle of the screen. */
+  .demo-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 33;
+    background: rgb(0 0 0 / 0.55);
+  }
+  .sl-corner.demo-stage {
+    inset: 50% auto auto 50%;
+    translate: -50% -50%;
+    width: min(46rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 5rem);
+  }
+  @media (max-width: 39.99rem) {
+    .sl-corner.demo-stage {
+      inset: auto 0.75rem 0.75rem;
+      translate: none;
+      width: auto;
+    }
+  }
+  .demo-flip {
+    perspective: 60rem;
+  }
+  .demo-flip-inner {
+    display: grid;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 600ms var(--ease-out);
+  }
+  .demo-flip-inner[data-turned] {
+    transform: rotateY(180deg);
+  }
+  .demo-face {
+    grid-area: 1 / 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    backface-visibility: hidden;
+  }
+  .demo-face-back {
+    transform: rotateY(180deg);
+  }
+  html[data-demo-hide-xg] [data-demo-xg] {
+    visibility: hidden;
+  }
+  /* The one-page report moves aside, so the card has the whole margin beside it. */
+  @media (min-width: 72rem) {
+    html:has([data-variant='corner']) .report-sheet {
+      margin-right: 0;
+    }
+  }
   .sl-corner[data-state='open'] {
     animation: sl-dock-in var(--dur-2) var(--ease-out);
   }
@@ -712,6 +767,9 @@ table {
 @media screen and (prefers-reduced-motion: reduce) {
   .demo-ring {
     animation: none;
+  }
+  .demo-flip-inner {
+    transition: none;
   }
 }
 @keyframes demo-pulse {

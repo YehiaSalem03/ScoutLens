@@ -3,15 +3,14 @@
 /**
  * The demo card: a non-modal dialog in the corner that says why the thing on screen matters. It
  * takes the visitor from page to page, waits for each stop's `data-demo` element, lights it up and
- * scrolls it into the room beside the card. On a stop with a button the visitor presses it, asks the
- * card to, or waits and has it pressed. The page stays usable throughout.
+ * keeps itself off it. On a stop with a button the visitor presses it, asks the card to, or waits
+ * and has it pressed. The blind pick and full time have nothing on the page, so the card takes the
+ * middle of the screen for them. The page stays usable throughout.
  */
-import { X } from 'lucide-react';
+import { Volume2, VolumeX, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   useTransition,
@@ -20,100 +19,33 @@ import {
 import { Button, IconButton } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/Dialog';
+import type { RealLifeId } from '@/lib/demo/real-life';
+import { playSound, setSound, soundOn, unlockSound } from '@/lib/demo/sound';
 import { demoStrings as S } from '@/lib/strings-demo';
-import { closeDemo, getDemo, goTo, markDone, type DemoState } from './demo-store';
+import {
+  closeDemo,
+  getDemo,
+  goTo,
+  markDone,
+  pickPlayer,
+  setGuess,
+  startFromHome,
+  type DemoState,
+} from './demo-store';
 import { DemoSpotlight } from './DemoSpotlight';
+import { FullTime } from './FullTime';
 import { GhostCursor } from './GhostCursor';
-import { bringIntoView, focusHeading, marked, visible } from './page-elements';
-import { pathOf, stopPaths, type DemoStop } from './types';
+import { GuessResult, GuessSlider } from './GuessPanel';
+import { bringIntoView, focusHeading, marked, resetCard } from './page-elements';
+import { PickPanel } from './PickPanel';
+import { RealLife } from './RealLife';
+import { pathOf, stopPaths } from './types';
+import { useIdle, useStopView } from './useStop';
 
 /** How long a stop waits for its page before saying it has not loaded. */
 export const STALL_MS = 8000;
-/** How long a button waits for the visitor before the cursor presses it. */
-export const IDLE_MS = 12_000;
 /** A change shorter than this (a page that was already there) is not read out. */
 const SETTLE_MS = 100;
-
-/** What of the stop is on the page. */
-interface View {
-  key: string;
-  /** What the stop is about. */
-  target: HTMLElement | null;
-  /** What has to be pressed before the target shows. */
-  opener: HTMLElement | null;
-  press: HTMLElement | null;
-  /** The target says its button has done its work. */
-  finished: boolean;
-}
-
-const NOTHING: Omit<View, 'key'> = { target: null, opener: null, press: null, finished: false };
-
-function lookFor(stop: DemoStop, landed: boolean): Omit<View, 'key'> {
-  if (landed) return { ...NOTHING, target: stop.shows ? visible(marked(stop.shows)) : null };
-  const target = visible(marked(stop.target));
-  return {
-    target,
-    opener: !target && stop.open ? visible(marked(stop.open)) : null,
-    press: target && stop.press ? visible(marked(stop.press)) : null,
-    finished: target?.hasAttribute('data-demo-done') ?? false,
-  };
-}
-
-const same = (a: View, b: View) =>
-  (Object.keys(a) as (keyof View)[]).every((field) => a[field] === b[field]);
-
-/** Watches the page for the stop's elements. Null until it has looked. */
-function useStopView(stop: DemoStop, key: string, here: boolean, landed: boolean) {
-  const [view, setView] = useState<View | null>(null);
-  useLayoutEffect(() => {
-    if (!here) return;
-    const look = () => {
-      const next = { key, ...lookFor(stop, landed) };
-      setView((now) => (now && same(now, next) ? now : next));
-    };
-    const observer = new MutationObserver(look);
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class', 'style', 'hidden', 'data-demo-done'],
-    });
-    look();
-    return () => observer.disconnect();
-  }, [key, here, landed]);
-  const forget = useCallback(() => setView((now) => now && { ...now, finished: false }), []);
-  return { view: here && view?.key === key ? view : null, forget };
-}
-
-/** Runs `act` after the visitor has left the page alone for a while. */
-function useIdle(active: string | null, act: () => void): void {
-  const latest = useRef(act);
-  latest.current = act;
-  useEffect(() => {
-    if (!active) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const wait = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        // Not while another dialog is up, or while focus is in the page: typing there, or reading
-        // it with a screen reader.
-        const busy =
-          document.hidden ||
-          document.querySelector('[data-scoutlens-modal]') !== null ||
-          document.getElementById('content')?.contains(document.activeElement);
-        if (busy) wait();
-        else latest.current();
-      }, IDLE_MS);
-    };
-    const events = ['keydown', 'pointerdown', 'wheel', 'touchmove', 'scroll', 'input'] as const;
-    events.forEach((type) => window.addEventListener(type, wait, true));
-    wait();
-    return () => {
-      events.forEach((type) => window.removeEventListener(type, wait, true));
-      clearTimeout(timer);
-    };
-  }, [active]);
-}
 
 export function DemoCard({ demo }: { demo: DemoState }) {
   const { script, index, done } = demo;
@@ -125,6 +57,9 @@ export function DemoCard({ demo }: { demo: DemoState }) {
   const here = stopPaths(stop).includes(pathname);
   const landed = stop.lands === pathname;
   const key = `${index}:${stop.id}`;
+  /** The stop is all in the card. */
+  const stage = stop.act === 'pick' || stop.act === 'finish';
+  const unpicked = stop.act === 'pick' && !demo.pick;
 
   const inside = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
@@ -150,7 +85,8 @@ export function DemoCard({ demo }: { demo: DemoState }) {
 
   function move(to: number): void {
     const next = stops[to];
-    if (!next) return;
+    // Nothing after the pick is known until someone is picked.
+    if (!next || (to > index && unpicked)) return;
     select(to);
     if (pathOf(next.href) === pathname && requested.current.size === 0) return;
     go(next.href);
@@ -200,7 +136,9 @@ export function DemoCard({ demo }: { demo: DemoState }) {
   const target = view?.target ?? null;
   const opener = view?.opener ?? null;
   const press = view?.press ?? null;
-  const ready = landed || target !== null || opener !== null;
+  const keep = view?.keep ?? null;
+  // The pick and full time wait for no page, so a slow one cannot hold the visitor there.
+  const ready = stage || landed || target !== null || opener !== null;
   const phase = ready ? 'ready' : stalled === key ? 'stalled' : 'opening';
 
   // The button: pressed by anyone, and done once its work shows.
@@ -218,13 +156,13 @@ export function DemoCard({ demo }: { demo: DemoState }) {
     return () => document.removeEventListener('click', onClick, true);
   }, [key, stop.press, forget]);
   const wasPressed = pressed === key;
+  const hasButton = stop.press !== undefined;
   const isDone =
-    stop.act === 'press' &&
-    (done.includes(stop.id) || landed || (wasPressed && view?.finished === true));
+    hasButton && (done.includes(stop.id) || landed || (wasPressed && view?.finished === true));
   useEffect(() => {
     if (isDone) markDone(stop.id);
   }, [isDone, stop.id]);
-  const waiting = stop.act === 'press' && !isDone && !wasPressed;
+  const waiting = hasButton && !isDone && !wasPressed;
   const toPress = waiting ? (opener ?? press) : null;
 
   // The cursor, which presses for the visitor.
@@ -243,17 +181,75 @@ export function DemoCard({ demo }: { demo: DemoState }) {
   }, [key, press, waiting]);
   useIdle(toPress && !flying ? `${key}:${opener ? 'open' : 'press'}` : null, help);
 
+  // The xG guess: asked once the move has played, and the page does not give it away before.
+  const [slider, setSlider] = useState(50);
+  const guessing = stop.act === 'guess' && demo.guess === undefined;
+  const asking = guessing && isDone;
+  /** The move is running. */
+  const playing = stop.act === 'guess' && wasPressed && !isDone;
+  // While the move runs, and once another stop's button has done its work, a phone gives the room
+  // to the page: the words have been read.
+  const compact = playing || (stop.act === 'press' && isDone);
+  useEffect(() => {
+    if (!guessing) return;
+    document.documentElement.setAttribute('data-demo-hide-xg', '');
+    return () => document.documentElement.removeAttribute('data-demo-hide-xg');
+  }, [guessing]);
+
+  // Sounds: the kick as the move starts and the crowd as it ends.
+  useEffect(() => {
+    if (playing) playSound('kick');
+  }, [playing]);
+  const scored = useRef(done.includes(stop.id));
+  useEffect(() => {
+    if (stop.act === 'guess' && isDone && !scored.current) {
+      scored.current = true;
+      playSound('crowd');
+    }
+  }, [stop.act, isDone]);
+  useEffect(() => {
+    if (stop.act === 'finish') playSound('crowd');
+  }, [stop.act]);
+  const [sound, setSoundState] = useState(soundOn);
+
   useEffect(() => {
     const shown = target ?? opener;
     if (!shown) return;
     shown.setAttribute('data-demo-here', '');
-    const frame = requestAnimationFrame(() => bringIntoView(shown, press, cardElement()));
-    return () => {
+    return () => shown.removeAttribute('data-demo-here');
+  }, [target, opener]);
+
+  useEffect(() => {
+    const shown = opener ?? keep;
+    if (stage || !shown) {
+      resetCard(cardElement());
+      return;
+    }
+    let frame = 0;
+    const place = () => {
       cancelAnimationFrame(frame);
-      shown.removeAttribute('data-demo-here');
+      frame = requestAnimationFrame(() =>
+        bringIntoView(shown, waiting ? press : null, cardElement()),
+      );
     };
-    // Again once the button's work shows, which can make the target taller.
-  }, [target, opener, press, isDone]);
+    place();
+    // The page fills in after it shows, which moves and grows things, and the room kept under it
+    // for the card arrives late too; until the visitor takes over, follow them.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
+    observer?.observe(document.body);
+    // The card grows as its words arrive.
+    const own = cardElement();
+    if (own) observer?.observe(own);
+    const release = () => observer?.disconnect();
+    const taken = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+    taken.forEach((type) => window.addEventListener(type, release, true));
+    return () => {
+      release();
+      taken.forEach((type) => window.removeEventListener(type, release, true));
+      cancelAnimationFrame(frame);
+    };
+    // Again whenever the card or what it keeps off changes.
+  }, [opener, keep, press, isDone, compact, asking, demo.guess, stage]);
 
   // The footer and the page's scrolling leave this much room, so nothing stays under the card.
   useEffect(() => {
@@ -277,9 +273,37 @@ export function DemoCard({ demo }: { demo: DemoState }) {
   const body =
     phase === 'ready' ? words.body : phase === 'stalled' ? (last ? S.stalledLast : S.stalled) : '';
   const helping = phase === 'ready' && waiting && (toPress !== null || flying);
-  const action = helping ? S.doIt : last ? S.finish : phase === 'stalled' ? S.skipStalled : S.next;
-  // Pressed but still at work: going on is allowed, not urged.
-  const urged = helping || stop.act !== 'press' || isDone || phase === 'stalled';
+  const lockIn = phase === 'ready' && asking;
+  const action = helping
+    ? S.doIt
+    : lockIn
+      ? S.guess.lock
+      : last
+        ? stop.act === 'finish'
+          ? S.full.explore
+          : S.finish
+        : phase === 'stalled'
+          ? S.skipStalled
+          : S.next;
+  // One yellow button at a time: while the page's button glows, this one is quiet. Pressed but
+  // still at work, going on is allowed, not urged.
+  const urged = !helping && (!hasButton || isDone || phase === 'stalled');
+  const real = stop.facts['real'] as RealLifeId | undefined;
+  const xg = Number(stop.facts['xg']);
+
+  function onAction(): void {
+    unlockSound();
+    if (helping) help();
+    else if (lockIn) setGuess(slider);
+    else if (last) finish();
+    else move(index + 1);
+  }
+
+  /** Back to the opening question, which lists the jobs there are. */
+  function another(): void {
+    closeDemo();
+    if (!startFromHome()) router.push('/?ask=1');
+  }
 
   // Read out each change, but not what the dialog itself announces as it opens.
   const spoken = body ? `${progress}. ${title}. ${body}` : `${progress}. ${title}`;
@@ -293,13 +317,22 @@ export function DemoCard({ demo }: { demo: DemoState }) {
     return () => clearTimeout(timer);
   }, [spoken]);
 
+  // The blind pick has no Next: focus that was in the card goes to the first of the three.
+  useEffect(() => {
+    if (!unpicked) return;
+    if (document.activeElement === document.body || cardElement()?.contains(document.activeElement))
+      inside.current?.querySelector<HTMLElement>('[data-pick]')?.focus();
+  }, [unpicked]);
+
   function finish(): void {
     focusHeading();
     closeDemo();
   }
 
   function onKeyDown(e: ReactKeyboardEvent): void {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    // The arrows move the slider when it has focus.
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target instanceof HTMLInputElement)
+      return;
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
     move(index + (e.key === 'ArrowRight' ? 1 : -1));
@@ -314,6 +347,7 @@ export function DemoCard({ demo }: { demo: DemoState }) {
         ownTitle
         ownDescription
         variant="corner"
+        className={stage ? 'demo-stage' : ''}
         initialFocus={nextRef}
         // What is on top closes first: the pitch's goal card, or a dialog opened over this one,
         // which for a moment may not be listening yet.
@@ -322,21 +356,65 @@ export function DemoCard({ demo }: { demo: DemoState }) {
           if (document.querySelector(above)) e.preventDefault();
         }}
       >
-        <div ref={inside} onKeyDown={onKeyDown} className="space-y-3 p-4">
+        {/* Any click in the card may be the one that lets sound start. */}
+        <div
+          ref={inside}
+          onKeyDown={onKeyDown}
+          onClickCapture={unlockSound}
+          className="space-y-3 p-4"
+        >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 pt-1">
-              <p className="text-sm text-chalk-2">
+              <p className={cn('text-sm text-chalk-2', compact && 'max-sm:hidden')}>
                 {route.name}: {route.title}
               </p>
               <DialogTitle className="type-display text-lg leading-tight">{title}</DialogTitle>
             </div>
-            <IconButton label={S.close} onClick={finish} className="size-11 shrink-0">
-              <X aria-hidden="true" className="size-5" />
-            </IconButton>
+            <div className="flex shrink-0">
+              <IconButton
+                label={S.sound}
+                aria-pressed={sound}
+                onClick={() => {
+                  setSound(!sound);
+                  setSoundState(!sound);
+                  if (!sound) playSound('kick');
+                }}
+                className="size-11"
+              >
+                {sound ? (
+                  <Volume2 aria-hidden="true" className="size-5" />
+                ) : (
+                  <VolumeX aria-hidden="true" className="size-5" />
+                )}
+              </IconButton>
+              <IconButton label={S.close} onClick={finish} className="size-11">
+                <X aria-hidden="true" className="size-5" />
+              </IconButton>
+            </div>
           </div>
-          <DialogDescription className="text-base text-chalk">{body}</DialogDescription>
+          <DialogDescription className={cn('text-base text-chalk', compact && 'max-sm:sr-only')}>
+            {body}
+          </DialogDescription>
+          {phase === 'ready' && real && <RealLife id={real} />}
+          {lockIn && <GuessSlider value={slider} onChange={setSlider} />}
+          {stop.act === 'guess' && demo.guess !== undefined && (
+            <GuessResult guess={demo.guess} xg={xg} scorer={stop.facts['scorer']!} />
+          )}
+          {stop.act === 'pick' && script.candidates && (
+            <PickPanel
+              candidates={script.candidates}
+              picked={demo.pick}
+              onPick={(key) => {
+                playSound('turn');
+                pickPlayer(key);
+                // The button just pressed is turned away: go on to the next one.
+                requestAnimationFrame(() => nextRef.current?.focus());
+              }}
+            />
+          )}
+          {stop.act === 'finish' && <FullTime demo={demo} onAnother={another} />}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-1 text-sm text-chalk-2">
+            <div className={cn('space-y-1 text-sm text-chalk-2', compact && 'max-sm:hidden')}>
               <p className="flex items-center gap-3">
                 <span aria-hidden="true" className="relative flex items-center gap-3">
                   <span className="absolute inset-x-0 h-0.5 bg-line-strong" />
@@ -360,14 +438,16 @@ export function DemoCard({ demo }: { demo: DemoState }) {
                   {S.back}
                 </Button>
               )}
-              <Button
-                ref={nextRef}
-                variant={urged ? 'primary' : 'secondary'}
-                onClick={() => (helping ? help() : last ? finish() : move(index + 1))}
-                className="min-h-11 min-w-20"
-              >
-                {action}
-              </Button>
+              {!unpicked && (
+                <Button
+                  ref={nextRef}
+                  variant={urged || lockIn ? 'primary' : 'secondary'}
+                  onClick={onAction}
+                  className="min-h-11 min-w-20"
+                >
+                  {action}
+                </Button>
+              )}
             </div>
           </div>
           <p role="status" className="sr-only">
@@ -376,9 +456,10 @@ export function DemoCard({ demo }: { demo: DemoState }) {
         </div>
       </Dialog>
       <DemoSpotlight
-        target={target ?? opener}
+        target={stage ? null : (target ?? opener)}
         press={toPress}
-        label={opener ? S.open : (words.press ?? '')}
+        label={opener ? S.open : S.press}
+        stage={stage}
       />
       {ghost && flying && (
         <GhostCursor

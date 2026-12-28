@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import type { DemoScript } from '../components/demo/types';
+import type { DemoScript, DemoStop } from '../components/demo/types';
 import { strings } from '../lib/strings';
 import { demoStrings as S } from '../lib/strings-demo';
 import { hydrated } from './hydration';
@@ -15,6 +15,8 @@ const MATCH = 9000001;
  * in for the button the real script presses there.
  */
 const COMPARE = 'profile-compare';
+/** Any player but the one the shared result is checked with. */
+const PICKED = 1;
 
 const card = (page: Page) => page.locator('[data-variant="corner"]');
 const question = (page: Page) => page.getByRole('dialog', { name: S.question.title });
@@ -56,59 +58,85 @@ async function madeUpScript(request: APIRequestContext): Promise<DemoScript> {
     seconds: 9,
     xg: 7,
   };
-  return {
-    route: 'scout',
-    stops: [
-      {
-        id: 'target',
-        href: `/players/${id}${q}`,
-        target: 'player',
-        act: 'read',
-        seconds: 25,
-        facts,
-      },
-      {
-        id: 'move',
-        href: `/matches/${MATCH}/replay?moment=${moments[0]!.id}`,
-        target: 'moment',
-        act: 'press',
-        press: 'play-move',
-        seconds: 50,
-        facts,
-      },
-      {
-        id: 'compare',
-        href: `/players/${id}${q}`,
-        target: 'player',
-        act: 'press',
-        press: COMPARE,
-        lands: '/compare',
-        seconds: 30,
-        facts,
-      },
-      {
-        id: 'desk',
-        href: `/players/${other}${q}`,
-        target: 'ask',
-        act: 'press',
-        press: 'ask-weakest',
-        open: 'overview-tab',
-        seconds: 35,
-        facts,
-      },
-      {
-        id: 'report',
-        href: `/players/${other}${q}`,
-        target: 'report',
-        act: 'press',
-        press: 'report',
-        open: 'report-tab',
-        lands: `/players/${other}/report`,
-        seconds: 25,
-        facts,
-      },
-    ],
-  };
+  const before: DemoStop[] = [
+    {
+      id: 'target',
+      href: `/players/${id}${q}`,
+      target: 'player',
+      act: 'read',
+      seconds: 25,
+      facts,
+    },
+    {
+      id: 'move',
+      href: `/matches/${MATCH}/replay?moment=${moments[0]!.id}`,
+      target: 'moment',
+      act: 'guess',
+      press: 'play-move',
+      seconds: 50,
+      facts,
+    },
+    {
+      id: 'pick',
+      // Over the page before it, as the real script has it.
+      href: `/matches/${MATCH}/replay?moment=${moments[0]!.id}`,
+      target: 'blind-pick',
+      act: 'pick',
+      seconds: 40,
+      facts,
+    },
+  ];
+  const after: DemoStop[] = [
+    {
+      id: 'compare',
+      href: `/players/${id}${q}`,
+      target: 'player',
+      act: 'press',
+      press: COMPARE,
+      lands: '/compare',
+      seconds: 30,
+      facts,
+    },
+    {
+      id: 'desk',
+      href: `/players/${other}${q}`,
+      target: 'ask',
+      act: 'press',
+      press: 'ask-weakest',
+      open: 'overview-tab',
+      seconds: 35,
+      facts,
+    },
+    {
+      id: 'report',
+      href: `/players/${other}${q}`,
+      target: 'report',
+      act: 'press',
+      press: 'report',
+      open: 'report-tab',
+      lands: `/players/${other}/report`,
+      seconds: 25,
+      facts,
+    },
+    {
+      id: 'finish',
+      href: `/players/${other}${q}`,
+      target: 'player',
+      act: 'finish',
+      seconds: 35,
+      facts,
+    },
+  ];
+  const candidates = (['A', 'B', 'C'] as const).map((key, i) => ({
+    key,
+    playerId: [PICKED, 2, 3][i]!,
+    name: `Newcomer ${key}`,
+    team: `Town ${key}`,
+    figures: [{ label: 'Rating', value: `7${i}` }],
+    verdict: { likes: 'Wins the ball.', warns: 'Rarely shoots.' },
+    stops: after,
+  }));
+  return { route: 'scout', stops: [...before, ...after], candidates };
 }
 
 let script: DemoScript;
@@ -158,38 +186,65 @@ async function doIt(page: Page, target: string) {
   await button(page, S.doIt).click();
 }
 
+/** Plays the move, then locks in a guess: the page keeps the xG to itself until then. */
+async function guess(page: Page) {
+  const xg = page.locator('#content [data-demo-xg]').first();
+  await expect(xg).toBeHidden();
+  await doIt(page, 'play-move');
+  const slider = card(page).getByRole('slider');
+  await expect(slider).toBeVisible({ timeout: 20_000 });
+  await expect(xg).toBeHidden();
+  await slider.fill('30');
+  await button(page, S.guess.lock).click();
+  await expect(card(page).getByTestId('guess-result')).toBeVisible();
+  await expect(xg).toBeVisible();
+}
+
+/** Takes player A: nobody is named before that. */
+async function pick(page: Page) {
+  await expect(card(page)).not.toContainText('Newcomer');
+  await button(page, S.pick.choose('A')).click();
+  await expect(card(page)).toContainText('Town C');
+  await button(page, S.next).click();
+}
+
 async function walk(page: Page) {
   await open(page);
   await expect(lit(page)).toHaveAttribute('data-demo', 'player');
   await button(page, S.next).click();
 
   await atStop(page, 2);
-  await expect(page.locator('.demo-label')).toHaveText(words(2).press!);
-  await doIt(page, 'play-move');
-  await expect(page.locator('#content [data-demo="moment"][data-demo-done]')).toBeVisible({
-    timeout: 20_000,
-  });
+  await expect(page.locator('.demo-label')).toHaveText(S.press);
+  await guess(page);
   await button(page, S.next).click();
 
   await atStop(page, 3);
+  await pick(page);
+
+  await atStop(page, 4);
   await doIt(page, COMPARE);
   await expect.poll(() => path(page)).toBe('/compare');
   // Nothing is left to point at, so nothing is dimmed.
   await expect(page.locator('.demo-dim')).toHaveCount(0);
   await button(page, S.next).click();
 
-  await atStop(page, 4);
+  await atStop(page, 5);
   await doIt(page, 'ask-weakest');
   await expect(page.locator('#content [data-demo="ask"][data-demo-done]')).toBeVisible({
     timeout: 20_000,
   });
   await button(page, S.next).click();
 
-  await atStop(page, 5);
+  await atStop(page, 6);
   await expect(lit(page)).toHaveAttribute('data-demo', 'report-tab');
   await doIt(page, 'report-tab');
   await expect.poll(() => path(page), { timeout: 15_000 }).toMatch(/\/report$/);
-  await button(page, S.finish).click();
+  await button(page, S.next).click();
+
+  await atStop(page, 7);
+  await expect(card(page)).toContainText(S.full.notOurs);
+  await expect(card(page).getByRole('link', { name: S.full.save })).toBeVisible();
+  await button(page, S.full.explore).click();
   await expect(card(page)).toHaveCount(0);
   await expect(page.locator('.demo-dim')).toHaveCount(0);
 }
@@ -297,14 +352,16 @@ test.describe('the stops', () => {
     await button(page, S.next).or(button(page, S.doIt)).focus();
     await page.keyboard.press('ArrowRight');
     await atStop(page, 3);
+    await pick(page);
+    await atStop(page, 4);
     await (await hydrated(page.locator(`[data-demo="${COMPARE}"]`))).click();
     await expect.poll(() => path(page)).toBe('/compare');
     await expect(button(page, S.next)).toBeVisible();
     await page.goBack();
-    await atStop(page, 3);
+    await atStop(page, 4);
     await expect(button(page, S.next)).toBeVisible();
     await page.reload();
-    await atStop(page, 3);
+    await atStop(page, 4);
   });
 
   test('press the button by themselves after a wait', async ({ page }) => {
@@ -384,15 +441,39 @@ test.describe('on a phone (375 px, touch)', () => {
     await button(page, S.next).tap();
     await atStop(page, 2);
     await fits(page, 'play-move');
+    await button(page, S.doIt).focus();
+    await page.keyboard.press('ArrowRight');
+    await atStop(page, 3);
+    await fits(page);
+    await pick(page);
     for (const [n, press] of [
-      [3, COMPARE],
-      [4, 'ask-weakest'],
-      [5, 'report-tab'],
+      [4, COMPARE],
+      [5, 'ask-weakest'],
+      [6, 'report-tab'],
     ] as const) {
-      await button(page, S.doIt).or(button(page, S.next)).focus();
-      await page.keyboard.press('ArrowRight');
+      if (n > 4) {
+        await button(page, S.doIt).or(button(page, S.next)).focus();
+        await page.keyboard.press('ArrowRight');
+      }
       await atStop(page, n);
       await fits(page, press);
     }
+  });
+});
+
+test.describe('a shared result', () => {
+  test('takes only a known route, pick and guess', async ({ request }) => {
+    for (const query of [
+      '',
+      'route=fan&pick=A',
+      'route=scout&pick=Z',
+      'route=scout&pick=A&guess=1.5',
+    ])
+      expect((await request.get(`/demo/card?${query}`)).status()).toBe(400);
+    // The fixture has none of the cast: the site's own picture stands in, and there is no page.
+    const image = await request.get('/demo/card?route=scout&pick=A&guess=12');
+    expect(image.headers()['content-type']).toBe('image/png');
+    expect((await request.get('/demo/result?route=scout&pick=A')).status()).toBe(404);
+    expect((await request.get('/demo/result?route=scout&pick=Z')).status()).toBe(404);
   });
 });
