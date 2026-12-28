@@ -207,5 +207,5 @@ describe('applyVaep writes one value per action', () => {
     } finally {
       duck.close();
     }
-  }, 20_000);
+  });
 });

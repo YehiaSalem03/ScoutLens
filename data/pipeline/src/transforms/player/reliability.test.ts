@@ -127,7 +127,7 @@ describe('metric_reliability', () => {
     });
     expect((await row('np_shots'))?.r_half).toBeNull();
     await applyPlayerMetrics(duck.conn, cfg);
-  }, 20_000);
+  });
 
   it('drops players below minHalfMinutes from the pool', async () => {
     await applyPlayerMetrics(duck.conn, {

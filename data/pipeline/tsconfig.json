@@ -1,6 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src", "config", "fixtures/generate.ts"],
+  "include": ["src", "config", "fixtures/generate.ts", "vitest.config.ts"],
   "compilerOptions": {
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true

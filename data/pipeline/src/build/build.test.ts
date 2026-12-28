@@ -87,7 +87,7 @@ describe('fixture A build', () => {
       'SELECT count(*)::VARCHAR AS n FROM player_vector',
     );
     expect(v?.n).toBe('0');
-  }, 30_000);
+  });
 
   it('gives every shot a set-piece origin and every team all its types', async () => {
     const paths = scopePaths(resolveScope('fixture', 'a'), dataDir);
@@ -396,5 +396,5 @@ describe('build with the exported xG and xT models', () => {
          AND (outcome = 'Complete' OR type = 'Carry') AND end_x IS NOT NULL AND end_y IS NOT NULL AND x IS NOT NULL`,
     );
     expect(nulls?.n).toBe('0');
-  }, 30_000);
+  });
 });
