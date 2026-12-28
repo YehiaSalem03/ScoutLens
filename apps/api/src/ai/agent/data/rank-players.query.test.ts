@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { figure, shownName } from './figures';
-import { weakestStandings } from './rank-players.query';
+import { weakestStandings } from './rank-players.ranking';
 
 describe('weakestStandings', () => {
   it('scores each player by the metric they are worst at among the others', () => {
