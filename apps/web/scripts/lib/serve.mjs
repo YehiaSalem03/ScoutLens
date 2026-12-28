@@ -25,8 +25,8 @@ const API = `http://localhost:${API_PORT}`;
 const START_MS = 90_000;
 const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'];
 
-const BUILD_API = 'node scripts/heavy.mjs -- pnpm --filter @scoutlens/api build';
-const BUILD_WEB = `API_URL=${API} node scripts/heavy.mjs -- pnpm -C apps/web build`;
+const BUILD_API = 'pnpm --filter @scoutlens/api build';
+const BUILD_WEB = `API_URL=${API} pnpm -C apps/web build`;
 
 function assertBuilt() {
   if (!existsSync(join(root, 'apps/api/dist/main.js')))

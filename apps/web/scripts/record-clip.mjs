@@ -1,7 +1,7 @@
 /**
  * Records the demo clip from the running app: the splash and Home's live pitch, one goal in the
  * replay, and the case study's question and reveal. 1920x1080, H.264, 20 to 30 seconds.
- *   node scripts/heavy.mjs -- node apps/web/scripts/record-clip.mjs --serve
+ *   node apps/web/scripts/record-clip.mjs --serve
  *     --serve             start the built API and web app on :3201/:3200; else :3000 or LIVE_URL
  *     --shot=home|goal|case   record one part only (no clip.mp4)
  *     --fps=60|30         frames a second; 60 unless the machine cannot hold it

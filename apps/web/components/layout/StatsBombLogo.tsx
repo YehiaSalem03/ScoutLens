@@ -4,7 +4,7 @@ import { cn } from '@/components/ui/cn';
 /**
  * The official StatsBomb logo (licence section 1.4: publications must carry it). It is the colour
  * lockup StatsBomb publishes for attribution, shown unchanged and only scaled (see
- * `public/statsbomb-logo.brief.md` for the source and terms). The mark is red and grey on a
+ * `docs/DATA_LICENCES.md` for the source and terms). The mark is red and grey on a
  * transparent background, so it reads on both the dark board and the light whiteboard.
  */
 export function StatsBombLogo({ className }: { className?: string }) {

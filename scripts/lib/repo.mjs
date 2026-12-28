@@ -1,6 +1,6 @@
 /**
- * Lookups the repo scripts share: this folder, the shared git folder, the other
- * worktrees, and how to start a command on Windows.
+ * Lookups the repo scripts share: this folder, the git worktrees, and how to
+ * start a command on Windows.
  *
  * Design position: everything is asked of git on each call rather than built
  * from folder names, so a script gives the same answer from any worktree and a
@@ -14,18 +14,13 @@ import { fileURLToPath } from 'node:url';
 /** The folder these scripts belong to, not the folder the caller is in. */
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-export function git(args, cwd = ROOT) {
+function git(args, cwd = ROOT) {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (result.error) throw result.error;
   if (result.status !== 0) {
     throw new Error(`git ${args.join(' ')} failed: ${result.stderr.trim()}`);
   }
   return result.stdout;
-}
-
-/** The .git folder every worktree of this repository shares. */
-export function commonGitDir() {
-  return resolve(git(['rev-parse', '--path-format=absolute', '--git-common-dir']).trim());
 }
 
 export function worktrees() {
@@ -78,7 +73,7 @@ function isProgram(file) {
 }
 
 /** The file a shell would run for `command`, or null. */
-export function findCommand(command) {
+function findCommand(command) {
   const windows = process.platform === 'win32';
   let names = [command];
   if (windows) {

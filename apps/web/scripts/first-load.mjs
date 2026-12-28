@@ -42,7 +42,7 @@ const { values: flags } = parseArgs({
 
 const statsFile = join(webDir, '.next/diagnostics/route-bundle-stats.json');
 if (!existsSync(statsFile))
-  throw new Error('No build to read. Run: node scripts/heavy.mjs -- pnpm -C apps/web build');
+  throw new Error('No build to read. Run: pnpm -C apps/web build');
 
 const cache = new Map();
 function chunk(path) {

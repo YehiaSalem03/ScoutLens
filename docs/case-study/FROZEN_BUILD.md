@@ -9,8 +9,8 @@ This page covers how to run it, what stops later matches leaking in, and how muc
 The season must already be in `data/raw`, and `data/build` must hold the normal build.
 
 ```
-node scripts/heavy.mjs -- pnpm data:frozen
-node scripts/heavy.mjs -- pnpm data:frozen:verify
+pnpm data:frozen
+pnpm data:frozen:verify
 ```
 
 - `data:frozen` builds everything, checks it, and compares the models with the full-season ones. It takes about 10 minutes.

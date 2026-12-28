@@ -267,7 +267,7 @@ The player, team and compare pages gained least because they draw the same chart
 6. **Measure**, after `API_URL=http://localhost:3201 pnpm -C apps/web build`:
 
    ```
-   node scripts/heavy.mjs -- node apps/web/scripts/baseline.mjs out.json --serve --only home --preset mobile --runs 5 --skip-axe
+   node apps/web/scripts/baseline.mjs out.json --serve --only home --preset mobile --runs 5 --skip-axe
    node apps/web/scripts/first-load.mjs
    ```
 

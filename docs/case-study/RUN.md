@@ -5,10 +5,10 @@ The rules are in [PROTOCOL.md](PROTOCOL.md), and [FROZEN_BUILD.md](FROZEN_BUILD.
 Run these in order, from a commit with no uncommitted changes:
 
 ```
-node scripts/heavy.mjs -- pnpm data:build
-node scripts/heavy.mjs -- pnpm data:frozen
-node scripts/heavy.mjs -- pnpm data:frozen:verify
-node scripts/heavy.mjs -- pnpm data:case-study
+pnpm data:build
+pnpm data:frozen
+pnpm data:frozen:verify
+pnpm data:case-study
 ```
 
 | Command | Does | Takes about |

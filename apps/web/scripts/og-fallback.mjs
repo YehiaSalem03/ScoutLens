@@ -1,6 +1,6 @@
 /**
  * Draws public/og.png from public/og.svg, the site-wide link preview.
- *   node scripts/heavy.mjs -- node apps/web/scripts/og-fallback.mjs
+ *   node apps/web/scripts/og-fallback.mjs
  *
  * Design position: crawlers do not read SVG, so the PNG is committed beside its source. Chromium
  * draws it with the repository's own Archivo, so the letters do not depend on the machine's fonts.
