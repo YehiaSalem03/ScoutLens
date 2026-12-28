@@ -274,4 +274,4 @@ StatsBomb logo and attribution appear on every page and on the printed report. T
 committed to this repository**, and images that contain the built database must stay private (see
 [`docs/DATA_LICENCES.md`](docs/DATA_LICENCES.md) and [`docs/DEPLOY.md`](docs/DEPLOY.md)). Test fixtures are
 synthetic. Player birth dates, heights, preferred feet and nationalities come from Wikidata (CC0). The
-code is MIT licensed ([`LICENSE`](LICENSE)).
+code is MIT licensed ([`LICENSE`](LICENSE)); that licence does not cover the StatsBomb data.
