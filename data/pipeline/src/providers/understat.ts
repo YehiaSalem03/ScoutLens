@@ -26,8 +26,8 @@
  * pitch (0..1) in the shooting team's attacking frame. A page that no longer matches
  * fails loudly with `UnderstatFormatError`, never with empty data.
  */
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { specId } from '../../config/scopes.ts';
 import type { CompSeasonSpec } from '../../config/scopes.ts';
 import type {
@@ -41,6 +41,8 @@ import { positionGroupOf } from '../standardise/positions.ts';
 import { HttpTransport } from '../transport.ts';
 import type { Transport } from '../transport.ts';
 import type { CompetitionNames, DataProvider, FetchResult, MatchRef } from './data-provider.ts';
+import { exists, writeAtomic } from '../files.ts';
+import { CacheIndex } from './cache-index.ts';
 
 type Json = Record<string, unknown>;
 
@@ -335,24 +337,6 @@ export interface UnderstatOptions {
   env?: Record<string, string | undefined>;
 }
 
-const INDEX_FILE = 'cache-index.json';
-
-async function writeAtomic(path: string, text: string): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
-  const tmp = `${path}.${process.pid}.tmp`;
-  await writeFile(tmp, text, 'utf8');
-  await rename(tmp, path);
-}
-
-async function exists(path: string): Promise<boolean> {
-  try {
-    await stat(path);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * The adapter. Cache layout under `rawDir`: `league-<code>-<year>.json` (the match
  * list) and `match-<id>.json` (the two extracted blocks, not the HTML). The idempotency
@@ -363,13 +347,14 @@ export class UnderstatProvider implements DataProvider {
   private readonly transport: Transport;
   private readonly rawDir: string;
   private readonly offline: boolean;
-  private index: Record<string, string | null> | null = null;
+  private readonly index: CacheIndex;
 
   constructor(options: UnderstatOptions) {
     if ((options.env ?? process.env)[UNDERSTAT_ENV_FLAG] !== '1')
       throw new UnderstatDisabledError();
     this.transport = options.transport;
     this.rawDir = options.rawDir;
+    this.index = new CacheIndex(options.rawDir);
     this.offline = options.offline ?? false;
   }
 
@@ -413,21 +398,8 @@ export class UnderstatProvider implements DataProvider {
     return refs.sort((a, b) => a.matchId - b.matchId);
   }
 
-  private async loadIndex(): Promise<Record<string, string | null>> {
-    if (this.index) return this.index;
-    try {
-      this.index = JSON.parse(await readFile(join(this.rawDir, INDEX_FILE), 'utf8')) as Record<
-        string,
-        string | null
-      >;
-    } catch {
-      this.index = {};
-    }
-    return this.index;
-  }
-
   async isCached(ref: MatchRef): Promise<boolean> {
-    const index = await this.loadIndex();
+    const index = await this.index.load();
     const key = String(ref.matchId);
     return (
       key in index && index[key] === ref.lastUpdated && (await exists(this.matchPath(ref.matchId)))
@@ -445,13 +417,12 @@ export class UnderstatProvider implements DataProvider {
     if (!Array.isArray(obj(shots)['h']) || !Array.isArray(obj(shots)['a']))
       throw new UnderstatFormatError(`match ${ref.matchId}: shotsData lacks h/a lists`);
     await writeAtomic(this.matchPath(ref.matchId), JSON.stringify({ shots, rosters }));
-    (await this.loadIndex())[String(ref.matchId)] = ref.lastUpdated;
+    (await this.index.load())[String(ref.matchId)] = ref.lastUpdated;
     return 'fetched';
   }
 
   async flush(): Promise<void> {
-    if (!this.index) return;
-    await writeAtomic(join(this.rawDir, INDEX_FILE), JSON.stringify(this.index));
+    await this.index.save();
   }
 
   async loadMatch(ref: MatchRef): Promise<StdMatchData> {

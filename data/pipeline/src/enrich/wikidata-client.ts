@@ -8,6 +8,7 @@
  * the agent is generic on purpose (no personal contact details in outbound requests).
  */
 import type { SparqlResponse } from './wikidata.ts';
+import { realSleep } from '../transport.ts';
 
 export const WIKIDATA_SPARQL_URL = 'https://query.wikidata.org/sparql';
 
@@ -38,8 +39,6 @@ export class SparqlError extends Error {
     this.status = status;
   }
 }
-
-const realSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 export class SparqlClient {
   private readonly endpoint: string;

@@ -4,7 +4,6 @@
  * The only option is --check. The scope and the freeze are the frozen build's, and the rules are
  * constants in the scorer, so no option can change a result.
  */
-import { pathToFileURL } from 'node:url';
 import { FROZEN_SETTINGS } from '../../config/frozen.ts';
 import { resolveScope } from '../../config/scopes.ts';
 import { loadAppliedModels } from '../apply-models/index.ts';
@@ -13,6 +12,7 @@ import { parseCliArgs, run as runPipeline } from '../cli.ts';
 import { mlRunner } from '../frozen/build.ts';
 import { frozenPaths, scopePaths } from '../paths.ts';
 import { changedSince, runCaseStudy } from './command.ts';
+import { exitWhenDone, isEntryPoint } from '../script.ts';
 
 export async function run(argv: string[]): Promise<void> {
   const args = argv.filter((a) => a !== '--');
@@ -39,14 +39,4 @@ export async function run(argv: string[]): Promise<void> {
   });
 }
 
-const entry = process.argv[1];
-if (entry && import.meta.url === pathToFileURL(entry).href) {
-  run(process.argv.slice(2)).then(
-    () => {},
-    (err: unknown) => {
-      console.error(err instanceof Error ? err.message : err);
-      // exitCode rather than process.exit: exiting while DuckDB is closing can crash on Windows.
-      process.exitCode = 1;
-    },
-  );
-}
+if (isEntryPoint(import.meta.url)) exitWhenDone(run(process.argv.slice(2)));

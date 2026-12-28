@@ -7,7 +7,6 @@
  */
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { resolveScope, specId } from '../../config/scopes.ts';
 import {
   BEFORE_FREEZE,
@@ -33,6 +32,7 @@ import {
   TEST_SCOPE,
   testDataDir,
 } from './command.ts';
+import { exitWhenDone, isEntryPoint } from '../script.ts';
 
 const COMMANDS = ['fetch', 'counts', 'build', 'full', 'verify', 'score', 'illustrate'] as const;
 type Command = (typeof COMMANDS)[number];
@@ -169,16 +169,4 @@ export async function run(argv: string[]): Promise<number> {
   }
 }
 
-const entry = process.argv[1];
-if (entry && import.meta.url === pathToFileURL(entry).href) {
-  run(process.argv.slice(2)).then(
-    (code) => {
-      process.exitCode = code;
-    },
-    (err: unknown) => {
-      console.error(err instanceof Error ? err.message : err);
-      // exitCode rather than process.exit: exiting while DuckDB is closing can crash on Windows.
-      process.exitCode = 1;
-    },
-  );
-}
+if (isEntryPoint(import.meta.url)) exitWhenDone(run(process.argv.slice(2)));

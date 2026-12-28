@@ -13,8 +13,8 @@
  *   can say how many players it is silent about.
  */
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { DuckDBConnection } from '@duckdb/node-api';
 import { openDuck, rows, sqlString } from '../build/duck.ts';
 import type { ScopePaths } from '../paths.ts';
@@ -34,6 +34,7 @@ import type {
   PlayerRef,
   SparqlResponse,
 } from './wikidata.ts';
+import { writeAtomic } from '../files.ts';
 
 export type EntryStatus = MatchStatus | 'reviewed';
 
@@ -116,14 +117,6 @@ export async function readState(path: string, scopeName: string): Promise<AgeSta
   const parsed = JSON.parse(await readFile(path, 'utf8')) as AgeState;
   if (parsed.version !== 1) throw new Error(`${path}: unsupported state version ${parsed.version}`);
   return parsed;
-}
-
-/** Written to a temporary name then renamed, so an interrupted run never leaves half a file. */
-async function writeAtomic(path: string, text: string): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
-  const tmp = `${path}.tmp`;
-  await writeFile(tmp, text, 'utf8');
-  await rename(tmp, path);
 }
 
 export async function writeState(path: string, state: AgeState): Promise<void> {

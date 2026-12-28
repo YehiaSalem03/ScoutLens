@@ -8,7 +8,6 @@
  * from the raw cache only.
  */
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { isFixtureVariant, resolveScope } from '../config/scopes.ts';
 import type { FixtureVariant, Scope } from '../config/scopes.ts';
 import { loadAppliedModels } from './apply-models/index.ts';
@@ -25,6 +24,7 @@ import { StatsBombOpenProvider } from './providers/statsbomb-open.ts';
 import { standardiseScope } from './standardise/index.ts';
 import { readManifest, syncScope, writeManifest } from './sync.ts';
 import { FileTransport, HttpTransport } from './transport.ts';
+import { isEntryPoint, logError } from './script.ts';
 
 export type Command = 'fetch' | 'standardise' | 'build' | 'check';
 
@@ -177,14 +177,13 @@ export async function run(args: CliArgs): Promise<number> {
   return 0;
 }
 
-const entry = process.argv[1];
-if (entry && import.meta.url === pathToFileURL(entry).href) {
+if (isEntryPoint(import.meta.url)) {
   run(parseCliArgs(process.argv.slice(2))).then(
     (code) => {
       process.exitCode = code;
     },
     (err: unknown) => {
-      console.error(err instanceof Error ? err.message : err);
+      logError(err);
       process.exit(1);
     },
   );

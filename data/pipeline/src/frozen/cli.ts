@@ -5,13 +5,13 @@
  * hold the season, so two runs of the same commit do the same thing.
  */
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { FROZEN_SETTINGS } from '../../config/frozen.ts';
 import { resolveScope } from '../../config/scopes.ts';
 import { createProvider } from '../cli.ts';
 import { frozenPaths, REPO_ROOT, scopePaths } from '../paths.ts';
 import { buildFrozen, mlRunner } from './build.ts';
 import { verifyFrozen } from './verify.ts';
+import { exitWhenDone, isEntryPoint } from '../script.ts';
 
 export async function run(argv: string[]): Promise<number> {
   const [command, ...rest] = argv.filter((a) => a !== '--');
@@ -60,16 +60,4 @@ export async function run(argv: string[]): Promise<number> {
   return 0;
 }
 
-const entry = process.argv[1];
-if (entry && import.meta.url === pathToFileURL(entry).href) {
-  run(process.argv.slice(2)).then(
-    (code) => {
-      process.exitCode = code;
-    },
-    (err: unknown) => {
-      console.error(err instanceof Error ? err.message : err);
-      // exitCode rather than process.exit: exiting while DuckDB is closing can crash on Windows.
-      process.exitCode = 1;
-    },
-  );
-}
+if (isEntryPoint(import.meta.url)) exitWhenDone(run(process.argv.slice(2)));

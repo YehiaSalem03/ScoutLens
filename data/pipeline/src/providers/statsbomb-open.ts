@@ -8,8 +8,8 @@
  * it and both files exist: idempotent by match_id + last_updated.
  * Everything is decoded as UTF-8 explicitly (trap 3).
  */
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { specId } from '../../config/scopes.ts';
 import type { CompSeasonSpec } from '../../config/scopes.ts';
 import { CoercionStats, int } from '../coerce.ts';
@@ -17,6 +17,8 @@ import { standardiseStatsBomb } from '../standardise/statsbomb.ts';
 import type { StdMatchData } from '../standardise/types.ts';
 import type { Transport } from '../transport.ts';
 import type { CompetitionNames, DataProvider, FetchResult, MatchRef } from './data-provider.ts';
+import { exists, writeAtomic } from '../files.ts';
+import { CacheIndex } from './cache-index.ts';
 
 type Json = Record<string, unknown>;
 
@@ -30,26 +32,8 @@ export interface StatsBombOpenOptions {
   id?: string;
 }
 
-const INDEX_FILE = 'cache-index.json';
-
 /** How often (in fetched matches) the cache index is flushed, bounding the re-fetch after a crash. */
 const INDEX_FLUSH_EVERY = 25;
-
-async function writeAtomic(path: string, text: string): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
-  const tmp = `${path}.${process.pid}.tmp`;
-  await writeFile(tmp, text, 'utf8');
-  await rename(tmp, path);
-}
-
-async function exists(path: string): Promise<boolean> {
-  try {
-    await stat(path);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export class StatsBombOpenProvider implements DataProvider {
   readonly id: string;
@@ -57,13 +41,14 @@ export class StatsBombOpenProvider implements DataProvider {
   private readonly rawDir: string;
   private readonly offline: boolean;
   private readonly stats: CoercionStats;
-  private index: Record<string, string | null> | null = null;
+  private readonly index: CacheIndex;
   private dirty = 0;
 
   constructor(options: StatsBombOpenOptions) {
     this.id = options.id ?? 'statsbomb-open';
     this.transport = options.transport;
     this.rawDir = options.rawDir;
+    this.index = new CacheIndex(options.rawDir);
     this.offline = options.offline ?? false;
     this.stats = options.stats ?? new CoercionStats();
   }
@@ -119,19 +104,6 @@ export class StatsBombOpenProvider implements DataProvider {
     return refs.sort((a, b) => a.matchId - b.matchId);
   }
 
-  private async loadIndex(): Promise<Record<string, string | null>> {
-    if (this.index) return this.index;
-    try {
-      this.index = JSON.parse(await readFile(join(this.rawDir, INDEX_FILE), 'utf8')) as Record<
-        string,
-        string | null
-      >;
-    } catch {
-      this.index = {};
-    }
-    return this.index;
-  }
-
   private eventsPath(matchId: number): string {
     return join(this.rawDir, 'events', `${matchId}.json`);
   }
@@ -140,7 +112,7 @@ export class StatsBombOpenProvider implements DataProvider {
   }
 
   async isCached(ref: MatchRef): Promise<boolean> {
-    const index = await this.loadIndex();
+    const index = await this.index.load();
     const key = String(ref.matchId);
     return (
       key in index &&
@@ -163,16 +135,15 @@ export class StatsBombOpenProvider implements DataProvider {
     JSON.parse(lineups);
     await writeAtomic(this.eventsPath(ref.matchId), events);
     await writeAtomic(this.lineupsPath(ref.matchId), lineups);
-    const index = await this.loadIndex();
+    const index = await this.index.load();
     index[String(ref.matchId)] = ref.lastUpdated;
     if (++this.dirty >= INDEX_FLUSH_EVERY) await this.flush();
     return 'fetched';
   }
 
   async flush(): Promise<void> {
-    if (!this.index) return;
     this.dirty = 0;
-    await writeAtomic(join(this.rawDir, INDEX_FILE), JSON.stringify(this.index));
+    await this.index.save();
   }
 
   async loadMatch(ref: MatchRef): Promise<StdMatchData> {

@@ -44,7 +44,7 @@ export interface HttpTransportOptions {
   sleep?: (ms: number) => Promise<void>;
 }
 
-const realSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+export const realSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 export class HttpTransport implements Transport {
   private readonly retries: number;

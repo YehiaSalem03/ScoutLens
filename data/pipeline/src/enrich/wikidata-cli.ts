@@ -6,11 +6,11 @@
  * (a synthetic name could match a real footballer and attach a real birth date to it).
  */
 import { existsSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 import { isFixtureVariant, resolveScope } from '../../config/scopes.ts';
 import { scopePaths } from '../paths.ts';
 import { SparqlClient } from './wikidata-client.ts';
 import { ageStatePath, reviewCsvPath, runEnrichAge } from './wikidata-enrich.ts';
+import { isEntryPoint, logError } from '../script.ts';
 
 export interface EnrichArgs {
   scope: string | undefined;
@@ -57,12 +57,11 @@ export async function run(args: EnrichArgs): Promise<number> {
   return 0;
 }
 
-const entry = process.argv[1];
-if (entry && import.meta.url === pathToFileURL(entry).href) {
+if (isEntryPoint(import.meta.url)) {
   run(parseEnrichArgs(process.argv.slice(2))).then(
     (code) => process.exit(code),
     (err: unknown) => {
-      console.error(err instanceof Error ? err.message : err);
+      logError(err);
       process.exit(1);
     },
   );
