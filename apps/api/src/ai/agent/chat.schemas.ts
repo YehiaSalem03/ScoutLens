@@ -2,6 +2,7 @@ import { CardSchema, TUNABLES } from '@scoutlens/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { personaSchema } from './personas';
+import { answerEventSchema, errorEventSchema, stepEventSchema } from './ndjson-stream';
 
 const MAX_USER_CHARS = TUNABLES.ai.userInputMaxChars.value;
 /** Our own earlier answers come back as history; they may be longer than a question. */
@@ -175,16 +176,9 @@ export type ChatResponse = z.infer<typeof chatResponseSchema>;
  */
 export const chatEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('start') }),
-  z.object({
-    type: z.literal('step'),
-    n: z.number().int(),
-    tool: z.string(),
-    handle: z.string().nullable(),
-    ok: z.boolean(),
-    note: z.string(),
-  }),
+  stepEventSchema,
   z.object({ type: z.literal('writing') }),
-  z.object({ type: z.literal('answer'), response: z.unknown() }),
-  z.object({ type: z.literal('error'), message: z.string() }),
+  answerEventSchema,
+  errorEventSchema,
 ]);
 export type ChatEvent = z.infer<typeof chatEventSchema>;

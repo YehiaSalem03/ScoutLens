@@ -3,7 +3,11 @@ import { keyMetricIds } from '../../../../../packages/shared/src/metrics-catalog
 import type { Duck } from '../../build/duck.ts';
 import { rows } from '../../build/duck.ts';
 import { applyTeamMetrics } from './apply.ts';
-import { BRIDGE_TOLERANCE, bridgeTotal, gdBridge } from './bridge.ts';
+import {
+  BRIDGE_TOLERANCE,
+  bridgeTotal,
+  gdBridge,
+} from '../../../../../packages/shared/src/gd-bridge.ts';
 import { expectedPoints, outcomeProbs, poissonBinomial, shiftGoals } from './probability.ts';
 import { addLeague, addTeamEvents, addTeamShots, newDb } from './test-support.ts';
 

@@ -9,6 +9,8 @@
  * own-goal double count, and a waterfall that does not close is the first thing a reader
  * checks. Own goals are split out because they are neither chance quality nor finishing:
  * folding them into finishing would credit a striker for an opponent's mistake.
+ *
+ * The pipeline runs this file through Node type stripping, so it imports nothing.
  */
 
 export interface BridgeInput {

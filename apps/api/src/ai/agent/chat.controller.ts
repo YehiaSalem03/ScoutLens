@@ -1,14 +1,4 @@
-import {
-  Body,
-  Controller,
-  HttpCode,
-  HttpException,
-  HttpStatus,
-  Inject,
-  Post,
-  Req,
-  Res,
-} from '@nestjs/common';
+import { Body, Controller, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { TUNABLES } from '@scoutlens/shared';
@@ -17,6 +7,7 @@ import { ZodResponse } from 'nestjs-zod';
 import { AiQuestion, modelLimit } from '../../common/rate-limits';
 import { StreamRegistry } from '../../common/stream-registry';
 import { AgentService } from './agent.service';
+import { streamNdjson } from './ndjson-stream';
 import { ChatRequestDto, ChatResponseDto, type ChatEvent, type ChatResponse } from './chat.schemas';
 
 const ONE_MINUTE_MS = 60_000;
@@ -68,36 +59,16 @@ export class ChatController {
     @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
-    const lease = this.streams.acquire('chat', req.ip ?? 'unknown', MAX_STREAMS_PER_IP);
-    if (!lease)
-      throw new HttpException(
-        'A chat answer is already being written for this address.',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-
-    // The response, not the request: a request's `close` fires once its body is read (Node 16+).
-    let gone = false;
-    const onClose = (): void => {
-      gone = true;
-    };
-    res.on('close', onClose);
-    const shutdown = lease.closed$.subscribe(onClose);
-
-    res.status(200);
-    res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('X-Accel-Buffering', 'no');
-    res.flushHeaders();
-    const emit = (event: ChatEvent): void => {
-      if (!gone && !res.writableEnded) res.write(`${JSON.stringify(event)}\n`);
-    };
-    try {
-      await this.agent.chatStream(body, emit, () => gone);
-    } finally {
-      shutdown.unsubscribe();
-      res.off('close', onClose);
-      lease.release();
-      if (!res.writableEnded) res.end();
-    }
+    await streamNdjson<ChatEvent>(
+      this.streams,
+      {
+        kind: 'chat',
+        maxPerIp: MAX_STREAMS_PER_IP,
+        busy: 'A chat answer is already being written for this address.',
+      },
+      req,
+      res,
+      (emit, isGone) => this.agent.chatStream(body, emit, isGone),
+    );
   }
 }

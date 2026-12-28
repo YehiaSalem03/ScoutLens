@@ -1,4 +1,10 @@
-import { MatchWindow, type PositionGroupId, type RatingGroupId } from '@scoutlens/shared';
+import {
+  MatchWindow,
+  type PositionGroupId,
+  type RatingGroupId,
+  bridgeTotal,
+  gdBridge,
+} from '@scoutlens/shared';
 import { describe, expect, it } from 'vitest';
 import { buildDashboard } from '../cards/build-dashboard';
 import { TEAM_BUILDERS } from './builders';
@@ -12,7 +18,6 @@ import {
   type TeamMatchRow,
   type TeamSeasonRow,
 } from './context';
-import { bridgeTotal, gdBridge } from './gd-bridge';
 import { buildHeroKpis, buildPointsLeft, buildTeamPressing, buildTeamStyle } from './season-cards';
 import { buildSetPieces } from './set-pieces';
 import { buildWeakPositions, scorePositions, statusOf, takeTurns } from './weak-positions';

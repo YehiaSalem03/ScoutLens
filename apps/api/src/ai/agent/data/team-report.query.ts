@@ -12,11 +12,11 @@ import {
   type Band,
   type PositionGroupId,
   type RatingGroupId,
+  gdBridge,
 } from '@scoutlens/shared';
 import type { Db, SqlValue } from '../../../data/duckdb.service';
 import { ratingGroupsOf } from '../../../players/rating-card';
 import { POSITION_LABELS, type TeamSeasonRow } from '../../../teams/context';
-import { gdBridge } from '../../../teams/gd-bridge';
 import { statusOf, type PositionStatus } from '../../../teams/weak-positions';
 import { ToolInputError } from '../tools/types';
 import {

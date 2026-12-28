@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRIDGE_TOLERANCE, bridgeTotal, gdBridge } from './bridge.ts';
+import { BRIDGE_TOLERANCE, bridgeTotal, gdBridge } from './gd-bridge';
 
 describe('gdBridge', () => {
   it('hand case: 60 GF (2 own goals for), 40 GA (1 own goal against), xGF 55.5, xGA 45.25', () => {

@@ -1,6 +1,7 @@
 import { TUNABLES } from '@scoutlens/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
+import { answerEventSchema, errorEventSchema, stepEventSchema } from './ndjson-stream';
 
 export const investigateRequestSchema = z.object({
   team_id: z.number().int().positive().describe('The team to investigate.'),
@@ -28,15 +29,8 @@ export class InvestigateRequestDto extends createZodDto(investigateRequestSchema
  */
 export const investigateEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('start'), team_id: z.number().int(), question: z.string() }),
-  z.object({
-    type: z.literal('step'),
-    n: z.number().int(),
-    tool: z.string(),
-    handle: z.string().nullable(),
-    ok: z.boolean(),
-    note: z.string(),
-  }),
-  z.object({ type: z.literal('answer'), response: z.unknown() }),
-  z.object({ type: z.literal('error'), message: z.string() }),
+  stepEventSchema,
+  answerEventSchema,
+  errorEventSchema,
 ]);
 export type InvestigateEvent = z.infer<typeof investigateEventSchema>;

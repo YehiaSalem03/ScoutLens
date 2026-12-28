@@ -4,8 +4,8 @@
  * Where the build stored a league rank it is the rank shown, so the chat and the
  * team pages agree; the rest are ranked here from the same columns, level teams sharing a place.
  */
+import { gdBridge } from '@scoutlens/shared';
 import type { Db } from '../../../data/duckdb.service';
-import { gdBridge } from '../../../teams/gd-bridge';
 import { rankBand, SET_PIECE_WORDS, Entities, figure, type DataOutcome } from './figures';
 import { direction } from './team-report.query';
 import { resolveComp } from './resolve';

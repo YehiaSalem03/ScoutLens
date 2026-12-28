@@ -383,7 +383,7 @@ A raw per-90 over few minutes is mostly noise. `player_season_shrunk` holds, for
 ## Team metrics
 
 Implementation: SQL in `data/pipeline/src/transforms/team/sql.ts` plus the exact xPts
-convolution in `probability.ts` and the bridge in `bridge.ts`, run by `applyTeamMetrics` after
+convolution in `probability.ts` and the bridge in `packages/shared/src/gd-bridge.ts`, run by `applyTeamMetrics` after
 the player metrics (position strength reads player percentiles). Tests:
 `data/pipeline/src/transforms/team/*.test.ts` over hand-placed events; every expected number
 is counted on paper. Thresholds are in `TUNABLES.team`. Tables: `team_match` (one row per team
@@ -409,7 +409,7 @@ columns are NULL (not 0) when the model was not applied.
 | xT for | Sum of `events.xt_added` over the team's passes and carries. | xT grid not applied: NULL. | `team-metrics.test.ts` |
 | xPts | **Exact Poisson-binomial.** Each shot is an independent Bernoulli(xG), so a team's goals are Poisson-binomial; the two teams are independent given their shots. P(win/draw/loss) from the joint, xPts = 3 P(win) + P(draw). Own goals credited to a team are a certain extra goal for it (they are not chance-driven by its shots). | No shots: all mass on 0 goals. | `probability.test.ts` (1 shot v 1 shot: 1.34 and 1.04; own-goal shift), `team-metrics.test.ts` |
 | xPts (Poisson on total) | Comparison only (`xpts_poisson`): each team's goals ~ Poisson(sum xG + own goals), tail above `poissonMaxGoals` folded into one bucket. The exact value is the headline. | Treats many small chances like few big ones, so it fattens the tails. | `probability.test.ts` |
-| GD bridge | xGD, then + finishing (GF - OGF - xGF), then + goalkeeping and opposition finishing (xGA - (GA - OGA)), then + net own goals (OGF - OGA), equals GD. Computed from the `team_season` row by `gdBridge`; the xG terms cancel in pairs so it closes identically. | Closes up to float noise below 1e-9. | `bridge.test.ts` (hand case and 500-case seeded property test), `team-metrics.test.ts`, `data:check` |
+| GD bridge | xGD, then + finishing (GF - OGF - xGF), then + goalkeeping and opposition finishing (xGA - (GA - OGA)), then + net own goals (OGF - OGA), equals GD. Computed from the `team_season` row by `gdBridge`; the xG terms cancel in pairs so it closes identically. | Closes up to float noise below 1e-9. | `gd-bridge.test.ts` (hand case and 500-case seeded property test), `team-metrics.test.ts`, `data:check` |
 | High turnovers | Open-play possessions the team started within 40 m of the opponent's goal (`TUNABLES.team.highTurnoverMetres`; x >= 120 - 40 x 1.0936 = 76.26 yards in the team's frame), and how many of them ended in a shot by the team (`high_turnover_shots`). A possession belongs to `events.possession_team_id` (StatsBomb's `possession_team`), and where it starts is its first event by that team with a location. Open play is the `Regular Play` and `From Counter` play patterns (`highTurnoverPlayPatterns`); every other pattern starts from a restart or the keeper. Season totals; the league rank is per match played, 1 = most. | Shoot-out events excluded. A possession that starts on the line but was won further back (a recovery at x 70 carried to x 80) is not one: only the start counts. | `high-turnovers.test.ts` (a hand-counted match with a pressure by the other team inside the possession, the line edge, a throw-in, a missing location and the tunable) |
 | League ranks | `rank()` within the comp_season: 1 = highest value, except xG against and PPDA where 1 = lowest (best defence, most intense press). Ties share a rank. NULL when the value is NULL. | | `team-metrics.test.ts` (ranks) |
 | Position strength | Per team and position group: the minutes-weighted mean of each player's score. For CB and DM_CM the score is the player's own [position rating](#position-ratings); for every other group, and in a build without ratings, it is the player's mean key-metric percentile (polarity-adjusted, so high = good). Weights are minutes for that team. Players with no score carry no weight. | `minutes` counts only weighted players. Under `minGroupMinutes` (450) the score is NULL and the row is kept so a screen can say why. Groups with no key metric get no row. | `team-metrics.test.ts` (weighting, bar at 449 and 450) |
@@ -529,7 +529,7 @@ Set-piece limits:
 ## ScoutLens match rating
 
 A transparent 0 to 10 score for one player in one match (`GET /matches/:id/stats`, computed in
-`apps/api/src/matches/rating.ts`). It is a design choice, not a fitted model: the weights are in
+`packages/shared/src/match-rating.ts`). It is a design choice, not a fitted model: the weights are in
 `TUNABLES.match.rating` and have not been calibrated against results or any other rating.
 
 - **Start at 6.0**, then add the points below. The result is clamped to 3 to 10.

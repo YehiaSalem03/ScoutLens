@@ -1,14 +1,4 @@
-import {
-  Body,
-  Controller,
-  HttpCode,
-  HttpException,
-  HttpStatus,
-  Inject,
-  Post,
-  Req,
-  Res,
-} from '@nestjs/common';
+import { Body, Controller, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { TUNABLES } from '@scoutlens/shared';
@@ -18,6 +8,7 @@ import { StreamRegistry } from '../../common/stream-registry';
 import { TeamsService } from '../../teams/teams.service';
 import { InvestigateRequestDto, type InvestigateEvent } from './investigate.schemas';
 import { InvestigateService } from './investigate.service';
+import { streamNdjson } from './ndjson-stream';
 
 const ONE_MINUTE_MS = 60_000;
 /** One investigation per address at a time: it makes up to seven sequential model calls. */
@@ -59,36 +50,16 @@ export class InvestigateController {
   ): Promise<void> {
     await this.teams.header(body.team_id, body.comp);
 
-    const lease = this.streams.acquire('investigate', req.ip ?? 'unknown', MAX_STREAMS_PER_IP);
-    if (!lease)
-      throw new HttpException(
-        'An investigation is already running from this address.',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-
-    // The response, not the request: a request's `close` fires once its body is read (Node 16+).
-    let gone = false;
-    const onClose = (): void => {
-      gone = true;
-    };
-    res.on('close', onClose);
-    const shutdown = lease.closed$.subscribe(onClose);
-
-    res.status(200);
-    res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('X-Accel-Buffering', 'no');
-    res.flushHeaders();
-    const emit = (event: InvestigateEvent): void => {
-      if (!gone && !res.writableEnded) res.write(`${JSON.stringify(event)}\n`);
-    };
-    try {
-      await this.investigate.run(body, emit, () => gone);
-    } finally {
-      shutdown.unsubscribe();
-      res.off('close', onClose);
-      lease.release();
-      if (!res.writableEnded) res.end();
-    }
+    await streamNdjson<InvestigateEvent>(
+      this.streams,
+      {
+        kind: 'investigate',
+        maxPerIp: MAX_STREAMS_PER_IP,
+        busy: 'An investigation is already running from this address.',
+      },
+      req,
+      res,
+      (emit, isGone) => this.investigate.run(body, emit, isGone),
+    );
   }
 }

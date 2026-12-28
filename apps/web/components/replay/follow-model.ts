@@ -8,12 +8,16 @@
  * API's `matchRating()` (apps/api/src/matches/rating.ts) with the same tunables; it leaves out
  * cards, which the frames do not carry, and full time swaps in the API's final figures.
  */
-import { TUNABLES, type PositionGroupId } from '@scoutlens/shared';
+import {
+  ratingFromCounts,
+  TUNABLES,
+  type PositionGroupId,
+  type MatchRatingPart,
+} from '@scoutlens/shared';
 import type { MatchDetail, MatchPlayerStats, ReplayFrame } from '@/lib/api';
 import { displayName } from '@/lib/format';
 import type { Side } from './replay-model';
 
-const R = TUNABLES.match.rating;
 const MAX_FOLLOWED = TUNABLES.match.maxFollowedPlayers.value;
 
 /** Same action list as the season "touches" metric. */
@@ -31,12 +35,8 @@ const TOUCH_TYPES = new Set([
 ]);
 const WON = new Set(['Won', 'Success In Play', 'Success Out']);
 const COMPLETE = new Set([null, 'Complete']);
-const FALLBACK_GROUP: PositionGroupId = 'DM_CM';
 
-export interface RatingPart {
-  label: string;
-  value: number;
-}
+export type RatingPart = MatchRatingPart;
 
 /** One player's counts so far; the same fields for the table, the follow cards and the rating. */
 export interface PlayerTotals {
@@ -124,37 +124,25 @@ export function totalsByPlayer(frames: readonly ReplayFrame[]): Map<number, Play
   return out;
 }
 
-const hundredths = (v: number): number => Math.round(v * 100);
-
-/** The API's rating arithmetic, in hundredths so the parts add up to the rating exactly. */
+/** The API's rating arithmetic over the live counts; cards are not counted here. */
 export function liveRating(
   t: PlayerTotals,
   group: PositionGroupId | null,
   minutes: number,
 ): { rating: number | null; parts: RatingPart[] } {
-  if (minutes < R.minMinutes.value) return { rating: null, parts: [] };
-  const w = R.weights.value[group ?? FALLBACK_GROUP];
-  const parts = [
-    { label: 'Starting point', cents: hundredths(R.base.value) },
-    { label: 'Goals', cents: hundredths(t.goals * w.goal) },
-    { label: 'Chance quality (xG)', cents: hundredths((t.xg ?? 0) * w.xg) },
-    { label: 'Assists', cents: hundredths(t.assists * w.assist) },
-    { label: 'Chances created (xA)', cents: hundredths((t.xa ?? 0) * w.xa) },
-    { label: 'Moving the ball forward (xT)', cents: hundredths((t.xt ?? 0) * w.xt) },
+  return ratingFromCounts(
     {
-      label: 'Tackles and interceptions',
-      cents: hundredths(t.tacklesInterceptions * w.defensive),
+      goals: t.goals,
+      xg: t.xg ?? 0,
+      assists: t.assists,
+      xa: t.xa ?? 0,
+      xt: t.xt ?? 0,
+      tackles_interceptions: t.tacklesInterceptions,
+      turnovers: t.turnovers,
     },
-    { label: 'Turnovers', cents: hundredths(t.turnovers * w.turnover) },
-  ];
-  const raw = parts.reduce((s, p) => s + p.cents, 0);
-  const clamped = Math.min(hundredths(R.max.value), Math.max(hundredths(R.min.value), raw));
-  const out = parts
-    .filter((p, i) => i === 0 || p.cents !== 0)
-    .map((p) => ({ label: p.label, value: p.cents / 100 }));
-  if (clamped !== raw)
-    out.push({ label: 'Kept within the 3 to 10 range', value: (clamped - raw) / 100 });
-  return { rating: clamped / 100, parts: out };
+    group,
+    minutes,
+  );
 }
 
 /**

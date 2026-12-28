@@ -10,7 +10,11 @@
 import type { DuckDBConnection } from '@duckdb/node-api';
 import { compareWithOpenFootball, loadOpenFootball } from '../providers/openfootball.ts';
 import type { OpenFootballLoad } from '../providers/openfootball.ts';
-import { BRIDGE_TOLERANCE, bridgeTotal, gdBridge } from '../transforms/team/bridge.ts';
+import {
+  BRIDGE_TOLERANCE,
+  bridgeTotal,
+  gdBridge,
+} from '../../../../packages/shared/src/gd-bridge.ts';
 import { openDuck, rows } from './duck.ts';
 
 export type CheckStatus = 'pass' | 'warn' | 'fail';
