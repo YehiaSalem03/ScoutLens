@@ -5,9 +5,8 @@
  *
  * It changes when, and only when, the data an answer was computed
  * from changes, so every API cache and AI narration keyed on it invalidates by itself.
- * The tunables hash is the hash of the tunables source file: a threshold change moves
- * the data_version without the pipeline having to import the shared package (which is
- * TypeScript without file extensions and cannot be run by Node directly).
+ * The tunables hash is the hash of the tunables source file: any threshold change moves
+ * the data_version, and no threshold has to be listed here.
  */
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
