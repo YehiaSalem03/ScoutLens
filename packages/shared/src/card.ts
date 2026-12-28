@@ -50,11 +50,9 @@ export type ChartType = (typeof CHART_TYPES)[number];
  * and the UI says so.
  */
 export const PERIOD_SCOPES = ['filtered', 'snapshot', 'unfiltered'] as const;
-export type PeriodScope = (typeof PERIOD_SCOPES)[number];
 
 /** Whether the insight sentence was computed or written by a model. */
 export const INSIGHT_SOURCES = ['deterministic', 'ai'] as const;
-export type InsightSource = (typeof INSIGHT_SOURCES)[number];
 
 /** Loose on purpose: each `type` has its own row/series shape, owned by its builder and renderer. */
 const RecordSchema = z.record(z.string(), z.unknown());

@@ -43,6 +43,3 @@ export async function loadShrinkagePriors(
 ): Promise<ShrinkagePriors> {
   return JSON.parse(await readFile(join(dir, 'priors.json'), 'utf8')) as ShrinkagePriors;
 }
-
-/** No priors: every shrinkage column stays empty (a build with no models, or a unit test). */
-export const NO_SHRINKAGE_ID = 'none';

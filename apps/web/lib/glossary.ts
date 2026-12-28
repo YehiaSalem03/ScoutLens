@@ -3,6 +3,4 @@ export {
   CARD_TERMS,
   GLOSSARY,
   glossaryEntry,
-  metricGlossary,
-  type GlossaryEntry,
 } from '@scoutlens/shared';

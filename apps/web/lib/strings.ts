@@ -133,7 +133,6 @@ export const strings = {
         finding: string | null,
       ) =>
         `${name}, ${position.toLowerCase()}${team ? ` at ${team}` : ''}, ${comp}. ${finding ?? 'Percentiles, shots and similar players.'}`,
-      radarTitle: 'Percentile against other players in the position',
     },
     team: {
       imageAlt: (name: string) => `Link preview for ${name}: points won against expected points`,
@@ -1284,7 +1283,6 @@ export const strings = {
       goalsValue: (gf: number, ga: number) => `${gf} for, ${ga} against`,
       chances: 'Chances for and against',
       chancesValue: (xf: number, xa: number) => `${xf.toFixed(1)} for, ${xa.toFixed(1)} against`,
-      chancesNote: 'Expected goals (xG)',
       topScorer: 'Top scorer',
       topCreator: 'Top creator',
       scorerValue: (n: number) => `${n} ${n === 1 ? 'goal' : 'goals'}`,
@@ -1393,7 +1391,6 @@ export const strings = {
       tableLabel: (name: string) => `${name}: results with 95% intervals`,
       colModel: 'Model',
       roleCount: (n: number) => `${n} roles`,
-      colValue: 'Result [95% interval]',
       colRange: 'Range',
       curveLabel: (name: string) => `Learning curve of ${name}`,
       curveTable: (name: string) => `Learning curve values of ${name}`,
@@ -1819,7 +1816,6 @@ export const strings = {
     gameweek: (n: number) => `Gameweek ${n}`,
     noGameweek: 'Other matches',
     gameweekDates: (from: string, to: string) => (from === to ? from : `${from} to ${to}`),
-    playedOn: (date: string) => `Played ${date}`,
     filterEmpty: 'This team has no matches in the competition-season.',
     stripLabel: (home: string, hs: number | null, as: number | null, away: string, date: string) =>
       hs === null || as === null
@@ -2167,8 +2163,6 @@ export const strings = {
       ratingTitle: (name: string, rating: string) => `${name}, rating ${rating}`,
       ratingHow: 'How this rating was built',
       ratingNone: 'No rating: under 10 minutes played',
-      ratingDefinition:
-        'ScoutLens match rating, from 3 to 10. Hover or focus a rating to see how it was built.',
       cols: {
         player: 'Player',
         team: 'Team',
@@ -2192,7 +2186,6 @@ export const strings = {
       cards: (y: number, r: number) =>
         [y > 0 ? `${y} yellow` : '', r > 0 ? `${r} red` : ''].filter(Boolean).join(', ') || '–',
     },
-    profileLink: (name: string) => `Open profile of ${name}`,
     networkPlayers: 'Players in this network',
     networkPlayerLink: (name: string, touches: number) => `${name}, ${touches} touches`,
     networkTitle: 'Pass network',
@@ -2219,7 +2212,6 @@ export const strings = {
       label: (title: string) => `Options for ${title}`,
       computedTitle: 'Computed',
       computedBody: 'ScoutLens computed this text from the card figures. No model wrote it.',
-      aiTitle: 'Written by AI',
       aiBody: 'A model wrote this text around figures ScoutLens computed.',
     },
     termHint: (term: string) => `What is ${term}?`,

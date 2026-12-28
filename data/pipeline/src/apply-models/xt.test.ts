@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { openDuck, rows } from '../build/duck.ts';
-import { XT_EXPORT_DIR, loadXtGrid, xtAdded, xtAddedSql, xtCell, xtValue } from './xt.ts';
-import type { XtEventInput, XtGrid } from './xt.ts';
+import { XT_EXPORT_DIR, loadXtGrid, xtAddedSql, xtCell, xtValue } from './xt.ts';
+import type { XtGrid } from './xt.ts';
+
+interface XtEventInput {
+  type: string;
+  outcome: string | null;
+  x: number | null;
+  y: number | null;
+  end_x: number | null;
+  end_y: number | null;
+}
+
+/** The `xt_added` rules in TypeScript: what the SQL is checked against. */
+function xtAdded(grid: XtGrid, e: XtEventInput): number | null {
+  if (e.type !== 'Pass' && e.type !== 'Carry') return null;
+  if (e.type === 'Pass' && e.outcome !== 'Complete') return 0;
+  if (e.x === null || e.y === null || e.end_x === null || e.end_y === null) return null;
+  return xtValue(grid, e.end_x, e.end_y) - xtValue(grid, e.x, e.y);
+}
 
 /** 2 x 2 toy on the 120 x 80 pitch with distinct, easy values: [[1, 2], [3, 4]] (row = y bin). */
 const TOY: XtGrid = {

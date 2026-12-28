@@ -67,7 +67,6 @@ const storedTurnSchema = z.object({
   data_version: z.string().check(z.minLength(1), z.maxLength(80)),
   response: z.optional(storedResponseSchema),
 });
-export type StoredTurn = z.infer<typeof storedTurnSchema>;
 
 export const chatSchema = z.object({
   version: z.literal(1),

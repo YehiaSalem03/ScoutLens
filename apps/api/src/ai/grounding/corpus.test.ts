@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Corpus, EMPTY_CORPUS, digits, supportsNumerically } from './corpus';
+import { Corpus, digits, supportsNumerically } from './corpus';
 
 describe('digits', () => {
   it('normalises separators and trailing .0', () => {
@@ -92,6 +92,9 @@ describe('Corpus: arithmetic is rejected', () => {
 });
 
 describe('Corpus: small integers and structure', () => {
+  /** No evidence: only the always-allowed small integers pass. */
+  const EMPTY_CORPUS = Corpus.of();
+
   it('lets small integers through without evidence', () => {
     expect(EMPTY_CORPUS.supports('two of the 5 teams, 10 in all, 100 per cent')).toBe(true);
   });

@@ -84,5 +84,3 @@ export function useAskWhy(args: { scope: CardScope; cardId: string }) {
     retry: false,
   });
 }
-
-export { resolveCard, type CardState } from './resolveCard';

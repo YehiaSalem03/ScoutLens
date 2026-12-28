@@ -4,8 +4,7 @@
  * DuckDB, the Python ML code) sees only these. Column names match docs/PLAN.md s6.
  *
  * Coordinates stay in the ACTING TEAM's frame (120 x 80, attacking left to right),
- * exactly as StatsBomb records them (trap 1). Use geometry.toHomeFrame or the
- * `events_home_frame` view whenever two teams' events are compared.
+ * exactly as StatsBomb records them (trap 1). Use the `events_home_frame` view whenever two teams' events are compared.
  */
 
 export interface StdMatchInfo {

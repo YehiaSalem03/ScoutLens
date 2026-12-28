@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 from ml.common.bootstrap import bootstrap_draws, paired_difference, percentile_interval, summarise_ci
-from ml.common.config import ML_ROOT, load_config
+from ml.common.config import ML_ROOT
 from ml.common.evaluate import full_metrics, grouped_folds
 from ml.common.learning_curve import learning_curve
 from ml.common.plots import plot_learning_curve, plot_reliability
@@ -285,7 +285,3 @@ def export(
 def held_out_from_report(reports_dir: Path) -> dict[str, Any]:
     summary = json.loads((reports_dir / "metrics.json").read_text(encoding="utf-8"))
     return {k: summary["result"]["models"][k]["metrics"] for k in summary["result"]["models"]}
-
-
-def default_config() -> dict[str, Any]:
-    return load_config("xg")

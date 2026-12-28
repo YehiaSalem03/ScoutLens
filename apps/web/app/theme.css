@@ -62,14 +62,6 @@
   --step-3: 2.2rem;
   --step-4: 3.4rem;
 
-  /* Space: 4 / 8 / 12 / 16 / 24 / 40 / 64 px. */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2.5rem;
-  --space-7: 4rem;
 
   /* Motion durations: transform and opacity only; the reduced-motion guard in globals.css makes it instant. */
   --dur-1: 140ms;
@@ -128,12 +120,10 @@
   --glow-red: 0 6px 18px -8px rgba(210, 63, 59, 0.45);
   --glow-blue: 0 6px 18px -8px rgba(47, 111, 224, 0.45);
   --glow-handle: 0 6px 22px -8px rgba(175, 132, 0, 0.45);
-  --chalk-glow: none;
   --grain-opacity: 0.03;
 
   /* Motion: the longer steps for the hero, chart draw-ins and count-ups (--dur-1..3 are above). */
   --dur-4: 800ms;
-  --dur-5: 1400ms;
   --stagger: 35ms;
   --ease-chalk: cubic-bezier(0.65, 0, 0.35, 1);
   /* spring.soft (lib/motion.ts) sampled as a CSS easing, for sheets Radix mounts; checked by lib/motion.test.ts. */
@@ -149,7 +139,6 @@
     --glow-red: 0 0 0 1px rgba(233, 90, 87, 0.35), 0 6px 24px -6px rgba(233, 90, 87, 0.55);
     --glow-blue: 0 0 0 1px rgba(77, 143, 245, 0.35), 0 6px 24px -6px rgba(77, 143, 245, 0.55);
     --glow-handle: 0 0 0 1px rgba(242, 201, 76, 0.4), 0 8px 32px -8px rgba(242, 201, 76, 0.6);
-    --chalk-glow: drop-shadow(0 0 6px rgba(233, 238, 232, 0.25));
     --grain-opacity: 0.05;
   }
 }

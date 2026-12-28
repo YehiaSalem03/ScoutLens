@@ -37,7 +37,6 @@ export const CompSeasonScopeSchema = z.object({
   competition_id: z.number().int(),
   season_id: z.number().int(),
 });
-export type CompSeasonScope = z.infer<typeof CompSeasonScopeSchema>;
 
 export type PreviousWindow =
   | { readonly window: MatchWindow; readonly reason: null }
@@ -150,35 +149,4 @@ export class MatchWindow {
       partial: this.partial,
     };
   }
-}
-
-export interface AlignedMatch {
-  readonly matchId: string;
-  /** 1-based position among the team's matches; the x axis of a form trend. */
-  readonly matchNumber: number;
-  /** The player's value, or null when they did not play: absence is not zero. */
-  readonly value: number | null;
-  /** True when the player missed the match, so the chart can mark the gap. */
-  readonly missed: boolean;
-}
-
-/**
- * Lays a player's per-match values over the team's full match list. Matches
- * the player missed stay in the series as `null` with a marker. Dropping them
- * would compress the x axis and make a month-long injury look like consecutive
- * form.
- */
-export function alignToTeamMatches(
-  teamMatchIds: readonly string[],
-  valuesByMatch: ReadonlyMap<string, number>,
-): AlignedMatch[] {
-  return teamMatchIds.map((matchId, index) => {
-    const value = valuesByMatch.get(matchId);
-    return {
-      matchId,
-      matchNumber: index + 1,
-      value: value ?? null,
-      missed: value === undefined,
-    };
-  });
 }

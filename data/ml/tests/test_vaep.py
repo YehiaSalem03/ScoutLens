@@ -4,6 +4,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
+from helpers import copy_cfg_for_tests
 
 from ml.common.config import load_config
 from ml.vaep import pipeline
@@ -130,7 +131,7 @@ def test_fold_rule_is_deterministic_and_spread() -> None:
 @pytest.fixture(scope="module")
 def tiny() -> tuple[pipeline.VaepData, pipeline.CrossFit, dict]:
     cfg = load_config("vaep")
-    cfg = pipeline.copy_cfg_for_tests(cfg, xgb={"n_estimators": 12, "max_depth": 3, "n_jobs": 1}, bootstrap={"n_boot": 20})
+    cfg = copy_cfg_for_tests(cfg, xgb={"n_estimators": 12, "max_depth": 3, "n_jobs": 1}, bootstrap={"n_boot": 20})
     events, pen = make_events(30, 180, seed=21)
     data = pipeline.prepare(events_to_actions(events, pen), cfg)
     return data, pipeline.cross_fit(data, cfg), cfg

@@ -15,7 +15,6 @@ import type { CompSeasonSpec } from '../../config/scopes.ts';
 import { CoercionStats, int } from '../coerce.ts';
 import { standardiseStatsBomb } from '../standardise/statsbomb.ts';
 import type { StdMatchData } from '../standardise/types.ts';
-import { TransportError } from '../transport.ts';
 import type { Transport } from '../transport.ts';
 import type { CompetitionNames, DataProvider, FetchResult, MatchRef } from './data-provider.ts';
 
@@ -191,9 +190,4 @@ export class StatsBombOpenProvider implements DataProvider {
       this.stats,
     );
   }
-}
-
-/** True when an error means "this match does not exist upstream" rather than a transient fault. */
-export function isNotFound(err: unknown): boolean {
-  return err instanceof TransportError && err.status === 404;
 }

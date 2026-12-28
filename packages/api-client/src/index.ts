@@ -8,16 +8,11 @@
 import createClient, { type ClientOptions } from 'openapi-fetch';
 import type { components, paths } from './schema';
 
-export type { components, paths } from './schema';
-export const PACKAGE_NAME = '@scoutlens/api-client';
-
-export type ApiClient = ReturnType<typeof createApiClient>;
+export type { components } from './schema';
 
 export function createApiClient(options: ClientOptions) {
   return createClient<paths>(options);
 }
 
-export type Health = components['schemas']['HealthDto_Output'];
 export type Meta = components['schemas']['MetaDto_Output'];
 export type PlayerSearchPage = components['schemas']['PlayerSearchPageDto_Output'];
-export type PlayerSearchRow = PlayerSearchPage['items'][number];

@@ -9,7 +9,6 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Toaster } from 'sonner';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
@@ -114,10 +113,4 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ choice, resolved, setChoice }), [choice, resolved, setChoice]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
-}
-
-/** The toast host follows the active theme. */
-export function ThemedToaster() {
-  const { resolved } = useTheme();
-  return <Toaster theme={resolved} position="bottom-right" />;
 }

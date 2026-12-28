@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ApiError,
-  parseInvestigateLine,
+  parseNdjsonLine,
   type ChatResponse,
   type InvestigateEvent,
 } from '@/lib/api';
@@ -56,13 +56,13 @@ beforeEach(() => {
   streamInvestigate.mockReset();
 });
 
-describe('parseInvestigateLine', () => {
+describe('parseNdjsonLine', () => {
   it('reads an event and ignores anything else', () => {
     expect(
-      parseInvestigateLine('{"type":"step","n":1,"tool":"x","handle":null,"ok":true,"note":""}'),
+      parseNdjsonLine('{"type":"step","n":1,"tool":"x","handle":null,"ok":true,"note":""}'),
     ).toMatchObject({ type: 'step' });
-    expect(parseInvestigateLine('{"type":"mystery"}')).toBeNull();
-    expect(parseInvestigateLine('not json')).toBeNull();
+    expect(parseNdjsonLine('{"type":"mystery"}')).toBeNull();
+    expect(parseNdjsonLine('not json')).toBeNull();
   });
 });
 

@@ -26,7 +26,6 @@ export const compareQuerySchema = z.object({
       'Competition-season to read every player in; each player defaults to the one with most minutes.',
     ),
 });
-export type CompareQuery = z.infer<typeof compareQuerySchema>;
 export class CompareQueryDto extends createZodDto(compareQuerySchema) {}
 
 export class CompareDashboardDto extends createZodDto(DashboardSchema) {}

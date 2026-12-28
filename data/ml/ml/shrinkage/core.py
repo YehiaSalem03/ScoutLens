@@ -21,7 +21,6 @@ from scipy import optimize, special, stats
 
 LOG_BOUNDS = (-7.0, 9.0)
 LEVEL = 0.8
-FAMILIES = ("gamma", "beta", "normal")
 
 
 @dataclass(frozen=True)

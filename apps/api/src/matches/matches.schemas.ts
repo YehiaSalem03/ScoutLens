@@ -35,7 +35,6 @@ export const matchSummarySchema = z.object({
   home_score: z.number().int().nullable(),
   away_score: z.number().int().nullable(),
 });
-export class MatchSummaryDto extends createZodDto(matchSummarySchema) {}
 
 export const matchListSchema = z.array(matchSummarySchema);
 export class MatchListDto extends createZodDto(matchListSchema) {}

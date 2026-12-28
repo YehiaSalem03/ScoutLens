@@ -1,6 +1,6 @@
 {
   "extends": "../tsconfig.base.json",
-  "include": ["src", "probe_statsbomb.ts", "probe_statsbomb.test.ts"],
+  "include": ["probe_statsbomb.ts", "probe_statsbomb.test.ts"],
   "compilerOptions": {
     "allowImportingTsExtensions": true
   }

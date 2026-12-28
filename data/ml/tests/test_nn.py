@@ -9,6 +9,8 @@ import pytest
 
 pytest.importorskip("torch")
 
+from helpers import copy_cfg_for_tests  # noqa: E402
+
 from ml.common.config import load_config  # noqa: E402
 from ml.nn import pipeline as nnp  # noqa: E402
 from ml.nn.dataset import TOKEN_NAMES, Standardiser, to_tokens, validation_matches  # noqa: E402
@@ -22,7 +24,7 @@ from ml.vaep.synthetic import make_events  # noqa: E402
 
 def tiny_cfg() -> dict:
     cfg = load_config("nn")
-    cfg = vaep.copy_cfg_for_tests(
+    cfg = copy_cfg_for_tests(
         cfg,
         xgb={"n_estimators": 10, "max_depth": 3, "n_jobs": 1},
         net={"d_model": 16, "heads": 2, "layers": 1, "ff": 24, "head_hidden": 16},
@@ -77,7 +79,7 @@ def test_training_is_deterministic(tiny) -> None:
 
 def test_the_network_learns_something(tiny) -> None:
     data, cfg = tiny
-    cfg = vaep.copy_cfg_for_tests(cfg, train={"max_epochs": 25, "patience": 25, "batch_size": 256, "lr": 0.005})
+    cfg = copy_cfg_for_tests(cfg, train={"max_epochs": 25, "patience": 25, "batch_size": 256, "lr": 0.005})
     y = nnp.labels(data)
     train = data.fold != 0
     fitted = fit_net(data.x[train], y[train], data.actions["match_id"].to_numpy()[train], cfg)

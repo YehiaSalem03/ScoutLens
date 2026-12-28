@@ -14,7 +14,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { REPO_ROOT } from '../paths.ts';
 
-/** Where `python -m ml.xg.run` writes the export (committed, small, derived: no StatsBomb rows). */
+/** Where `python -m ml xg all` writes the export (committed, small, derived: no StatsBomb rows). */
 export const XG_EXPORT_DIR = join(REPO_ROOT, 'data', 'ml', 'exports', 'xg');
 
 /** The subset of the `shots` table the model reads; NULLs stay null (an absent value is not a default). */

@@ -211,6 +211,3 @@ export class Corpus {
     return this.introduced(candidate).size === 0;
   }
 }
-
-/** Evidence-free corpus: only the always-allowed small integers pass. */
-export const EMPTY_CORPUS: Corpus = Corpus.of();

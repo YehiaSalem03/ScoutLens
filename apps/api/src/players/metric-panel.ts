@@ -119,10 +119,6 @@ const PANELS: Record<MetricPanel, PanelCopy> = {
   },
 };
 
-export function panelTitle(panel: MetricPanel): string {
-  return PANELS[panel].title;
-}
-
 /** Each position group as the plural a sentence uses. */
 const GROUP_PLURALS: Record<PositionGroupId, string> = {
   GK: 'goalkeepers',

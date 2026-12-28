@@ -55,5 +55,3 @@ export function Badge({
     </span>
   );
 }
-
-export { Badge as Pill };

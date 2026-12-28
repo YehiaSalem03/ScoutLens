@@ -1,9 +1,5 @@
 import { expect, it } from 'vitest';
-import { PACKAGE_NAME, createApiClient } from './index';
-
-it('exposes its package name', () => {
-  expect(PACKAGE_NAME).toBe('@scoutlens/api-client');
-});
+import { createApiClient } from './index';
 
 it('sends typed query parameters to the search endpoint', async () => {
   const urls: string[] = [];

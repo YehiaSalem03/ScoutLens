@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MatchWindow, WindowDescriptorSchema, alignToTeamMatches } from './windows';
+import { MatchWindow, WindowDescriptorSchema } from './windows';
 
 describe('MatchWindow.resolve', () => {
   it('takes the last 5 of 20 matches', () => {
@@ -81,25 +81,5 @@ describe('MatchWindow.previous (equal-length rule)', () => {
   it('selects the slice of a match list it covers', () => {
     const matches = Array.from({ length: 12 }, (_, i) => i + 1);
     expect(MatchWindow.resolve('last_5', 12).select(matches)).toEqual([8, 9, 10, 11, 12]);
-  });
-});
-
-describe('alignToTeamMatches', () => {
-  it('keeps matches a player missed as null with a marker, never dropping them', () => {
-    const aligned = alignToTeamMatches(
-      ['m1', 'm2', 'm3'],
-      new Map([
-        ['m1', 0.4],
-        ['m3', 0],
-      ]),
-    );
-    expect(aligned.map((a) => a.value)).toEqual([0.4, null, 0]);
-    expect(aligned.map((a) => a.missed)).toEqual([false, true, false]);
-    expect(aligned.map((a) => a.matchNumber)).toEqual([1, 2, 3]);
-  });
-
-  it('distinguishes a played zero from a missed match', () => {
-    const [a] = alignToTeamMatches(['m1'], new Map([['m1', 0]]));
-    expect(a).toMatchObject({ value: 0, missed: false });
   });
 });

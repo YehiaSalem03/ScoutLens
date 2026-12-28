@@ -16,12 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReplayFrame } from '@/lib/api';
 
 export type ReplayStatus = 'connecting' | 'live' | 'paused' | 'ended' | 'reconnecting' | 'error';
-export {
-  DEFAULT_REPLAY_SPEED,
-  parseReplaySpeed,
-  REPLAY_SPEEDS,
-  type ReplaySpeed,
-} from './replay-speed';
+export { DEFAULT_REPLAY_SPEED, type ReplaySpeed } from './replay-speed';
 import type { ReplaySpeed } from './replay-speed';
 
 /** The slice of EventSource the hook uses, so a test can supply a scripted one. */

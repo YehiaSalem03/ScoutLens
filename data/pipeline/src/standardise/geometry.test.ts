@@ -4,7 +4,6 @@ import {
   flipFrame,
   goalkeeperFeatures,
   inTriangle,
-  toHomeFrame,
 } from './geometry.ts';
 import type { FreezeFrameEntry } from './geometry.ts';
 
@@ -12,11 +11,6 @@ describe('coordinate frames', () => {
   it('flips an opponent point to the other attacking direction (120-x, 80-y)', () => {
     expect(flipFrame({ x: 102, y: 68 })).toEqual({ x: 18, y: 12 });
     expect(flipFrame(flipFrame({ x: 33.3, y: 7 }))).toEqual({ x: 33.3, y: 7 });
-  });
-
-  it('keeps home events and flips away events in the home frame', () => {
-    expect(toHomeFrame({ x: 100, y: 20 }, 1, 1)).toEqual({ x: 100, y: 20 });
-    expect(toHomeFrame({ x: 100, y: 20 }, 2, 1)).toEqual({ x: 20, y: 60 });
   });
 });
 

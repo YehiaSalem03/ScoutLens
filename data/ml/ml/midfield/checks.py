@@ -37,7 +37,6 @@ WEAK, STRONG = 33, 67
 DEFEND_TYPES = (
     "Duel", "Interception", "Ball Recovery", "Block", "Clearance", "Pressure", "Foul Committed", "Dribbled Past",
 )
-STYLE_COUNTS = ("key_passes", "passes_into_box", "box_touches", "passes_into_final_third", "passes_completed")
 
 SHARED_JS = """
 const at = (f) => import(new URL(f, 'file:///' + process.argv[1].replaceAll('\\\\', '/') + '/').href);

@@ -7,7 +7,6 @@ in the product are out of fold too. Models are compared on the same folds and th
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -205,11 +204,3 @@ def team_validity(data: VaepData, values: pd.DataFrame, matches: pd.DataFrame, b
         draws.append(np.corrcoef(v[idx], gd[idx])[0, 1])
     lo, hi = np.nanpercentile(draws, [2.5, 97.5])
     return {"n_team_matches": int(len(tm)), "r_goal_difference": r, "lo": float(lo), "hi": float(hi)}
-
-
-def copy_cfg_for_tests(cfg: Mapping[str, Any], **overrides: Any) -> dict[str, Any]:
-    """A shallow-merged copy of a config (used by tests to shrink it)."""
-    merged = {k: dict(v) if isinstance(v, dict) else v for k, v in cfg.items()}
-    for key, value in overrides.items():
-        merged[key] = {**merged.get(key, {}), **value}
-    return merged

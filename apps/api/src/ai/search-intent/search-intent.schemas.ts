@@ -1,4 +1,4 @@
-import { ARCHETYPES, METRICS_CATALOG, POSITION_GROUPS, TUNABLES } from '@scoutlens/shared';
+import { ARCHETYPES, METRICS_CATALOG, POSITION_GROUPS } from '@scoutlens/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 
@@ -98,5 +98,3 @@ export const modelIntentSchema = z.object({
   unsupported: z.array(z.string().max(80)).max(8),
 });
 export type ModelIntent = z.infer<typeof modelIntentSchema>;
-
-export const SEARCH_INTENT_MAX_OUTPUT_TOKENS = TUNABLES.ai.searchIntentMaxOutputTokens.value;

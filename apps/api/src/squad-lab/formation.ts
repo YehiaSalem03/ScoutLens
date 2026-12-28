@@ -33,5 +33,3 @@ export const FORMATION_SLOTS: readonly SlotSpec[] = [
   { slot_id: 'AM_W3', position_group: 'AM_W', rank: 2, x: 82, y: 33 },
   { slot_id: 'ST1', position_group: 'ST', rank: 0, x: 50, y: 12 },
 ];
-
-export const SLOT_IDS = FORMATION_SLOTS.map((s) => s.slot_id);

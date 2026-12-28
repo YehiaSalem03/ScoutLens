@@ -26,14 +26,6 @@ export function flipFrame(p: Point): Point {
   return { x: PITCH_LENGTH - p.x, y: PITCH_WIDTH - p.y };
 }
 
-/**
- * Expresses an event's location in the HOME team's frame: home events unchanged,
- * away events flipped. A single shared frame is what makes two teams comparable.
- */
-export function toHomeFrame(p: Point, actingTeamId: number, homeTeamId: number): Point {
-  return actingTeamId === homeTeamId ? p : flipFrame(p);
-}
-
 export function distance(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }

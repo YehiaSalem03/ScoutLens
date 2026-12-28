@@ -476,9 +476,6 @@ export function parseNdjsonLine<T extends { type: string }>(line: string): T | n
   return null;
 }
 
-export const parseInvestigateLine = (line: string): InvestigateEvent | null =>
-  parseNdjsonLine<InvestigateEvent>(line);
-
 /**
  * POSTs `body` and calls `onEvent` for each NDJSON line as it arrives. Resolves when the stream
  * ends; throws ApiError for a non-200 start (unknown id, throttled) and rethrows an abort so the

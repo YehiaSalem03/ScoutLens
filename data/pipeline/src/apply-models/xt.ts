@@ -4,7 +4,8 @@
  * Design position: the grid is a 12 x 8 table of numbers exported by data/ml (ml/xt). The
  * cell lookup here is the same arithmetic as `cell_index` in Python, and `xtAddedSql`
  * generates the same arithmetic for DuckDB so the value is computed at INSERT time (one pass
- * over ~650k moves, no row-by-row UPDATE). A test pins the SQL to this function; a one-cell
+ * over ~650k moves, no row-by-row UPDATE). A test pins the SQL to a plain TypeScript version of
+ * the same rules; a one-cell
  * drift between them would shift every value without failing anything else.
  *
  * `xt_added` rules (docs/PLAN.md s9): a successful pass or carry gets xT(end) - xT(start); a
@@ -27,15 +28,6 @@ export interface XtGrid {
   values: number[][];
 }
 
-export interface XtEventInput {
-  type: string;
-  outcome: string | null;
-  x: number | null;
-  y: number | null;
-  end_x: number | null;
-  end_y: number | null;
-}
-
 export async function loadXtGrid(dir: string = XT_EXPORT_DIR): Promise<XtGrid> {
   const grid = JSON.parse(await readFile(join(dir, 'xt_grid.json'), 'utf8')) as XtGrid;
   if (grid.values.length !== grid.w || grid.values.some((r) => r.length !== grid.l))
@@ -55,14 +47,6 @@ export function xtValue(grid: XtGrid, x: number, y: number): number {
   return (grid.values[Math.floor(cell / grid.l)] as number[])[cell % grid.l] as number;
 }
 
-/** `events.xt_added` for one event (see the module header for the rules). */
-export function xtAdded(grid: XtGrid, e: XtEventInput): number | null {
-  if (e.type !== 'Pass' && e.type !== 'Carry') return null;
-  if (e.type === 'Pass' && e.outcome !== 'Complete') return 0;
-  if (e.x === null || e.y === null || e.end_x === null || e.end_y === null) return null;
-  return xtValue(grid, e.end_x, e.end_y) - xtValue(grid, e.x, e.y);
-}
-
 function cellSql(grid: XtGrid, x: string, y: string): string {
   const col = `least(greatest(floor((${x} / ${grid.pitch.length.toFixed(1)}) * ${grid.l})::INTEGER, 0), ${grid.l - 1})`;
   const row = `least(greatest(floor((${y} / ${grid.pitch.width.toFixed(1)}) * ${grid.w})::INTEGER, 0), ${grid.w - 1})`;
@@ -70,7 +54,7 @@ function cellSql(grid: XtGrid, x: string, y: string): string {
 }
 
 /**
- * A SQL expression over an `events` row giving `xt_added` exactly as `xtAdded` does. The
+ * A SQL expression over an `events` row giving `xt_added` (rules in the module header). The
  * grid is inlined as a list literal (DuckDB lists are 1-based).
  */
 export function xtAddedSql(grid: XtGrid): string {

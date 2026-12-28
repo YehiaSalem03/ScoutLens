@@ -36,7 +36,8 @@ import { MomentumChart } from './MomentumChart';
 import { Scoreboard } from './Scoreboard';
 import { rollMs } from './ScoreDigits';
 import { SubImpactPanel } from './SubImpact';
-import { parseReplaySpeed, replayUrl, useReplay, type ReplaySource } from './useReplay';
+import { parseReplaySpeed } from './replay-speed';
+import { replayUrl, useReplay, type ReplaySource } from './useReplay';
 
 /**
  * jsdom cannot upgrade NumberFlow's custom element, so the library is a plain element that keeps
