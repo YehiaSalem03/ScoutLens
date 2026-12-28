@@ -25,8 +25,8 @@ import pandas as pd
 from ml.common.bootstrap import bootstrap_draws, paired_difference, summarise_ci
 from ml.common.config import ML_ROOT, load_config
 from ml.common.evaluate import BOOTSTRAP_METRICS, MetricFn, fast_brier, fast_log_loss
+from ml.common.onnx_run import onnx_probability
 from ml.vaep.actions import EVENT_COLUMNS, events_to_actions
-from ml.vaep.export import onnx_probability
 from ml.vaep.features import build_features, fold_of
 from ml.vaep.labels import make_labels
 from ml.xg.data import split_by_match

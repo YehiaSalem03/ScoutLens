@@ -7,13 +7,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from ml.common.onnx_run import onnx_probability as onnx_predict
 from ml.xg.data import open_play_and_set_pieces, penalty_rate, split_by_match
 from ml.xg.evaluate import calibration_table, metrics
 from ml.xg.export import (
     PARITY_TOLERANCE,
     coefficients_payload,
     convert_to_onnx,
-    onnx_predict,
     parity_payload,
 )
 from ml.xg.features import build_spec, encode, feature_names, goal_angle, goal_distance

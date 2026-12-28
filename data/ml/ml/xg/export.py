@@ -9,15 +9,16 @@ with it `data_version`, invalidating every cache by itself.
 
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-import pandas as pd
 from onnxmltools import convert_xgboost
 from onnxmltools.convert.common.data_types import FloatTensorType
+
+from ml.common.frames import json_records
+from ml.common.hashing import short_hash
+from ml.common.onnx_run import ONNX_INPUT_NAME
 
 from .features import GROUP_LABELS, encode
 from .synthetic import make_shots
@@ -25,20 +26,15 @@ from .train import LrModel, TrainedXg, predict_xgb
 
 PARITY_SHOTS = 500
 PARITY_SEED = 20260101
-ONNX_INPUT_NAME = "input"
 ONNX_GRAPH_NAME = "scoutlens_xg_xgboost"
 ONNX_OPSET = 15
 # Max allowed |python - node| for the export (ADR 0005).
 PARITY_TOLERANCE = 1e-5
 
 
-def _hash(payload: bytes) -> str:
-    return hashlib.sha256(payload).hexdigest()[:8]
-
-
 def lr_model_id(lr: LrModel, spec: dict[str, Any]) -> str:
     body = json.dumps({"i": lr.intercept, "w": lr.coefficients.tolist(), "s": spec}, sort_keys=True).encode()
-    return f"xg-lr-{_hash(body)}"
+    return f"xg-lr-{short_hash(body)}"
 
 
 def coefficients_payload(trained: TrainedXg, penalty_rate: float, n_penalties: int, scope: str) -> dict[str, Any]:
@@ -89,18 +85,13 @@ def convert_to_onnx(trained: TrainedXg) -> bytes:
     return onnx_model.SerializeToString()
 
 
-def _json_ready(df: pd.DataFrame) -> list[dict[str, Any]]:
-    out = df.astype(object).where(df.notna(), None)
-    return json.loads(out.to_json(orient="records"))
-
-
 def parity_payload(trained: TrainedXg) -> dict[str, Any]:
     shots = make_shots(PARITY_SHOTS, seed=PARITY_SEED)
     x = encode(shots, trained.spec)
     return {
         "note": "Synthetic shots (no StatsBomb data) with Python reference predictions.",
         "tolerance": PARITY_TOLERANCE,
-        "shots": _json_ready(
+        "shots": json_records(
             shots[
                 [
                     "x",
@@ -137,7 +128,7 @@ def write_exports(
     out.mkdir(parents=True, exist_ok=True)
     coeffs = coefficients_payload(trained, penalty_rate, n_penalties, scope)
     onnx_bytes = convert_to_onnx(trained)
-    xgb_id = f"xg-xgb-{_hash(onnx_bytes)}"
+    xgb_id = f"xg-xgb-{short_hash(onnx_bytes)}"
     (out / "coefficients.json").write_text(json.dumps(coeffs, indent=2) + "\n", encoding="utf-8")
     (out / "model.onnx").write_bytes(onnx_bytes)
     (out / "parity.json").write_text(json.dumps(parity_payload(trained)) + "\n", encoding="utf-8")
@@ -151,14 +142,3 @@ def write_exports(
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return manifest
-
-
-def onnx_predict(onnx_bytes: bytes, x: np.ndarray) -> np.ndarray:
-    import onnxruntime as ort
-
-    sess = ort.InferenceSession(onnx_bytes, providers=["CPUExecutionProvider"])
-    probs = sess.run(None, {ONNX_INPUT_NAME: x.astype(np.float32)})[1]
-    # skl2onnx-style output is a list of {class: prob} dicts or an (N, 2) array depending on the converter.
-    if isinstance(probs, list):
-        return np.array([row[1] for row in probs], dtype=float)
-    return np.asarray(probs)[:, 1].astype(float)

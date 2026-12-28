@@ -152,7 +152,7 @@ def check_vaep() -> tuple[list[str], str]:
 
     import numpy as np
 
-    from ml.vaep.export import onnx_probability
+    from ml.common.onnx_run import onnx_probability
 
     exports = ML_ROOT / "exports" / "vaep"
     manifest = json.loads((exports / "manifest.json").read_text(encoding="utf-8"))

@@ -8,9 +8,10 @@ import pytest
 from helpers import copy_cfg_for_tests
 
 from ml.common.config import load_config
+from ml.common.onnx_run import onnx_probability
 from ml.vaep import pipeline
 from ml.vaep.actions import ACTION_TYPES, OWN_GOAL, SUCCESS, TYPE_ID, events_to_actions
-from ml.vaep.export import onnx_probability, parity_matches, to_onnx
+from ml.vaep.export import parity_matches, to_onnx
 from ml.vaep.features import FEATURE_NAMES, build_features, fold_of, goal_for
 from ml.vaep.labels import action_values, make_labels, priors_from_labels
 from ml.vaep.synthetic import make_events

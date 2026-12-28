@@ -10,13 +10,10 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from ml.casestudy.report import _table
+from ml.common.report_text import pct
 from ml.typetest import rules
 
 VIEW_LABELS = {"vaep": "VAEP (decides the verdict)", "vaep_no_shots": "VAEP without shots"}
-
-
-def _pct(value: float | None) -> str:
-    return "-" if value is None else f"{100 * value:.1f}%"
 
 
 def _league(comp_season: str) -> str:
@@ -53,8 +50,8 @@ def _rates(rows: Sequence[Mapping[str, Any]]) -> list[str]:
                     r["rule"],
                     r["picks"],
                     f"{r['hits']:.1f}" if r["rule"] == "random" else r["hits"],
-                    _pct(r["rate"]),
-                    f"{_pct(r['lo'])} to {_pct(r['hi'])}",
+                    pct(r["rate"]),
+                    f"{pct(r['lo'])} to {pct(r['hi'])}",
                     "-" if r["random_p"] is None else f"{r['random_p']:.3f}",
                     f"{r['hits_played']}/{r['picks_played']}" if "picks_played" in r else "-",
                 )
@@ -63,8 +60,8 @@ def _rates(rows: Sequence[Mapping[str, Any]]) -> list[str]:
         )
         ours = next(r for r in mine if r["rule"] == rules.RULE_TYPES)
         out += [
-            f"types minus {name}: {_pct(ours[f'minus_{name}'])} "
-            f"({_pct(ours[f'minus_{name}_lo'])} to {_pct(ours[f'minus_{name}_hi'])})"
+            f"types minus {name}: {pct(ours[f'minus_{name}'])} "
+            f"({pct(ours[f'minus_{name}_lo'])} to {pct(ours[f'minus_{name}_hi'])})"
             for name in rules.BASELINES
         ]
     return out

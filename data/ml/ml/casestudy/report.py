@@ -10,6 +10,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from ml.casestudy import rules
+from ml.common.report_text import pct
 
 DETAILS = (
     "900-minute check: pools, percentiles, picks, baselines and peers are rebuilt from players with 900+ minutes "
@@ -51,10 +52,6 @@ def _num(value: Any, places: int = 3) -> str:
     return "-" if value is None else f"{value:.{places}f}"
 
 
-def _pct(value: float | None) -> str:
-    return "-" if value is None else f"{100 * value:.1f}%"
-
-
 def _yes(value: bool | None) -> str:
     return "-" if value is None else ("yes" if value else "no")
 
@@ -80,9 +77,9 @@ def _rates(results: Mapping[str, Any]) -> list[str]:
                         r["rule"],
                         r["picks"],
                         _num(r["hits"], 1) if r["rule"] == "random" else r["hits"],
-                        _pct(r["rate"]),
-                        f"{_pct(r['lo'])} to {_pct(r['hi'])}",
-                        _pct(r["random_p"]),
+                        pct(r["rate"]),
+                        f"{pct(r['lo'])} to {pct(r['hi'])}",
+                        pct(r["random_p"]),
                     )
                     for r in rows
                 ],
@@ -90,8 +87,8 @@ def _rates(results: Mapping[str, Any]) -> list[str]:
             ours = next(r for r in rows if r["rule"] == rules.RULE_SCOUTLENS)
             for baseline in rules.BASELINES:
                 out.append(
-                    f"  scoutlens minus {baseline}: {_pct(ours[f'minus_{baseline}'])} "
-                    f"(95% {_pct(ours[f'minus_{baseline}_lo'])} to {_pct(ours[f'minus_{baseline}_hi'])})"
+                    f"  scoutlens minus {baseline}: {pct(ours[f'minus_{baseline}'])} "
+                    f"(95% {pct(ours[f'minus_{baseline}_lo'])} to {pct(ours[f'minus_{baseline}_hi'])})"
                 )
             if check == "without_barely_played":
                 out.append('  For a baseline, "random does as well" draws the number of picks that baseline has left.')
@@ -229,7 +226,7 @@ def render(results: Mapping[str, Any]) -> str:
         f"hit = percentile {results['hit_percentile']}+ among peers.",
         "",
         f"Verdict: {HEADLINES[v['headline']]} Shortlist {'passes' if v['passes'] else 'fails'}.",
-        f"  chance of random doing as well: {_pct(v['random_p'])} ({v['hits_needed']} hits needed)",
+        f"  chance of random doing as well: {pct(v['random_p'])} ({v['hits_needed']} hits needed)",
         f"  beats random {_yes(v['beats_random'])}, goals plus assists {_yes(v['beats_goals_assists'])}, "
         f"most minutes {_yes(v['beats_most_minutes'])}",
         f"  found: {', '.join(names[i] for i in v['found']) or 'none'}; "

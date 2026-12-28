@@ -10,7 +10,6 @@ against the same model without them.
 
 from __future__ import annotations
 
-import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -23,6 +22,8 @@ from sklearn.linear_model import LogisticRegression
 from ml.common.bootstrap import bootstrap_draws, paired_difference, summarise_ci
 from ml.common.config import load_config
 from ml.common.evaluate import evaluate_models, full_metrics, grouped_folds
+from ml.common.frames import json_records
+from ml.common.hashing import short_hash
 from ml.common.learning_curve import learning_curve
 from ml.common.plots import plot_learning_curve, plot_reliability
 from ml.common.tracking import track_run
@@ -230,17 +231,9 @@ def evaluate(
 # ----- export -----
 
 
-def _hash(payload: bytes) -> str:
-    return hashlib.sha256(payload).hexdigest()[:8]
-
-
 def model_id(lr: LrModel, spec: dict[str, Any]) -> str:
     body = json.dumps({"i": lr.intercept, "w": lr.coefficients.tolist(), "s": spec}, sort_keys=True).encode()
-    return f"xgot-lr-{_hash(body)}"
-
-
-def _json_ready(df: pd.DataFrame) -> list[dict[str, Any]]:
-    return json.loads(df.astype(object).where(df.notna(), None).to_json(orient="records"))
+    return f"xgot-lr-{short_hash(body)}"
 
 
 def parity_payload(t: TrainedXgot) -> dict[str, Any]:
@@ -266,7 +259,7 @@ def parity_payload(t: TrainedXgot) -> dict[str, Any]:
     return {
         "note": "Synthetic on-target shots (no StatsBomb data) with Python reference predictions.",
         "tolerance": PARITY_TOLERANCE,
-        "shots": _json_ready(shots[cols]),
+        "shots": json_records(shots[cols]),
         "lr": t.lr.predict(encode_xgot(shots, t.spec)).tolist(),
     }
 

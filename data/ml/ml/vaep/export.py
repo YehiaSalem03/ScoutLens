@@ -14,9 +14,11 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import pandas as pd
 from onnxmltools import convert_xgboost
 from onnxmltools.convert.common.data_types import FloatTensorType
+
+from ml.common.frames import json_records
+from ml.common.onnx_run import ONNX_INPUT_NAME, onnx_probability
 
 from .actions import ACTION_GROUPS, ACTION_TYPES, EVENT_COLUMNS, events_to_actions
 from .features import FEATURE_NAMES, FOLD_MULTIPLIER, build_features, fold_of
@@ -24,7 +26,6 @@ from .labels import action_values
 from .pipeline import TARGETS, CrossFit, VaepData
 from .synthetic import make_events
 
-ONNX_INPUT_NAME = "input"
 ONNX_OPSET = 15
 PARITY_TOLERANCE = 1e-5
 PARITY_SEED = 20260103
@@ -37,21 +38,6 @@ def to_onnx(model: Any, graph_name: str) -> bytes:
     )
     onnx_model.graph.name = graph_name  # the converter's random uuid would change the content hash on every export
     return onnx_model.SerializeToString()
-
-
-def onnx_probability(onnx_bytes: bytes, x: np.ndarray) -> np.ndarray:
-    import onnxruntime as ort
-
-    sess = ort.InferenceSession(onnx_bytes, providers=["CPUExecutionProvider"])
-    probs = sess.run(None, {ONNX_INPUT_NAME: x.astype(np.float32)})[1]
-    if isinstance(probs, list):
-        return np.array([row[1] for row in probs], dtype=float)
-    return np.asarray(probs)[:, 1].astype(float)
-
-
-def _json_rows(df: pd.DataFrame) -> list[dict[str, Any]]:
-    out = df.astype(object).where(df.notna(), None)
-    return json.loads(out.to_json(orient="records"))
 
 
 def parity_matches(k: int) -> int:
@@ -80,8 +66,8 @@ def parity_payload(onnx: dict[str, list[bytes]], priors: dict[str, float], cfg: 
     return {
         "note": "Synthetic events (no StatsBomb data) with the Python reference actions, features, probabilities and values.",
         "tolerance": PARITY_TOLERANCE,
-        "events": _json_rows(ev),
-        "actions": _json_rows(actions),
+        "events": json_records(ev),
+        "actions": json_records(actions),
         "features": [[round(float(v), 10) for v in row] for row in x],
         "folds": fold.tolist(),
         "p_score": p["scores"].tolist(),
