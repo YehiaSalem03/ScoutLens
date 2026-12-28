@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CoercionStats } from '../coerce.ts';
 import { loadRawFixtureMatch } from '../test-support.ts';
-import { periodTimings, standardiseStatsBomb } from './statsbomb.ts';
+import { standardiseStatsBomb } from './statsbomb.ts';
+import { periodTimings } from './statsbomb-minutes.ts';
 
 const A1 = standardiseStatsBomb(loadRawFixtureMatch('a', 9000001), '9001_1');
 const A2 = standardiseStatsBomb(loadRawFixtureMatch('a', 9000002), '9001_1');
