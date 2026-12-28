@@ -5,7 +5,8 @@ import { ApiError, type ChatResponse, type ChatStreamEvent } from '@/lib/api';
 import { CHAT_KEY, chatStore } from '@/lib/storage/chat-store';
 import { makeCard } from '@/test/factories';
 import { ASK_CARD_EVENT, CHAT_TOGGLE_EVENT, askAboutCard } from './chat-events';
-import { ChatPanel, contextFromPath, defaultPersona, startersFor } from './ChatPanel';
+import { contextFromPath, defaultPersona, startersFor } from './chat-context';
+import { ChatPanel } from './ChatPanel';
 import { ToolTrace } from './ToolTrace';
 
 const postChat = vi.fn();
