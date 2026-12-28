@@ -9,6 +9,7 @@ import { TermInfo } from '@/components/ui/TermHint';
 import { strings } from '@/lib/strings';
 import { signed } from './read';
 import type { WaterfallRow } from './Waterfall';
+import { clamp01 } from '@/lib/clamp01';
 
 /** The glossary entry that explains a bridge step, by the step's key from the API. */
 export const STEP_TERMS: Readonly<Record<string, string>> = {
@@ -17,8 +18,6 @@ export const STEP_TERMS: Readonly<Record<string, string>> = {
   goalkeeping_and_opposition_finishing: 'gk_opp_finishing',
   own_goals: 'own_goals',
 };
-
-export const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 
 export function fillFor(row: WaterfallRow): string {
   // Series hues, never status green or red: the total is the third series, a gain the second, a loss the first.

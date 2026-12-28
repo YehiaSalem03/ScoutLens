@@ -13,12 +13,7 @@ import { strings } from '@/lib/strings';
 import { RoleExplorer } from './RoleExplorer';
 import { describeActiveFilters, SimilarList } from './SimilarList';
 import { ErrorState } from '@/components/ui/ErrorState';
-
-function toNumber(value: string): number | null {
-  if (value.trim() === '') return null;
-  const n = Number(value);
-  return Number.isFinite(n) ? n : null;
-}
+import { toNumber } from '@/lib/number-input';
 
 /**
  * Similar-players body. Filters live in the URL; the list refetches on change and keeps the

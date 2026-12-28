@@ -6,7 +6,6 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
-  type Announcements,
   type DragEndEvent,
 } from '@dnd-kit/core';
 import { useQueries, useQuery } from '@tanstack/react-query';
@@ -42,6 +41,7 @@ import { EstimatePanel, type EstimateState } from './EstimatePanel';
 import { Formation } from './Formation';
 import { isOwnPlayer, ShortlistTray, type TrayEntry } from './ShortlistTray';
 import { WhatIfSliders } from './WhatIfSliders';
+import { slotAnnouncements } from '@/components/shortlist/slot-announcements';
 
 /** Quiet period before a slider drag becomes a request. */
 const DEBOUNCE_MS = 200;
@@ -395,17 +395,7 @@ function Lab({
     state = { kind: 'ready', result: estimate.data, stale: estimate.isPlaceholderData };
   else state = { kind: 'loading' };
 
-  const nameOf = (id: unknown) => byKey.get(String(id))?.name ?? 'player';
-  const announcements: Announcements = {
-    onDragStart: ({ active }) => T.announce.pickedUp(nameOf(active.id)),
-    onDragOver: ({ active, over }) =>
-      over ? T.announce.over(nameOf(active.id), String(over.id)) : undefined,
-    onDragEnd: ({ active, over }) =>
-      over
-        ? T.announce.dropped(nameOf(active.id), String(over.id))
-        : T.announce.cancelled(nameOf(active.id)),
-    onDragCancel: ({ active }) => T.announce.cancelled(nameOf(active.id)),
-  };
+  const announcements = slotAnnouncements(T.announce, byKey, (slotId) => slotId);
   function onDragEnd({ active, over }: DragEndEvent) {
     if (over && slotIds.has(String(over.id))) assign(String(active.id), String(over.id));
   }

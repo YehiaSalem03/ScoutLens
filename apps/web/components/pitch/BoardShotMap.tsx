@@ -13,6 +13,7 @@ import { useMarks } from './marks';
 import { Pitch, usePitch } from './Pitch';
 import type { ShotPoint } from './parse';
 import { shotRadius } from './ShotMap';
+import { clamp01 } from '@/lib/clamp01';
 
 /** Where a player's shots are taken on average, in pitch yards; null when there are none. */
 export function averageShotPosition(shots: readonly ShotPoint[]): { x: number; y: number } | null {
@@ -31,7 +32,6 @@ const RING_AFTER = 0.1;
 const RING_SPAN = 0.45;
 
 const settle = cubicBezier(...ease.out);
-const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 /** 0 to 1 as the rain's progress `p` (already eased) goes through the time window [from, to]. */
 function within(p: number, from: number, to: number): number {
   const a = settle(from);

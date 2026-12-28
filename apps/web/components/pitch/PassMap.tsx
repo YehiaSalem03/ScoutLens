@@ -7,6 +7,7 @@ import type { Orientation } from './coords';
 import { useMarks } from './marks';
 import { Pitch, usePitch } from './Pitch';
 import { readPasses, type PassPoint } from './parse';
+import { clamp01 } from '@/lib/clamp01';
 
 const LINE_WIDTH = { progressive: 0.9, normal: 0.45 } as const;
 /** Invisible wider stroke so a thin pass line is still easy to hover. */
@@ -18,8 +19,6 @@ const DRAW_SECONDS = 1.4;
 // Shares of that time (0 to 1): the last animated pass starts at SEQUENCE_SPAN, each takes DRAW_SPAN.
 const SEQUENCE_SPAN = 0.7;
 const DRAW_SPAN = 0.3;
-
-const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 
 /** Line style is the encoding: progressive = solid + thick, incomplete = dashed (not colour alone). */
 function lineStyle(p: PassPoint) {

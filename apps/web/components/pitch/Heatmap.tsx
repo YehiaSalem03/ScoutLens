@@ -7,6 +7,7 @@ import { binRect, type Orientation } from './coords';
 import { useMarks } from './marks';
 import { Pitch } from './Pitch';
 import { DEFAULT_HEAT_GRID, readBins, type HeatBin, type HeatGrid } from './parse';
+import { clamp01 } from '@/lib/clamp01';
 
 /** Opacity range of the single hue: the emptiest drawn cell stays visible, the busiest never fully hides the lines. */
 const MIN_OPACITY = 0.1;
@@ -16,8 +17,6 @@ const FADE_SECONDS = 0.8;
 // Shares of that time (0 to 1): the farthest cell starts at RIPPLE_SPAN, each cell takes FADE_SPAN.
 const RIPPLE_SPAN = 0.6;
 const FADE_SPAN = 0.4;
-
-const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 
 function Cells({
   bins,

@@ -3,15 +3,7 @@
 import { CHAT_PAGE_STARTERS, CHAT_PERSONA_STARTERS } from '@scoutlens/shared';
 import { X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type CSSProperties,
-  type FormEvent,
-} from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Dialog, DialogClose, DialogTitle } from '@/components/ui/Dialog';
 import { Textarea } from '@/components/ui/Input';
@@ -37,6 +29,7 @@ import {
   type AskScope,
 } from './chat-events';
 import { ChatAnswer } from './ChatAnswer';
+import { matchesMedia, useMediaQuery } from '@/lib/use-media-query';
 
 /** Mirrors the API: a question is at most 500 characters and the conversation at most 6 messages. */
 const MAX_QUESTION_CHARS = 500;
@@ -135,16 +128,6 @@ export function focusFrom(detail: AskCardDetail, context: ChatContext | undefine
   };
 }
 
-function subscribeDock(cb: () => void): () => void {
-  if (typeof window.matchMedia !== 'function') return () => undefined;
-  const media = window.matchMedia(DOCK_QUERY);
-  media.addEventListener('change', cb);
-  return () => media.removeEventListener('change', cb);
-}
-function dockedNow(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia(DOCK_QUERY).matches;
-}
-
 /**
  * Scout Desk, the analyst panel. It has no floating button: the top bar, the palette or a page's
  * Ask block fire `CHAT_TOGGLE_EVENT`. At 1280px and up it docks beside the content and pushes it
@@ -171,7 +154,7 @@ export function ChatPanel() {
   const abortRef = useRef<AbortController | null>(null);
   const [chosen, setChosen] = useState<ChatPersona | null>(null);
   const [focus, setFocus] = useState<ChatFocus | null>(null);
-  const docked = useSyncExternalStore(subscribeDock, dockedNow, () => false);
+  const docked = useMediaQuery(DOCK_QUERY);
   const panelId = useId();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -226,7 +209,7 @@ export function ChatPanel() {
   useEffect(() => {
     if (openedOn.current === pathname) return;
     openedOn.current = pathname;
-    if (!dockedNow()) setOpen(false);
+    if (!matchesMedia(DOCK_QUERY)) setOpen(false);
   }, [pathname]);
   // A step that takes a while gets a word of explanation, until something new happens.
   useEffect(() => {

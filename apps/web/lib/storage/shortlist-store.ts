@@ -6,7 +6,8 @@
  * storage once; if what is stored is unreadable the store starts empty and says so rather than
  * throwing, and the unreadable text is left alone until the user's first change replaces it.
  */
-import { createSafeStorage, type SafeStorage } from './safe-storage';
+import { PersistedStore } from './persisted-store';
+import type { SafeStorage } from './safe-storage';
 import {
   EMPTY_SHORTLIST,
   MAX_ENTRIES,
@@ -196,21 +197,8 @@ const SERVER_SNAPSHOT: ShortlistSnapshot = {
   loadWarning: null,
 };
 
-export class ShortlistStore {
-  private storage: SafeStorage | null = null;
-  private snapshot: ShortlistSnapshot | null = null;
-  private readonly listeners = new Set<() => void>();
-
-  constructor(private readonly makeStorage: () => SafeStorage = () => createSafeStorage()) {}
-
-  subscribe = (listener: () => void): (() => void) => {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  };
-
+export class ShortlistStore extends PersistedStore<ShortlistSnapshot> {
   getServerSnapshot = (): ShortlistSnapshot => SERVER_SNAPSHOT;
-
-  getSnapshot = (): ShortlistSnapshot => (this.snapshot ??= this.load());
 
   update(change: (data: ShortlistData) => ShortlistData): void {
     const current = this.getSnapshot();
@@ -225,25 +213,10 @@ export class ShortlistStore {
   }
 
   private commit(data: ShortlistData): void {
-    const storage = this.ensureStorage();
-    storage.setItem(STORAGE_KEY, JSON.stringify(data));
-    this.snapshot = { data, persistent: storage.persistent, loadWarning: null };
-    this.listeners.forEach((l) => l());
+    this.save(STORAGE_KEY, data, (persistent) => ({ data, persistent, loadWarning: null }));
   }
 
-  private ensureStorage(): SafeStorage {
-    if (!this.storage) {
-      this.storage = this.makeStorage();
-      this.storage.onDegrade(() => {
-        if (this.snapshot) this.snapshot = { ...this.snapshot, persistent: false };
-        this.listeners.forEach((l) => l());
-      });
-    }
-    return this.storage;
-  }
-
-  private load(): ShortlistSnapshot {
-    const storage = this.ensureStorage();
+  protected load(storage: SafeStorage): ShortlistSnapshot {
     let data = EMPTY_SHORTLIST;
     let loadWarning: string | null = null;
     const text = storage.getItem(STORAGE_KEY);

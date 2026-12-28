@@ -2,16 +2,7 @@
 
 import NumberFlow from '@number-flow/react';
 import { m, useInView } from 'motion/react';
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { onSplashDone } from '@/components/brand/splash';
 import { ChalkPath } from '@/components/motion/ChalkPath';
 import { GlassLoupe } from '@/components/motion/GlassLoupe';
@@ -21,18 +12,13 @@ import { shotRadius } from '@/components/pitch/ShotMap';
 import { dur, ease, spring } from '@/lib/motion';
 import { strings } from '@/lib/strings';
 import { useFinePointer } from '@/lib/use-fine-pointer';
+import { useMediaQuery } from '@/lib/use-media-query';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { GoalCard } from './GoalCard';
 import type { HeroData, HeroShot } from './hero-data';
 import { goalMouth, heroViewBox, pitchLinePaths } from './pitch-view';
 
 const WIDE = '(min-width: 768px)';
-const subscribeWide = (cb: () => void) => {
-  const mq = window.matchMedia(WIDE);
-  mq.addEventListener('change', cb);
-  return () => mq.removeEventListener('change', cb);
-};
-const readWide = () => window.matchMedia(WIDE).matches;
 
 /** Seconds into the playback: passes begin, then shots. The lines draw from zero. */
 const PASS_AT = 0.6;
@@ -241,7 +227,7 @@ interface Open {
 export function LivePitch({ hero, playerName }: { hero: HeroData; playerName: string }) {
   const reduced = useReducedMotion();
   const fine = useFinePointer();
-  const wide = useSyncExternalStore(subscribeWide, readWide, () => true);
+  const wide = useMediaQuery(WIDE, true);
   const orientation: Orientation = wide ? 'horizontal' : 'vertical';
   const root = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);

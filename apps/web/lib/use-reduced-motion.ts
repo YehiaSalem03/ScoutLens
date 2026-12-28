@@ -1,17 +1,4 @@
-import { useSyncExternalStore } from 'react';
-
-const QUERY = '(prefers-reduced-motion: reduce)';
-
-function subscribe(onChange: () => void): () => void {
-  if (typeof window === 'undefined' || !window.matchMedia) return () => {};
-  const mq = window.matchMedia(QUERY);
-  mq.addEventListener('change', onChange);
-  return () => mq.removeEventListener('change', onChange);
-}
-
-function getSnapshot(): boolean {
-  return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(QUERY).matches;
-}
+import { useMediaQuery } from './use-media-query';
 
 /**
  * True when the visitor asked the OS for reduced motion. For the few custom loops and counters
@@ -23,5 +10,5 @@ function getSnapshot(): boolean {
  * during hydration, then follows the setting, including live changes.
  */
 export function useReducedMotion(): boolean {
-  return useSyncExternalStore(subscribe, getSnapshot, () => false);
+  return useMediaQuery('(prefers-reduced-motion: reduce)');
 }

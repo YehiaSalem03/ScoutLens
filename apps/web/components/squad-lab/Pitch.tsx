@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { PitchLines } from '@/components/team/XiBoard';
+import { PitchLines } from '@/components/pitch/PortraitPitchLines';
 import { cn } from '@/components/ui/cn';
 
 /** Keeps a name readable where it crosses pitch lines: a stroke in the pitch colour under the fill, on a pitch-coloured plate so a line never touches the letters. The padding keeps the clamp from clipping the stroke. */

@@ -4,27 +4,7 @@ import { MagnetToken } from '@/components/ui/MagnetToken';
 import { displayName } from '@/lib/format';
 import type { SquadLineup } from '@/lib/api';
 import { strings } from '@/lib/strings';
-
-/** The pitch in portrait on a 68 x 100 grid: own goal at the bottom, as the lineup coordinates are. */
-export function PitchLines() {
-  const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 0.5 } as const;
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 68 100"
-      preserveAspectRatio="none"
-      className="absolute inset-0 size-full text-line-strong"
-    >
-      <rect x="0.5" y="0.5" width="67" height="99" rx="1" {...line} />
-      <path d="M0.5 50h67" {...line} />
-      <circle cx="34" cy="50" r="9.15" {...line} />
-      <rect x="13.8" y="0.5" width="40.4" height="16" {...line} />
-      <rect x="24.8" y="0.5" width="18.4" height="5.5" {...line} />
-      <rect x="13.8" y="83.5" width="40.4" height="16" {...line} />
-      <rect x="24.8" y="94" width="18.4" height="5.5" {...line} />
-    </svg>
-  );
-}
+import { PitchLines } from '@/components/pitch/PortraitPitchLines';
 
 /** Seconds between one magnet landing and the next, and the latest any of them starts. */
 const DROP_GAP = 0.06;

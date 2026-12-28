@@ -8,7 +8,6 @@ import {
   useDroppable,
   useSensor,
   useSensors,
-  type Announcements,
   type DragEndEvent,
 } from '@dnd-kit/core';
 import { shortName } from '@scoutlens/shared';
@@ -46,6 +45,7 @@ import {
   shadowSlots,
   type ShadowSlot,
 } from './shadow-formations';
+import { slotAnnouncements } from './slot-announcements';
 
 function PitchSlot({
   slot,
@@ -294,17 +294,7 @@ export function ShadowTeam({ data }: { data: ShortlistData }) {
     setSelected(null);
   }
 
-  const nameOf = (id: unknown) => byKey.get(String(id))?.name ?? 'player';
-  const announcements: Announcements = {
-    onDragStart: ({ active }) => T.announce.pickedUp(nameOf(active.id)),
-    onDragOver: ({ active, over }) =>
-      over ? T.announce.over(nameOf(active.id), slotName(String(over.id))) : undefined,
-    onDragEnd: ({ active, over }) =>
-      over
-        ? T.announce.dropped(nameOf(active.id), slotName(String(over.id)))
-        : T.announce.cancelled(nameOf(active.id)),
-    onDragCancel: ({ active }) => T.announce.cancelled(nameOf(active.id)),
-  };
+  const announcements = slotAnnouncements(T.announce, byKey, slotName);
   function onDragEnd({ active, over }: DragEndEvent) {
     if (over && slotIds.has(String(over.id))) assign(String(active.id), String(over.id));
   }

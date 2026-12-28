@@ -5,6 +5,7 @@ import { seriesColor } from '@/lib/chart-theme';
 import { strings } from '@/lib/strings';
 import { MarkTooltip, useMarks } from './marks';
 import { ShapeMark } from './shapes';
+import { TimeAxes } from './TimeAxes';
 
 export interface TimelineShot {
   minute: number;
@@ -73,26 +74,14 @@ export function XgTimeline({ series }: { series: readonly TimelineSeries[] }) {
           {...svgProps}
         >
           <g aria-hidden="true" fontSize={11} fill="var(--chalk-2)">
-            {y.ticks(5).map((t) => (
-              <g key={t}>
-                <line
-                  x1={M.left}
-                  x2={W - M.right}
-                  y1={y(t)}
-                  y2={y(t)}
-                  stroke="var(--line)"
-                  strokeDasharray="3 3"
-                />
-                <text x={M.left - 6} y={y(t)} textAnchor="end" dominantBaseline="middle">
-                  {t}
-                </text>
-              </g>
-            ))}
-            {x.ticks(6).map((t) => (
-              <text key={t} x={x(t)} y={H - M.bottom + 16} textAnchor="middle">
-                {t}'
-              </text>
-            ))}
+            <TimeAxes
+              x={x}
+              y={y}
+              yTicks={5}
+              left={M.left}
+              right={W - M.right}
+              bottom={H - M.bottom}
+            />
           </g>
           {lines.map((l, li) => {
             const color = seriesColor(li);

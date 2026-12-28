@@ -26,7 +26,8 @@ import { MarkTooltip, useMarks } from '@/components/pitch/marks';
 import { TermInfo } from '@/components/ui/TermHint';
 import { strings } from '@/lib/strings';
 import { num, signed, str } from './read';
-import { WaterfallNarrow, STEP_TERMS, clamp01, fillFor } from './WaterfallNarrow';
+import { WaterfallNarrow, STEP_TERMS, fillFor } from './WaterfallNarrow';
+import { clamp01 } from '@/lib/clamp01';
 
 export interface WaterfallRow {
   key: string;

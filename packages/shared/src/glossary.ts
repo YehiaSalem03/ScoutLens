@@ -220,7 +220,8 @@ export const CARD_TERMS: Readonly<Record<string, string>> = {
   shot_map: 'xg',
 };
 
-const norm = (t: string): string =>
+/** Lower case without accents or punctuation, so terms and labels compare. */
+export const normalizeTerm = (t: string): string =>
   t
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
@@ -256,10 +257,10 @@ const STOP = new Set([
  * undefined. Matches the key, the term or an alias exactly first, then a name inside the text.
  */
 export function lookupGlossary(text: string): { key: string; entry: GlossaryEntry } | undefined {
-  const q = norm(text);
+  const q = normalizeTerm(text);
   if (!q) return undefined;
   const names = (key: string, e: GlossaryEntry): string[] =>
-    [key.replace(/_/g, ' '), e.term, ...(e.aliases ?? [])].map(norm).filter(Boolean);
+    [key.replace(/_/g, ' '), e.term, ...(e.aliases ?? [])].map(normalizeTerm).filter(Boolean);
   const all = Object.entries(GLOSSARY);
   for (const [key, e] of all) if (names(key, e).includes(q)) return { key, entry: e };
   const padded = ` ${q} `;

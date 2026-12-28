@@ -7,29 +7,9 @@ import { displayName } from '@/lib/format';
 import { playerHref } from './follow-model';
 import { strings } from '@/lib/strings';
 import { layoutXi } from './xi-layout';
+import { PitchLines } from '@/components/pitch/PortraitPitchLines';
 
 const P = strings.replay.preKickoff;
-
-/** The pitch in portrait on a 68 x 100 grid, the attacking end at the top. */
-function PitchLines() {
-  const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 0.5 } as const;
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 68 100"
-      preserveAspectRatio="none"
-      className="absolute inset-0 size-full text-line-strong"
-    >
-      <rect x="0.5" y="0.5" width="67" height="99" rx="1" {...line} />
-      <path d="M0.5 50h67" {...line} />
-      <circle cx="34" cy="50" r="9.15" {...line} />
-      <rect x="13.8" y="0.5" width="40.4" height="16" {...line} />
-      <rect x="24.8" y="0.5" width="18.4" height="5.5" {...line} />
-      <rect x="13.8" y="83.5" width="40.4" height="16" {...line} />
-      <rect x="24.8" y="94" width="18.4" height="5.5" {...line} />
-    </svg>
-  );
-}
 
 /** Seconds between one magnet landing and the next, the latest any of them starts, and the wait before the away board. */
 const DROP_GAP = 0.06;

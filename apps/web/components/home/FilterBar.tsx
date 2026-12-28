@@ -10,13 +10,7 @@ import { resolveSort } from '@/lib/home-params';
 import { strings } from '@/lib/strings';
 import { useHomeParams } from '@/lib/use-home-params';
 import { TermInfo } from '@/components/ui/TermHint';
-
-/** Parses a numeric input; empty or invalid clears the filter instead of sending NaN. */
-function toNumber(value: string): number | null {
-  if (value.trim() === '') return null;
-  const n = Number(value);
-  return Number.isFinite(n) ? n : null;
-}
+import { toNumber } from '@/lib/number-input';
 
 /** Clearing the position also clears the criteria, which the API only accepts with a position. */
 const LEAVE_POSITION = {

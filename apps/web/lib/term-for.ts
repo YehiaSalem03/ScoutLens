@@ -1,4 +1,4 @@
-import { METRICS_CATALOG } from '@scoutlens/shared';
+import { METRICS_CATALOG, normalizeTerm } from '@scoutlens/shared';
 import { GLOSSARY } from '@/lib/glossary';
 
 /**
@@ -24,14 +24,6 @@ const JARGON_METRIC_IDS: ReadonlySet<string> = new Set([
   'switches',
 ]);
 
-const norm = (t: string): string =>
-  t
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-
 /** Words a label adds to a term without changing it ("xG for", "xG against", "xG per 90"). */
 const TAIL = /\s(for|against|per 90|total|difference|added)$/;
 
@@ -41,7 +33,7 @@ function buildIndex(): Map<string, string> {
   const byName = new Map<string, string>();
   const metricIds = new Set(METRICS_CATALOG.map((m) => m.id));
   const add = (name: string, key: string) => {
-    const n = norm(name);
+    const n = normalizeTerm(name);
     if (n && !byName.has(n)) byName.set(n, key);
   };
   for (const [key, entry] of Object.entries(GLOSSARY)) {
@@ -62,7 +54,7 @@ function buildIndex(): Map<string, string> {
  */
 export function termForLabel(label: string): string | undefined {
   index ??= buildIndex();
-  const n = norm(label);
+  const n = normalizeTerm(label);
   return index.get(n) ?? index.get(n.replace(TAIL, ''));
 }
 

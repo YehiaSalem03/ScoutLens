@@ -3,11 +3,11 @@
  * value themselves: a float age, a `DM_CM` code or a legal name in a tight column all came from
  * a screen doing its own formatting.
  */
-import { POSITION_GROUPS, type PositionGroupId } from '@scoutlens/shared';
+import { displayName, POSITION_GROUPS, type PositionGroupId } from '@scoutlens/shared';
 import { fixed, signed } from './number-text';
 import { strings } from './strings';
 
-export { signed };
+export { displayName, signed };
 
 const DASH = '–';
 
@@ -32,12 +32,6 @@ export function slotName(slotId: string): string {
   const m = /^([A-Z_]+?)(\d*)$/.exec(slotId);
   if (!m || !m[1] || !isPositionGroup(m[1])) return slotId;
   return m[2] ? `${strings.positions[m[1]]} ${m[2]}` : strings.positions[m[1]];
-}
-
-/** What a person calls the player: the nickname when there is one, else the legal name. */
-export function displayName(p: { name: string; nickname?: string | null }): string {
-  const nick = p.nickname?.trim();
-  return nick ? nick : p.name;
 }
 
 /** A per-90 figure with its unit once: rates carry `%`, counts read "3.87 per 90". */
