@@ -210,7 +210,9 @@ overloaded both hang, and asking hydrogen after helium only made the reader wait
 20. Hydrogen is asked once helium's day is used up, which takes no time to find out. A rewrite after a failed check goes back to the model that wrote the
 draft. Preparing starter answers still goes through the whole list, as nobody is waiting.
 
-**Thinking.** `medium` when Qwen writes, none when it looks things up, which has to be quick. Groq puts
+**Thinking.** `low` when Qwen writes, none when it looks things up, which has to be quick. It started at
+`medium`, but one live answer then took three requests, one of them cut off at the output limit. The
+index puts low at 16, a little under medium. Groq puts
 the thinking in the reply unless `reasoning_format` is `hidden`.
 
 **Limits.** Groq's free plan allows Qwen 100 requests and 200,000 tokens a day, and 8,000 tokens a

@@ -116,7 +116,7 @@ describe('thinking level', () => {
 
   it('lets Qwen think when it writes an answer, out of sight, and never in a lookup', () => {
     const qwen = (role: LlmRole) => modelProfile('groq', 'qwen/qwen3.8-27b', role);
-    expect(qwen('write')).toMatchObject({ reasoningEffort: 'medium', reasoningFormat: 'hidden' });
+    expect(qwen('write')).toMatchObject({ reasoningEffort: 'low', reasoningFormat: 'hidden' });
     expect(qwen('lookup').reasoningEffort).toBe('none');
     expect(qwen('lookup').reasoningFormat).toBeUndefined();
   });

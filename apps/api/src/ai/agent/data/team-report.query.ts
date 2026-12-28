@@ -8,6 +8,7 @@
 import { blockMarks } from './block-marks';
 import {
   formationLabel,
+  TUNABLES,
   type Band,
   type PositionGroupId,
   type RatingGroupId,
@@ -49,6 +50,17 @@ const KEY_PLAYERS = 3;
 export function direction(value: number): string {
   if (value === 0) return 'neither way';
   return value > 0 ? 'in their favour' : 'against them';
+}
+
+/**
+ * Which part moved the results more. Below the gap the team page calls out, neither did: naming a
+ * part anyway had a model blame a whole season on 1.4 goals of finishing.
+ */
+export function largerPart(finishing: number, goalkeeping: number): string {
+  const [own, other] = [Math.abs(finishing), Math.abs(goalkeeping)];
+  if (Math.max(own, other) < TUNABLES.teamView.finishingActionGoals.value)
+    return 'neither: both are too small to explain the season';
+  return own >= other ? 'their own finishing' : 'goalkeeping and opponent finishing';
 }
 
 interface SumRow {
@@ -147,10 +159,7 @@ export async function teamReport(db: Db, args: TeamReportArgs): Promise<DataOutc
             b.goalkeepingAndOppositionFinishing,
             'goalkeeping and opponent finishing',
           ),
-          larger_part:
-            Math.abs(b.finishing) >= Math.abs(b.goalkeepingAndOppositionFinishing)
-              ? 'their own finishing'
-              : 'goalkeeping and opponent finishing',
+          larger_part: largerPart(b.finishing, b.goalkeepingAndOppositionFinishing),
         };
 
   const formations = await db.all<{ formation: string; n: number }>(

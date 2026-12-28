@@ -152,7 +152,8 @@ const GROQ_STRICT_MODELS = ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'];
  * retry loop's `adapt` is the second line of defence for a name this table does not know.
  * gpt-oss needs a reasoning effort of low/medium/high (it rejects "none"); without a low
  * effort it spends the whole output budget on hidden reasoning and returns empty content.
- * Qwen thinks only when it writes an answer: a lookup has to be quick.
+ * Qwen thinks only when it writes an answer: a lookup has to be quick. More than low filled its
+ * output limit before the answer was finished.
  */
 export function modelProfile(provider: ProviderId, model: string, role?: LlmRole): ModelProfile {
   if (model.startsWith('openai/gpt-oss')) {
@@ -166,7 +167,7 @@ export function modelProfile(provider: ProviderId, model: string, role?: LlmRole
     if (role === 'write') {
       return {
         tokenParam: 'max_completion_tokens',
-        reasoningEffort: 'medium',
+        reasoningEffort: 'low',
         reasoningFormat: 'hidden',
         strictSchema: false,
       };
