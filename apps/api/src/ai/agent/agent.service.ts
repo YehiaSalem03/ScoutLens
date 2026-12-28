@@ -1,5 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { TUNABLES } from '@scoutlens/shared';
+import { APP_CONFIG } from '../../config/config.module';
+import type { Env } from '../../config/env';
 import { CompareService } from '../../compare/compare.service';
 import { MatchesService } from '../../matches/matches.service';
 import { PlayersService } from '../../players/players.service';
@@ -11,6 +13,7 @@ import { LlmClient } from '../llm/llm-client';
 import { KnownNamesService } from '../narration/known-names.service';
 import { Limiter } from '../narration/limiter';
 import type { KnownName } from '../grounding/validator';
+import type { ToolTrace } from './agent-state';
 import { servedResponse, SavedAnswers } from './answer-store';
 import {
   runChat,
@@ -19,6 +22,7 @@ import {
   type ChatResult,
   type LoopMode,
 } from './chat-loop';
+import { replaySteps, savedPauseMs, type Pace } from './pace';
 import type { AgentDeps } from './tools';
 import type { ChatEvent, ChatRequestDto, ChatResponse } from './chat.schemas';
 import { ScoutDataService } from './data/scout-data.service';
@@ -48,22 +52,32 @@ export class AgentService {
     @Inject(MatchesService) private readonly matches: MatchesService,
     @Inject(ScoutDataService) private readonly data: ScoutDataService,
     @Inject(SavedAnswers) private readonly saved: SavedAnswers,
+    @Inject(APP_CONFIG) private readonly env: Env,
   ) {}
 
   async chat(body: ChatRequestDto): Promise<ChatResponse> {
-    return (await this.turn(body)).response;
+    const { response, ready } = await this.turn(body);
+    if (ready) await this.pace(response);
+    return response;
+  }
+
+  /** Gives a saved answer the pace of a live one (see pace.ts), unless the pause is off. */
+  async pace(response: ChatResponse, pace: Pace = {}): Promise<void> {
+    if (this.env.AI_SAVED_PAUSE) await replaySteps(response.tools_used, savedPauseMs(), pace);
   }
 
   /**
    * One turn: the saved answer when there is one, else the loop, whose checked first answer is
-   * saved. `cause` says why no model's words are shown, for `ai:warm`.
+   * saved. `cause` says why no model's words are shown, for `ai:warm`; `ready` is true when the
+   * saved answer was given without running the loop.
    */
   async turn(
     body: ChatRequestDto,
     mode: LoopMode = {},
-  ): Promise<{ response: ChatResponse; cause: ChatFallbackCause | null }> {
+  ): Promise<{ response: ChatResponse; cause: ChatFallbackCause | null; ready: boolean }> {
     const found = await this.saved.find(body);
-    if (found?.serve && found.hit) return { response: servedResponse(found.hit), cause: null };
+    if (found?.serve && found.hit)
+      return { response: servedResponse(found.hit), cause: null, ready: true };
     const result = await this.withLoopDeps((deps) =>
       runChat({
         ...deps,
@@ -79,8 +93,8 @@ export class AgentService {
     if (found && result.source === 'ai') this.saved.save(found, body, result, response);
     // Asking a lighter answer's question again failed: the checked one still stands.
     else if (found?.hit)
-      return { response: servedResponse(found.hit), cause: result.fallbackCause };
-    return { response, cause: result.fallbackCause };
+      return { response: servedResponse(found.hit), cause: result.fallbackCause, ready: false };
+    return { response, cause: result.fallbackCause, ready: false };
   }
 
   /**
@@ -95,22 +109,24 @@ export class AgentService {
   ): Promise<void> {
     emit({ type: 'start' });
     let n = 0;
+    const progress = {
+      aborted,
+      onWriting: () => emit({ type: 'writing' }),
+      onStep: (step: ToolTrace) => {
+        n += 1;
+        emit({
+          type: 'step',
+          n,
+          tool: step.tool,
+          handle: step.handle,
+          ok: step.ok,
+          note: step.note,
+        });
+      },
+    };
     try {
-      const { response } = await this.turn(body, {
-        aborted,
-        onWriting: () => emit({ type: 'writing' }),
-        onStep: (step) => {
-          n += 1;
-          emit({
-            type: 'step',
-            n,
-            tool: step.tool,
-            handle: step.handle,
-            ok: step.ok,
-            note: step.note,
-          });
-        },
-      });
+      const { response, ready } = await this.turn(body, progress);
+      if (ready) await this.pace(response, progress);
       emit({ type: 'answer', response });
     } catch (e) {
       this.logger.error(`streamed chat failed: ${String(e)}`);

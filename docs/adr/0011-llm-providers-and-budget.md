@@ -225,3 +225,27 @@ above about rotating Google's keys applies to Groq's too.
 50 requests a day, but its best free model had not answered in a week. Cloudflare's daily allowance
 covers about 15 answers. NVIDIA's free terms are for testing only and Cohere's for evaluation. GitHub
 Models has closed, and Cerebras now needs a card.
+
+## Update 2026-12-28 (later): an answer prepared for every suggested question
+
+**Why.** The free models allow few answers a day, and the questions the app itself offers are the
+ones pressed most.
+
+**What is prepared.** Every question the app suggests has a saved answer: the starters of each
+persona, the three questions on each team's and each player's page, the three of the Investigate tab,
+the one on Home, and every "Ask next" button under a prepared answer. They were written by Claude
+from the results of the app's own tools, and each went through the same answer check as a live one.
+They live in `data/ai_answers/<data_version>.json`, outside the repository (ADR 0007).
+
+**One question, one answer.** "How is this player doing this season?" on a player's page and "How is
+<name> playing?" anywhere else share one answer (`standing-questions.ts`). Only the app's own
+wordings with a full name are recognised. Any other wording goes to a model as before.
+
+**The pace of a live answer.** A saved answer comes after 2 to 5 seconds. The lookups it rests on are
+shown first, then "writing" (`pace.ts`). The response still carries `saved: true`.
+`AI_SAVED_PAUSE=false` gives it at once.
+
+**Limits.** A saved answer costs none of the visitor's daily questions, and 20 a minute are allowed.
+
+**Caveat.** A new data version, or a change to the chat briefs, retires the prepared answers. The app
+then asks a model again until new ones are written.

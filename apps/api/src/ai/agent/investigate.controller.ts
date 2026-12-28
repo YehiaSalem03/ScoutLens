@@ -13,7 +13,7 @@ import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { TUNABLES } from '@scoutlens/shared';
 import type { Request, Response } from 'express';
-import { AiQuestion } from '../../common/rate-limits';
+import { AiQuestion, modelLimit } from '../../common/rate-limits';
 import { StreamRegistry } from '../../common/stream-registry';
 import { TeamsService } from '../../teams/teams.service';
 import { InvestigateRequestDto, type InvestigateEvent } from './investigate.schemas';
@@ -44,7 +44,9 @@ export class InvestigateController {
   @Post('investigate')
   @AiQuestion()
   @HttpCode(200)
-  @Throttle({ default: { limit: TUNABLES.ai.investigatePerMin.value, ttl: ONE_MINUTE_MS } })
+  @Throttle({
+    default: { limit: modelLimit(TUNABLES.ai.investigatePerMin.value), ttl: ONE_MINUTE_MS },
+  })
   @ApiOkResponse({
     description:
       'NDJSON stream. Events: {type:"start"}, {type:"step", n, tool, handle, ok, note} per tool call, then one {type:"answer", response} (same shape as POST /ai/chat) or {type:"error", message}.',

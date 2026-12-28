@@ -11,6 +11,7 @@ import { SetMetadata, type ExecutionContext } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
 import type { ThrottlerModuleOptions } from '@nestjs/throttler';
 import type { Request } from 'express';
+import { CHAT_LIMITS } from '../ai/limits';
 import type { Env } from '../config/env';
 
 const AI_QUESTION = 'scoutlens:ai-question';
@@ -28,6 +29,15 @@ type Marked = Request & { [NO_MODEL_NEEDED]?: boolean };
 export function markNoModelNeeded(req: Request): void {
   (req as Marked)[NO_MODEL_NEEDED] = true;
 }
+
+const needsNoModel = (context: ExecutionContext): boolean =>
+  context.switchToHttp().getRequest<Marked>()[NO_MODEL_NEEDED] === true;
+
+/** A model route's limit a minute. A saved answer makes no model call, so it gets more room. */
+export const modelLimit =
+  (perMinute: number) =>
+  (context: ExecutionContext): number =>
+    needsNoModel(context) ? Math.max(perMinute, CHAT_LIMITS.savedPerMin.value) : perMinute;
 
 function isOwnWebRequest(env: Env, context: ExecutionContext): boolean {
   const req = context.switchToHttp().getRequest<Request>();
@@ -58,7 +68,7 @@ export function throttlerOptions(env: Env, reflector: Reflector): ThrottlerModul
         // With the AI off, describe search still answers by rules, which cost nothing to count.
         skipIf: (context) =>
           !env.AI_ENABLED ||
-          context.switchToHttp().getRequest<Marked>()[NO_MODEL_NEEDED] === true ||
+          needsNoModel(context) ||
           !reflector.getAllAndOverride<boolean>(AI_QUESTION, [
             context.getHandler(),
             context.getClass(),

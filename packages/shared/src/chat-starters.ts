@@ -1,9 +1,9 @@
 /**
  * The starter questions of Scout Desk.
  *
- * Design position: one list for the web, which shows them, and for `ai:warm`, which answers them
- * ahead of time. A saved answer is found by the question's words, so two copies that drift apart
- * would leave a starter unprepared. Each one must be answerable with the chat's tools.
+ * Design position: one list for the web, which shows them, and for the API, which prepares answers
+ * to them ahead of time. A saved answer is found by the question's words, so two copies that drift
+ * apart would leave a starter unprepared. Each one must be answerable with the chat's tools.
  */
 
 /** Three per persona, shown on a page with nothing of its own to ask about. */
@@ -43,3 +43,10 @@ export const CHAT_PAGE_STARTERS = {
     'How is this team creating chances?',
   ],
 } as const;
+
+/** On a team page's Investigate tab. */
+export const INVESTIGATE_STARTERS = [
+  'Where did the season change?',
+  'Did the results follow the chances?',
+  'Is the home and away form different?',
+] as const;

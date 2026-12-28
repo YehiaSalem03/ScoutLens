@@ -102,6 +102,13 @@ cd /srv/scoutlens && sha256sum -c scoutlens.duckdb.sha256
 chmod 644 scoutlens.duckdb && mv scoutlens.duckdb data/build/
 ```
 
+The answers prepared for the suggested questions are a separate file, named after the data version. Without it those questions use the AI, or its built-in text when the AI is off. They are used only while `AI_ENABLED=true`.
+
+```sh
+ssh ubuntu@SERVER mkdir -p /srv/scoutlens/data/ai_answers
+scp ../ai_answers/*.json ubuntu@SERVER:/srv/scoutlens/data/ai_answers/
+```
+
 ### 4. Start it
 
 ```sh

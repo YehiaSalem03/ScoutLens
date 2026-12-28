@@ -3,7 +3,7 @@
  * i18n layer would replace. Functions take the values they interpolate so call sites cannot
  * build a sentence by concatenation.
  */
-import { CHAT_PERSONA_STARTERS, ordinal } from '@scoutlens/shared';
+import { CHAT_PERSONA_STARTERS, INVESTIGATE_STARTERS, ordinal } from '@scoutlens/shared';
 import { signed } from './number-text';
 
 /** "58th minute"; a shot in the first minute (minute 0) is the "first minute", not the 0th. */
@@ -1309,11 +1309,7 @@ export const strings = {
       noAnswer: 'The stream ended without an answer.',
       caveatLabel: 'Limits on this answer',
       unavailable: (reason: string) => `AI is off: ${reason}`,
-      suggestions: [
-        'Where did the season change?',
-        'Did the results follow the chances?',
-        'Is the home and away form different?',
-      ],
+      suggestions: INVESTIGATE_STARTERS,
     },
   },
   methods: {

@@ -21,6 +21,7 @@ import { AppModule } from '../src/app.module';
 import { loadEnv } from '../src/config/env';
 import { configureApp } from '../src/configure-app';
 import { DuckDbService } from '../src/data/duckdb.service';
+import { resolveComp } from '../src/ai/agent/data/resolve';
 import {
   starterRequests,
   strongLeft,
@@ -63,6 +64,7 @@ async function start(
     GEMINI_API_KEY_2: 'test-key-2',
     LLM_MODEL_LIMITS: LIMITS,
     LLM_MAX_RETRIES: '0',
+    AI_SAVED_PAUSE: 'false',
     ...options.env,
   });
   const complete = async (req: TransportRequest): Promise<TransportResponse> => {
@@ -188,6 +190,75 @@ describe('a saved answer', () => {
     expect(await saved.list()).toEqual([]);
     const after = await post(app, 'Who stands out up front?').expect(200);
     expect(after.body.saved).toBeUndefined();
+  });
+});
+
+describe('a suggested question', () => {
+  const events = (text: string) =>
+    text
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as { type: string; response?: { saved?: boolean; text: string } });
+  const names = (app: INestApplication) =>
+    app.get(DuckDbService).withConnection((db) =>
+      db.all<{ id: number; name: string }>(
+        `SELECT DISTINCT s.player_id AS id, p.name FROM player_season s JOIN players p USING (player_id)
+           WHERE p.name IS NOT NULL ORDER BY id LIMIT 1`,
+      ),
+    );
+
+  it('is answered once for its page and for its name', async () => {
+    const app = await start();
+    const [player] = await names(app);
+    const first = await request(app.getHttpServer())
+      .post('/ai/chat')
+      .send({
+        messages: [{ role: 'user', content: 'How is this player doing this season?' }],
+        context: { view: 'player', id: Number(player?.id) },
+        persona: 'scouting',
+      })
+      .expect(200);
+    expect(first.body.insight_source).toBe('ai');
+    calls = [];
+    const named = await post(app, `How is ${player?.name} playing?`).expect(200);
+    expect(named.body).toMatchObject({ saved: true, text: first.body.text });
+    expect(calls).toEqual([]);
+  });
+
+  it('keeps a checked investigation, and may be pressed more often than a live one', async () => {
+    const app = await start();
+    const duck = app.get(DuckDbService);
+    const [team] = await teamIds(duck);
+    const comp = await duck.withConnection((db) => resolveComp(db));
+    // The team page names its season in every request; a request without it is the same one.
+    const go = (extra: { comp?: string; question?: string | undefined } = { comp }) =>
+      request(app.getHttpServer())
+        .post('/ai/investigate')
+        .send({ team_id: team, question: 'Where did the season change?', ...extra })
+        .expect(200);
+    const first = events((await go()).text).at(-1);
+    expect(first?.response?.saved).toBeUndefined();
+    calls = [];
+    for (let i = 0; i < 4; i += 1) {
+      const again = events((await go(i % 2 ? { question: undefined } : { comp })).text).at(-1);
+      expect(again?.response).toMatchObject({ saved: true, text: first?.response?.text });
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it('takes two to five seconds and shows the writing, as a live answer does', async () => {
+    const app = await start({ env: { AI_SAVED_PAUSE: 'true' } });
+    await post(app, 'Who stands out up front?').expect(200);
+    const began = Date.now();
+    const res = await request(app.getHttpServer())
+      .post('/ai/chat/stream')
+      .send(body('Who stands out up front?'))
+      .expect(200);
+    const took = Date.now() - began;
+    expect(took).toBeGreaterThanOrEqual(1_950);
+    expect(took).toBeLessThan(6_500);
+    expect(events(res.text).map((e) => e.type)).toEqual(['start', 'writing', 'answer']);
+    expect(events(res.text).at(-1)?.response?.saved).toBe(true);
   });
 });
 

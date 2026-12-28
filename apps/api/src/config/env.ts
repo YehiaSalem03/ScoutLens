@@ -111,6 +111,8 @@ export const envSchema = z.object({
     .default(TUNABLES.replay.maxStreamsPerIp.value),
   /** Master kill switch for the AI layer (PLAN section 10); 0 serves deterministic text only. */
   AI_ENABLED: bool.default(true),
+  /** Give a saved answer after a short pause, at the pace of a live one; off gives it at once. */
+  AI_SAVED_PAUSE: bool.default(true),
   /**
    * Groq and Gemini keys; blank ones are skipped and a provider with none is left out of the chain.
    * Each key is its own rotation slot (`groq#0` for the base key, `groq#N` for `_N`). Secrets: never

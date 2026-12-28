@@ -144,8 +144,20 @@ export const CHAT_LIMITS = {
     provenance: `${DESIGN}more than two notes under an answer go unread.`,
   },
   savedAnswers: {
+    value: 4_000,
+    provenance: `${SAVED}about 15 MB a data version: the 1,900 prepared answers and as many again.`,
+  },
+  savedPerMin: {
+    value: 20,
+    provenance: `${SAVED}a saved answer makes no model call, so a reader may press the suggested questions one after another. Kept out of the shared tunables, which are part of the data version.`,
+  },
+  savedPauseMinMs: {
     value: 2_000,
-    provenance: `${SAVED}about 10 MB a data version, far above the starters and one person's questions.`,
+    provenance: `${SAVED}a saved answer comes at the pace of a quick live one, not all at once.`,
+  },
+  savedPauseMaxMs: {
+    value: 5_000,
+    provenance: `${SAVED}the longest wait worth having for an answer that is already there.`,
   },
   warmStrongReserve: {
     value: 5,

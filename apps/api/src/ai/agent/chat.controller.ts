@@ -14,7 +14,7 @@ import { Throttle } from '@nestjs/throttler';
 import { TUNABLES } from '@scoutlens/shared';
 import type { Request, Response } from 'express';
 import { ZodResponse } from 'nestjs-zod';
-import { AiQuestion } from '../../common/rate-limits';
+import { AiQuestion, modelLimit } from '../../common/rate-limits';
 import { StreamRegistry } from '../../common/stream-registry';
 import { AgentService } from './agent.service';
 import { ChatRequestDto, ChatResponseDto, type ChatEvent, type ChatResponse } from './chat.schemas';
@@ -40,7 +40,7 @@ export class ChatController {
   @Post('chat')
   @AiQuestion()
   @HttpCode(200)
-  @Throttle({ default: { limit: TUNABLES.ai.chatPerMin.value, ttl: ONE_MINUTE_MS } })
+  @Throttle({ default: { limit: modelLimit(TUNABLES.ai.chatPerMin.value), ttl: ONE_MINUTE_MS } })
   @ZodResponse({ status: 200, type: ChatResponseDto })
   chat(@Body() body: ChatRequestDto): Promise<ChatResponse> {
     return this.agent.chat(body);
@@ -55,7 +55,9 @@ export class ChatController {
   @Post('chat/stream')
   @AiQuestion()
   @HttpCode(200)
-  @Throttle({ default: { limit: TUNABLES.ai.chatStreamPerMin.value, ttl: ONE_MINUTE_MS } })
+  @Throttle({
+    default: { limit: modelLimit(TUNABLES.ai.chatStreamPerMin.value), ttl: ONE_MINUTE_MS },
+  })
   @ApiOkResponse({
     description:
       'NDJSON stream. Events: {type:"start"}, {type:"step", n, tool, handle, ok, note} per tool call, {type:"writing"}, then one {type:"answer", response} (same shape as POST /ai/chat) or {type:"error", message}.',

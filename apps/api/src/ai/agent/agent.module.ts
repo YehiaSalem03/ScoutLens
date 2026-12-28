@@ -38,6 +38,7 @@ export class AgentModule implements NestModule {
       .forRoutes(
         { path: 'ai/chat', method: RequestMethod.POST },
         { path: 'ai/chat/stream', method: RequestMethod.POST },
+        { path: 'ai/investigate', method: RequestMethod.POST },
       );
   }
 }

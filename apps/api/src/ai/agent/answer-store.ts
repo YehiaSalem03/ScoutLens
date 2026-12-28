@@ -18,16 +18,22 @@ import { mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSyn
 import { join, resolve } from 'node:path';
 import { Inject, Injectable, Logger, type NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
+import { INVESTIGATE_STARTERS } from '@scoutlens/shared';
 import { z } from 'zod';
 import { markNoModelNeeded } from '../../common/rate-limits';
 import { APP_CONFIG } from '../../config/config.module';
 import type { ChatResult } from './chat-loop';
 import type { Env } from '../../config/env';
 import { DataVersionService } from '../../data/data-version.service';
+import { DuckDbService } from '../../data/duckdb.service';
 import { CHAT_LIMITS, STRONG_MODELS } from '../limits';
 import { LlmClient } from '../llm/llm-client';
 import { sanitiseUserText } from '../narration/prompt';
 import { lookupBrief, writerBrief } from './brief';
+import { resolveComp } from './data/resolve';
+import { DEFAULT_QUESTION, INVESTIGATE_BRIEF, INVESTIGATE_WRITING } from './investigate-loop';
+import { investigateRequestSchema, type InvestigateRequestDto } from './investigate.schemas';
+import { foldName, standingRequest, type Subjects } from './standing-questions';
 import {
   chatRequestSchema,
   chatResponseSchema,
@@ -52,6 +58,9 @@ export const ANSWER_VERSION = sha([
   writerBrief(true),
   ...PERSONAS.map((p) => [personaLookup(p), personaSuffix(p)]),
 ]);
+
+/** The same for investigations, which have a brief of their own. */
+export const INVESTIGATE_VERSION = sha([1, ANSWER_VERSION, INVESTIGATE_BRIEF, INVESTIGATE_WRITING]);
 
 /** Written by a model that is not one of the strong ones. Words written by code are not light. */
 export function isLight(model: string | null): boolean {
@@ -96,6 +105,18 @@ export function answerKey(
       : null,
     dataVersion,
     answerVersion,
+  ]);
+}
+
+/** The key of an investigation's saved answer. An empty box asks the question it shows as a hint. */
+export function investigateKey(body: InvestigateRequestDto, dataVersion: string): string {
+  return sha([
+    'investigate',
+    body.team_id,
+    body.comp ?? null,
+    normaliseQuestion(body.question?.trim() || INVESTIGATE_STARTERS[0]),
+    dataVersion,
+    INVESTIGATE_VERSION,
   ]);
 }
 
@@ -245,40 +266,113 @@ function pageName(body: ChatRequestDto): string {
   return `${[page.view, ...ids].join(' ')}${card}`;
 }
 
+/** Who the questions can name: the players and teams of the season the pages show. */
+async function readSubjects(duck: DuckDbService): Promise<Subjects> {
+  return duck.withConnection(async (db) => {
+    const comp = await resolveComp(db);
+    const players = await db.all<{ player_id: number; name: string; nickname: string | null }>(
+      `SELECT DISTINCT player_id, p.name, p.nickname
+         FROM player_season s JOIN players p USING (player_id)
+        WHERE s.comp_season = ? AND p.name IS NOT NULL`,
+      [comp],
+    );
+    const teams = await db.all<{ team_id: number; name: string }>(
+      `SELECT DISTINCT team_id, t.name FROM team_season s JOIN teams t USING (team_id)
+        WHERE s.comp_season = ? AND t.name IS NOT NULL`,
+      [comp],
+    );
+    const ids = new Map<string, Set<number>>();
+    for (const p of players)
+      for (const name of [p.name, p.nickname])
+        if (name)
+          ids.set(foldName(name), (ids.get(foldName(name)) ?? new Set()).add(Number(p.player_id)));
+    return {
+      comp,
+      player: new Map(
+        [...ids].flatMap(([name, [id, other]]) =>
+          id !== undefined && other === undefined ? [[name, id] as const] : [],
+        ),
+      ),
+      team: new Map(teams.map((t) => [foldName(t.name), { id: Number(t.team_id), name: t.name }])),
+    };
+  });
+}
+
 /** The store, wired to the data version and the model lanes. */
 @Injectable()
 export class SavedAnswers {
+  private readonly logger = new Logger('SavedAnswers');
   private readonly store: AnswerStore;
+  private subjects: { version: string; read: Promise<Subjects> } | undefined;
 
   constructor(
     @Inject(APP_CONFIG) private readonly env: Env,
     @Inject(LlmClient) private readonly llm: LlmClient,
     @Inject(DataVersionService) private readonly dataVersion: DataVersionService,
+    @Inject(DuckDbService) private readonly duck: DuckDbService,
   ) {
-    const logger = new Logger('SavedAnswers');
     this.store = new AnswerStore(
       join(resolve(env.DATA_DIR), ANSWER_DIR),
       CHAT_LIMITS.savedAnswers.value,
-      (m) => logger.warn(m),
+      (m) => this.logger.warn(m),
     );
+  }
+
+  private async version(): Promise<string | null> {
+    if (!this.env.AI_ENABLED) return null;
+    try {
+      return await this.dataVersion.get();
+    } catch {
+      return null;
+    }
+  }
+
+  private subjectsOf(version: string): Promise<Subjects> {
+    if (this.subjects?.version !== version) {
+      const read = readSubjects(this.duck);
+      this.subjects = { version, read };
+      read.catch((e: unknown) => {
+        this.subjects = undefined;
+        this.logger.warn(`The names for the prepared answers could not be read: ${String(e)}`);
+      });
+    }
+    return (this.subjects as { read: Promise<Subjects> }).read;
+  }
+
+  private lookUp(version: string, id: string, question: string): Found {
+    const hit = this.store.get(version, id) ?? null;
+    // Only a model that would write the new answer counts: another one being free changes nothing.
+    const better = strongModelsFor(difficultyOf(question, '', 0));
+    const serve = hit !== null && !(hit.light && this.llm.freeNow('write', better));
+    return { id, version, hit, serve };
   }
 
   /** Null when this request has no saved answer and never will. */
   async find(body: ChatRequestDto): Promise<Found | null> {
-    if (!this.env.AI_ENABLED) return null;
-    let version: string;
-    try {
-      version = await this.dataVersion.get();
-    } catch {
-      return null;
+    const version = await this.version();
+    if (version === null) return null;
+    const asked = body.messages.at(-1)?.content ?? '';
+    // A question the app itself offers has one answer, wherever it was pressed.
+    const subjects = await this.subjectsOf(version).catch(() => null);
+    const standing = subjects && standingRequest(body, subjects);
+    const prepared = standing && answerKey(standing, version);
+    if (prepared) {
+      const found = this.lookUp(version, prepared, asked);
+      if (found.hit) return found;
     }
+    // A new answer is filed under the request as it was asked, because it may lean on its page.
     const id = answerKey(body, version);
-    if (id === null) return null;
-    const hit = this.store.get(version, id) ?? null;
-    // Only a model that would write the new answer counts: another one being free changes nothing.
-    const better = strongModelsFor(difficultyOf(body.messages[0]?.content ?? '', '', 0));
-    const serve = hit !== null && !(hit.light && this.llm.freeNow('write', better));
-    return { id, version, hit, serve };
+    return id === null ? null : this.lookUp(version, id, asked);
+  }
+
+  async findInvestigation(body: InvestigateRequestDto): Promise<Found | null> {
+    const version = await this.version();
+    if (version === null) return null;
+    // The team page always names its season; the one the app opens on is the same as none.
+    const subjects = await this.subjectsOf(version).catch(() => null);
+    const same = body.comp !== undefined && body.comp === subjects?.comp;
+    const id = investigateKey(same ? { ...body, comp: undefined } : body, version);
+    return this.lookUp(version, id, body.question ?? DEFAULT_QUESTION);
   }
 
   save(
@@ -301,10 +395,31 @@ export class SavedAnswers {
     });
   }
 
+  saveInvestigation(
+    found: Found,
+    body: InvestigateRequestDto,
+    model: string | null,
+    response: ChatResponse,
+  ): void {
+    this.store.put(found.version, {
+      id: found.id,
+      question: body.question?.trim() || DEFAULT_QUESTION,
+      persona: null,
+      page: `investigate ${body.team_id}`,
+      model,
+      light: isLight(model),
+      saved_at: new Date().toISOString(),
+      answer_version: INVESTIGATE_VERSION,
+      response,
+    });
+  }
+
   /** The answers of the loaded data, those of an older answer version left out. */
   async list(): Promise<StoredAnswer[]> {
     const version = await this.dataVersion.get();
-    return this.store.list(version).filter((a) => a.answer_version === ANSWER_VERSION);
+    return this.store
+      .list(version)
+      .filter((a) => [ANSWER_VERSION, INVESTIGATE_VERSION].includes(a.answer_version));
   }
 
   async forget(id: string): Promise<boolean> {
@@ -322,8 +437,14 @@ export class SavedAnswerMiddleware implements NestMiddleware {
 
   async use(req: Request, _res: Response, next: NextFunction): Promise<void> {
     try {
-      const body = chatRequestSchema.safeParse(req.body);
-      if (body.success && (await this.saved.find(body.data))?.serve) markNoModelNeeded(req);
+      const chat = chatRequestSchema.safeParse(req.body);
+      const team = investigateRequestSchema.safeParse(req.body);
+      const found = chat.success
+        ? await this.saved.find(chat.data)
+        : team.success
+          ? await this.saved.findInvestigation(team.data)
+          : null;
+      if (found?.serve) markNoModelNeeded(req);
     } catch {
       // Counting the question is the safe side.
     }
