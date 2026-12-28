@@ -4,7 +4,8 @@ import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { makePage, makeRow } from '@/test/factories';
-import { ResultsTable, rowMetrics } from './ResultsTable';
+import { rowMetrics } from './result-row';
+import { ResultsTable } from './ResultsTable';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('next/link', () => ({

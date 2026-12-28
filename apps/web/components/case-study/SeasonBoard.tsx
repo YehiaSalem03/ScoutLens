@@ -14,7 +14,8 @@ import { caseStudyStrings } from '@/lib/strings-case-study';
 import { dayLabel, monthLabel } from './format';
 import { RevealLoader } from './RevealLoader';
 import { revealData } from './reveal-timeline';
-import { detailOf, SeasonDrawing, tone } from './SeasonDrawing';
+import { detailOf, SeasonDrawing } from './SeasonDrawing';
+import { tone } from './season-parts';
 import { closingTally, landingOrder } from './story';
 
 const B = caseStudyStrings.board;
