@@ -140,7 +140,7 @@ pnpm turbo lint typecheck test                 # lint, typecheck and unit tests
 pnpm --filter @scoutlens/api test:e2e          # API against the fixture database
 pnpm --filter @scoutlens/web exec playwright install chromium   # once, before the next line
 pnpm --filter @scoutlens/web e2e               # Playwright against built API + web (fixture data)
-pnpm --filter evals run --fixtures             # the offline eval suite
+pnpm --filter evals eval --fixtures             # the offline eval suite
 pnpm gen:client                                # regenerate the typed API client after a schema change
 ```
 
@@ -198,7 +198,7 @@ tests hold each to within 1e-5 of Python on 500 synthetic shots. The other model
 
 ### AI evaluation (offline fixtures)
 
-`pnpm --filter evals run --fixtures` replays 72 questions (66 answered, 6 adversarial ones refused before
+`pnpm --filter evals eval --fixtures` replays 72 questions (66 answered, 6 adversarial ones refused before
 any model call). **These cassettes are scripted, not recordings of a live model**, so the validator and
 tool-selection figures below test the grounding pipeline and the tool policy, not model quality. A live
 run (`--live`) takes a Gemini or a Groq key from the environment. The separate GitHub workflow

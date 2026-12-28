@@ -14,16 +14,44 @@ import { REPO_ROOT } from '../paths.ts';
 export const VAEP_EXPORT_DIR = join(REPO_ROOT, 'data', 'ml', 'exports', 'vaep');
 
 export const ACTION_TYPES = [
-  'pass', 'cross', 'corner', 'free_kick', 'throw_in', 'goal_kick', 'carry', 'take_on', 'shot',
-  'shot_penalty', 'tackle', 'interception', 'clearance', 'block', 'recovery', 'keeper', 'foul',
-  'bad_touch', 'aerial_lost',
+  'pass',
+  'cross',
+  'corner',
+  'free_kick',
+  'throw_in',
+  'goal_kick',
+  'carry',
+  'take_on',
+  'shot',
+  'shot_penalty',
+  'tackle',
+  'interception',
+  'clearance',
+  'block',
+  'recovery',
+  'keeper',
+  'foul',
+  'bad_touch',
+  'aerial_lost',
 ] as const;
 export type ActionType = (typeof ACTION_TYPES)[number];
 
 /** Event types the mapping reads; everything else (receipts, pressures, ...) is not an action. */
 export const ACTION_EVENT_TYPES = [
-  'Pass', 'Carry', 'Dribble', 'Shot', 'Duel', 'Interception', 'Clearance', 'Block', 'Ball Recovery',
-  'Goal Keeper', 'Foul Committed', 'Miscontrol', 'Dispossessed', 'Own Goal Against',
+  'Pass',
+  'Carry',
+  'Dribble',
+  'Shot',
+  'Duel',
+  'Interception',
+  'Clearance',
+  'Block',
+  'Ball Recovery',
+  'Goal Keeper',
+  'Foul Committed',
+  'Miscontrol',
+  'Dispossessed',
+  'Own Goal Against',
 ] as const;
 
 /** The profile group of each action type: how the product splits a player's VAEP. */
@@ -60,7 +88,15 @@ const PASS_TYPE_ACTION: Readonly<Record<string, ActionType>> = {
   'Free Kick': 'free_kick',
 };
 const MOVE_TYPES = new Set<ActionType>([
-  'pass', 'cross', 'corner', 'free_kick', 'throw_in', 'goal_kick', 'carry', 'shot', 'shot_penalty',
+  'pass',
+  'cross',
+  'corner',
+  'free_kick',
+  'throw_in',
+  'goal_kick',
+  'carry',
+  'shot',
+  'shot_penalty',
 ]);
 const SIMPLE: Readonly<Record<string, ActionType>> = {
   Interception: 'interception',
@@ -257,7 +293,7 @@ export function buildFeatures(actions: readonly Action[]): Float64Array {
   const hi = new Int32Array(n);
   const goalsLo = new Float64Array(n);
   const goalsHi = new Float64Array(n);
-  for (let s = 0; s < n; ) {
+  for (let s = 0; s < n;) {
     let e = s;
     let tLo = Infinity;
     let tHi = -Infinity;

@@ -46,10 +46,10 @@ train:
   seed: 20260105
   batch_size: 2048
   max_epochs: 24
-  patience: 3          # epochs without a better validation loss
+  patience: 3 # epochs without a better validation loss
   lr: 0.002
   weight_decay: 0.0001
-  validation_share: 10   # about one training match in ten stops training early (never a test-fold match)
+  validation_share: 10 # about one training match in ten stops training early (never a test-fold match)
   threads: 4
 
 bootstrap:

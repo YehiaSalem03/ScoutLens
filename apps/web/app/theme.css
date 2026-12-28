@@ -62,7 +62,6 @@
   --step-3: 2.2rem;
   --step-4: 3.4rem;
 
-
   /* Motion durations: transform and opacity only; the reduced-motion guard in globals.css makes it instant. */
   --dur-1: 140ms;
   --dur-2: 240ms;
@@ -128,6 +127,7 @@
   --ease-chalk: cubic-bezier(0.65, 0, 0.35, 1);
   /* spring.soft (lib/motion.ts) sampled as a CSS easing, for sheets Radix mounts; checked by lib/motion.test.ts. */
   --dur-spring-soft: 540ms;
+  /* prettier-ignore */
   --ease-spring-soft: linear(0, 0.0458, 0.1511, 0.2806, 0.4129, 0.5357, 0.6428, 0.7324, 0.8046, 0.8612, 0.9043, 0.9363, 0.9595, 0.9758, 0.9869, 0.9941, 0.9987, 1.0013, 1.0027, 1.0032, 1.0032, 1.003, 1.0026, 1.0022, 1);
 }
 

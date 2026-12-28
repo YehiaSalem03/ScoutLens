@@ -10,11 +10,11 @@ data:
   scope: pl1516
 
 labels:
-  horizon: 10          # actions, counting the action itself; windows stop at the end of a period
-  same_phase_seconds: 10   # a previous action older than this adds no prior (socceraction's rule)
+  horizon: 10 # actions, counting the action itself; windows stop at the end of a period
+  same_phase_seconds: 10 # a previous action older than this adds no prior (socceraction's rule)
 
 folds:
-  k: 5                 # fold = hash of the match id, so the TypeScript pipeline can pick the same model
+  k: 5 # fold = hash of the match id, so the TypeScript pipeline can pick the same model
 
 xgb:
   n_estimators: 140
@@ -46,6 +46,6 @@ learning_curve:
   holdout_fold: 0
 
 reliability:
-  min_half_minutes: 450    # same bar as the pipeline's split-half reliability (tunables)
+  min_half_minutes: 450 # same bar as the pipeline's split-half reliability (tunables)
   n_boot: 1000
   seed: 20260104

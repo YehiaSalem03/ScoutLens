@@ -1,4 +1,4 @@
-# Description-search eval cases (PLAN round 5, step 3.4). Run offline by `pnpm --filter evals run --fixtures`.
+# Description-search eval cases (PLAN round 5, step 3.4). Run offline by `pnpm --filter evals eval --fixtures`.
 # `reply` is the scripted model answer (the shape of the endpoint's model schema); a null reply means the
 # route must answer without calling a model (a refusal). `expect` holds the golden filters: only the keys
 # listed are compared. A case may script a number the text does not contain; the golden then shows it dropped.

@@ -10,10 +10,13 @@ data/review
 data/frozen
 data/ml/.venv
 .plan
-ScoutLens_Claude_Code_Planning_Prompt.md
+.claude
+.github/modernize
+*_Prompt.md
 docs
 data/ml/exports
 data/ml/reports
+data/ml/tests/*.json
 data/pipeline/fixtures/synthetic-*
 apps/web/next-env.d.ts
 reports

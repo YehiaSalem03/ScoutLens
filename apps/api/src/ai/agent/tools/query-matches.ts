@@ -22,23 +22,10 @@ const MAX_ROWS = TUNABLES.ai.queryMatchesMaxRows.value;
  * or an expression, so an injected instruction has nothing to execute (PLAN section 10).
  */
 const schema = z.object({
-  team_id: z
-    .number()
-    .int()
-    .positive()
-    .optional()
-    .describe('Team id, if known.'),
+  team_id: z.number().int().positive().optional().describe('Team id, if known.'),
   team_name: z.string().max(80).optional().describe('Team name when the id is unknown.'),
-  comp: z
-    .string()
-    .max(40)
-    .optional()
-    .describe('Competition-season id; default fullest.'),
-  opponent: z
-    .string()
-    .max(80)
-    .optional()
-    .describe('Opponent name contains this.'),
+  comp: z.string().max(40).optional().describe('Competition-season id; default fullest.'),
+  opponent: z.string().max(80).optional().describe('Opponent name contains this.'),
   venue: z.enum(['home', 'away']).optional(),
   result: z.enum(['W', 'D', 'L']).optional().describe('Result for this team.'),
   last_n: z

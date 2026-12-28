@@ -111,7 +111,12 @@ export async function buildVaep(ctx: PlayerCtx): Promise<CardBuilder> {
   }
   const metrics = new Map((await ctx.metrics()).map((m) => [m.metric_id, m]));
   const per90 = (v: number): number => round((v * 90) / ctx.minutes, 3);
-  const row = (id: string, label: string, s: Omit<GroupSum, 'action_group'>, metric: string | null) => ({
+  const row = (
+    id: string,
+    label: string,
+    s: Omit<GroupSum, 'action_group'>,
+    metric: string | null,
+  ) => ({
     group: id,
     label,
     per90: per90(s.total),
@@ -137,7 +142,11 @@ export async function buildVaep(ctx: PlayerCtx): Promise<CardBuilder> {
   const card = new CardBuilder({
     ...base,
     rows,
-    meta: { comp_season: ctx.compSeason, position_group: ctx.positionGroup, minutes: round(ctx.minutes, 0) },
+    meta: {
+      comp_season: ctx.compSeason,
+      position_group: ctx.positionGroup,
+      minutes: round(ctx.minutes, 0),
+    },
   });
   card.note(
     'VAEP values each action by how much it changed the chance that its team scores, or concedes, in the next ten actions. Every value comes from a model that never saw the match.',

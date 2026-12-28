@@ -33,6 +33,7 @@ jobs:
           restore-keys: turbo-lint-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo run lint
+      - run: pnpm format:check
 
   typecheck:
     runs-on: ubuntu-latest
@@ -69,6 +70,8 @@ jobs:
           restore-keys: turbo-test-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo run test
+      - name: Test the repo scripts
+        run: node --test scripts/*.test.mjs apps/web/scripts/lib/*.test.mjs
 
   # Supertest against the real DuckDB built from the synthetic fixture (the e2e suite builds it).
   api-e2e:
@@ -117,6 +120,7 @@ jobs:
           cache-dependency-path: data/ml/requirements.txt
       - run: pip install -r requirements.txt
       - run: ruff check .
+      - run: ruff format --check .
       - run: mypy ml
       - run: python -m pytest
 
@@ -134,7 +138,7 @@ jobs:
   # The invented-number gate (PLAN section 10): the real chat loop, tools, validator and renderer
   # replay recorded model replies against the synthetic fixture DB. No key, no network. Fails on any
   # invented figure, any forbidden phrase, or a stale cassette (a changed brief or tool needs a
-  # re-record: `pnpm --filter evals run --record`).
+  # re-record: `pnpm --filter evals eval:record`).
   evals:
     runs-on: ubuntu-latest
     env:
@@ -150,7 +154,7 @@ jobs:
       - run: pnpm data:build --scope=fixture
       - run: pnpm --filter evals test
       - name: Replay the eval cassettes
-        run: pnpm --filter evals run --fixtures
+        run: pnpm --filter evals eval --fixtures
       - name: Publish the results table
         if: always()
         run: '[ -f evals/results/fixtures.md ] && cat evals/results/fixtures.md >> "$GITHUB_STEP_SUMMARY" || true'

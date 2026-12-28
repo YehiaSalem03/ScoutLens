@@ -2,39 +2,51 @@
 # Reads the built DuckDB (per-match counts), so it needs `pnpm data:build --scope=pl1516` first.
 data:
   duckdb: ../build/scoutlens.duckdb
-  comp_season: "2_27"          # Premier League 2015/16
+  comp_season: '2_27' # Premier League 2015/16
   scope: pl1516
 
-level: 0.8                      # width of every published interval
+level: 0.8 # width of every published interval
 
 fit:
-  min_minutes: 300              # players below this are not used to fit a prior (and are not scored)
-  min_players: 20               # smallest position-group pool a prior is fitted on
+  min_minutes: 300 # players below this are not used to fit a prior (and are not scored)
+  min_players: 20 # smallest position-group pool a prior is fitted on
 
 # Support counts the pipeline keeps only to build rates; they are not published metrics.
-support: [tackles, dribbles_attempted, passes_attempted, passes_completed, passes_attempted_under_pressure, passes_completed_under_pressure,
-          aerial_duels, possession_minutes, possession_share_minutes, crosses_completed]
+support:
+  [
+    tackles,
+    dribbles_attempted,
+    passes_attempted,
+    passes_completed,
+    passes_attempted_under_pressure,
+    passes_completed_under_pressure,
+    aerial_duels,
+    possession_minutes,
+    possession_share_minutes,
+    crosses_completed,
+  ]
 
 # Rate metric -> [numerator count, denominator count]; the catalog's `rate` definitions.
 rates:
   dribble_success_pct: [dribbles_completed, dribbles_attempted]
   pass_completion_pct: [passes_completed, passes_attempted]
-  pass_completion_under_pressure_pct: [passes_completed_under_pressure, passes_attempted_under_pressure]
+  pass_completion_under_pressure_pct:
+    [passes_completed_under_pressure, passes_attempted_under_pressure]
   tackle_win_pct: [tackles_won, tackles]
   aerial_win_pct: [aerials_won, aerial_duels]
   counterpress_pct: [counterpressures, pressures]
   cross_accuracy_pct: [crosses_completed, crosses]
 
 evaluate:
-  min_half_minutes: 150         # each half needs this much play for a player to count (300 minutes in all)
-  long_minutes: 900             # the published per-90 bar; the report splits players above and below it
+  min_half_minutes: 150 # each half needs this much play for a player to count (300 minutes in all)
+  long_minutes: 900 # the published per-90 bar; the report splits players above and below it
   n_boot: 1000
   seed: 20260103
-  squad_lab: [np_goals, xa]     # the two components the Squad lab adds up
+  squad_lab: [np_goals, xa] # the two components the Squad lab adds up
   squad_lab_groups: [CB, FB, DM_CM, AM_W, ST]
 
 finishing:
-  min_shots: 5                  # a player needs this many non-penalty shots to be scored
+  min_shots: 5 # a player needs this many non-penalty shots to be scored
   seed: 20260104
   n_boot: 100
 
@@ -46,8 +58,19 @@ finishing:
 # aerials_lost: +5.6% (-5.7 to +17.8) over 379 players, so shrinking is not shown to beat the raw rate.
 # interceptions_padj: +13.5% (-2.0 to +26.6) over 227 players, so shrinking is not shown to beat the raw rate.
 # crosses: +12.8% (-1.4 to +26.1) over 171 players, so shrinking is not shown to beat the raw rate.
-unshrunk: [vaep, vaep_pass, vaep_carry, vaep_dribble, vaep_shot, vaep_defend, possession_share,
-           aerials_lost, interceptions_padj, crosses]
+unshrunk:
+  [
+    vaep,
+    vaep_pass,
+    vaep_carry,
+    vaep_dribble,
+    vaep_shot,
+    vaep_defend,
+    possession_share,
+    aerials_lost,
+    interceptions_padj,
+    crosses,
+  ]
 
 # Metric -> position groups that get no prior for it; its other positions keep theirs. All three metrics passed the odd/even
 # check. These positions were left out after seeing the results, because the fit found little spread between players there:

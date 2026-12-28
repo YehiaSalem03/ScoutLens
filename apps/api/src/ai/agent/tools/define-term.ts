@@ -3,12 +3,7 @@ import { z } from 'zod';
 import { ToolInputError, defineTool } from './types';
 
 const schema = z.object({
-  term: z
-    .string()
-    .trim()
-    .min(1)
-    .max(80)
-    .describe('Term, e.g. "field tilt".'),
+  term: z.string().trim().min(1).max(80).describe('Term, e.g. "field tilt".'),
 });
 
 /**

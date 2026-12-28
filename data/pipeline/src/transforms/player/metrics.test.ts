@@ -244,7 +244,13 @@ beforeAll(async () => {
     { id: 23, player: 1, goal: true, penalty: true, xg: 0.78 },
     { id: 24, player: 1, xg: 0.05 },
   ]);
-  const value = (event: number, player: number, type: string, group: string, vaep: number): string =>
+  const value = (
+    event: number,
+    player: number,
+    type: string,
+    group: string,
+    vaep: number,
+  ): string =>
     `('${uuid(event)}', 1, ${player}, 1, '${type}', '${group}', 0.1, 0.01, ${vaep}, 0, ${vaep})`;
   await duck.conn.run(
     `INSERT INTO action_value VALUES ${[

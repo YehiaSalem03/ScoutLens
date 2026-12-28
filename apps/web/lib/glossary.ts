@@ -1,6 +1,2 @@
 /** The glossary lives in @scoutlens/shared (the API's Scout Desk reads it too); this keeps the web import path. */
-export {
-  CARD_TERMS,
-  GLOSSARY,
-  glossaryEntry,
-} from '@scoutlens/shared';
+export { CARD_TERMS, GLOSSARY, glossaryEntry } from '@scoutlens/shared';

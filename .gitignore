@@ -1,7 +1,4 @@
 .plan/
-# Private planning brief (personal context, not for the public repo)
-ScoutLens_Claude_Code_Planning_Prompt.md
-
 # Dependencies and build output
 node_modules/
 dist/
@@ -35,8 +32,10 @@ __pycache__/
 test-results/
 playwright-report/
 *.tsbuildinfo
+# Written by Next; the web typecheck generates it first.
+apps/web/next-env.d.ts
 
-# LLM usage ledger (6a): runtime spend log, not source.
+# LLM usage ledger: runtime spend log, not source.
 data/llm_logs/
 
 # Saved chat answers: they quote figures from StatsBomb data.

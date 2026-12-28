@@ -31,18 +31,9 @@ const SERIES = {
 } as const;
 
 const schema = z.object({
-  team_id: z
-    .number()
-    .int()
-    .positive()
-    .optional()
-    .describe('Team id, if known.'),
+  team_id: z.number().int().positive().optional().describe('Team id, if known.'),
   team_name: z.string().max(80).optional().describe('Team name when the id is unknown.'),
-  comp: z
-    .string()
-    .max(40)
-    .optional()
-    .describe('Competition-season id; default fullest.'),
+  comp: z.string().max(40).optional().describe('Competition-season id; default fullest.'),
   series: z
     .enum(Object.keys(SERIES) as [keyof typeof SERIES, ...Array<keyof typeof SERIES>])
     .describe('Series to scan.'),

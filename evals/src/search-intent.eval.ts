@@ -106,7 +106,7 @@ describe.skipIf(MODE === 'live')(`search-intent evals (${MODE})`, () => {
         const want = recorded[c.id];
         expect(
           want,
-          `No recorded request for ${c.id}: run \`pnpm --filter evals run --record\`.`,
+          `No recorded request for ${c.id}: run \`pnpm --filter evals eval:record\`.`,
         ).toBeDefined();
         expect(
           hashes[c.id],

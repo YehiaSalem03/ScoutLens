@@ -37,7 +37,7 @@ jobs:
       - name: Check the key is present
         run: '[ -n "$GROQ_API_KEY" ] || (echo "GROQ_API_KEY secret is not set; the live eval needs it." && exit 1)'
       - name: Run the questions against the live model
-        run: pnpm --filter evals run --live --k 3 --judge
+        run: pnpm --filter evals eval --live --k 3 --judge
       - name: Publish the results table
         if: always()
         run: '[ -f evals/results/latest.md ] && cat evals/results/latest.md >> "$GITHUB_STEP_SUMMARY" || true'

@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  defendersInCone,
-  flipFrame,
-  goalkeeperFeatures,
-  inTriangle,
-} from './geometry.ts';
+import { defendersInCone, flipFrame, goalkeeperFeatures, inTriangle } from './geometry.ts';
 import type { FreezeFrameEntry } from './geometry.ts';
 
 describe('coordinate frames', () => {

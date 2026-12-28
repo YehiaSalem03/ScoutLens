@@ -6,7 +6,7 @@
  * hash of everything the model was shown (system brief, messages, tool names), which means any
  * change to the brief, a tool schema or a tool result changes the hash and the cassette goes
  * stale LOUDLY (`CassetteMiss`) instead of silently replaying an answer to a different question.
- * Re-record with `pnpm --filter evals run --record` (offline policy) or in the live workflow.
+ * Re-record with `pnpm --filter evals eval:record` (offline policy) or in the live workflow.
  */
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';

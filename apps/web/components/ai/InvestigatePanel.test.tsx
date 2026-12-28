@@ -1,12 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  ApiError,
-  parseNdjsonLine,
-  type ChatResponse,
-  type InvestigateEvent,
-} from '@/lib/api';
+import { ApiError, parseNdjsonLine, type ChatResponse, type InvestigateEvent } from '@/lib/api';
 import { InvestigatePanel } from './InvestigatePanel';
 
 const streamInvestigate = vi.fn();

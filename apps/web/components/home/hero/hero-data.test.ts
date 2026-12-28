@@ -27,11 +27,32 @@ function shot(over: Record<string, unknown>) {
 describe('buildHero shots', () => {
   const rows = [
     shot({ event_id: 'c', minute: 70, xg: 0.3 }),
-    shot({ event_id: 'pen', minute: 30, xg: 0.78, is_penalty: true, is_goal: true, outcome: 'Goal' }),
+    shot({
+      event_id: 'pen',
+      minute: 30,
+      xg: 0.78,
+      is_penalty: true,
+      is_goal: true,
+      outcome: 'Goal',
+    }),
     shot({ event_id: 'a', minute: 5, xg: 0.2 }),
-    shot({ event_id: 'g', minute: 58, xg: 0.72, is_goal: true, outcome: 'Goal', match_id: 100, idx: 412 }),
+    shot({
+      event_id: 'g',
+      minute: 58,
+      xg: 0.72,
+      is_goal: true,
+      outcome: 'Goal',
+      match_id: 100,
+      idx: 412,
+    }),
   ];
-  const hero = buildHero({ shots: rows, passes: [], matches: MATCHES, teamId: LEI, playerName: 'Jamie Vardy' });
+  const hero = buildHero({
+    shots: rows,
+    passes: [],
+    matches: MATCHES,
+    teamId: LEI,
+    playerName: 'Jamie Vardy',
+  });
 
   it('drops penalties and orders by minute', () => {
     expect(hero.shots.map((s) => s.id)).toEqual(['a', 'g', 'c']);
@@ -65,7 +86,11 @@ describe('buildHero shots', () => {
       teamId: LEI,
       playerName: 'x',
     });
-    expect(h.shots[0]!.card.match).toMatchObject({ opponent: 'Crystal Palace', venue: 'away', week: 22 });
+    expect(h.shots[0]!.card.match).toMatchObject({
+      opponent: 'Crystal Palace',
+      venue: 'away',
+      week: 22,
+    });
   });
 
   it('gives match null for a shot whose match is not in the list', () => {
@@ -87,7 +112,11 @@ describe('buildHero shots', () => {
       teamId: null,
       playerName: 'x',
     });
-    expect(h.shots[0]!.card.match).toMatchObject({ opponent: null, venue: null, home: 'Leicester City' });
+    expect(h.shots[0]!.card.match).toMatchObject({
+      opponent: null,
+      venue: null,
+      home: 'Leicester City',
+    });
   });
 
   it('gives no replay link to a miss or to a goal without an event index', () => {

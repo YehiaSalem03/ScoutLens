@@ -23,7 +23,11 @@ export const topActionsTool = defineTool({
   schema,
   async run(args, deps) {
     const header = await deps.players.header(args.player_id);
-    const found = await deps.players.topActions(args.player_id, args.limit ?? 5, header.comp_season);
+    const found = await deps.players.topActions(
+      args.player_id,
+      args.limit ?? 5,
+      header.comp_season,
+    );
     if (found.length === 0)
       throw new ToolInputError(`${header.name} has no valued actions in this competition-season.`);
     const rows = found.slice(0, MAX).map((a, i) => ({

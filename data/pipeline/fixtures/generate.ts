@@ -395,14 +395,23 @@ function buildEvents(spec: MatchSpec): Json[] {
         '2-home': ['Foul Committed', 22, 'Second Yellow'],
         '2-away': ['Bad Behaviour', 24, 'Red Card'],
       };
-      const [bookType, bookId, card] = booking[`${period}-${side}`] as [string, number, string | null];
+      const [bookType, bookId, card] = booking[`${period}-${side}`] as [
+        string,
+        number,
+        string | null,
+      ];
       add(
         period,
         2400,
         `foul-${period}-${side}`,
         base(bookType, bookId, side, 4, [55, 30], {
           [bookType === 'Foul Committed' ? 'foul_committed' : 'bad_behaviour']: card
-            ? { card: { id: card === 'Yellow Card' ? 7 : card === 'Second Yellow' ? 6 : 5, name: card } }
+            ? {
+                card: {
+                  id: card === 'Yellow Card' ? 7 : card === 'Second Yellow' ? 6 : 5,
+                  name: card,
+                },
+              }
             : {},
         }),
       );

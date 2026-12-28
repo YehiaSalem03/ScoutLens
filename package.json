@@ -30,7 +30,7 @@
     "methods:sync": "node scripts/methods-sync.mjs",
     "ml:all": "node scripts/ml.mjs all",
     "ml:gate": "node scripts/ml.mjs gate",
-    "gen:client": "pnpm --filter @scoutlens/api gen:openapi && pnpm --filter @scoutlens/api-client gen"
+    "gen:client": "pnpm --filter @scoutlens/api gen:openapi && pnpm --filter @scoutlens/api-client gen && prettier --write packages/api-client/openapi.json packages/api-client/src/schema.ts"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",

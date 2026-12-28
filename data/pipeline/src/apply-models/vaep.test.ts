@@ -33,7 +33,9 @@ interface Parity {
 
 const parity = JSON.parse(readFileSync(join(VAEP_EXPORT_DIR, 'parity.json'), 'utf8')) as Parity;
 const maxAbs = (a: ArrayLike<number>, b: ArrayLike<number>): number =>
-  Math.max(...Array.from({ length: a.length }, (_, i) => Math.abs((a[i] as number) - (b[i] as number))));
+  Math.max(
+    ...Array.from({ length: a.length }, (_, i) => Math.abs((a[i] as number) - (b[i] as number))),
+  );
 
 describe('VAEP port parity with Python', () => {
   it('maps events to the same actions', () => {
@@ -73,7 +75,12 @@ describe('VAEP port parity with Python', () => {
       const idx = parity.folds.flatMap((f, i) => (f === fold ? [i] : []));
       if (idx.length === 0) continue;
       const rowsOf = new Float64Array(idx.length * FEATURE_WIDTH);
-      idx.forEach((i, r) => rowsOf.set(features.subarray(i * FEATURE_WIDTH, (i + 1) * FEATURE_WIDTH), r * FEATURE_WIDTH));
+      idx.forEach((i, r) =>
+        rowsOf.set(
+          features.subarray(i * FEATURE_WIDTH, (i + 1) * FEATURE_WIDTH),
+          r * FEATURE_WIDTH,
+        ),
+      );
       const [s, c] = await Promise.all([
         scorer.score('scores', fold, rowsOf),
         scorer.score('concedes', fold, rowsOf),
@@ -94,12 +101,26 @@ describe('VAEP port parity with Python', () => {
 
 describe('VAEP rules', () => {
   const base = (over: Partial<Action>): Action => ({
-    event_id: 'e', match_id: 1, idx: 0, period: 1, time_s: 10, team_id: 5, player_id: 1,
-    type_id: ACTION_TYPES.indexOf('pass'), result: 1, body: 0, x: 50, y: 40, end_x: 60, end_y: 40, ...over,
+    event_id: 'e',
+    match_id: 1,
+    idx: 0,
+    period: 1,
+    time_s: 10,
+    team_id: 5,
+    player_id: 1,
+    type_id: ACTION_TYPES.indexOf('pass'),
+    result: 1,
+    body: 0,
+    x: 50,
+    y: 40,
+    end_x: 60,
+    end_y: 40,
+    ...over,
   });
 
   it('groups every action type', () => {
-    for (const t of ACTION_TYPES) expect(groupOf(t)).toMatch(/pass|carry|dribble|shot|defend|other/);
+    for (const t of ACTION_TYPES)
+      expect(groupOf(t)).toMatch(/pass|carry|dribble|shot|defend|other/);
   });
 
   it('resets the before-value after a goal and after a long gap, and uses the priors', () => {
@@ -111,7 +132,13 @@ describe('VAEP rules', () => {
       base({ idx: 2, time_s: 40, team_id: 6, type_id: corner }),
       base({ idx: 3, time_s: 100, team_id: 6 }),
     ];
-    const v = actionValues(actions, [0.9, 0.2, 0.1, 0.3], [0.01, 0.02, 0.03, 0.04], { penalty: 0.8, corner: 0.05 }, 10);
+    const v = actionValues(
+      actions,
+      [0.9, 0.2, 0.1, 0.3],
+      [0.01, 0.02, 0.03, 0.04],
+      { penalty: 0.8, corner: 0.05 },
+      10,
+    );
     expect(v.offensive[1]).toBeCloseTo(0.2, 12);
     expect(v.offensive[2]).toBeCloseTo(0.1 - 0.05, 12);
     expect(v.offensive[3]).toBeCloseTo(0.3, 12);
@@ -125,11 +152,38 @@ describe('applyVaep writes one value per action', () => {
     const duck = await openDuck();
     try {
       const dir = dirname(fileURLToPath(import.meta.url));
-      for (const stmt of schemaStatements(await readFile(join(dir, '..', '..', 'sql', 'schema.sql'), 'utf8')))
+      for (const stmt of schemaStatements(
+        await readFile(join(dir, '..', '..', 'sql', 'schema.sql'), 'utf8'),
+      ))
         await duck.conn.run(stmt);
       const lit = (v: unknown): string =>
-        v === null || v === undefined ? 'NULL' : typeof v === 'string' ? `'${v.replaceAll("'", "''")}'` : String(v);
-      const cols = ['event_id', 'match_id', 'idx', 'period', 'minute', 'second', 'team_id', 'player_id', 'type', 'outcome', 'x', 'y', 'end_x', 'end_y', 'body_part', 'pass_type', 'pass_cross', 'duel_type', 'gk_type', 'card'] as const;
+        v === null || v === undefined
+          ? 'NULL'
+          : typeof v === 'string'
+            ? `'${v.replaceAll("'", "''")}'`
+            : String(v);
+      const cols = [
+        'event_id',
+        'match_id',
+        'idx',
+        'period',
+        'minute',
+        'second',
+        'team_id',
+        'player_id',
+        'type',
+        'outcome',
+        'x',
+        'y',
+        'end_x',
+        'end_y',
+        'body_part',
+        'pass_type',
+        'pass_cross',
+        'duel_type',
+        'gk_type',
+        'card',
+      ] as const;
       for (const e of parity.events) {
         await duck.conn.run(
           `INSERT INTO events (${cols.join(', ')}, t_ms, possession) VALUES (${cols.map((c) => lit(e[c])).join(', ')}, 0, 0)`,

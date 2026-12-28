@@ -33,9 +33,7 @@ function registeredRoutes(app: INestApplication): Route[] {
 
 /** How many operations the committed contract lists: a floor, so the walk cannot silently shrink. */
 function contractOperations(): number {
-  const file = fileURLToPath(
-    new URL('../../../packages/api-client/openapi.json', import.meta.url),
-  );
+  const file = fileURLToPath(new URL('../../../packages/api-client/openapi.json', import.meta.url));
   const { paths } = JSON.parse(readFileSync(file, 'utf8')) as { paths: Record<string, object> };
   return Object.values(paths).reduce((n, operations) => n + Object.keys(operations).length, 0);
 }

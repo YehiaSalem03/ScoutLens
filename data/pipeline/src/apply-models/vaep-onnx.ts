@@ -60,7 +60,9 @@ export async function createVaepScorer(
       const rows = features.length / FEATURE_WIDTH;
       if (rows === 0) return new Float64Array(0);
       const input = Float32Array.from(features);
-      const out = await (await session(target, fold)).run({
+      const out = await (
+        await session(target, fold)
+      ).run({
         [manifest.onnx_input]: new ort.Tensor('float32', input, [rows, FEATURE_WIDTH]),
       });
       const probs = out['probabilities'];

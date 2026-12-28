@@ -78,4 +78,3 @@ export const reliabilityRowSchema = z.object({
 export const reliabilitySchema = z.array(reliabilityRowSchema);
 export class ReliabilityDto extends createZodDto(reliabilitySchema) {}
 export type ReliabilityRow = z.infer<typeof reliabilityRowSchema>;
-

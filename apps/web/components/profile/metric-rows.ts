@@ -56,5 +56,7 @@ export function figure(r: MetricRow): string {
 function published(r: MetricRow): string {
   if (r.per90 !== null) return formatPer90(r.per90, r.unit || 'per 90');
   if (r.total === null) return strings.profile.notAvailable;
-  return r.kind === 'rate' ? `${r.total.toFixed(1)}${r.unit}` : strings.profile.seasonTotal(r.total);
+  return r.kind === 'rate'
+    ? `${r.total.toFixed(1)}${r.unit}`
+    : strings.profile.seasonTotal(r.total);
 }

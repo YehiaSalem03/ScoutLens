@@ -4,2911 +4,3129 @@
  */
 
 export interface paths {
-    "/ai/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["AiStatusController_status"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+  '/ai/status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/ai/narrate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["NarrationController_narrate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['AiStatusController_status'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ai/narrate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/ai/why": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["NarrationController_askWhy"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['NarrationController_narrate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ai/why': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/ai/chat": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["ChatController_chat"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['NarrationController_askWhy'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ai/chat': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/ai/chat/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["ChatController_chatStream"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['ChatController_chat'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ai/chat/stream': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/ai/investigate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["InvestigateController_run"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['ChatController_chatStream'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ai/investigate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/ai/search-intent": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["SearchIntentController_resolve"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['InvestigateController_run'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ai/search-intent': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["HealthController_health"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['SearchIntentController_resolve'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/health': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/meta": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["MetaController_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['HealthController_health'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/meta': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/meta/reliability": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["MetaController_reliability"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['MetaController_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/meta/reliability': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/players/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SearchController_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['MetaController_reliability'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/players/search': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/players/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["PlayersController_header"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['SearchController_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/players/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/players/{id}/dashboard": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["PlayersController_dashboard"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['PlayersController_header'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/players/{id}/dashboard': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/players/{id}/pitch/{kind}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["PlayersController_pitch"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['PlayersController_dashboard'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/players/{id}/pitch/{kind}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/players/{id}/report": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ReportController_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['PlayersController_pitch'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/players/{id}/report': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/players/{id}/similar": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SimilarityController_similar"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['ReportController_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/players/{id}/similar': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/compare": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["CompareController_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['SimilarityController_similar'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/compare': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/roles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["RolesController_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['CompareController_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/roles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/teams": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["TeamsController_league"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['RolesController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/teams': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/teams/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["TeamsController_header"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['TeamsController_league'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/teams/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/teams/{id}/dashboard": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["TeamsController_dashboard"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['TeamsController_header'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/teams/{id}/dashboard': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/teams/{id}/set-pieces": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["TeamsController_setPieces"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['TeamsController_dashboard'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/teams/{id}/set-pieces': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/teams/{id}/lineup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SquadLabController_lineup"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['TeamsController_setPieces'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/teams/{id}/lineup': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/squad-lab/whatif": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["SquadLabController_whatIf"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['SquadLabController_lineup'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/squad-lab/whatif': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/matches": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["MatchesController_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['SquadLabController_whatIf'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/matches': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/matches/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["MatchesController_detail"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['MatchesController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/matches/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/matches/{id}/stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["MatchesController_stats"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['MatchesController_detail'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/matches/{id}/stats': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/matches/{id}/replay": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ReplayController_stream"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['MatchesController_stats'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/matches/{id}/replay': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/matches/{id}/moments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["MomentsController_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['ReplayController_stream'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/matches/{id}/moments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/case-study": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["CaseStudyController_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['MomentsController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/case-study': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
+    get: operations['CaseStudyController_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: {
-        AiStatusDto_Output: {
-            /** @description AI_ENABLED kill switch. */
-            enabled: boolean;
-            /** @description At least one provider key is set. */
-            configured: boolean;
-            available: boolean;
-            /** @description Why AI is unavailable right now; null when available. */
-            reason: string | null;
-            /** @description By role, each in the order the models are tried. */
-            models: {
-                /** @enum {string} */
-                role: "lookup" | "write" | "narrate";
-                /** @enum {string} */
-                provider: "groq" | "gemini";
-                model: string;
-                /** @description Keys that take turns on this model. */
-                keys: number;
-                /** @description Summed over the keys. */
-                requests_today: number;
-                /** @description Requests the keys may still make today, summed. */
-                requests_left: number;
-                tokens_today: number;
-                /** @enum {string} */
-                circuit: "closed" | "open" | "half_open";
-                /** @description ISO time an open circuit allows a probe. */
-                reopens_at: string | null;
-            }[];
-            usage: {
-                day: string;
-                calls: number;
-                tokens: number;
-                spend_usd: number;
-                budget_usd: number | null;
-                /** @enum {string} */
-                ledger: "file" | "stdout";
-            };
+  schemas: {
+    AiStatusDto_Output: {
+      /** @description AI_ENABLED kill switch. */
+      enabled: boolean;
+      /** @description At least one provider key is set. */
+      configured: boolean;
+      available: boolean;
+      /** @description Why AI is unavailable right now; null when available. */
+      reason: string | null;
+      /** @description By role, each in the order the models are tried. */
+      models: {
+        /** @enum {string} */
+        role: 'lookup' | 'write' | 'narrate';
+        /** @enum {string} */
+        provider: 'groq' | 'gemini';
+        model: string;
+        /** @description Keys that take turns on this model. */
+        keys: number;
+        /** @description Summed over the keys. */
+        requests_today: number;
+        /** @description Requests the keys may still make today, summed. */
+        requests_left: number;
+        tokens_today: number;
+        /** @enum {string} */
+        circuit: 'closed' | 'open' | 'half_open';
+        /** @description ISO time an open circuit allows a probe. */
+        reopens_at: string | null;
+      }[];
+      usage: {
+        day: string;
+        calls: number;
+        tokens: number;
+        spend_usd: number;
+        budget_usd: number | null;
+        /** @enum {string} */
+        ledger: 'file' | 'stdout';
+      };
+    };
+    NarrateRequestDto: {
+      /**
+       * @description `player`, `team` or `compare`: which dashboard the card is on.
+       * @enum {string}
+       */
+      view: 'player' | 'team' | 'compare';
+      /** @description Player or team id; for `compare`, the first id of `ids`. */
+      id: number;
+      /** @description `compare` only: the compared players' ids, comma-separated, starting with `id`. Required for `compare`, ignored otherwise. */
+      ids?: string;
+      /** @description Competition-season id; same default as the dashboard. */
+      comp?: string;
+      /** @description Match window preset the dashboard was fetched with. */
+      window?: string;
+      /** @description Card id from the dashboard, e.g. `form_trend`. */
+      card_id: string;
+    };
+    NarrationResultDto_Output: {
+      card_id: string;
+      /** @enum {string} */
+      insight_source: 'deterministic' | 'ai';
+      insight_basis: string;
+      text: string;
+      template: string;
+      facts: {
+        id: string;
+        kind: string;
+        display: string;
+        /** @description Card the figure was read from. */
+        card_ref: string | null;
+        /** @description Field within that card. */
+        field: string;
+      }[];
+      sentences: {
+        /** @description One sentence of `template`, placeholders intact (plain text when the answer is computed). */
+        text: string;
+        /** @description Ids of the facts this sentence cites, in order of first mention. */
+        fact_ids: string[];
+      }[];
+      considered: {
+        id: string;
+        /** @description What the figure measures. */
+        label: string;
+        display: string;
+      }[];
+      /** @enum {string} */
+      confidence: 'ok' | 'low_sample' | 'not_rated';
+      confidence_reason: string;
+      caveats: string[];
+      available: boolean;
+      reason: string | null;
+      evidenced: boolean;
+      cached: boolean;
+    };
+    WhyRequestDto: {
+      /**
+       * @description `player`, `team` or `compare`: which dashboard the card is on.
+       * @enum {string}
+       */
+      view: 'player' | 'team' | 'compare';
+      /** @description Player or team id; for `compare`, the first id of `ids`. */
+      id: number;
+      /** @description `compare` only: the compared players' ids, comma-separated, starting with `id`. Required for `compare`, ignored otherwise. */
+      ids?: string;
+      /** @description Competition-season id; same default as the dashboard. */
+      comp?: string;
+      /** @description Match window preset the dashboard was fetched with. */
+      window?: string;
+      /** @description Card id from the dashboard, e.g. `form_trend`. */
+      card_id: string;
+      /** @description Optional follow-up question; capped at 500 characters and stripped of control characters. */
+      question?: string;
+    };
+    ChatRequestDto: {
+      /** @description The conversation so far, oldest first, at most 6 messages. The client resends it; the server keeps no chat. */
+      messages: {
+        /** @enum {string} */
+        role: 'user' | 'assistant';
+        content: string;
+      }[];
+      /** @description The page the drawer is open on, so "this player" can be resolved. */
+      context?: {
+        /** @enum {string} */
+        view:
+          | 'home'
+          | 'player'
+          | 'team'
+          | 'compare'
+          | 'similar'
+          | 'shortlist'
+          | 'squad_lab'
+          | 'replay'
+          | 'match'
+          | 'report';
+        /** @description Player or team id of the page; the match id on a replay or match page. */
+        id?: number;
+        /** @description The players on the compare page, so "these players" can be resolved. */
+        ids?: number[];
+        comp?: string;
+      };
+      /** @description The card the user is asking about. Resend it on every turn so follow-ups keep the card in view. */
+      focus?: {
+        /** @description The card id, as the dashboards and replay panels use it. */
+        card_id: string;
+        /** @description The card title the user sees. */
+        title: string;
+        scope: {
+          /** @enum {string} */
+          view:
+            | 'home'
+            | 'player'
+            | 'team'
+            | 'compare'
+            | 'similar'
+            | 'shortlist'
+            | 'squad_lab'
+            | 'replay'
+            | 'match'
+            | 'report';
+          id?: number;
+          ids?: number[];
+          comp?: string;
+          /** @enum {string} */
+          window?: 'last_5' | 'last_10' | 'season';
         };
-        NarrateRequestDto: {
-            /**
-             * @description `player`, `team` or `compare`: which dashboard the card is on.
-             * @enum {string}
-             */
-            view: "player" | "team" | "compare";
-            /** @description Player or team id; for `compare`, the first id of `ids`. */
-            id: number;
-            /** @description `compare` only: the compared players' ids, comma-separated, starting with `id`. Required for `compare`, ignored otherwise. */
-            ids?: string;
-            /** @description Competition-season id; same default as the dashboard. */
-            comp?: string;
-            /** @description Match window preset the dashboard was fetched with. */
-            window?: string;
-            /** @description Card id from the dashboard, e.g. `form_trend`. */
-            card_id: string;
+      };
+      /**
+       * @description The framing the user chose: scouting, opposition, match or season. Changes the brief, never the grounding rules.
+       * @enum {string}
+       */
+      persona?: 'scouting' | 'opposition' | 'match' | 'season';
+    };
+    ChatResponseDto_Output: {
+      /** @enum {string} */
+      insight_source: 'deterministic' | 'ai';
+      insight_basis: string;
+      text: string;
+      template: string;
+      facts: {
+        id: string;
+        kind: string;
+        display: string;
+        card_ref: string | null;
+        /** @description Which tool result, card and field the figure was read from. */
+        field: string;
+        /** @description The player or team a name stands for. */
+        entity_id?: string;
+      }[];
+      /** @description The answer line by line, for data answers a model wrote. */
+      blocks?: {
+        /** @enum {string} */
+        type: 'verdict' | 'point' | 'caution' | 'next' | 'para';
+        /** @description The line, with `{fN}` placeholders from `facts`. */
+        template: string;
+      }[];
+      caveats: string[];
+      available: boolean;
+      reason: string | null;
+      /** @description True when an AI answer cites at least one tool-result figure or name. */
+      evidenced: boolean;
+      tools_used: {
+        tool: string;
+        /** @description Result handle (q1, q2, ...) when the call returned data. */
+        handle: string | null;
+        ok: boolean;
+        /** @description What the call returned, or the error the model was shown. */
+        note: string;
+      }[];
+      /** @description Tables and cards the server built from the tool results, chosen by rule. */
+      cards: {
+        id: string;
+        title: string;
+        /** @enum {string} */
+        type:
+          | 'bar'
+          | 'line'
+          | 'donut'
+          | 'kpi'
+          | 'table'
+          | 'radar'
+          | 'shot_map'
+          | 'heatmap'
+          | 'pass_map'
+          | 'pass_network'
+          | 'defensive_map'
+          | 'xg_timeline'
+          | 'waterfall'
+          | 'percentile_bars';
+        subtitle: string;
+        labels: string[];
+        series: {
+          [key: string]: unknown;
+        }[];
+        kpis: {
+          [key: string]: unknown;
+        }[];
+        rows: {
+          [key: string]: unknown;
+        }[];
+        insight: string;
+        /** @enum {string} */
+        insight_source: 'deterministic' | 'ai';
+        insight_basis: string;
+        suggested_questions: string[];
+        has_data: boolean;
+        empty_reason: string | null;
+        caveats: string[];
+        meta: {
+          [key: string]: unknown;
         };
-        NarrationResultDto_Output: {
-            card_id: string;
-            /** @enum {string} */
-            insight_source: "deterministic" | "ai";
-            insight_basis: string;
-            text: string;
-            template: string;
-            facts: {
-                id: string;
-                kind: string;
-                display: string;
-                /** @description Card the figure was read from. */
-                card_ref: string | null;
-                /** @description Field within that card. */
-                field: string;
-            }[];
-            sentences: {
-                /** @description One sentence of `template`, placeholders intact (plain text when the answer is computed). */
-                text: string;
-                /** @description Ids of the facts this sentence cites, in order of first mention. */
-                fact_ids: string[];
-            }[];
-            considered: {
-                id: string;
-                /** @description What the figure measures. */
-                label: string;
-                display: string;
-            }[];
-            /** @enum {string} */
-            confidence: "ok" | "low_sample" | "not_rated";
-            confidence_reason: string;
-            caveats: string[];
-            available: boolean;
-            reason: string | null;
-            evidenced: boolean;
-            cached: boolean;
+        /** @enum {string} */
+        period_scope: 'filtered' | 'snapshot' | 'unfiltered';
+        period: {
+          /** @enum {string} */
+          preset: 'last_5' | 'last_10' | 'season';
+          label: string;
+          start_match: number;
+          end_match: number;
+          matches: number;
+          partial: boolean;
+        } | null;
+      }[];
+      /** @description Model calls made for this turn. */
+      rounds: number;
+      /**
+       * @description data: built from tool results. glossary: a ScoutLens term defined from the glossary. general: general football knowledge, not from the data (the web labels it so).
+       * @enum {string}
+       */
+      kind: 'data' | 'glossary' | 'general';
+      /** @description True when this is a checked answer from an earlier time: no model was called. */
+      saved?: boolean;
+      /** @description Up to three next questions (one from the writer, checked, the rest built from templates); send one as the next user message. */
+      follow_ups?: string[];
+    };
+    InvestigateRequestDto: {
+      /** @description The team to investigate. */
+      team_id: number;
+      /** @description Competition-season id; defaults to the league's fullest season. */
+      comp?: string;
+      /** @description What to look into. Defaults to "where did the season change". At most 500 characters. */
+      question?: string;
+    };
+    SearchIntentRequestDto: {
+      /** @description A short description of the player to find, e.g. "young ball-playing centre-back". */
+      text: string;
+      /** @description Competition-season id the search is for; part of the cache key. */
+      comp?: string;
+    };
+    SearchIntentResponseDto_Output: {
+      filters: {
+        /** @enum {string|null} */
+        pos: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST' | null;
+        ageMin: number | null;
+        ageMax: number | null;
+        minMinutes: number | null;
+        /** @description The archetype preset id the weights started from. */
+        archetype: string | null;
+        weights: {
+          metric_id: string;
+          /** @description 1 (nice to have) to 3 (defines the profile). */
+          weight: number;
+        }[];
+        min: {
+          metric_id: string;
+          /** @description A percentile floor, 0 to 99. */
+          min: number;
+        }[];
+      };
+      /** @description What was dropped or defaulted, in plain words. */
+      notes: string[];
+      /** @description Words in the description that the data cannot answer. */
+      unsupported: string[];
+      /**
+       * @description `rules` when the matcher answered without a model.
+       * @enum {string}
+       */
+      source: 'model' | 'rules';
+      /** @description Whether the AI could be used for this request. */
+      available: boolean;
+      /** @description Why the AI was not used, when `source` is `rules` for that reason. */
+      reason: string | null;
+      /** @description A fixed reply when the description asks for something the data cannot hold. */
+      refusal: string | null;
+    };
+    HealthDto_Output: {
+      /** @enum {string} */
+      status: 'ok' | 'error';
+      checks: {
+        /**
+         * @description The database opens read-only and answers a query.
+         * @enum {string}
+         */
+        duckdb: 'ok' | 'fail';
+        /**
+         * @description meta.data_version is readable.
+         * @enum {string}
+         */
+        data_version: 'ok' | 'fail';
+      };
+      data_version: string | null;
+      scope: string;
+      uptime_s: number;
+      llm: {
+        /**
+         * @description ok = a provider can take a call; unavailable = configured but paused or over budget.
+         * @enum {string}
+         */
+        status: 'ok' | 'disabled' | 'not_configured' | 'unavailable';
+        calls_today: number;
+        spend_usd: number;
+        budget_usd: number | null;
+        reason: string | null;
+      };
+    };
+    MetaDto_Output: {
+      data_version: string;
+      /** @description UTC timestamp of the database build. */
+      built_at: string;
+      pipeline_version: string;
+      xg_model_id: string;
+      xt_grid_id: string;
+      /** @description The data scope the API serves (DATA_SCOPE). */
+      scope: string;
+      competitions: {
+        comp_season: string;
+        competition: string;
+        season: string;
+        /** @enum {string} */
+        kind: 'league' | 'tournament';
+        matches_claimed: number;
+        matches_ingested: number;
+      }[];
+      /** @description Matches the source claims vs. matches listed vs. matches retrieved, per competition-season. */
+      coverage: {
+        comp_season: string;
+        claimed: number;
+        listed: number;
+        retrieved: number;
+      }[];
+      age_coverage: {
+        players: number;
+        players_with_age: number;
+        /** @description Share of players with a known age, 0-100. Age is enrichment, never guaranteed. */
+        pct: number;
+      };
+      attribution: {
+        text: string;
+        url: string;
+        /** @description StatsBomb licence section 1.4: publications must carry the logo. */
+        logo_required: boolean;
+      };
+    };
+    ReliabilityDto_Output: {
+      metric_id: string;
+      label: string;
+      /** @description Split-half reliability: the Pearson r between a per-90 from odd and even matches. Null when too few players or minutes to measure it. */
+      r_half: number | null;
+      /** @description Players in the correlation. */
+      n_players: number;
+      /** @description Minutes after which a per-90 of this metric reaches the target reliability (Spearman-Brown). Null when r is not above 0. */
+      minutes_to_reliable: number | null;
+    }[];
+    PlayerSearchPageDto_Output: {
+      items: {
+        player_id: number;
+        name: string;
+        nickname: string | null;
+        comp_season: string;
+        team_id: number | null;
+        /** @description The team the player spent most minutes with in this competition-season. */
+        team_name: string | null;
+        /** @enum {string|null} */
+        position_group: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST' | null;
+        role_label: string | null;
+        minutes: number;
+        matches: number;
+        /** @description Age at the start of the competition-season; NULL when unknown (enrichment). */
+        age: number | null;
+        /** @description The key metrics of the player's position group, in catalog order. */
+        key_metrics: {
+          metric_id: string;
+          label: string;
+          unit: string;
+          /** @enum {string} */
+          kind: 'per90' | 'rate';
+          /** @enum {string} */
+          polarity: 'higher_better' | 'lower_better' | 'neutral';
+          total: number | null;
+          /** @description NULL for rate metrics: their value is `total` (a percentage). */
+          per90: number | null;
+          /** @description 0-100 within the position group, direction-adjusted (high = good). NULL when the pool is too small. */
+          percentile: number | null;
+        }[];
+        /** @description Weighted mean of the percentiles of the `weights` metrics, 0-100; null when no weights were given. */
+        score: number | null;
+        /** @description The percentile of each `weights` and `min` metric for this player. */
+        matched: {
+          metric_id: string;
+          label: string;
+          /** @description 0-100 within the position group, direction-adjusted (high = good). */
+          percentile: number;
+          /** @description The weight asked for; null for a threshold only. */
+          weight: number | null;
+          /** @description The percentile floor asked for; null for a weight only. */
+          min: number | null;
+        }[];
+        /** @description Present whenever the list is sorted by a metric (even a key metric), so the sorted value is always visible; the web de-duplicates it. */
+        sort_metric?: {
+          metric_id: string;
+          label: string;
+          unit: string;
+          /** @enum {string} */
+          kind: 'per90' | 'rate';
+          /** @enum {string} */
+          polarity: 'higher_better' | 'lower_better' | 'neutral';
+          total: number | null;
+          /** @description NULL for rate metrics: their value is `total` (a percentage). */
+          per90: number | null;
+          /** @description 0-100 within the position group, direction-adjusted (high = good). NULL when the pool is too small. */
+          percentile: number | null;
         };
-        WhyRequestDto: {
-            /**
-             * @description `player`, `team` or `compare`: which dashboard the card is on.
-             * @enum {string}
-             */
-            view: "player" | "team" | "compare";
-            /** @description Player or team id; for `compare`, the first id of `ids`. */
-            id: number;
-            /** @description `compare` only: the compared players' ids, comma-separated, starting with `id`. Required for `compare`, ignored otherwise. */
-            ids?: string;
-            /** @description Competition-season id; same default as the dashboard. */
-            comp?: string;
-            /** @description Match window preset the dashboard was fetched with. */
-            window?: string;
-            /** @description Card id from the dashboard, e.g. `form_trend`. */
-            card_id: string;
-            /** @description Optional follow-up question; capped at 500 characters and stripped of control characters. */
-            question?: string;
+      }[];
+      page: number;
+      page_size: number;
+      total: number;
+      sort: string;
+      /** @enum {string} */
+      dir: 'asc' | 'desc';
+      /** @description Players who match the other filters but have no percentile on a `weights` or `min` metric (too few minutes or attempts); 0 when neither is given. */
+      excluded_low_minutes: number;
+      /** @description Players left out only because their age is unknown; null when no age filter is applied. */
+      age_unknown_excluded: number | null;
+    };
+    PlayerHeaderDto_Output: {
+      player_id: number;
+      name: string;
+      nickname: string | null;
+      country: string | null;
+      /** @description The competition-season every figure on the profile is read from. */
+      comp_season: string;
+      competition_name: string | null;
+      season_name: string | null;
+      team_id: number | null;
+      /** @description The team with most minutes in this competition-season. */
+      team_name: string | null;
+      /** @enum {string|null} */
+      position_group: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST' | null;
+      role_label: string | null;
+      minutes: number;
+      matches: number;
+      /** @description NULL when unknown (Wikidata enrichment); never guessed. */
+      age_at_start: number | null;
+      age_source: string | null;
+      /** @description Every competition-season the player appears in, most minutes first. */
+      seasons: {
+        comp_season: string;
+        competition_name: string | null;
+        season_name: string | null;
+        team_id: number | null;
+        team_name: string | null;
+        /** @enum {string|null} */
+        position_group: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST' | null;
+        minutes: number;
+        matches: number;
+      }[];
+    };
+    PlayerDashboardDto_Output: {
+      view: string;
+      charts: {
+        id: string;
+        title: string;
+        /** @enum {string} */
+        type:
+          | 'bar'
+          | 'line'
+          | 'donut'
+          | 'kpi'
+          | 'table'
+          | 'radar'
+          | 'shot_map'
+          | 'heatmap'
+          | 'pass_map'
+          | 'pass_network'
+          | 'defensive_map'
+          | 'xg_timeline'
+          | 'waterfall'
+          | 'percentile_bars';
+        subtitle: string;
+        labels: string[];
+        series: {
+          [key: string]: unknown;
+        }[];
+        kpis: {
+          [key: string]: unknown;
+        }[];
+        rows: {
+          [key: string]: unknown;
+        }[];
+        insight: string;
+        /** @enum {string} */
+        insight_source: 'deterministic' | 'ai';
+        insight_basis: string;
+        suggested_questions: string[];
+        has_data: boolean;
+        empty_reason: string | null;
+        caveats: string[];
+        meta: {
+          [key: string]: unknown;
         };
-        ChatRequestDto: {
-            /** @description The conversation so far, oldest first, at most 6 messages. The client resends it; the server keeps no chat. */
-            messages: {
-                /** @enum {string} */
-                role: "user" | "assistant";
-                content: string;
-            }[];
-            /** @description The page the drawer is open on, so "this player" can be resolved. */
-            context?: {
-                /** @enum {string} */
-                view: "home" | "player" | "team" | "compare" | "similar" | "shortlist" | "squad_lab" | "replay" | "match" | "report";
-                /** @description Player or team id of the page; the match id on a replay or match page. */
-                id?: number;
-                /** @description The players on the compare page, so "these players" can be resolved. */
-                ids?: number[];
-                comp?: string;
-            };
-            /** @description The card the user is asking about. Resend it on every turn so follow-ups keep the card in view. */
-            focus?: {
-                /** @description The card id, as the dashboards and replay panels use it. */
-                card_id: string;
-                /** @description The card title the user sees. */
-                title: string;
-                scope: {
-                    /** @enum {string} */
-                    view: "home" | "player" | "team" | "compare" | "similar" | "shortlist" | "squad_lab" | "replay" | "match" | "report";
-                    id?: number;
-                    ids?: number[];
-                    comp?: string;
-                    /** @enum {string} */
-                    window?: "last_5" | "last_10" | "season";
-                };
-            };
-            /**
-             * @description The framing the user chose: scouting, opposition, match or season. Changes the brief, never the grounding rules.
-             * @enum {string}
-             */
-            persona?: "scouting" | "opposition" | "match" | "season";
+        /** @enum {string} */
+        period_scope: 'filtered' | 'snapshot' | 'unfiltered';
+        period: {
+          /** @enum {string} */
+          preset: 'last_5' | 'last_10' | 'season';
+          label: string;
+          start_match: number;
+          end_match: number;
+          matches: number;
+          partial: boolean;
+        } | null;
+      }[];
+      failed_charts: string[];
+      has_data: boolean;
+      period: {
+        /** @enum {string} */
+        preset: 'last_5' | 'last_10' | 'season';
+        label: string;
+        start_match: number;
+        end_match: number;
+        matches: number;
+        partial: boolean;
+      } | null;
+      period_applied_to: number;
+      period_scopes: ('filtered' | 'snapshot' | 'unfiltered')[];
+    };
+    PitchCardDto_Output: {
+      id: string;
+      title: string;
+      /** @enum {string} */
+      type:
+        | 'bar'
+        | 'line'
+        | 'donut'
+        | 'kpi'
+        | 'table'
+        | 'radar'
+        | 'shot_map'
+        | 'heatmap'
+        | 'pass_map'
+        | 'pass_network'
+        | 'defensive_map'
+        | 'xg_timeline'
+        | 'waterfall'
+        | 'percentile_bars';
+      subtitle: string;
+      labels: string[];
+      series: {
+        [key: string]: unknown;
+      }[];
+      kpis: {
+        [key: string]: unknown;
+      }[];
+      rows: {
+        [key: string]: unknown;
+      }[];
+      insight: string;
+      /** @enum {string} */
+      insight_source: 'deterministic' | 'ai';
+      insight_basis: string;
+      suggested_questions: string[];
+      has_data: boolean;
+      empty_reason: string | null;
+      caveats: string[];
+      meta: {
+        [key: string]: unknown;
+      };
+      /** @enum {string} */
+      period_scope: 'filtered' | 'snapshot' | 'unfiltered';
+      period: {
+        /** @enum {string} */
+        preset: 'last_5' | 'last_10' | 'season';
+        label: string;
+        start_match: number;
+        end_match: number;
+        matches: number;
+        partial: boolean;
+      } | null;
+    };
+    ReportPayloadDto_Output: {
+      header: {
+        player_id: number;
+        name: string;
+        nickname: string | null;
+        country: string | null;
+        /** @description The competition-season every figure on the profile is read from. */
+        comp_season: string;
+        competition_name: string | null;
+        season_name: string | null;
+        team_id: number | null;
+        /** @description The team with most minutes in this competition-season. */
+        team_name: string | null;
+        /** @enum {string|null} */
+        position_group: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST' | null;
+        role_label: string | null;
+        minutes: number;
+        matches: number;
+        /** @description NULL when unknown (Wikidata enrichment); never guessed. */
+        age_at_start: number | null;
+        age_source: string | null;
+        /** @description Every competition-season the player appears in, most minutes first. */
+        seasons: {
+          comp_season: string;
+          competition_name: string | null;
+          season_name: string | null;
+          team_id: number | null;
+          team_name: string | null;
+          /** @enum {string|null} */
+          position_group: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST' | null;
+          minutes: number;
+          matches: number;
+        }[];
+      };
+      summary: {
+        /** @description Always four: type, stands_out, worry and certainty, in that order. */
+        points: {
+          /** @enum {string} */
+          id: 'type' | 'stands_out' | 'worry' | 'certainty';
+          text: string;
+        }[];
+        /**
+         * @description The report never carries model-written prose.
+         * @enum {string}
+         */
+        source: 'deterministic';
+      };
+      /** @description Season totals; null for a goalkeeper or when the figures could not be read. */
+      facts: {
+        np_goals: number | null;
+        assists: number | null;
+      };
+      /** @description report_metrics, one map by position group (shot_map, heatmap or shots_faced) and, for a centre-back or midfielder, rating, when they could be built. */
+      cards: {
+        id: string;
+        title: string;
+        /** @enum {string} */
+        type:
+          | 'bar'
+          | 'line'
+          | 'donut'
+          | 'kpi'
+          | 'table'
+          | 'radar'
+          | 'shot_map'
+          | 'heatmap'
+          | 'pass_map'
+          | 'pass_network'
+          | 'defensive_map'
+          | 'xg_timeline'
+          | 'waterfall'
+          | 'percentile_bars';
+        subtitle: string;
+        labels: string[];
+        series: {
+          [key: string]: unknown;
+        }[];
+        kpis: {
+          [key: string]: unknown;
+        }[];
+        rows: {
+          [key: string]: unknown;
+        }[];
+        insight: string;
+        /** @enum {string} */
+        insight_source: 'deterministic' | 'ai';
+        insight_basis: string;
+        suggested_questions: string[];
+        has_data: boolean;
+        empty_reason: string | null;
+        caveats: string[];
+        meta: {
+          [key: string]: unknown;
         };
-        ChatResponseDto_Output: {
-            /** @enum {string} */
-            insight_source: "deterministic" | "ai";
-            insight_basis: string;
-            text: string;
-            template: string;
-            facts: {
-                id: string;
-                kind: string;
-                display: string;
-                card_ref: string | null;
-                /** @description Which tool result, card and field the figure was read from. */
-                field: string;
-                /** @description The player or team a name stands for. */
-                entity_id?: string;
-            }[];
-            /** @description The answer line by line, for data answers a model wrote. */
-            blocks?: {
-                /** @enum {string} */
-                type: "verdict" | "point" | "caution" | "next" | "para";
-                /** @description The line, with `{fN}` placeholders from `facts`. */
-                template: string;
-            }[];
-            caveats: string[];
-            available: boolean;
-            reason: string | null;
-            /** @description True when an AI answer cites at least one tool-result figure or name. */
-            evidenced: boolean;
-            tools_used: {
-                tool: string;
-                /** @description Result handle (q1, q2, ...) when the call returned data. */
-                handle: string | null;
-                ok: boolean;
-                /** @description What the call returned, or the error the model was shown. */
-                note: string;
-            }[];
-            /** @description Tables and cards the server built from the tool results, chosen by rule. */
-            cards: {
-                id: string;
-                title: string;
-                /** @enum {string} */
-                type: "bar" | "line" | "donut" | "kpi" | "table" | "radar" | "shot_map" | "heatmap" | "pass_map" | "pass_network" | "defensive_map" | "xg_timeline" | "waterfall" | "percentile_bars";
-                subtitle: string;
-                labels: string[];
-                series: {
-                    [key: string]: unknown;
-                }[];
-                kpis: {
-                    [key: string]: unknown;
-                }[];
-                rows: {
-                    [key: string]: unknown;
-                }[];
-                insight: string;
-                /** @enum {string} */
-                insight_source: "deterministic" | "ai";
-                insight_basis: string;
-                suggested_questions: string[];
-                has_data: boolean;
-                empty_reason: string | null;
-                caveats: string[];
-                meta: {
-                    [key: string]: unknown;
-                };
-                /** @enum {string} */
-                period_scope: "filtered" | "snapshot" | "unfiltered";
-                period: {
-                    /** @enum {string} */
-                    preset: "last_5" | "last_10" | "season";
-                    label: string;
-                    start_match: number;
-                    end_match: number;
-                    matches: number;
-                    partial: boolean;
-                } | null;
-            }[];
-            /** @description Model calls made for this turn. */
-            rounds: number;
-            /**
-             * @description data: built from tool results. glossary: a ScoutLens term defined from the glossary. general: general football knowledge, not from the data (the web labels it so).
-             * @enum {string}
-             */
-            kind: "data" | "glossary" | "general";
-            /** @description True when this is a checked answer from an earlier time: no model was called. */
-            saved?: boolean;
-            /** @description Up to three next questions (one from the writer, checked, the rest built from templates); send one as the next user message. */
-            follow_ups?: string[];
+        /** @enum {string} */
+        period_scope: 'filtered' | 'snapshot' | 'unfiltered';
+        period: {
+          /** @enum {string} */
+          preset: 'last_5' | 'last_10' | 'season';
+          label: string;
+          start_match: number;
+          end_match: number;
+          matches: number;
+          partial: boolean;
+        } | null;
+      }[];
+      failed_cards: string[];
+      similar: {
+        available: boolean;
+        reason: string | null;
+        /** @description Top five neighbours. */
+        rows: {
+          player_id: number;
+          name: string;
+          nickname: string | null;
+          team_name: string | null;
+          comp_season: string;
+          position_group: string;
+          role_label: string | null;
+          minutes: number;
+          score: number;
+        }[];
+      };
+      data_window: {
+        comp_season: string;
+        competition_name: string | null;
+        season_name: string | null;
+        matches_ingested: number | null;
+        matches_claimed: number | null;
+        data_version: string;
+        built_at: string;
+      };
+      attribution: {
+        text: string;
+        url: string;
+        logo_required: boolean;
+      };
+      /** @description ISO timestamp of this response; the report is never cached. */
+      generated_at: string;
+    };
+    SimilarResultDto_Output: {
+      player_id: number;
+      name: string;
+      nickname: string | null;
+      comp_season: string;
+      /** @enum {string|null} */
+      position_group: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST' | null;
+      role_id: number | null;
+      role_label: string | null;
+      /** @description False when the player has no similarity profile; `reason` says why. */
+      available: boolean;
+      reason: string | null;
+      /**
+       * @description How the score is computed: the cosine of noise-whitened z vectors (the benchmarked default), or the key-metric weighted cosine of z when the build carries no whitening.
+       * @enum {string}
+       */
+      method: 'noise_whitened_cosine' | 'weighted_cosine';
+      /** @description Width of the compared profile. */
+      dimensions: number;
+      /** @description Candidates compared after the filters. */
+      pool_size: number;
+      filters: {
+        max_age: number | null;
+        max_minutes: number | null;
+        limit: number;
+        other_comps_only: {
+          requested: boolean;
+          /** @description False when fewer than two competition-seasons have profiles for this position group. */
+          available: boolean;
+          applied: boolean;
+          /** @description Why the filter is unavailable, when it is. */
+          reason: string | null;
         };
-        InvestigateRequestDto: {
-            /** @description The team to investigate. */
+      };
+      results: {
+        player_id: number;
+        name: string;
+        nickname: string | null;
+        comp_season: string;
+        competition_name: string | null;
+        team_id: number | null;
+        team_name: string | null;
+        /** @enum {string} */
+        position_group: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST';
+        role_id: number | null;
+        role_label: string | null;
+        age_at_start: number | null;
+        minutes: number;
+        /** @description Cosine similarity of the profiles (see `method` for which), -1 to 1. */
+        score: number;
+        /** @description Up to three metrics where both players are well above the position group. */
+        shared_strengths: {
+          metric_id: string;
+          label: string;
+          /** @description z-score of the player the request is about. */
+          z_target: number;
+          /** @description z-score of the neighbour. */
+          z_other: number;
+        }[];
+        biggest_difference: {
+          metric_id: string;
+          label: string;
+          /** @description z-score of the player the request is about. */
+          z_target: number;
+          /** @description z-score of the neighbour. */
+          z_other: number;
+          /** @enum {string} */
+          higher: 'target' | 'other';
+        } | null;
+      }[];
+      caveats: string[];
+    };
+    CompareDashboardDto_Output: {
+      view: string;
+      charts: {
+        id: string;
+        title: string;
+        /** @enum {string} */
+        type:
+          | 'bar'
+          | 'line'
+          | 'donut'
+          | 'kpi'
+          | 'table'
+          | 'radar'
+          | 'shot_map'
+          | 'heatmap'
+          | 'pass_map'
+          | 'pass_network'
+          | 'defensive_map'
+          | 'xg_timeline'
+          | 'waterfall'
+          | 'percentile_bars';
+        subtitle: string;
+        labels: string[];
+        series: {
+          [key: string]: unknown;
+        }[];
+        kpis: {
+          [key: string]: unknown;
+        }[];
+        rows: {
+          [key: string]: unknown;
+        }[];
+        insight: string;
+        /** @enum {string} */
+        insight_source: 'deterministic' | 'ai';
+        insight_basis: string;
+        suggested_questions: string[];
+        has_data: boolean;
+        empty_reason: string | null;
+        caveats: string[];
+        meta: {
+          [key: string]: unknown;
+        };
+        /** @enum {string} */
+        period_scope: 'filtered' | 'snapshot' | 'unfiltered';
+        period: {
+          /** @enum {string} */
+          preset: 'last_5' | 'last_10' | 'season';
+          label: string;
+          start_match: number;
+          end_match: number;
+          matches: number;
+          partial: boolean;
+        } | null;
+      }[];
+      failed_charts: string[];
+      has_data: boolean;
+      period: {
+        /** @enum {string} */
+        preset: 'last_5' | 'last_10' | 'season';
+        label: string;
+        start_match: number;
+        end_match: number;
+        matches: number;
+        partial: boolean;
+      } | null;
+      period_applied_to: number;
+      period_scopes: ('filtered' | 'snapshot' | 'unfiltered')[];
+    };
+    RolesResultDto_Output: {
+      comp_season: string | null;
+      roles: {
+        comp_season: string;
+        /** @enum {string} */
+        position_group: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST';
+        /** @description 1-based within the position group; (position_group, role_id) identifies a role. */
+        role_id: number;
+        /** @description Written by a person from the centroid profile (docs/roles-validation.md). */
+        role_label: string;
+        /** @description Profiled players of this role in the competition-season. */
+        size: number;
+        /** @description Mean z-score of the role's members on every profile dimension, in catalog order. */
+        centroid: {
+          metric_id: string;
+          label: string;
+          z: number;
+        }[];
+        /** @description The members closest to the role centroid. */
+        exemplars: {
+          player_id: number;
+          name: string;
+          team_name: string | null;
+          minutes: number;
+        }[];
+      }[];
+      /** @description Why there are no roles, when there are none. */
+      empty_reason: string | null;
+    };
+    LeagueTableDto_Output: {
+      comp_season: string;
+      competition_name: string | null;
+      season_name: string | null;
+      /** @description Teams in the table; the denominator of every style rank. */
+      teams: number;
+      rows: {
+        /** @description Table position by points, then goal difference, then goals for. */
+        rank: number;
+        team_id: number;
+        name: string;
+        matches: number;
+        pts: number;
+        xpts: number;
+        /** @description xPts - Pts: positive = points the chances were worth but the team did not win. */
+        points_left: number;
+        gf: number;
+        ga: number;
+        gd: number;
+        xg_for: number;
+        xg_against: number;
+        xgd: number;
+        /** @description Open-play possessions won within 40 m of the opponent's goal, per match; null with no matches. */
+        high_turnovers_per_match: number | null;
+        style_ranks: {
+          xpts: number | null;
+          xg_for: number | null;
+          xg_against: number | null;
+          ppda: number | null;
+          field_tilt: number | null;
+          directness: number | null;
+          npxg_per_shot: number | null;
+          xt_for: number | null;
+        };
+      }[];
+      /** @description Limits on the figures, e.g. matches missing from the source data. */
+      caveats: string[];
+    };
+    TeamHeaderDto_Output: {
+      team_id: number;
+      name: string;
+      comp_season: string;
+      competition_name: string | null;
+      season_name: string | null;
+      matches: number;
+      /** @description Table position (points, then goal difference, then goals for). */
+      rank: number | null;
+      teams: number;
+      caveats: string[];
+      seasons: {
+        comp_season: string;
+        competition_name: string | null;
+        season_name: string | null;
+        matches: number;
+      }[];
+      /** @description The season in brief: record, goals, chances and the standout players. */
+      glance: {
+        wins: number;
+        draws: number;
+        losses: number;
+        gf: number;
+        ga: number;
+        xg_for: number;
+        xg_against: number;
+        /** @description Most goals in the season, penalties included. */
+        top_scorer: {
+          player_id: number;
+          name: string;
+          nickname: string | null;
+          value: number;
+        } | null;
+        /** @description Most assists in the season. */
+        top_creator: {
+          player_id: number;
+          name: string;
+          nickname: string | null;
+          value: number;
+        } | null;
+      };
+    };
+    TeamDashboardDto_Output: {
+      view: string;
+      charts: {
+        id: string;
+        title: string;
+        /** @enum {string} */
+        type:
+          | 'bar'
+          | 'line'
+          | 'donut'
+          | 'kpi'
+          | 'table'
+          | 'radar'
+          | 'shot_map'
+          | 'heatmap'
+          | 'pass_map'
+          | 'pass_network'
+          | 'defensive_map'
+          | 'xg_timeline'
+          | 'waterfall'
+          | 'percentile_bars';
+        subtitle: string;
+        labels: string[];
+        series: {
+          [key: string]: unknown;
+        }[];
+        kpis: {
+          [key: string]: unknown;
+        }[];
+        rows: {
+          [key: string]: unknown;
+        }[];
+        insight: string;
+        /** @enum {string} */
+        insight_source: 'deterministic' | 'ai';
+        insight_basis: string;
+        suggested_questions: string[];
+        has_data: boolean;
+        empty_reason: string | null;
+        caveats: string[];
+        meta: {
+          [key: string]: unknown;
+        };
+        /** @enum {string} */
+        period_scope: 'filtered' | 'snapshot' | 'unfiltered';
+        period: {
+          /** @enum {string} */
+          preset: 'last_5' | 'last_10' | 'season';
+          label: string;
+          start_match: number;
+          end_match: number;
+          matches: number;
+          partial: boolean;
+        } | null;
+      }[];
+      failed_charts: string[];
+      has_data: boolean;
+      period: {
+        /** @enum {string} */
+        preset: 'last_5' | 'last_10' | 'season';
+        label: string;
+        start_match: number;
+        end_match: number;
+        matches: number;
+        partial: boolean;
+      } | null;
+      period_applied_to: number;
+      period_scopes: ('filtered' | 'snapshot' | 'unfiltered')[];
+    };
+    TeamSetPiecesDto_Output: {
+      team_id: number;
+      comp_season: string;
+      shots: {
+        for: {
+          event_id: string;
+          minute: number;
+          /** @description StatsBomb yards, the shooting team attacking toward x = 120. */
+          x: number;
+          y: number;
+          xg: number | null;
+          outcome: string | null;
+          is_goal: boolean;
+          body_part: string | null;
+          player_id: number | null;
+          player: string | null;
+          /** @enum {string} */
+          origin: 'corner' | 'free_kick' | 'direct_free_kick' | 'long_throw';
+        }[];
+        against: {
+          event_id: string;
+          minute: number;
+          /** @description StatsBomb yards, the shooting team attacking toward x = 120. */
+          x: number;
+          y: number;
+          xg: number | null;
+          outcome: string | null;
+          is_goal: boolean;
+          body_part: string | null;
+          player_id: number | null;
+          player: string | null;
+          /** @enum {string} */
+          origin: 'corner' | 'free_kick' | 'direct_free_kick' | 'long_throw';
+        }[];
+      };
+      /** @description Who shot most dangerously from delivered set pieces, at most 5, most xG first. */
+      targets: {
+        player_id: number;
+        name: string;
+        shots: number;
+        goals: number;
+        xg: number | null;
+      }[];
+      /** @description Who took the restarts, at most 5, most restarts first. */
+      takers: {
+        player_id: number;
+        name: string;
+        corners: number;
+        free_kicks: number;
+        long_throws: number;
+        direct_free_kicks: number;
+        direct_goals: number;
+        /** @description Shots that followed the corners, free kicks and long throws taken. */
+        shots: number;
+        goals: number;
+        xg: number | null;
+      }[];
+    };
+    SquadLineupDto_Output: {
+      team_id: number;
+      name: string;
+      comp_season: string;
+      matches: number;
+      /** @description The team's most-used starting formation, e.g. '4-2-3-1'. A fixed '4-2-3-1' display layout when the source recorded no formation. */
+      formation: string;
+      slots: {
+        slot_id: string;
+        /** @enum {string} */
+        position_group: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST';
+        /** @description The StatsBomb position name the slot stands for; null in the fixed layout. */
+        position: string | null;
+        label: string;
+        /** @description Percent from the left of the drawn pitch. */
+        x: number;
+        /** @description Percent from the top of the drawn pitch; own goal at the bottom. */
+        y: number;
+        /** @description Null when the team used fewer players in this group. */
+        player: {
+          player_id: number;
+          name: string;
+          nickname: string | null;
+          minutes: number;
+          /** @description Minutes played over the minutes the team had available (matches x 90), 0..1. */
+          minutes_share: number;
+        } | null;
+      }[];
+      caveats: string[];
+    };
+    WhatIfBodyDto: {
+      teamId: number;
+      /** @description Competition-season id; defaults to the team's fullest season. */
+      comp?: string;
+      /** @description A slot id from the team's lineup, e.g. 'ST1'. */
+      slot: string;
+      outgoingId: number;
+      incomingId: number;
+      /** @description The incoming player's competition-season; defaults to the one with most minutes. */
+      incomingComp?: string;
+      /** @description Share of the slot's 90 minutes the incoming player plays. */
+      minutesShare: number;
+      /** @description True: use npxG instead of goals, assuming finishing returns to chance quality. */
+      finishingRegresses: boolean;
+      /** @description League-strength scale on the whole change; 1 = none. */
+      adjustment: number;
+    };
+    WhatIfResultDto_Output: {
+      available: boolean;
+      /** @description Why no estimate was made; null when available. */
+      reason: string | null;
+      current: {
+        xg_for_per_match: number | null;
+      } | null;
+      projected: {
+        xg_for_per_match: number | null;
+      } | null;
+      delta: {
+        /** @description Rounded to 0.1. */
+        xg_for_per_match: number;
+        /** @description Rounded to 0.5. */
+        season_goals: number;
+        xg_against: {
+          /** @enum {boolean} */
+          available: false;
+          reason: string;
+        };
+      } | null;
+      range: {
+        xg_for_per_match_low: number;
+        xg_for_per_match_high: number;
+        season_goals_low: number;
+        season_goals_high: number;
+        method: string;
+      } | null;
+      /** @description Why there is no range when `range` is null. */
+      range_reason: string | null;
+      outgoing: {
+        player_id: number;
+        name: string;
+        comp_season: string;
+        /** @description (goals or npxG) + xA per 90, unrounded. */
+        contribution_per90: number | null;
+      } | null;
+      incoming: {
+        player_id: number;
+        name: string;
+        comp_season: string;
+        /** @description (goals or npxG) + xA per 90, unrounded. */
+        contribution_per90: number | null;
+      } | null;
+      /** @description Matches the change is spread over. */
+      matches: number | null;
+      assumptions: string[];
+      caveat: string;
+      /** @enum {string} */
+      badge: 'Estimate';
+    };
+    MatchListDto_Output: {
+      match_id: number;
+      comp_season: string;
+      /** @description ISO date, YYYY-MM-DD. */
+      match_date: string;
+      stage: string | null;
+      /** @description Gameweek as the source numbers it (a postponed game sits in its official gameweek); null when the source gave none. */
+      match_week: number | null;
+      home: {
+        team_id: number;
+        name: string;
+      };
+      away: {
+        team_id: number;
+        name: string;
+      };
+      home_score: number | null;
+      away_score: number | null;
+    }[];
+    MatchDetailDto_Output: {
+      match_id: number;
+      comp_season: string;
+      /** @description ISO date, YYYY-MM-DD. */
+      match_date: string;
+      stage: string | null;
+      /** @description Gameweek as the source numbers it (a postponed game sits in its official gameweek); null when the source gave none. */
+      match_week: number | null;
+      home: {
+        team_id: number;
+        name: string;
+      };
+      away: {
+        team_id: number;
+        name: string;
+      };
+      home_score: number | null;
+      away_score: number | null;
+      competition_name: string | null;
+      season_name: string | null;
+      /** @description Elapsed play time of the last played event (periods stacked); the replay clock runs to here. */
+      duration_ms: number;
+      lineups: {
+        home: {
+          player_id: number;
+          name: string;
+          nickname: string | null;
+          started: boolean;
+          minutes: number | null;
+          /** @enum {string|null} */
+          position_group: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST' | null;
+          /** @description The StatsBomb position name: the Starting XI position for a starter, the first position played for a substitute. Null when the source gave none. */
+          position: string | null;
+        }[];
+        away: {
+          player_id: number;
+          name: string;
+          nickname: string | null;
+          started: boolean;
+          minutes: number | null;
+          /** @enum {string|null} */
+          position_group: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST' | null;
+          /** @description The StatsBomb position name: the Starting XI position for a starter, the first position played for a substitute. Null when the source gave none. */
+          position: string | null;
+        }[];
+      };
+      /** @description Each side's announced formation, e.g. '4-2-3-1'; null when the source gave none. */
+      formations: {
+        home: string | null;
+        away: string | null;
+      };
+      substitutions: {
+        team_id: number;
+        /** @enum {string} */
+        side: 'home' | 'away';
+        minute: number;
+        t_ms: number;
+        player_off: {
+          player_id: number;
+          name: string | null;
+          nickname: string | null;
+        };
+        player_on: {
+          player_id: number;
+          name: string | null;
+          nickname: string | null;
+        };
+      }[];
+      /** @description False when the deployment has switched the replay stream off (REPLAY_ENABLED). */
+      replay_enabled: boolean;
+    };
+    MatchStatsDto_Output: {
+      teams: {
+        home: {
+          goals: number;
+          /** @description Null when the xG model was not applied to this match. */
+          xg: number | null;
+          npxg: number | null;
+          shots: number;
+          shots_on_target: number;
+          /** @description Shots with xG at or above the big-chance threshold (TUNABLES.match.bigChanceXg). */
+          big_chances: number;
+          /** @description Share of the two sides' passes, not timed possession; the screen labels it so. */
+          possession_pct: number | null;
+          passes: number;
+          /** @description Completed passes as a percentage of passes. */
+          pass_pct: number | null;
+          final_third_passes: number;
+          corners: number;
+          fouls: number;
+          /** @description A second yellow counts here as well as in red cards. */
+          yellow_cards: number;
+          red_cards: number;
+          offsides: number;
+          saves: number;
+          /** @description Won tackles plus won interceptions. */
+          tackles_interceptions: number;
+          /** @description Expected threat added by passes and carries. */
+          xt: number | null;
+        };
+        away: {
+          goals: number;
+          /** @description Null when the xG model was not applied to this match. */
+          xg: number | null;
+          npxg: number | null;
+          shots: number;
+          shots_on_target: number;
+          /** @description Shots with xG at or above the big-chance threshold (TUNABLES.match.bigChanceXg). */
+          big_chances: number;
+          /** @description Share of the two sides' passes, not timed possession; the screen labels it so. */
+          possession_pct: number | null;
+          passes: number;
+          /** @description Completed passes as a percentage of passes. */
+          pass_pct: number | null;
+          final_third_passes: number;
+          corners: number;
+          fouls: number;
+          /** @description A second yellow counts here as well as in red cards. */
+          yellow_cards: number;
+          red_cards: number;
+          offsides: number;
+          saves: number;
+          /** @description Won tackles plus won interceptions. */
+          tackles_interceptions: number;
+          /** @description Expected threat added by passes and carries. */
+          xt: number | null;
+        };
+      };
+      players: {
+        player_id: number;
+        name: string;
+        nickname: string | null;
+        team_id: number;
+        /** @enum {string|null} */
+        position_group: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST' | null;
+        minutes: number;
+        started: boolean;
+        goals: number;
+        assists: number;
+        shots: number;
+        xg: number | null;
+        xa: number | null;
+        key_passes: number;
+        passes: number;
+        pass_pct: number | null;
+        progressive_passes: number;
+        touches: number;
+        /** @description Completed dribbles. */
+        dribbles: number;
+        tackles_interceptions: number;
+        /** @description Events flagged aerial_won. */
+        aerials_won: number;
+        /** @description Duels of type 'Aerial Lost'. */
+        aerials_lost: number;
+        /** @description Pressures flagged as counterpresses. */
+        counterpressures: number;
+        xt: number | null;
+        yellow_cards: number;
+        red_cards: number;
+        /** @description ScoutLens match rating, 3 to 10; null under 10 minutes played. */
+        rating: number | null;
+        /** @description What the rating was built from; the values add up to the rating. */
+        rating_parts: {
+          label: string;
+          value: number;
+        }[];
+      }[];
+    };
+    ReplayFrameDto: {
+      /** @description Event index; also the SSE `id`, so EventSource resume works. */
+      idx: number;
+      period: number;
+      minute: number;
+      second: number;
+      /** @description Elapsed play time in ms (periods stacked), the clock the stream runs on. */
+      t_ms: number;
+      event: {
+        type: string;
+        outcome: string | null;
+        team_id: number;
+        /** @enum {string} */
+        side: 'home' | 'away';
+        player_id: number | null;
+        /** @description The known name (nickname when there is one). */
+        player_name: string | null;
+        /** @description Shots only: the player whose pass created the shot, which lets a client credit xA. */
+        key_pass_player_id: number | null;
+        /** @description Pitch coordinates are in the HOME team frame (120 x 80, home attacks left to right), so both teams share one pitch. */
+        x: number | null;
+        y: number | null;
+        end_x: number | null;
+        end_y: number | null;
+        /** @description Shots only; null when the xG model was not applied. */
+        xg: number | null;
+        xt_added: number | null;
+        /** @description The event carries StatsBomb's aerial_won flag (the winner's side of an aerial duel). */
+        aerial_won: boolean;
+        /** @description A Duel of type 'Aerial Lost' (the loser's side). */
+        aerial_lost: boolean;
+        /** @description The event is flagged as a counterpress (within 5 seconds of the team losing the ball). */
+        counterpress: boolean;
+      };
+      /** @description Running score; penalty shoot-out kicks are not counted. */
+      score: {
+        home: number;
+        away: number;
+      };
+      /** @description Cumulative xG per side; null when the xG model was not applied to this match. */
+      xg: {
+        home: number;
+        away: number;
+      } | null;
+      /** @description xT added over the last 5 minutes per side; null when the xT grid was not applied. */
+      momentum: {
+        home: number;
+        away: number;
+      } | null;
+      /** @description Substitutions made so far. Null means unchanged since the last frame that carried it; the first frame of a connection always carries it. */
+      sub_impact:
+        | {
             team_id: number;
-            /** @description Competition-season id; defaults to the league's fullest season. */
-            comp?: string;
-            /** @description What to look into. Defaults to "where did the season change". At most 500 characters. */
-            question?: string;
-        };
-        SearchIntentRequestDto: {
-            /** @description A short description of the player to find, e.g. "young ball-playing centre-back". */
-            text: string;
-            /** @description Competition-season id the search is for; part of the cache key. */
-            comp?: string;
-        };
-        SearchIntentResponseDto_Output: {
-            filters: {
-                /** @enum {string|null} */
-                pos: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
-                ageMin: number | null;
-                ageMax: number | null;
-                minMinutes: number | null;
-                /** @description The archetype preset id the weights started from. */
-                archetype: string | null;
-                weights: {
-                    metric_id: string;
-                    /** @description 1 (nice to have) to 3 (defines the profile). */
-                    weight: number;
-                }[];
-                min: {
-                    metric_id: string;
-                    /** @description A percentile floor, 0 to 99. */
-                    min: number;
-                }[];
-            };
-            /** @description What was dropped or defaulted, in plain words. */
-            notes: string[];
-            /** @description Words in the description that the data cannot answer. */
-            unsupported: string[];
-            /**
-             * @description `rules` when the matcher answered without a model.
-             * @enum {string}
-             */
-            source: "model" | "rules";
-            /** @description Whether the AI could be used for this request. */
-            available: boolean;
-            /** @description Why the AI was not used, when `source` is `rules` for that reason. */
-            reason: string | null;
-            /** @description A fixed reply when the description asks for something the data cannot hold. */
-            refusal: string | null;
-        };
-        HealthDto_Output: {
             /** @enum {string} */
-            status: "ok" | "error";
-            checks: {
-                /**
-                 * @description The database opens read-only and answers a query.
-                 * @enum {string}
-                 */
-                duckdb: "ok" | "fail";
-                /**
-                 * @description meta.data_version is readable.
-                 * @enum {string}
-                 */
-                data_version: "ok" | "fail";
-            };
-            data_version: string | null;
-            scope: string;
-            uptime_s: number;
-            llm: {
-                /**
-                 * @description ok = a provider can take a call; unavailable = configured but paused or over budget.
-                 * @enum {string}
-                 */
-                status: "ok" | "disabled" | "not_configured" | "unavailable";
-                calls_today: number;
-                spend_usd: number;
-                budget_usd: number | null;
-                reason: string | null;
-            };
+            side: 'home' | 'away';
+            player_off: number;
+            player_on: number;
+            minute: number;
+            t_ms: number;
+            available: boolean;
+            /** @description Why the figures are n/a; null when available. */
+            reason: string | null;
+            /** @description Length of EACH of the two windows; both sides are always equal. */
+            window_minutes: number | null;
+            before: {
+              xg_for: number | null;
+              xg_against: number | null;
+              xt_for: number | null;
+            } | null;
+            after: {
+              xg_for: number | null;
+              xg_against: number | null;
+              xt_for: number | null;
+            } | null;
+            /** @description after minus before. */
+            delta: {
+              xg_for: number | null;
+              xg_against: number | null;
+              xt_for: number | null;
+            } | null;
+          }[]
+        | null;
+      /** @description The last frame of the match; an `end` event follows. */
+      final: boolean;
+    };
+    MatchMomentsDto_Output: {
+      match_id: number;
+      /** @description In match order. */
+      moments: {
+        /** @description Event idx of the goal, or of the best shot. */
+        id: number;
+        period: number;
+        minute: number;
+        second: number;
+        /** @description The attacking team. */
+        team_id: number;
+        /** @enum {string} */
+        side: 'home' | 'away';
+        goal: boolean;
+        own_goal: boolean;
+        /** @description The shot's outcome; null for an own goal. */
+        outcome: string | null;
+        xg: number | null;
+        /** @description The shooter, or who scored the own goal. */
+        player: {
+          player_id: number;
+          /** @description The known name, else the legal name. */
+          name: string;
+        } | null;
+        score_after: {
+          home: number;
+          away: number;
         };
-        MetaDto_Output: {
-            data_version: string;
-            /** @description UTC timestamp of the database build. */
-            built_at: string;
-            pipeline_version: string;
-            xg_model_id: string;
-            xt_grid_id: string;
-            /** @description The data scope the API serves (DATA_SCOPE). */
-            scope: string;
-            competitions: {
-                comp_season: string;
-                competition: string;
-                season: string;
-                /** @enum {string} */
-                kind: "league" | "tournament";
-                matches_claimed: number;
-                matches_ingested: number;
-            }[];
-            /** @description Matches the source claims vs. matches listed vs. matches retrieved, per competition-season. */
-            coverage: {
-                comp_season: string;
-                claimed: number;
-                listed: number;
-                retrieved: number;
-            }[];
-            age_coverage: {
-                players: number;
-                players_with_age: number;
-                /** @description Share of players with a known age, 0-100. Age is enrichment, never guaranteed. */
-                pct: number;
-            };
-            attribution: {
-                text: string;
-                url: string;
-                /** @description StatsBomb licence section 1.4: publications must carry the logo. */
-                logo_required: boolean;
-            };
+        /** @enum {string} */
+        origin:
+          | 'penalty'
+          | 'direct_free_kick'
+          | 'corner'
+          | 'free_kick'
+          | 'long_throw'
+          | 'counter'
+          | 'high_win'
+          | 'build_up'
+          | 'open_play';
+        tags: ('goal' | 'big_chance' | 'counter' | 'high_win' | 'set_piece')[];
+        start: {
+          /** @enum {string} */
+          how:
+            | 'interception'
+            | 'tackle'
+            | 'recovery'
+            | 'keeper'
+            | 'corner'
+            | 'free_kick'
+            | 'throw_in'
+            | 'goal_kick'
+            | 'kick_off'
+            | 'penalty'
+            | 'other';
+          /** @description The opponent who lost the ball; null when the data does not show it. */
+          lost_by: {
+            player: {
+              player_id: number;
+              /** @description The known name, else the legal name. */
+              name: string;
+            } | null;
+            /** @enum {string} */
+            how: 'pass' | 'corner' | 'miscontrol' | 'dispossessed' | 'dribble' | 'shot' | 'other';
+          } | null;
         };
-        ReliabilityDto_Output: {
+        /** @description From the start of the move; for a penalty, up to the foul. */
+        seconds: number;
+        /** @description Completed passes. */
+        passes: number;
+        metres_gained: number;
+        /** @description The step holding the pass that added the most expected threat (xT). */
+        best_pass_step: number | null;
+        /** @description Penalties only. */
+        foul: {
+          by: {
+            player_id: number;
+            /** @description The known name, else the legal name. */
+            name: string;
+          } | null;
+          on: {
+            player_id: number;
+            /** @description The known name, else the legal name. */
+            name: string;
+          } | null;
+          minute: number;
+          second: number;
+        } | null;
+        steps: {
+          /** @description From 1. */
+          n: number;
+          minute: number;
+          second: number;
+          player: {
+            player_id: number;
+            /** @description The known name, else the legal name. */
+            name: string;
+          } | null;
+          actions: {
+            idx: number;
+            /** @enum {string} */
+            kind: 'win' | 'pass' | 'carry' | 'dribble' | 'shot' | 'own_goal' | 'other';
+            x: number;
+            y: number;
+            end_x: number | null;
+            end_y: number | null;
+            /** @description False only for a pass or a dribble that failed. */
+            completed: boolean;
+            cross: boolean;
+            through_ball: boolean;
+            /** @description Expected threat added; passes and carries only. */
+            xt: number | null;
+          }[];
+        }[];
+        /** @description Players at the shot, in the attacking team's frame; the shooter is not listed. Null when the source gave none. */
+        positions:
+          | {
+              x: number;
+              y: number;
+              /** @description True for the attacking team. */
+              teammate: boolean;
+              keeper: boolean;
+              player: {
+                player_id: number;
+                /** @description The known name, else the legal name. */
+                name: string;
+              } | null;
+            }[]
+          | null;
+      }[];
+    };
+    CaseStudyResultDto_Output: {
+      available: boolean;
+      /** @description Why there are no results, when there are none. */
+      reason: string | null;
+      study: {
+        case_study_id: string;
+        freeze_date: string;
+        comp_season: string;
+        picks_per_group: number;
+        min_minutes_before: number;
+        min_minutes_after: number;
+        hit_percentile: number;
+        /** @description Matches of the season, split at the freeze date; that day counts as after. */
+        matches: {
+          before: number;
+          after: number;
+          first_date: string | null;
+          last_date: string | null;
+        };
+        groups: {
+          /** @enum {string} */
+          position_group: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST';
+          eligible: number;
+          peers: number;
+          hits_among_peers: number | null;
+        }[];
+        verdict: {
+          passes: boolean;
+          beats_random: boolean;
+          beats_goals_assists: boolean;
+          beats_most_minutes: boolean;
+          random_p: number;
+          hits_needed: number;
+          found: number[];
+          missed: number[];
+          /** @enum {string} */
+          headline: 'yes' | 'partly' | 'not_these_three' | 'no';
+          ahead_not_proven: (
+            | 'scoutlens'
+            | 'goals_assists'
+            | 'most_minutes'
+            | 'random'
+            | 'first_half_vaep'
+            | 'combined'
+          )[];
+        };
+        whole_ranking: {
+          n: number;
+          r: number | null;
+          lo: number | null;
+          hi: number | null;
+          no_shots: {
+            n: number;
+            r: number | null;
+            lo: number | null;
+            hi: number | null;
+          };
+        };
+        rates: {
+          /**
+           * @description Only `main` with view `vaep` decides the verdict. The view `vaep_danger_stopped` and the rule `combined` were added later.
+           * @enum {string}
+           */
+          check:
+            | 'main'
+            | 'eligible_900'
+            | 'top_3'
+            | 'hit_line_75'
+            | 'hit_line_50'
+            | 'without_barely_played';
+          /** @enum {string} */
+          view: 'vaep' | 'vaep_no_shots' | 'vaep_danger_stopped';
+          /** @enum {string} */
+          rule:
+            | 'scoutlens'
+            | 'goals_assists'
+            | 'most_minutes'
+            | 'random'
+            | 'first_half_vaep'
+            | 'combined';
+          picks: number;
+          /** @description For random, the expected number. */
+          hits: number;
+          rate: number | null;
+          lo: number | null;
+          hi: number | null;
+          /** @description Chance that random picks do at least as well. */
+          random_p: number | null;
+          minus_goals_assists: number | null;
+          minus_goals_assists_lo: number | null;
+          minus_goals_assists_hi: number | null;
+          minus_most_minutes: number | null;
+          minus_most_minutes_lo: number | null;
+          minus_most_minutes_hi: number | null;
+        }[];
+        picks: {
+          /** @enum {string} */
+          rule:
+            | 'scoutlens'
+            | 'goals_assists'
+            | 'most_minutes'
+            | 'random'
+            | 'first_half_vaep'
+            | 'combined';
+          /** @enum {string} */
+          position_group: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST';
+          rank: number;
+          player_id: number;
+          player_name: string;
+          team_id: number;
+          team_name: string | null;
+          /** @description The value the rule ranks on. */
+          score: number | null;
+          minutes_before: number;
+          minutes_after: number;
+          barely_played: boolean;
+          /** @description False for goalkeepers, whose outcome is null. */
+          counted: boolean;
+          vaep90: number | null;
+          percentile: number | null;
+          hit: boolean | null;
+          vaep_no_shots90: number | null;
+          percentile_no_shots: number | null;
+          hit_no_shots: boolean | null;
+          vaep_danger90: number | null;
+          percentile_danger: number | null;
+          hit_danger: boolean | null;
+          gk_goals_prevented90: number | null;
+        }[];
+        players: {
+          /** @enum {string} */
+          key: 'kante' | 'mahrez' | 'vardy';
+          player_id: number;
+          player_name: string;
+          /** @enum {string|null} */
+          position_group: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST' | null;
+          team_id: number;
+          team_name: string | null;
+          minutes_before: number;
+          /** @description Place among peers by the ScoutLens score at the freeze date. */
+          rank: number | null;
+          pool_size: number;
+          score: number | null;
+          key_metrics: {
             metric_id: string;
             label: string;
-            /** @description Split-half reliability: the Pearson r between a per-90 from odd and even matches. Null when too few players or minutes to measure it. */
-            r_half: number | null;
-            /** @description Players in the correlation. */
-            n_players: number;
-            /** @description Minutes after which a per-90 of this metric reaches the target reliability (Spearman-Brown). Null when r is not above 0. */
-            minutes_to_reliable: number | null;
-        }[];
-        PlayerSearchPageDto_Output: {
-            items: {
-                player_id: number;
-                name: string;
-                nickname: string | null;
-                comp_season: string;
-                team_id: number | null;
-                /** @description The team the player spent most minutes with in this competition-season. */
-                team_name: string | null;
-                /** @enum {string|null} */
-                position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
-                role_label: string | null;
-                minutes: number;
-                matches: number;
-                /** @description Age at the start of the competition-season; NULL when unknown (enrichment). */
-                age: number | null;
-                /** @description The key metrics of the player's position group, in catalog order. */
-                key_metrics: {
-                    metric_id: string;
-                    label: string;
-                    unit: string;
-                    /** @enum {string} */
-                    kind: "per90" | "rate";
-                    /** @enum {string} */
-                    polarity: "higher_better" | "lower_better" | "neutral";
-                    total: number | null;
-                    /** @description NULL for rate metrics: their value is `total` (a percentage). */
-                    per90: number | null;
-                    /** @description 0-100 within the position group, direction-adjusted (high = good). NULL when the pool is too small. */
-                    percentile: number | null;
-                }[];
-                /** @description Weighted mean of the percentiles of the `weights` metrics, 0-100; null when no weights were given. */
-                score: number | null;
-                /** @description The percentile of each `weights` and `min` metric for this player. */
-                matched: {
-                    metric_id: string;
-                    label: string;
-                    /** @description 0-100 within the position group, direction-adjusted (high = good). */
-                    percentile: number;
-                    /** @description The weight asked for; null for a threshold only. */
-                    weight: number | null;
-                    /** @description The percentile floor asked for; null for a weight only. */
-                    min: number | null;
-                }[];
-                /** @description Present whenever the list is sorted by a metric (even a key metric), so the sorted value is always visible; the web de-duplicates it. */
-                sort_metric?: {
-                    metric_id: string;
-                    label: string;
-                    unit: string;
-                    /** @enum {string} */
-                    kind: "per90" | "rate";
-                    /** @enum {string} */
-                    polarity: "higher_better" | "lower_better" | "neutral";
-                    total: number | null;
-                    /** @description NULL for rate metrics: their value is `total` (a percentage). */
-                    per90: number | null;
-                    /** @description 0-100 within the position group, direction-adjusted (high = good). NULL when the pool is too small. */
-                    percentile: number | null;
-                };
-            }[];
-            page: number;
-            page_size: number;
-            total: number;
-            sort: string;
-            /** @enum {string} */
-            dir: "asc" | "desc";
-            /** @description Players who match the other filters but have no percentile on a `weights` or `min` metric (too few minutes or attempts); 0 when neither is given. */
-            excluded_low_minutes: number;
-            /** @description Players left out only because their age is unknown; null when no age filter is applied. */
-            age_unknown_excluded: number | null;
-        };
-        PlayerHeaderDto_Output: {
+            value: number | null;
+            percentile: number | null;
+          }[];
+          found: boolean;
+          in_top_3: boolean;
+          also_picked_by: (
+            | 'scoutlens'
+            | 'goals_assists'
+            | 'most_minutes'
+            | 'random'
+            | 'first_half_vaep'
+            | 'combined'
+          )[];
+          /** @enum {string|null} */
+          similar_method: 'noise_whitened_cosine' | 'weighted_cosine' | null;
+          similar: {
             player_id: number;
-            name: string;
-            nickname: string | null;
-            country: string | null;
-            /** @description The competition-season every figure on the profile is read from. */
-            comp_season: string;
-            competition_name: string | null;
-            season_name: string | null;
-            team_id: number | null;
-            /** @description The team with most minutes in this competition-season. */
+            player_name: string;
+            team_id: number;
             team_name: string | null;
-            /** @enum {string|null} */
-            position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
-            role_label: string | null;
             minutes: number;
-            matches: number;
-            /** @description NULL when unknown (Wikidata enrichment); never guessed. */
-            age_at_start: number | null;
-            age_source: string | null;
-            /** @description Every competition-season the player appears in, most minutes first. */
-            seasons: {
-                comp_season: string;
-                competition_name: string | null;
-                season_name: string | null;
-                team_id: number | null;
-                team_name: string | null;
-                /** @enum {string|null} */
-                position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
-                minutes: number;
-                matches: number;
+            /** @description Cosine similarity at the freeze date. */
+            score: number;
+            shared_strengths: {
+              metric_id: string;
+              label: string;
+              z_target: number;
+              z_other: number;
             }[];
-        };
-        PlayerDashboardDto_Output: {
-            view: string;
-            charts: {
-                id: string;
-                title: string;
-                /** @enum {string} */
-                type: "bar" | "line" | "donut" | "kpi" | "table" | "radar" | "shot_map" | "heatmap" | "pass_map" | "pass_network" | "defensive_map" | "xg_timeline" | "waterfall" | "percentile_bars";
-                subtitle: string;
-                labels: string[];
-                series: {
-                    [key: string]: unknown;
-                }[];
-                kpis: {
-                    [key: string]: unknown;
-                }[];
-                rows: {
-                    [key: string]: unknown;
-                }[];
-                insight: string;
-                /** @enum {string} */
-                insight_source: "deterministic" | "ai";
-                insight_basis: string;
-                suggested_questions: string[];
-                has_data: boolean;
-                empty_reason: string | null;
-                caveats: string[];
-                meta: {
-                    [key: string]: unknown;
-                };
-                /** @enum {string} */
-                period_scope: "filtered" | "snapshot" | "unfiltered";
-                period: {
-                    /** @enum {string} */
-                    preset: "last_5" | "last_10" | "season";
-                    label: string;
-                    start_match: number;
-                    end_match: number;
-                    matches: number;
-                    partial: boolean;
-                } | null;
-            }[];
-            failed_charts: string[];
-            has_data: boolean;
-            period: {
-                /** @enum {string} */
-                preset: "last_5" | "last_10" | "season";
-                label: string;
-                start_match: number;
-                end_match: number;
-                matches: number;
-                partial: boolean;
+            biggest_difference: {
+              metric_id: string;
+              label: string;
+              z_target: number;
+              z_other: number;
+              /** @enum {string} */
+              higher: 'target' | 'other';
             } | null;
-            period_applied_to: number;
-            period_scopes: ("filtered" | "snapshot" | "unfiltered")[];
-        };
-        PitchCardDto_Output: {
-            id: string;
-            title: string;
-            /** @enum {string} */
-            type: "bar" | "line" | "donut" | "kpi" | "table" | "radar" | "shot_map" | "heatmap" | "pass_map" | "pass_network" | "defensive_map" | "xg_timeline" | "waterfall" | "percentile_bars";
-            subtitle: string;
-            labels: string[];
-            series: {
-                [key: string]: unknown;
+          }[];
+          after: {
+            minutes: number;
+            vaep90: number | null;
+            percentile: number | null;
+            hit: boolean;
+            /** @description VAEP per 90 with danger stopped, added later. */
+            vaep_danger90: number | null;
+            percentile_danger: number | null;
+            hit_danger: boolean | null;
+            barely_played: boolean;
+            goals: number;
+            assists: number;
+            key_metrics: {
+              metric_id: string;
+              label: string;
+              value: number | null;
             }[];
-            kpis: {
-                [key: string]: unknown;
-            }[];
-            rows: {
-                [key: string]: unknown;
-            }[];
-            insight: string;
-            /** @enum {string} */
-            insight_source: "deterministic" | "ai";
-            insight_basis: string;
-            suggested_questions: string[];
-            has_data: boolean;
-            empty_reason: string | null;
-            caveats: string[];
-            meta: {
-                [key: string]: unknown;
-            };
-            /** @enum {string} */
-            period_scope: "filtered" | "snapshot" | "unfiltered";
-            period: {
-                /** @enum {string} */
-                preset: "last_5" | "last_10" | "season";
-                label: string;
-                start_match: number;
-                end_match: number;
-                matches: number;
-                partial: boolean;
-            } | null;
-        };
-        ReportPayloadDto_Output: {
-            header: {
-                player_id: number;
-                name: string;
-                nickname: string | null;
-                country: string | null;
-                /** @description The competition-season every figure on the profile is read from. */
-                comp_season: string;
-                competition_name: string | null;
-                season_name: string | null;
-                team_id: number | null;
-                /** @description The team with most minutes in this competition-season. */
-                team_name: string | null;
-                /** @enum {string|null} */
-                position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
-                role_label: string | null;
-                minutes: number;
-                matches: number;
-                /** @description NULL when unknown (Wikidata enrichment); never guessed. */
-                age_at_start: number | null;
-                age_source: string | null;
-                /** @description Every competition-season the player appears in, most minutes first. */
-                seasons: {
-                    comp_season: string;
-                    competition_name: string | null;
-                    season_name: string | null;
-                    team_id: number | null;
-                    team_name: string | null;
-                    /** @enum {string|null} */
-                    position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
-                    minutes: number;
-                    matches: number;
-                }[];
-            };
-            summary: {
-                /** @description Always four: type, stands_out, worry and certainty, in that order. */
-                points: {
-                    /** @enum {string} */
-                    id: "type" | "stands_out" | "worry" | "certainty";
-                    text: string;
-                }[];
-                /**
-                 * @description The report never carries model-written prose.
-                 * @enum {string}
-                 */
-                source: "deterministic";
-            };
-            /** @description Season totals; null for a goalkeeper or when the figures could not be read. */
-            facts: {
-                np_goals: number | null;
-                assists: number | null;
-            };
-            /** @description report_metrics, one map by position group (shot_map, heatmap or shots_faced) and, for a centre-back or midfielder, rating, when they could be built. */
-            cards: {
-                id: string;
-                title: string;
-                /** @enum {string} */
-                type: "bar" | "line" | "donut" | "kpi" | "table" | "radar" | "shot_map" | "heatmap" | "pass_map" | "pass_network" | "defensive_map" | "xg_timeline" | "waterfall" | "percentile_bars";
-                subtitle: string;
-                labels: string[];
-                series: {
-                    [key: string]: unknown;
-                }[];
-                kpis: {
-                    [key: string]: unknown;
-                }[];
-                rows: {
-                    [key: string]: unknown;
-                }[];
-                insight: string;
-                /** @enum {string} */
-                insight_source: "deterministic" | "ai";
-                insight_basis: string;
-                suggested_questions: string[];
-                has_data: boolean;
-                empty_reason: string | null;
-                caveats: string[];
-                meta: {
-                    [key: string]: unknown;
-                };
-                /** @enum {string} */
-                period_scope: "filtered" | "snapshot" | "unfiltered";
-                period: {
-                    /** @enum {string} */
-                    preset: "last_5" | "last_10" | "season";
-                    label: string;
-                    start_match: number;
-                    end_match: number;
-                    matches: number;
-                    partial: boolean;
-                } | null;
-            }[];
-            failed_cards: string[];
-            similar: {
-                available: boolean;
-                reason: string | null;
-                /** @description Top five neighbours. */
-                rows: {
-                    player_id: number;
-                    name: string;
-                    nickname: string | null;
-                    team_name: string | null;
-                    comp_season: string;
-                    position_group: string;
-                    role_label: string | null;
-                    minutes: number;
-                    score: number;
-                }[];
-            };
-            data_window: {
-                comp_season: string;
-                competition_name: string | null;
-                season_name: string | null;
-                matches_ingested: number | null;
-                matches_claimed: number | null;
-                data_version: string;
-                built_at: string;
-            };
-            attribution: {
-                text: string;
-                url: string;
-                logo_required: boolean;
-            };
-            /** @description ISO timestamp of this response; the report is never cached. */
-            generated_at: string;
-        };
-        SimilarResultDto_Output: {
-            player_id: number;
-            name: string;
-            nickname: string | null;
-            comp_season: string;
-            /** @enum {string|null} */
-            position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
-            role_id: number | null;
-            role_label: string | null;
-            /** @description False when the player has no similarity profile; `reason` says why. */
-            available: boolean;
-            reason: string | null;
-            /**
-             * @description How the score is computed: the cosine of noise-whitened z vectors (the benchmarked default), or the key-metric weighted cosine of z when the build carries no whitening.
-             * @enum {string}
-             */
-            method: "noise_whitened_cosine" | "weighted_cosine";
-            /** @description Width of the compared profile. */
-            dimensions: number;
-            /** @description Candidates compared after the filters. */
-            pool_size: number;
-            filters: {
-                max_age: number | null;
-                max_minutes: number | null;
-                limit: number;
-                other_comps_only: {
-                    requested: boolean;
-                    /** @description False when fewer than two competition-seasons have profiles for this position group. */
-                    available: boolean;
-                    applied: boolean;
-                    /** @description Why the filter is unavailable, when it is. */
-                    reason: string | null;
-                };
-            };
-            results: {
-                player_id: number;
-                name: string;
-                nickname: string | null;
-                comp_season: string;
-                competition_name: string | null;
-                team_id: number | null;
-                team_name: string | null;
-                /** @enum {string} */
-                position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST";
-                role_id: number | null;
-                role_label: string | null;
-                age_at_start: number | null;
-                minutes: number;
-                /** @description Cosine similarity of the profiles (see `method` for which), -1 to 1. */
-                score: number;
-                /** @description Up to three metrics where both players are well above the position group. */
-                shared_strengths: {
-                    metric_id: string;
-                    label: string;
-                    /** @description z-score of the player the request is about. */
-                    z_target: number;
-                    /** @description z-score of the neighbour. */
-                    z_other: number;
-                }[];
-                biggest_difference: {
-                    metric_id: string;
-                    label: string;
-                    /** @description z-score of the player the request is about. */
-                    z_target: number;
-                    /** @description z-score of the neighbour. */
-                    z_other: number;
-                    /** @enum {string} */
-                    higher: "target" | "other";
-                } | null;
-            }[];
-            caveats: string[];
-        };
-        CompareDashboardDto_Output: {
-            view: string;
-            charts: {
-                id: string;
-                title: string;
-                /** @enum {string} */
-                type: "bar" | "line" | "donut" | "kpi" | "table" | "radar" | "shot_map" | "heatmap" | "pass_map" | "pass_network" | "defensive_map" | "xg_timeline" | "waterfall" | "percentile_bars";
-                subtitle: string;
-                labels: string[];
-                series: {
-                    [key: string]: unknown;
-                }[];
-                kpis: {
-                    [key: string]: unknown;
-                }[];
-                rows: {
-                    [key: string]: unknown;
-                }[];
-                insight: string;
-                /** @enum {string} */
-                insight_source: "deterministic" | "ai";
-                insight_basis: string;
-                suggested_questions: string[];
-                has_data: boolean;
-                empty_reason: string | null;
-                caveats: string[];
-                meta: {
-                    [key: string]: unknown;
-                };
-                /** @enum {string} */
-                period_scope: "filtered" | "snapshot" | "unfiltered";
-                period: {
-                    /** @enum {string} */
-                    preset: "last_5" | "last_10" | "season";
-                    label: string;
-                    start_match: number;
-                    end_match: number;
-                    matches: number;
-                    partial: boolean;
-                } | null;
-            }[];
-            failed_charts: string[];
-            has_data: boolean;
-            period: {
-                /** @enum {string} */
-                preset: "last_5" | "last_10" | "season";
-                label: string;
-                start_match: number;
-                end_match: number;
-                matches: number;
-                partial: boolean;
-            } | null;
-            period_applied_to: number;
-            period_scopes: ("filtered" | "snapshot" | "unfiltered")[];
-        };
-        RolesResultDto_Output: {
-            comp_season: string | null;
-            roles: {
-                comp_season: string;
-                /** @enum {string} */
-                position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST";
-                /** @description 1-based within the position group; (position_group, role_id) identifies a role. */
-                role_id: number;
-                /** @description Written by a person from the centroid profile (docs/roles-validation.md). */
-                role_label: string;
-                /** @description Profiled players of this role in the competition-season. */
-                size: number;
-                /** @description Mean z-score of the role's members on every profile dimension, in catalog order. */
-                centroid: {
-                    metric_id: string;
-                    label: string;
-                    z: number;
-                }[];
-                /** @description The members closest to the role centroid. */
-                exemplars: {
-                    player_id: number;
-                    name: string;
-                    team_name: string | null;
-                    minutes: number;
-                }[];
-            }[];
-            /** @description Why there are no roles, when there are none. */
-            empty_reason: string | null;
-        };
-        LeagueTableDto_Output: {
-            comp_season: string;
-            competition_name: string | null;
-            season_name: string | null;
-            /** @description Teams in the table; the denominator of every style rank. */
-            teams: number;
-            rows: {
-                /** @description Table position by points, then goal difference, then goals for. */
-                rank: number;
-                team_id: number;
-                name: string;
-                matches: number;
-                pts: number;
-                xpts: number;
-                /** @description xPts - Pts: positive = points the chances were worth but the team did not win. */
-                points_left: number;
-                gf: number;
-                ga: number;
-                gd: number;
-                xg_for: number;
-                xg_against: number;
-                xgd: number;
-                /** @description Open-play possessions won within 40 m of the opponent's goal, per match; null with no matches. */
-                high_turnovers_per_match: number | null;
-                style_ranks: {
-                    xpts: number | null;
-                    xg_for: number | null;
-                    xg_against: number | null;
-                    ppda: number | null;
-                    field_tilt: number | null;
-                    directness: number | null;
-                    npxg_per_shot: number | null;
-                    xt_for: number | null;
-                };
-            }[];
-            /** @description Limits on the figures, e.g. matches missing from the source data. */
-            caveats: string[];
-        };
-        TeamHeaderDto_Output: {
-            team_id: number;
-            name: string;
-            comp_season: string;
-            competition_name: string | null;
-            season_name: string | null;
-            matches: number;
-            /** @description Table position (points, then goal difference, then goals for). */
-            rank: number | null;
-            teams: number;
-            caveats: string[];
-            seasons: {
-                comp_season: string;
-                competition_name: string | null;
-                season_name: string | null;
-                matches: number;
-            }[];
-            /** @description The season in brief: record, goals, chances and the standout players. */
-            glance: {
-                wins: number;
-                draws: number;
-                losses: number;
-                gf: number;
-                ga: number;
-                xg_for: number;
-                xg_against: number;
-                /** @description Most goals in the season, penalties included. */
-                top_scorer: {
-                    player_id: number;
-                    name: string;
-                    nickname: string | null;
-                    value: number;
-                } | null;
-                /** @description Most assists in the season. */
-                top_creator: {
-                    player_id: number;
-                    name: string;
-                    nickname: string | null;
-                    value: number;
-                } | null;
-            };
-        };
-        TeamDashboardDto_Output: {
-            view: string;
-            charts: {
-                id: string;
-                title: string;
-                /** @enum {string} */
-                type: "bar" | "line" | "donut" | "kpi" | "table" | "radar" | "shot_map" | "heatmap" | "pass_map" | "pass_network" | "defensive_map" | "xg_timeline" | "waterfall" | "percentile_bars";
-                subtitle: string;
-                labels: string[];
-                series: {
-                    [key: string]: unknown;
-                }[];
-                kpis: {
-                    [key: string]: unknown;
-                }[];
-                rows: {
-                    [key: string]: unknown;
-                }[];
-                insight: string;
-                /** @enum {string} */
-                insight_source: "deterministic" | "ai";
-                insight_basis: string;
-                suggested_questions: string[];
-                has_data: boolean;
-                empty_reason: string | null;
-                caveats: string[];
-                meta: {
-                    [key: string]: unknown;
-                };
-                /** @enum {string} */
-                period_scope: "filtered" | "snapshot" | "unfiltered";
-                period: {
-                    /** @enum {string} */
-                    preset: "last_5" | "last_10" | "season";
-                    label: string;
-                    start_match: number;
-                    end_match: number;
-                    matches: number;
-                    partial: boolean;
-                } | null;
-            }[];
-            failed_charts: string[];
-            has_data: boolean;
-            period: {
-                /** @enum {string} */
-                preset: "last_5" | "last_10" | "season";
-                label: string;
-                start_match: number;
-                end_match: number;
-                matches: number;
-                partial: boolean;
-            } | null;
-            period_applied_to: number;
-            period_scopes: ("filtered" | "snapshot" | "unfiltered")[];
-        };
-        TeamSetPiecesDto_Output: {
-            team_id: number;
-            comp_season: string;
-            shots: {
-                for: {
-                    event_id: string;
-                    minute: number;
-                    /** @description StatsBomb yards, the shooting team attacking toward x = 120. */
-                    x: number;
-                    y: number;
-                    xg: number | null;
-                    outcome: string | null;
-                    is_goal: boolean;
-                    body_part: string | null;
-                    player_id: number | null;
-                    player: string | null;
-                    /** @enum {string} */
-                    origin: "corner" | "free_kick" | "direct_free_kick" | "long_throw";
-                }[];
-                against: {
-                    event_id: string;
-                    minute: number;
-                    /** @description StatsBomb yards, the shooting team attacking toward x = 120. */
-                    x: number;
-                    y: number;
-                    xg: number | null;
-                    outcome: string | null;
-                    is_goal: boolean;
-                    body_part: string | null;
-                    player_id: number | null;
-                    player: string | null;
-                    /** @enum {string} */
-                    origin: "corner" | "free_kick" | "direct_free_kick" | "long_throw";
-                }[];
-            };
-            /** @description Who shot most dangerously from delivered set pieces, at most 5, most xG first. */
-            targets: {
-                player_id: number;
-                name: string;
-                shots: number;
-                goals: number;
-                xg: number | null;
-            }[];
-            /** @description Who took the restarts, at most 5, most restarts first. */
-            takers: {
-                player_id: number;
-                name: string;
-                corners: number;
-                free_kicks: number;
-                long_throws: number;
-                direct_free_kicks: number;
-                direct_goals: number;
-                /** @description Shots that followed the corners, free kicks and long throws taken. */
-                shots: number;
-                goals: number;
-                xg: number | null;
-            }[];
-        };
-        SquadLineupDto_Output: {
-            team_id: number;
-            name: string;
-            comp_season: string;
-            matches: number;
-            /** @description The team's most-used starting formation, e.g. '4-2-3-1'. A fixed '4-2-3-1' display layout when the source recorded no formation. */
-            formation: string;
-            slots: {
-                slot_id: string;
-                /** @enum {string} */
-                position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST";
-                /** @description The StatsBomb position name the slot stands for; null in the fixed layout. */
-                position: string | null;
-                label: string;
-                /** @description Percent from the left of the drawn pitch. */
-                x: number;
-                /** @description Percent from the top of the drawn pitch; own goal at the bottom. */
-                y: number;
-                /** @description Null when the team used fewer players in this group. */
-                player: {
-                    player_id: number;
-                    name: string;
-                    nickname: string | null;
-                    minutes: number;
-                    /** @description Minutes played over the minutes the team had available (matches x 90), 0..1. */
-                    minutes_share: number;
-                } | null;
-            }[];
-            caveats: string[];
-        };
-        WhatIfBodyDto: {
-            teamId: number;
-            /** @description Competition-season id; defaults to the team's fullest season. */
-            comp?: string;
-            /** @description A slot id from the team's lineup, e.g. 'ST1'. */
-            slot: string;
-            outgoingId: number;
-            incomingId: number;
-            /** @description The incoming player's competition-season; defaults to the one with most minutes. */
-            incomingComp?: string;
-            /** @description Share of the slot's 90 minutes the incoming player plays. */
-            minutesShare: number;
-            /** @description True: use npxG instead of goals, assuming finishing returns to chance quality. */
-            finishingRegresses: boolean;
-            /** @description League-strength scale on the whole change; 1 = none. */
-            adjustment: number;
-        };
-        WhatIfResultDto_Output: {
-            available: boolean;
-            /** @description Why no estimate was made; null when available. */
-            reason: string | null;
-            current: {
-                xg_for_per_match: number | null;
-            } | null;
-            projected: {
-                xg_for_per_match: number | null;
-            } | null;
-            delta: {
-                /** @description Rounded to 0.1. */
-                xg_for_per_match: number;
-                /** @description Rounded to 0.5. */
-                season_goals: number;
-                xg_against: {
-                    /** @enum {boolean} */
-                    available: false;
-                    reason: string;
-                };
-            } | null;
-            range: {
-                xg_for_per_match_low: number;
-                xg_for_per_match_high: number;
-                season_goals_low: number;
-                season_goals_high: number;
-                method: string;
-            } | null;
-            /** @description Why there is no range when `range` is null. */
-            range_reason: string | null;
-            outgoing: {
-                player_id: number;
-                name: string;
-                comp_season: string;
-                /** @description (goals or npxG) + xA per 90, unrounded. */
-                contribution_per90: number | null;
-            } | null;
-            incoming: {
-                player_id: number;
-                name: string;
-                comp_season: string;
-                /** @description (goals or npxG) + xA per 90, unrounded. */
-                contribution_per90: number | null;
-            } | null;
-            /** @description Matches the change is spread over. */
-            matches: number | null;
-            assumptions: string[];
-            caveat: string;
-            /** @enum {string} */
-            badge: "Estimate";
-        };
-        MatchListDto_Output: {
-            match_id: number;
-            comp_season: string;
-            /** @description ISO date, YYYY-MM-DD. */
-            match_date: string;
-            stage: string | null;
-            /** @description Gameweek as the source numbers it (a postponed game sits in its official gameweek); null when the source gave none. */
-            match_week: number | null;
-            home: {
-                team_id: number;
-                name: string;
-            };
-            away: {
-                team_id: number;
-                name: string;
-            };
-            home_score: number | null;
-            away_score: number | null;
+          };
+          /** @enum {string} */
+          label: 'found_held_up' | 'found_not_held_up' | 'missed' | 'not_found_not_contradicted';
         }[];
-        MatchDetailDto_Output: {
-            match_id: number;
-            comp_season: string;
-            /** @description ISO date, YYYY-MM-DD. */
-            match_date: string;
-            stage: string | null;
-            /** @description Gameweek as the source numbers it (a postponed game sits in its official gameweek); null when the source gave none. */
-            match_week: number | null;
-            home: {
-                team_id: number;
-                name: string;
-            };
-            away: {
-                team_id: number;
-                name: string;
-            };
-            home_score: number | null;
-            away_score: number | null;
-            competition_name: string | null;
-            season_name: string | null;
-            /** @description Elapsed play time of the last played event (periods stacked); the replay clock runs to here. */
-            duration_ms: number;
-            lineups: {
-                home: {
-                    player_id: number;
-                    name: string;
-                    nickname: string | null;
-                    started: boolean;
-                    minutes: number | null;
-                    /** @enum {string|null} */
-                    position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
-                    /** @description The StatsBomb position name: the Starting XI position for a starter, the first position played for a substitute. Null when the source gave none. */
-                    position: string | null;
-                }[];
-                away: {
-                    player_id: number;
-                    name: string;
-                    nickname: string | null;
-                    started: boolean;
-                    minutes: number | null;
-                    /** @enum {string|null} */
-                    position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
-                    /** @description The StatsBomb position name: the Starting XI position for a starter, the first position played for a substitute. Null when the source gave none. */
-                    position: string | null;
-                }[];
-            };
-            /** @description Each side's announced formation, e.g. '4-2-3-1'; null when the source gave none. */
-            formations: {
-                home: string | null;
-                away: string | null;
-            };
-            substitutions: {
-                team_id: number;
-                /** @enum {string} */
-                side: "home" | "away";
-                minute: number;
-                t_ms: number;
-                player_off: {
-                    player_id: number;
-                    name: string | null;
-                    nickname: string | null;
-                };
-                player_on: {
-                    player_id: number;
-                    name: string | null;
-                    nickname: string | null;
-                };
-            }[];
-            /** @description False when the deployment has switched the replay stream off (REPLAY_ENABLED). */
-            replay_enabled: boolean;
+        scored_against: {
+          pipeline_version: string;
+          source_manifest_sha: string;
+          vaep_id: string;
+          frozen_commit: string;
+          frozen_data_version: string;
         };
-        MatchStatsDto_Output: {
-            teams: {
-                home: {
-                    goals: number;
-                    /** @description Null when the xG model was not applied to this match. */
-                    xg: number | null;
-                    npxg: number | null;
-                    shots: number;
-                    shots_on_target: number;
-                    /** @description Shots with xG at or above the big-chance threshold (TUNABLES.match.bigChanceXg). */
-                    big_chances: number;
-                    /** @description Share of the two sides' passes, not timed possession; the screen labels it so. */
-                    possession_pct: number | null;
-                    passes: number;
-                    /** @description Completed passes as a percentage of passes. */
-                    pass_pct: number | null;
-                    final_third_passes: number;
-                    corners: number;
-                    fouls: number;
-                    /** @description A second yellow counts here as well as in red cards. */
-                    yellow_cards: number;
-                    red_cards: number;
-                    offsides: number;
-                    saves: number;
-                    /** @description Won tackles plus won interceptions. */
-                    tackles_interceptions: number;
-                    /** @description Expected threat added by passes and carries. */
-                    xt: number | null;
-                };
-                away: {
-                    goals: number;
-                    /** @description Null when the xG model was not applied to this match. */
-                    xg: number | null;
-                    npxg: number | null;
-                    shots: number;
-                    shots_on_target: number;
-                    /** @description Shots with xG at or above the big-chance threshold (TUNABLES.match.bigChanceXg). */
-                    big_chances: number;
-                    /** @description Share of the two sides' passes, not timed possession; the screen labels it so. */
-                    possession_pct: number | null;
-                    passes: number;
-                    /** @description Completed passes as a percentage of passes. */
-                    pass_pct: number | null;
-                    final_third_passes: number;
-                    corners: number;
-                    fouls: number;
-                    /** @description A second yellow counts here as well as in red cards. */
-                    yellow_cards: number;
-                    red_cards: number;
-                    offsides: number;
-                    saves: number;
-                    /** @description Won tackles plus won interceptions. */
-                    tackles_interceptions: number;
-                    /** @description Expected threat added by passes and carries. */
-                    xt: number | null;
-                };
-            };
-            players: {
-                player_id: number;
-                name: string;
-                nickname: string | null;
-                team_id: number;
-                /** @enum {string|null} */
-                position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
-                minutes: number;
-                started: boolean;
-                goals: number;
-                assists: number;
-                shots: number;
-                xg: number | null;
-                xa: number | null;
-                key_passes: number;
-                passes: number;
-                pass_pct: number | null;
-                progressive_passes: number;
-                touches: number;
-                /** @description Completed dribbles. */
-                dribbles: number;
-                tackles_interceptions: number;
-                /** @description Events flagged aerial_won. */
-                aerials_won: number;
-                /** @description Duels of type 'Aerial Lost'. */
-                aerials_lost: number;
-                /** @description Pressures flagged as counterpresses. */
-                counterpressures: number;
-                xt: number | null;
-                yellow_cards: number;
-                red_cards: number;
-                /** @description ScoutLens match rating, 3 to 10; null under 10 minutes played. */
-                rating: number | null;
-                /** @description What the rating was built from; the values add up to the rating. */
-                rating_parts: {
-                    label: string;
-                    value: number;
-                }[];
-            }[];
-        };
-        ReplayFrameDto: {
-            /** @description Event index; also the SSE `id`, so EventSource resume works. */
-            idx: number;
-            period: number;
-            minute: number;
-            second: number;
-            /** @description Elapsed play time in ms (periods stacked), the clock the stream runs on. */
-            t_ms: number;
-            event: {
-                type: string;
-                outcome: string | null;
-                team_id: number;
-                /** @enum {string} */
-                side: "home" | "away";
-                player_id: number | null;
-                /** @description The known name (nickname when there is one). */
-                player_name: string | null;
-                /** @description Shots only: the player whose pass created the shot, which lets a client credit xA. */
-                key_pass_player_id: number | null;
-                /** @description Pitch coordinates are in the HOME team frame (120 x 80, home attacks left to right), so both teams share one pitch. */
-                x: number | null;
-                y: number | null;
-                end_x: number | null;
-                end_y: number | null;
-                /** @description Shots only; null when the xG model was not applied. */
-                xg: number | null;
-                xt_added: number | null;
-                /** @description The event carries StatsBomb's aerial_won flag (the winner's side of an aerial duel). */
-                aerial_won: boolean;
-                /** @description A Duel of type 'Aerial Lost' (the loser's side). */
-                aerial_lost: boolean;
-                /** @description The event is flagged as a counterpress (within 5 seconds of the team losing the ball). */
-                counterpress: boolean;
-            };
-            /** @description Running score; penalty shoot-out kicks are not counted. */
-            score: {
-                home: number;
-                away: number;
-            };
-            /** @description Cumulative xG per side; null when the xG model was not applied to this match. */
-            xg: {
-                home: number;
-                away: number;
-            } | null;
-            /** @description xT added over the last 5 minutes per side; null when the xT grid was not applied. */
-            momentum: {
-                home: number;
-                away: number;
-            } | null;
-            /** @description Substitutions made so far. Null means unchanged since the last frame that carried it; the first frame of a connection always carries it. */
-            sub_impact: {
-                team_id: number;
-                /** @enum {string} */
-                side: "home" | "away";
-                player_off: number;
-                player_on: number;
-                minute: number;
-                t_ms: number;
-                available: boolean;
-                /** @description Why the figures are n/a; null when available. */
-                reason: string | null;
-                /** @description Length of EACH of the two windows; both sides are always equal. */
-                window_minutes: number | null;
-                before: {
-                    xg_for: number | null;
-                    xg_against: number | null;
-                    xt_for: number | null;
-                } | null;
-                after: {
-                    xg_for: number | null;
-                    xg_against: number | null;
-                    xt_for: number | null;
-                } | null;
-                /** @description after minus before. */
-                delta: {
-                    xg_for: number | null;
-                    xg_against: number | null;
-                    xt_for: number | null;
-                } | null;
-            }[] | null;
-            /** @description The last frame of the match; an `end` event follows. */
-            final: boolean;
-        };
-        MatchMomentsDto_Output: {
-            match_id: number;
-            /** @description In match order. */
-            moments: {
-                /** @description Event idx of the goal, or of the best shot. */
-                id: number;
-                period: number;
-                minute: number;
-                second: number;
-                /** @description The attacking team. */
-                team_id: number;
-                /** @enum {string} */
-                side: "home" | "away";
-                goal: boolean;
-                own_goal: boolean;
-                /** @description The shot's outcome; null for an own goal. */
-                outcome: string | null;
-                xg: number | null;
-                /** @description The shooter, or who scored the own goal. */
-                player: {
-                    player_id: number;
-                    /** @description The known name, else the legal name. */
-                    name: string;
-                } | null;
-                score_after: {
-                    home: number;
-                    away: number;
-                };
-                /** @enum {string} */
-                origin: "penalty" | "direct_free_kick" | "corner" | "free_kick" | "long_throw" | "counter" | "high_win" | "build_up" | "open_play";
-                tags: ("goal" | "big_chance" | "counter" | "high_win" | "set_piece")[];
-                start: {
-                    /** @enum {string} */
-                    how: "interception" | "tackle" | "recovery" | "keeper" | "corner" | "free_kick" | "throw_in" | "goal_kick" | "kick_off" | "penalty" | "other";
-                    /** @description The opponent who lost the ball; null when the data does not show it. */
-                    lost_by: {
-                        player: {
-                            player_id: number;
-                            /** @description The known name, else the legal name. */
-                            name: string;
-                        } | null;
-                        /** @enum {string} */
-                        how: "pass" | "corner" | "miscontrol" | "dispossessed" | "dribble" | "shot" | "other";
-                    } | null;
-                };
-                /** @description From the start of the move; for a penalty, up to the foul. */
-                seconds: number;
-                /** @description Completed passes. */
-                passes: number;
-                metres_gained: number;
-                /** @description The step holding the pass that added the most expected threat (xT). */
-                best_pass_step: number | null;
-                /** @description Penalties only. */
-                foul: {
-                    by: {
-                        player_id: number;
-                        /** @description The known name, else the legal name. */
-                        name: string;
-                    } | null;
-                    on: {
-                        player_id: number;
-                        /** @description The known name, else the legal name. */
-                        name: string;
-                    } | null;
-                    minute: number;
-                    second: number;
-                } | null;
-                steps: {
-                    /** @description From 1. */
-                    n: number;
-                    minute: number;
-                    second: number;
-                    player: {
-                        player_id: number;
-                        /** @description The known name, else the legal name. */
-                        name: string;
-                    } | null;
-                    actions: {
-                        idx: number;
-                        /** @enum {string} */
-                        kind: "win" | "pass" | "carry" | "dribble" | "shot" | "own_goal" | "other";
-                        x: number;
-                        y: number;
-                        end_x: number | null;
-                        end_y: number | null;
-                        /** @description False only for a pass or a dribble that failed. */
-                        completed: boolean;
-                        cross: boolean;
-                        through_ball: boolean;
-                        /** @description Expected threat added; passes and carries only. */
-                        xt: number | null;
-                    }[];
-                }[];
-                /** @description Players at the shot, in the attacking team's frame; the shooter is not listed. Null when the source gave none. */
-                positions: {
-                    x: number;
-                    y: number;
-                    /** @description True for the attacking team. */
-                    teammate: boolean;
-                    keeper: boolean;
-                    player: {
-                        player_id: number;
-                        /** @description The known name, else the legal name. */
-                        name: string;
-                    } | null;
-                }[] | null;
-            }[];
-        };
-        CaseStudyResultDto_Output: {
-            available: boolean;
-            /** @description Why there are no results, when there are none. */
-            reason: string | null;
-            study: {
-                case_study_id: string;
-                freeze_date: string;
-                comp_season: string;
-                picks_per_group: number;
-                min_minutes_before: number;
-                min_minutes_after: number;
-                hit_percentile: number;
-                /** @description Matches of the season, split at the freeze date; that day counts as after. */
-                matches: {
-                    before: number;
-                    after: number;
-                    first_date: string | null;
-                    last_date: string | null;
-                };
-                groups: {
-                    /** @enum {string} */
-                    position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST";
-                    eligible: number;
-                    peers: number;
-                    hits_among_peers: number | null;
-                }[];
-                verdict: {
-                    passes: boolean;
-                    beats_random: boolean;
-                    beats_goals_assists: boolean;
-                    beats_most_minutes: boolean;
-                    random_p: number;
-                    hits_needed: number;
-                    found: number[];
-                    missed: number[];
-                    /** @enum {string} */
-                    headline: "yes" | "partly" | "not_these_three" | "no";
-                    ahead_not_proven: ("scoutlens" | "goals_assists" | "most_minutes" | "random" | "first_half_vaep" | "combined")[];
-                };
-                whole_ranking: {
-                    n: number;
-                    r: number | null;
-                    lo: number | null;
-                    hi: number | null;
-                    no_shots: {
-                        n: number;
-                        r: number | null;
-                        lo: number | null;
-                        hi: number | null;
-                    };
-                };
-                rates: {
-                    /**
-                     * @description Only `main` with view `vaep` decides the verdict. The view `vaep_danger_stopped` and the rule `combined` were added later.
-                     * @enum {string}
-                     */
-                    check: "main" | "eligible_900" | "top_3" | "hit_line_75" | "hit_line_50" | "without_barely_played";
-                    /** @enum {string} */
-                    view: "vaep" | "vaep_no_shots" | "vaep_danger_stopped";
-                    /** @enum {string} */
-                    rule: "scoutlens" | "goals_assists" | "most_minutes" | "random" | "first_half_vaep" | "combined";
-                    picks: number;
-                    /** @description For random, the expected number. */
-                    hits: number;
-                    rate: number | null;
-                    lo: number | null;
-                    hi: number | null;
-                    /** @description Chance that random picks do at least as well. */
-                    random_p: number | null;
-                    minus_goals_assists: number | null;
-                    minus_goals_assists_lo: number | null;
-                    minus_goals_assists_hi: number | null;
-                    minus_most_minutes: number | null;
-                    minus_most_minutes_lo: number | null;
-                    minus_most_minutes_hi: number | null;
-                }[];
-                picks: {
-                    /** @enum {string} */
-                    rule: "scoutlens" | "goals_assists" | "most_minutes" | "random" | "first_half_vaep" | "combined";
-                    /** @enum {string} */
-                    position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST";
-                    rank: number;
-                    player_id: number;
-                    player_name: string;
-                    team_id: number;
-                    team_name: string | null;
-                    /** @description The value the rule ranks on. */
-                    score: number | null;
-                    minutes_before: number;
-                    minutes_after: number;
-                    barely_played: boolean;
-                    /** @description False for goalkeepers, whose outcome is null. */
-                    counted: boolean;
-                    vaep90: number | null;
-                    percentile: number | null;
-                    hit: boolean | null;
-                    vaep_no_shots90: number | null;
-                    percentile_no_shots: number | null;
-                    hit_no_shots: boolean | null;
-                    vaep_danger90: number | null;
-                    percentile_danger: number | null;
-                    hit_danger: boolean | null;
-                    gk_goals_prevented90: number | null;
-                }[];
-                players: {
-                    /** @enum {string} */
-                    key: "kante" | "mahrez" | "vardy";
-                    player_id: number;
-                    player_name: string;
-                    /** @enum {string|null} */
-                    position_group: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST" | null;
-                    team_id: number;
-                    team_name: string | null;
-                    minutes_before: number;
-                    /** @description Place among peers by the ScoutLens score at the freeze date. */
-                    rank: number | null;
-                    pool_size: number;
-                    score: number | null;
-                    key_metrics: {
-                        metric_id: string;
-                        label: string;
-                        value: number | null;
-                        percentile: number | null;
-                    }[];
-                    found: boolean;
-                    in_top_3: boolean;
-                    also_picked_by: ("scoutlens" | "goals_assists" | "most_minutes" | "random" | "first_half_vaep" | "combined")[];
-                    /** @enum {string|null} */
-                    similar_method: "noise_whitened_cosine" | "weighted_cosine" | null;
-                    similar: {
-                        player_id: number;
-                        player_name: string;
-                        team_id: number;
-                        team_name: string | null;
-                        minutes: number;
-                        /** @description Cosine similarity at the freeze date. */
-                        score: number;
-                        shared_strengths: {
-                            metric_id: string;
-                            label: string;
-                            z_target: number;
-                            z_other: number;
-                        }[];
-                        biggest_difference: {
-                            metric_id: string;
-                            label: string;
-                            z_target: number;
-                            z_other: number;
-                            /** @enum {string} */
-                            higher: "target" | "other";
-                        } | null;
-                    }[];
-                    after: {
-                        minutes: number;
-                        vaep90: number | null;
-                        percentile: number | null;
-                        hit: boolean;
-                        /** @description VAEP per 90 with danger stopped, added later. */
-                        vaep_danger90: number | null;
-                        percentile_danger: number | null;
-                        hit_danger: boolean | null;
-                        barely_played: boolean;
-                        goals: number;
-                        assists: number;
-                        key_metrics: {
-                            metric_id: string;
-                            label: string;
-                            value: number | null;
-                        }[];
-                    };
-                    /** @enum {string} */
-                    label: "found_held_up" | "found_not_held_up" | "missed" | "not_found_not_contradicted";
-                }[];
-                scored_against: {
-                    pipeline_version: string;
-                    source_manifest_sha: string;
-                    vaep_id: string;
-                    frozen_commit: string;
-                    frozen_data_version: string;
-                };
-            } | null;
-        };
+      } | null;
     };
-    responses: never;
-    parameters: never;
-    requestBodies: never;
-    headers: never;
-    pathItems: never;
+  };
+  responses: never;
+  parameters: never;
+  requestBodies: never;
+  headers: never;
+  pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    AiStatusController_status: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AiStatusDto_Output"];
-                };
-            };
-        };
+  AiStatusController_status: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    NarrationController_narrate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NarrateRequestDto"];
-            };
+        content: {
+          'application/json': components['schemas']['AiStatusDto_Output'];
         };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NarrationResultDto_Output"];
-                };
-            };
-        };
+      };
     };
-    NarrationController_askWhy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WhyRequestDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NarrationResultDto_Output"];
-                };
-            };
-        };
+  };
+  NarrationController_narrate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    ChatController_chat: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChatRequestDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ChatResponseDto_Output"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NarrateRequestDto'];
+      };
     };
-    ChatController_chatStream: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChatRequestDto"];
-            };
+        content: {
+          'application/json': components['schemas']['NarrationResultDto_Output'];
         };
-        responses: {
-            /** @description NDJSON stream. Events: {type:"start"}, {type:"step", n, tool, handle, ok, note} per tool call, {type:"writing"}, then one {type:"answer", response} (same shape as POST /ai/chat) or {type:"error", message}. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/x-ndjson": string;
-                };
-            };
-        };
+      };
     };
-    InvestigateController_run: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InvestigateRequestDto"];
-            };
-        };
-        responses: {
-            /** @description NDJSON stream. Events: {type:"start"}, {type:"step", n, tool, handle, ok, note} per tool call, then one {type:"answer", response} (same shape as POST /ai/chat) or {type:"error", message}. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/x-ndjson": string;
-                };
-            };
-        };
+  };
+  NarrationController_askWhy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    SearchIntentController_resolve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SearchIntentRequestDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SearchIntentResponseDto_Output"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WhyRequestDto'];
+      };
     };
-    HealthController_health: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthDto_Output"];
-                };
-            };
+        content: {
+          'application/json': components['schemas']['NarrationResultDto_Output'];
         };
+      };
     };
-    MetaController_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MetaDto_Output"];
-                };
-            };
-        };
+  };
+  ChatController_chat: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    MetaController_reliability: {
-        parameters: {
-            query?: {
-                /** @description Competition-season id; defaults to the one with most matches ingested. */
-                comp?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReliabilityDto_Output"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChatRequestDto'];
+      };
     };
-    SearchController_get: {
-        parameters: {
-            query?: {
-                /** @description Name or nickname fragment; accent- and case-insensitive. */
-                q?: string;
-                /** @description Competition-season id, e.g. `2/27`. */
-                comp?: string;
-                pos?: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST";
-                ageMin?: number;
-                ageMax?: number;
-                minMinutes?: number;
-                /** @description Rated midfielders only: `six` for holding midfielders, `eight` for box-to-box players and playmakers. A player between roles matches both. */
-                midfield?: "six" | "eight";
-                /** @description A role label from `/roles`, matched exactly. */
-                role?: string;
-                /** @description Metrics to score on, as `metric_id:weight` pairs, e.g. `progressive_passes:3,pass_completion_pct:2`. At most 6 metrics, weights 1 to 3. Needs `pos`. */
-                weights?: string;
-                /** @description Percentile floors, as `metric_id:percentile` pairs, e.g. `progressive_carries:60`. At most 6 metrics, percentiles 0 to 99. Needs `pos`. */
-                min?: string;
-                /** @description Defaults to `score` when `weights` is given, otherwise `minutes`. */
-                sort?: "name" | "minutes" | "matches" | "age" | "score" | "np_goals" | "np_shots" | "npxg" | "shot_placement" | "xa" | "key_passes" | "assists" | "box_touches" | "dribbles_completed" | "dribble_success_pct" | "progressive_passes" | "progressive_carries" | "pass_completion_pct" | "pass_completion_under_pressure_pct" | "xt_added" | "vaep" | "vaep_pass" | "vaep_carry" | "vaep_dribble" | "vaep_shot" | "vaep_defend" | "tackles_won" | "tackle_win_pct" | "interceptions" | "blocks" | "clearances" | "ball_recoveries" | "pressures" | "fouls_committed" | "fouls_won" | "dispossessed" | "miscontrols" | "dribbled_past" | "gk_goals_prevented" | "gk_actions" | "aerials_won" | "aerials_lost" | "aerial_win_pct" | "tackles_won_padj" | "interceptions_padj" | "possession_share" | "sca" | "gca" | "xg_chain" | "xg_buildup" | "counterpressures" | "counterpress_pct" | "crosses" | "cross_accuracy_pct" | "cut_backs" | "switches" | "passes_into_box" | "passes_into_final_third";
-                /** @description For a metric sort: order by the season total or by the per-90 value, across positions. */
-                basis?: "total" | "per90";
-                dir?: "asc" | "desc";
-                page?: number;
-                pageSize?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlayerSearchPageDto_Output"];
-                };
-            };
+        content: {
+          'application/json': components['schemas']['ChatResponseDto_Output'];
         };
+      };
     };
-    PlayersController_header: {
-        parameters: {
-            query?: {
-                /** @description Competition-season id; defaults to the one the player has most minutes in. */
-                comp?: string;
-            };
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlayerHeaderDto_Output"];
-                };
-            };
-        };
+  };
+  ChatController_chatStream: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    PlayersController_dashboard: {
-        parameters: {
-            query?: {
-                /** @description Competition-season id; defaults to the one the player has most minutes in. */
-                comp?: string;
-                /** @description `last_5`, `last_10` or `season`. An unknown value falls back to `season`. Default `last_5`. */
-                window?: string;
-            };
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PlayerDashboardDto_Output"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChatRequestDto'];
+      };
     };
-    PlayersController_pitch: {
-        parameters: {
-            query?: {
-                /** @description Competition-season id; defaults to the one the player has most minutes in. */
-                comp?: string;
-            };
-            header?: never;
-            path: {
-                id: number;
-                kind: "shots" | "touches" | "passes" | "creation" | "defensive";
-            };
-            cookie?: never;
+    responses: {
+      /** @description NDJSON stream. Events: {type:"start"}, {type:"step", n, tool, handle, ok, note} per tool call, {type:"writing"}, then one {type:"answer", response} (same shape as POST /ai/chat) or {type:"error", message}. */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PitchCardDto_Output"];
-                };
-            };
+        content: {
+          'application/x-ndjson': string;
         };
+      };
     };
-    ReportController_get: {
-        parameters: {
-            query?: {
-                /** @description Competition-season id; defaults to the one the player has most minutes in. */
-                comp?: string;
-            };
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReportPayloadDto_Output"];
-                };
-            };
-        };
+  };
+  InvestigateController_run: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    SimilarityController_similar: {
-        parameters: {
-            query?: {
-                /** @description Competition-season of the player; defaults to the one with most minutes. */
-                comp?: string;
-                /** @description Neighbours must be at most this old at the start of their season. Unknown ages are excluded when set. */
-                maxAge?: number;
-                /** @description Only neighbours from other competition-seasons. Needs two or more loaded; the response says whether it applied. */
-                otherCompsOnly?: "true" | "false";
-                /** @description Neighbours must have played at most this many minutes in their season (find under-used players). */
-                maxMinutes?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SimilarResultDto_Output"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InvestigateRequestDto'];
+      };
     };
-    CompareController_get: {
-        parameters: {
-            query: {
-                /** @description Two or three player ids, comma-separated, all different. */
-                ids: string;
-                /** @description Competition-season to read every player in; each player defaults to the one with most minutes. */
-                comp?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      /** @description NDJSON stream. Events: {type:"start"}, {type:"step", n, tool, handle, ok, note} per tool call, then one {type:"answer", response} (same shape as POST /ai/chat) or {type:"error", message}. */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CompareDashboardDto_Output"];
-                };
-            };
+        content: {
+          'application/x-ndjson': string;
         };
+      };
     };
-    RolesController_list: {
-        parameters: {
-            query?: {
-                /** @description Competition-season; defaults to the one with most profiled players. */
-                comp?: string;
-                /** @description Restrict to one position group. */
-                pos?: "GK" | "CB" | "FB" | "DM_CM" | "AM_W" | "ST";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RolesResultDto_Output"];
-                };
-            };
-        };
+  };
+  SearchIntentController_resolve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    TeamsController_league: {
-        parameters: {
-            query?: {
-                /** @description Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season. */
-                comp?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LeagueTableDto_Output"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SearchIntentRequestDto'];
+      };
     };
-    TeamsController_header: {
-        parameters: {
-            query?: {
-                /** @description Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season. */
-                comp?: string;
-            };
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TeamHeaderDto_Output"];
-                };
-            };
+        content: {
+          'application/json': components['schemas']['SearchIntentResponseDto_Output'];
         };
+      };
     };
-    TeamsController_dashboard: {
-        parameters: {
-            query?: {
-                /** @description Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season. */
-                comp?: string;
-                /** @description `last_5`, `last_10` or `season`. An unknown value falls back to `season`. Default `last_5`. */
-                window?: string;
-            };
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TeamDashboardDto_Output"];
-                };
-            };
-        };
+  };
+  HealthController_health: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    TeamsController_setPieces: {
-        parameters: {
-            query?: {
-                /** @description Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season. */
-                comp?: string;
-            };
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TeamSetPiecesDto_Output"];
-                };
-            };
+        content: {
+          'application/json': components['schemas']['HealthDto_Output'];
         };
+      };
     };
-    SquadLabController_lineup: {
-        parameters: {
-            query?: {
-                /** @description Competition-season id; defaults to the team's fullest season. */
-                comp?: string;
-            };
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SquadLineupDto_Output"];
-                };
-            };
-        };
+  };
+  MetaController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    SquadLabController_whatIf: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WhatIfBodyDto"];
-            };
+        content: {
+          'application/json': components['schemas']['MetaDto_Output'];
         };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WhatIfResultDto_Output"];
-                };
-            };
-        };
+      };
     };
-    MatchesController_list: {
-        parameters: {
-            query?: {
-                /** @description Competition-season id; defaults to the one with most matches. */
-                comp?: string;
-                /** @description Only matches this team played. */
-                team?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MatchListDto_Output"];
-                };
-            };
-        };
+  };
+  MetaController_reliability: {
+    parameters: {
+      query?: {
+        /** @description Competition-season id; defaults to the one with most matches ingested. */
+        comp?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    MatchesController_detail: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MatchDetailDto_Output"];
-                };
-            };
+        content: {
+          'application/json': components['schemas']['ReliabilityDto_Output'];
         };
+      };
     };
-    MatchesController_stats: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MatchStatsDto_Output"];
-                };
-            };
-        };
+  };
+  SearchController_get: {
+    parameters: {
+      query?: {
+        /** @description Name or nickname fragment; accent- and case-insensitive. */
+        q?: string;
+        /** @description Competition-season id, e.g. `2/27`. */
+        comp?: string;
+        pos?: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST';
+        ageMin?: number;
+        ageMax?: number;
+        minMinutes?: number;
+        /** @description Rated midfielders only: `six` for holding midfielders, `eight` for box-to-box players and playmakers. A player between roles matches both. */
+        midfield?: 'six' | 'eight';
+        /** @description A role label from `/roles`, matched exactly. */
+        role?: string;
+        /** @description Metrics to score on, as `metric_id:weight` pairs, e.g. `progressive_passes:3,pass_completion_pct:2`. At most 6 metrics, weights 1 to 3. Needs `pos`. */
+        weights?: string;
+        /** @description Percentile floors, as `metric_id:percentile` pairs, e.g. `progressive_carries:60`. At most 6 metrics, percentiles 0 to 99. Needs `pos`. */
+        min?: string;
+        /** @description Defaults to `score` when `weights` is given, otherwise `minutes`. */
+        sort?:
+          | 'name'
+          | 'minutes'
+          | 'matches'
+          | 'age'
+          | 'score'
+          | 'np_goals'
+          | 'np_shots'
+          | 'npxg'
+          | 'shot_placement'
+          | 'xa'
+          | 'key_passes'
+          | 'assists'
+          | 'box_touches'
+          | 'dribbles_completed'
+          | 'dribble_success_pct'
+          | 'progressive_passes'
+          | 'progressive_carries'
+          | 'pass_completion_pct'
+          | 'pass_completion_under_pressure_pct'
+          | 'xt_added'
+          | 'vaep'
+          | 'vaep_pass'
+          | 'vaep_carry'
+          | 'vaep_dribble'
+          | 'vaep_shot'
+          | 'vaep_defend'
+          | 'tackles_won'
+          | 'tackle_win_pct'
+          | 'interceptions'
+          | 'blocks'
+          | 'clearances'
+          | 'ball_recoveries'
+          | 'pressures'
+          | 'fouls_committed'
+          | 'fouls_won'
+          | 'dispossessed'
+          | 'miscontrols'
+          | 'dribbled_past'
+          | 'gk_goals_prevented'
+          | 'gk_actions'
+          | 'aerials_won'
+          | 'aerials_lost'
+          | 'aerial_win_pct'
+          | 'tackles_won_padj'
+          | 'interceptions_padj'
+          | 'possession_share'
+          | 'sca'
+          | 'gca'
+          | 'xg_chain'
+          | 'xg_buildup'
+          | 'counterpressures'
+          | 'counterpress_pct'
+          | 'crosses'
+          | 'cross_accuracy_pct'
+          | 'cut_backs'
+          | 'switches'
+          | 'passes_into_box'
+          | 'passes_into_final_third';
+        /** @description For a metric sort: order by the season total or by the per-90 value, across positions. */
+        basis?: 'total' | 'per90';
+        dir?: 'asc' | 'desc';
+        page?: number;
+        pageSize?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    ReplayController_stream: {
-        parameters: {
-            query?: {
-                /** @description Event index (`idx`) to start from, inclusive. A `Last-Event-ID` header overrides it and resumes after that event. */
-                from?: number;
-                /** @description Playback speed, times real time. */
-                speed?: number;
-            };
-            header: {
-                "last-event-id": string;
-            };
-            path: {
-                id: number;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description A stream of `message` events whose data is a ReplayFrame (the SSE `id` is the frame `idx`), then one `end` event. Close the EventSource on `end`, or it reconnects. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": components["schemas"]["ReplayFrameDto"];
-                };
-            };
+        content: {
+          'application/json': components['schemas']['PlayerSearchPageDto_Output'];
         };
+      };
     };
-    MomentsController_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MatchMomentsDto_Output"];
-                };
-            };
-        };
+  };
+  PlayersController_header: {
+    parameters: {
+      query?: {
+        /** @description Competition-season id; defaults to the one the player has most minutes in. */
+        comp?: string;
+      };
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
     };
-    CaseStudyController_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseStudyResultDto_Output"];
-                };
-            };
+        content: {
+          'application/json': components['schemas']['PlayerHeaderDto_Output'];
         };
+      };
     };
+  };
+  PlayersController_dashboard: {
+    parameters: {
+      query?: {
+        /** @description Competition-season id; defaults to the one the player has most minutes in. */
+        comp?: string;
+        /** @description `last_5`, `last_10` or `season`. An unknown value falls back to `season`. Default `last_5`. */
+        window?: string;
+      };
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PlayerDashboardDto_Output'];
+        };
+      };
+    };
+  };
+  PlayersController_pitch: {
+    parameters: {
+      query?: {
+        /** @description Competition-season id; defaults to the one the player has most minutes in. */
+        comp?: string;
+      };
+      header?: never;
+      path: {
+        id: number;
+        kind: 'shots' | 'touches' | 'passes' | 'creation' | 'defensive';
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PitchCardDto_Output'];
+        };
+      };
+    };
+  };
+  ReportController_get: {
+    parameters: {
+      query?: {
+        /** @description Competition-season id; defaults to the one the player has most minutes in. */
+        comp?: string;
+      };
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReportPayloadDto_Output'];
+        };
+      };
+    };
+  };
+  SimilarityController_similar: {
+    parameters: {
+      query?: {
+        /** @description Competition-season of the player; defaults to the one with most minutes. */
+        comp?: string;
+        /** @description Neighbours must be at most this old at the start of their season. Unknown ages are excluded when set. */
+        maxAge?: number;
+        /** @description Only neighbours from other competition-seasons. Needs two or more loaded; the response says whether it applied. */
+        otherCompsOnly?: 'true' | 'false';
+        /** @description Neighbours must have played at most this many minutes in their season (find under-used players). */
+        maxMinutes?: number;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SimilarResultDto_Output'];
+        };
+      };
+    };
+  };
+  CompareController_get: {
+    parameters: {
+      query: {
+        /** @description Two or three player ids, comma-separated, all different. */
+        ids: string;
+        /** @description Competition-season to read every player in; each player defaults to the one with most minutes. */
+        comp?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CompareDashboardDto_Output'];
+        };
+      };
+    };
+  };
+  RolesController_list: {
+    parameters: {
+      query?: {
+        /** @description Competition-season; defaults to the one with most profiled players. */
+        comp?: string;
+        /** @description Restrict to one position group. */
+        pos?: 'GK' | 'CB' | 'FB' | 'DM_CM' | 'AM_W' | 'ST';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RolesResultDto_Output'];
+        };
+      };
+    };
+  };
+  TeamsController_league: {
+    parameters: {
+      query?: {
+        /** @description Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season. */
+        comp?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeagueTableDto_Output'];
+        };
+      };
+    };
+  };
+  TeamsController_header: {
+    parameters: {
+      query?: {
+        /** @description Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season. */
+        comp?: string;
+      };
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamHeaderDto_Output'];
+        };
+      };
+    };
+  };
+  TeamsController_dashboard: {
+    parameters: {
+      query?: {
+        /** @description Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season. */
+        comp?: string;
+        /** @description `last_5`, `last_10` or `season`. An unknown value falls back to `season`. Default `last_5`. */
+        window?: string;
+      };
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamDashboardDto_Output'];
+        };
+      };
+    };
+  };
+  TeamsController_setPieces: {
+    parameters: {
+      query?: {
+        /** @description Competition-season id; defaults to the one with most teams (leagues) or the team's fullest season. */
+        comp?: string;
+      };
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TeamSetPiecesDto_Output'];
+        };
+      };
+    };
+  };
+  SquadLabController_lineup: {
+    parameters: {
+      query?: {
+        /** @description Competition-season id; defaults to the team's fullest season. */
+        comp?: string;
+      };
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SquadLineupDto_Output'];
+        };
+      };
+    };
+  };
+  SquadLabController_whatIf: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['WhatIfBodyDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WhatIfResultDto_Output'];
+        };
+      };
+    };
+  };
+  MatchesController_list: {
+    parameters: {
+      query?: {
+        /** @description Competition-season id; defaults to the one with most matches. */
+        comp?: string;
+        /** @description Only matches this team played. */
+        team?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchListDto_Output'];
+        };
+      };
+    };
+  };
+  MatchesController_detail: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchDetailDto_Output'];
+        };
+      };
+    };
+  };
+  MatchesController_stats: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchStatsDto_Output'];
+        };
+      };
+    };
+  };
+  ReplayController_stream: {
+    parameters: {
+      query?: {
+        /** @description Event index (`idx`) to start from, inclusive. A `Last-Event-ID` header overrides it and resumes after that event. */
+        from?: number;
+        /** @description Playback speed, times real time. */
+        speed?: number;
+      };
+      header: {
+        'last-event-id': string;
+      };
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A stream of `message` events whose data is a ReplayFrame (the SSE `id` is the frame `idx`), then one `end` event. Close the EventSource on `end`, or it reconnects. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'text/event-stream': components['schemas']['ReplayFrameDto'];
+        };
+      };
+    };
+  };
+  MomentsController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchMomentsDto_Output'];
+        };
+      };
+    };
+  };
+  CaseStudyController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CaseStudyResultDto_Output'];
+        };
+      };
+    };
+  };
 }

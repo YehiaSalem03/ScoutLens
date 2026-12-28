@@ -45,7 +45,12 @@ export async function valueMatches(
   applier: VaepApplier,
   matchIds: readonly number[],
   fold: number,
-): Promise<{ actions: Action[]; pScore: Float64Array; pConcede: Float64Array; vaep: ReturnType<typeof actionValues> }> {
+): Promise<{
+  actions: Action[];
+  pScore: Float64Array;
+  pConcede: Float64Array;
+  vaep: ReturnType<typeof actionValues>;
+}> {
   const events = await rows<RawEvent>(
     conn,
     `SELECT e.event_id::VARCHAR AS event_id, e.match_id, e.idx, e.period, e.minute, e.second, e.team_id, e.player_id,
