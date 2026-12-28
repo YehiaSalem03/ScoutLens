@@ -4,6 +4,7 @@ Design position: every number a model card reports is built from these functions
 are always scored the same way. Folds are grouped (by match): rows from one match share a game
 state, so splitting them across train and test leaks and flatters the score.
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -40,9 +41,7 @@ def calibration_table(y: np.ndarray, p: np.ndarray, bins: int = DEFAULT_BINS) ->
         n = int(len(chunk))
         observed = float(y[chunk].mean())
         lo, hi = wilson_interval(observed * n, n)
-        rows.append(
-            {"n": n, "mean_pred": float(p[chunk].mean()), "observed": observed, "lo": lo, "hi": hi}
-        )
+        rows.append({"n": n, "mean_pred": float(p[chunk].mean()), "observed": observed, "lo": lo, "hi": hi})
     return rows
 
 

@@ -9,6 +9,7 @@ to the k-means roles; each player gets a share per role.
 
 Only aggregates leave this module: no per-player memberships are returned or written.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -28,7 +29,12 @@ def _assign(z: np.ndarray, centroids: np.ndarray) -> np.ndarray:
 
 def _summary(values: list[float]) -> dict[str, float]:
     arr = np.asarray(values, dtype=float)
-    return {"mean": float(arr.mean()), "lo": float(np.percentile(arr, 5)), "hi": float(np.percentile(arr, 95)), "n": int(len(arr))}
+    return {
+        "mean": float(arr.mean()),
+        "lo": float(np.percentile(arr, 5)),
+        "hi": float(np.percentile(arr, 95)),
+        "n": int(len(arr)),
+    }
 
 
 def subsample_stability(z: np.ndarray, fit: GroupFit, n: int, fraction: float, seed: int) -> dict[str, Any]:
@@ -92,11 +98,21 @@ def soft_membership(z: np.ndarray, fit: GroupFit, cfg: dict[str, Any]) -> dict[s
     second = np.sort(post, axis=1)[:, -2]
     hard = post.argmax(axis=1)
     k = fit.k
-    overlap = np.vstack([post[fit.labels == r].mean(axis=0) if (fit.labels == r).any() else np.zeros(k) for r in range(k)])
+    overlap = np.vstack(
+        [post[fit.labels == r].mean(axis=0) if (fit.labels == r).any() else np.zeros(k) for r in range(k)]
+    )
     bic = {}
     for kk in range(2, min(fit.k + 3, 9)):
         bic[str(kk)] = float(
-            GaussianMixture(n_components=kk, covariance_type=cfg["covariance_type"], n_init=cfg["n_init"], reg_covar=cfg["reg_covar"], random_state=cfg["seed"]).fit(z).bic(z)
+            GaussianMixture(
+                n_components=kk,
+                covariance_type=cfg["covariance_type"],
+                n_init=cfg["n_init"],
+                reg_covar=cfg["reg_covar"],
+                random_state=cfg["seed"],
+            )
+            .fit(z)
+            .bic(z)
         )
     return {
         "k": k,
@@ -112,18 +128,29 @@ def soft_membership(z: np.ndarray, fit: GroupFit, cfg: dict[str, Any]) -> dict[s
     }
 
 
-def committed_drift(z: np.ndarray, fit: GroupFit, dims: list[str] | None, committed_group: dict[str, Any] | None) -> dict[str, Any] | None:
+def committed_drift(
+    z: np.ndarray, fit: GroupFit, dims: list[str] | None, committed_group: dict[str, Any] | None
+) -> dict[str, Any] | None:
     """ARI between today's fit and the committed roles applied to today's vectors (how stale the committed centroids are)."""
     if not committed_group or (dims is not None and committed_group.get("dims") != dims):
         return None
     centroids = np.asarray(committed_group["centroids"], dtype=float)
     if centroids.shape[1] != z.shape[1]:
         return None
-    return {"ari": float(adjusted_rand_score(fit.labels, _assign(z, centroids))), "committed_k": int(centroids.shape[0])}
+    return {
+        "ari": float(adjusted_rand_score(fit.labels, _assign(z, centroids))),
+        "committed_k": int(centroids.shape[0]),
+    }
 
 
 def group_report(
-    z: np.ndarray, fit: GroupFit, cfg: dict[str, Any], seed_offset: int, committed: dict[str, Any] | None = None, group: str | None = None, dims: list[str] | None = None
+    z: np.ndarray,
+    fit: GroupFit,
+    cfg: dict[str, Any],
+    seed_offset: int,
+    committed: dict[str, Any] | None = None,
+    group: str | None = None,
+    dims: list[str] | None = None,
 ) -> dict[str, Any]:
     st, gm = cfg["stability"], cfg["gmm"]
     committed_group = ((committed or {}).get("groups") or {}).get(group or "")
@@ -134,7 +161,9 @@ def group_report(
         "k": fit.k,
         "silhouette": fit.silhouette,
         "sizes": fit.sizes,
-        "subsample": subsample_stability(z, fit, st["n_subsamples"], st["subsample_fraction"], st["seed"] + seed_offset),
+        "subsample": subsample_stability(
+            z, fit, st["n_subsamples"], st["subsample_fraction"], st["seed"] + seed_offset
+        ),
         "null": null_stability(z, st["n_null"], st["subsample_fraction"], st["seed"] + 1000 + seed_offset),
         "seed": seed_stability(z, fit, [11, 22, 33, 44, 55]),
         "soft": soft_membership(z, fit, gm),

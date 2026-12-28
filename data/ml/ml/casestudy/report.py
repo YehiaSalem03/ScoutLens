@@ -3,6 +3,7 @@
 Design position: `render` shows the whole result. `render_check` is for proving the run works without seeing it, so it
 prints sizes and counts only: no name, id, rank, hit, rate or verdict.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
@@ -76,8 +77,12 @@ def _rates(results: Mapping[str, Any]) -> list[str]:
                 ("rule", "picks", "hits", "rate", "95% interval", "random does as well"),
                 [
                     (
-                        r["rule"], r["picks"], _num(r["hits"], 1) if r["rule"] == "random" else r["hits"],
-                        _pct(r["rate"]), f"{_pct(r['lo'])} to {_pct(r['hi'])}", _pct(r["random_p"]),
+                        r["rule"],
+                        r["picks"],
+                        _num(r["hits"], 1) if r["rule"] == "random" else r["hits"],
+                        _pct(r["rate"]),
+                        f"{_pct(r['lo'])} to {_pct(r['hi'])}",
+                        _pct(r["random_p"]),
                     )
                     for r in rows
                 ],
@@ -89,7 +94,7 @@ def _rates(results: Mapping[str, Any]) -> list[str]:
                     f"(95% {_pct(ours[f'minus_{baseline}_lo'])} to {_pct(ours[f'minus_{baseline}_hi'])})"
                 )
             if check == "without_barely_played":
-                out.append("  For a baseline, \"random does as well\" draws the number of picks that baseline has left.")
+                out.append('  For a baseline, "random does as well" draws the number of picks that baseline has left.')
     return out
 
 
@@ -106,17 +111,44 @@ def _picks(results: Mapping[str, Any]) -> list[str]:
         out += ["", f"Picks by {rule}{PICK_NOTES.get(rule, '')}"]
         danger = bool(counted) and "vaep_danger90" in counted[0]
         out += _table(
-            ("group", "#", "player", "id", "team", "score", "min before", "min after", "VAEP90", "pctl", "hit",
-             "no-shots90", "pctl", "hit", *(("danger90", "pctl", "hit") if danger else ()), "note"),
+            (
+                "group",
+                "#",
+                "player",
+                "id",
+                "team",
+                "score",
+                "min before",
+                "min after",
+                "VAEP90",
+                "pctl",
+                "hit",
+                "no-shots90",
+                "pctl",
+                "hit",
+                *(("danger90", "pctl", "hit") if danger else ()),
+                "note",
+            ),
             [
                 (
-                    p["position_group"], p["rank"], p["player_name"], p["player_id"], p["team_id"], _num(p["score"]),
-                    _num(p["minutes_before"], 0), _num(p["minutes_after"], 0), _num(p["vaep90"]),
-                    _num(p["percentile"], 1), _yes(p["hit"]), _num(p["vaep_no_shots90"]),
-                    _num(p["percentile_no_shots"], 1), _yes(p["hit_no_shots"]),
+                    p["position_group"],
+                    p["rank"],
+                    p["player_name"],
+                    p["player_id"],
+                    p["team_id"],
+                    _num(p["score"]),
+                    _num(p["minutes_before"], 0),
+                    _num(p["minutes_after"], 0),
+                    _num(p["vaep90"]),
+                    _num(p["percentile"], 1),
+                    _yes(p["hit"]),
+                    _num(p["vaep_no_shots90"]),
+                    _num(p["percentile_no_shots"], 1),
+                    _yes(p["hit_no_shots"]),
                     *(
                         (_num(p["vaep_danger90"]), _num(p["percentile_danger"], 1), _yes(p["hit_danger"]))
-                        if danger else ()
+                        if danger
+                        else ()
                     ),
                     "barely played" if p["barely_played"] else "",
                 )
@@ -129,8 +161,13 @@ def _picks(results: Mapping[str, Any]) -> list[str]:
         ("#", "player", "id", "score", "min before", "min after", "goals prevented per 90 after"),
         [
             (
-                p["rank"], p["player_name"], p["player_id"], _num(p["score"]), _num(p["minutes_before"], 0),
-                _num(p["minutes_after"], 0), _num(p["gk_goals_prevented90"]),
+                p["rank"],
+                p["player_name"],
+                p["player_id"],
+                _num(p["score"]),
+                _num(p["minutes_before"], 0),
+                _num(p["minutes_after"], 0),
+                _num(p["gk_goals_prevented90"]),
             )
             for p in keepers
         ],
@@ -159,7 +196,9 @@ def _player(p: Mapping[str, Any], results_top: int) -> list[str]:
         )
         d = n["biggest_difference"]
         gap = (
-            f"{d['metric_id']} ({_num(d['z_target'], 2)}/{_num(d['z_other'], 2)}, {d['higher']} higher)" if d else "none"
+            f"{d['metric_id']} ({_num(d['z_target'], 2)}/{_num(d['z_other'], 2)}, {d['higher']} higher)"
+            if d
+            else "none"
         )
         out.append(
             f"    {n['player_name']} (id {n['player_id']}, team {n['team_id']}, {_num(n['minutes'], 0)} min) "
@@ -167,7 +206,8 @@ def _player(p: Mapping[str, Any], results_top: int) -> list[str]:
         )
     out.append(
         f"  after: {_num(after['minutes'], 0)} minutes, VAEP/90 {_num(after['vaep90'])}, percentile "
-        f"{_num(after['percentile'], 1)}, hit {_yes(after['hit'])}" + (", barely played" if after["barely_played"] else "")
+        f"{_num(after['percentile'], 1)}, hit {_yes(after['hit'])}"
+        + (", barely played" if after["barely_played"] else "")
     )
     if "vaep_danger90" in after:
         out.append(
@@ -206,8 +246,12 @@ def render(results: Mapping[str, Any]) -> str:
     out += _table(
         ("group", "eligible", "peers", "hits among peers"),
         [
-            (g["position_group"], g["eligible"], g["peers"],
-             "-" if g["hits_among_peers"] is None else g["hits_among_peers"])
+            (
+                g["position_group"],
+                g["eligible"],
+                g["peers"],
+                "-" if g["hits_among_peers"] is None else g["hits_among_peers"],
+            )
             for g in results["groups"]
         ],
     )

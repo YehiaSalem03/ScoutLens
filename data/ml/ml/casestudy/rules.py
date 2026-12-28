@@ -4,6 +4,7 @@ Design position: docs/case-study/PROTOCOL.md was approved before any result exis
 settings. There is no config file and no command-line override. KEY_METRICS is a plain dict literal so that a test in
 the pipeline can read it and compare it with the metric catalog.
 """
+
 from __future__ import annotations
 
 FREEZE_DATE = "2016-01-01"

@@ -1,4 +1,5 @@
 """Markdown for the xG evaluation report, built from the metrics.json summary (aggregates only)."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -10,7 +11,9 @@ METRIC_LABELS = [("log_loss", "Log loss"), ("brier", "Brier"), ("auc", "AUC"), (
 
 
 def ci_rows(block: dict[str, Any]) -> list[list[str]]:
-    return [[name] + [fmt_ci(block["ci"][name][m]) for m, _ in METRIC_LABELS] for name in MODEL_ORDER if name in block["ci"]]
+    return [
+        [name] + [fmt_ci(block["ci"][name][m]) for m, _ in METRIC_LABELS] for name in MODEL_ORDER if name in block["ci"]
+    ]
 
 
 def paired_rows(paired: list[dict[str, Any]], metric: str) -> list[list[str]]:
@@ -18,7 +21,13 @@ def paired_rows(paired: list[dict[str, Any]], metric: str) -> list[list[str]]:
     for p in paired:
         if p["metric"] != metric:
             continue
-        rows.append([f"{p['model']} vs {p['baseline']}", f"{p['estimate']:+.4f} [{p['lo']:+.4f}, {p['hi']:+.4f}]", "yes" if p["excludes_zero"] else "no"])
+        rows.append(
+            [
+                f"{p['model']} vs {p['baseline']}",
+                f"{p['estimate']:+.4f} [{p['lo']:+.4f}, {p['hi']:+.4f}]",
+                "yes" if p["excludes_zero"] else "no",
+            ]
+        )
     return rows
 
 
@@ -47,17 +56,27 @@ def render_report(summary: dict[str, Any]) -> str:
         "",
         *md_table(
             ["Model", "Log loss", "Brier", "AUC", "Mean pred", "Goal rate"],
-            [[n, *(f"{b['metrics'][k]:.4f}" for k in ("log_loss", "brier", "auc", "mean_pred", "goal_rate"))] for n, b in result["models"].items()],
+            [
+                [n, *(f"{b['metrics'][k]:.4f}" for k in ("log_loss", "brier", "auc", "mean_pred", "goal_rate"))]
+                for n, b in result["models"].items()
+            ],
         ),
         "",
         "## Paired differences against logistic regression",
         "",
-        "Each row is model minus baseline on the SAME resampled matches, so the interval answers \"is B really different from A\". "
+        'Each row is model minus baseline on the SAME resampled matches, so the interval answers "is B really different from A". '
         "For log loss, Brier and ECE a negative value means the model is better; for AUC a positive one.",
         "",
     ]
     for metric, label in METRIC_LABELS:
-        lines += [f"### {label}", "", *md_table(["Comparison", "Difference [95% CI]", "Interval excludes zero"], paired_rows(held["paired"], metric)), ""]
+        lines += [
+            f"### {label}",
+            "",
+            *md_table(
+                ["Comparison", "Difference [95% CI]", "Interval excludes zero"], paired_rows(held["paired"], metric)
+            ),
+            "",
+        ]
     lines += [
         "## Tuned XGBoost",
         "",
@@ -65,19 +84,29 @@ def render_report(summary: dict[str, Any]) -> str:
         f"Best CV log loss {tuning['best_cv_log_loss']:.4f} (optimistic: it was selected on those folds). "
         "The held-out matches were never used in the search.",
         "",
-        *md_table(["Parameter", "Value"], [[k, f"{v:.4g}" if isinstance(v, float) else v] for k, v in tuning["params"].items()]),
+        *md_table(
+            ["Parameter", "Value"],
+            [[k, f"{v:.4g}" if isinstance(v, float) else v] for k, v in tuning["params"].items()],
+        ),
         "",
         "## Grouped cross-validation",
         "",
         f"{cv['folds']}-fold CV by match over {cv['n_matches']} train+valid matches ({cv['n_shots']} shots). "
         "Pooled out-of-fold predictions, cluster bootstrap intervals. The tuned model's score here is optimistic (see above); the held-out table is the unbiased comparison.",
         "",
-        *md_table(["Model", "Log loss", "Brier", "AUC", "ECE", "Fold log loss (mean, SD)"],
-                  [r + [f"{cv['fold_log_loss'][r[0]]['mean']:.4f}, {cv['fold_log_loss'][r[0]]['sd']:.4f}"] for r in ci_rows(cv)]),
+        *md_table(
+            ["Model", "Log loss", "Brier", "AUC", "ECE", "Fold log loss (mean, SD)"],
+            [
+                r + [f"{cv['fold_log_loss'][r[0]]['mean']:.4f}, {cv['fold_log_loss'][r[0]]['sd']:.4f}"]
+                for r in ci_rows(cv)
+            ],
+        ),
         "",
         "### Paired log-loss differences (CV)",
         "",
-        *md_table(["Comparison", "Difference [95% CI]", "Interval excludes zero"], paired_rows(cv["paired"], "log_loss")),
+        *md_table(
+            ["Comparison", "Difference [95% CI]", "Interval excludes zero"], paired_rows(cv["paired"], "log_loss")
+        ),
         "",
         "## Learning curve",
         "",
@@ -103,7 +132,10 @@ def render_report(summary: dict[str, Any]) -> str:
         "",
         *md_table(
             ["Feature", "Per-SD effect [95% CI]", "Odds ratio"],
-            [[f["feature"], f"{f['coef_per_sd']:+.3f} [{f['lo']:+.3f}, {f['hi']:+.3f}]", f"{f['odds_ratio']:.2f}"] for f in h["feature_effects"]],
+            [
+                [f["feature"], f"{f['coef_per_sd']:+.3f} [{f['lo']:+.3f}, {f['hi']:+.3f}]", f"{f['odds_ratio']:.2f}"]
+                for f in h["feature_effects"]
+            ],
         ),
         "",
         "## Calibration",
@@ -115,6 +147,16 @@ def render_report(summary: dict[str, Any]) -> str:
         cal = held["calibration"].get(name)
         if cal is None:
             continue
-        lines += [f"### {name}", "", *md_table(["Bin", "n", "Mean predicted", "Observed [95% Wilson]"],
-                  [[i, r["n"], f"{r['mean_pred']:.4f}", f"{r['observed']:.4f} [{r['lo']:.4f}, {r['hi']:.4f}]"] for i, r in enumerate(cal, 1)]), ""]
+        lines += [
+            f"### {name}",
+            "",
+            *md_table(
+                ["Bin", "n", "Mean predicted", "Observed [95% Wilson]"],
+                [
+                    [i, r["n"], f"{r['mean_pred']:.4f}", f"{r['observed']:.4f} [{r['lo']:.4f}, {r['hi']:.4f}]"]
+                    for i, r in enumerate(cal, 1)
+                ],
+            ),
+            "",
+        ]
     return "\n".join(lines)

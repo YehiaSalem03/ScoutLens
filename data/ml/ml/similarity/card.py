@@ -1,4 +1,5 @@
 """The similarity benchmark's model card and figures, from reports/similarity/metrics.json (aggregates only)."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -36,9 +37,21 @@ def plot_recall(summary: dict[str, Any], path: Path) -> None:
     fig, ax = plt.subplots(figsize=(7, 0.34 * len(names) + 1.4))
     for i, k in enumerate(("recall@1", "recall@5")):
         est = [models[n]["recall"][k]["estimate"] for n in names]
-        err = [[e - models[n]["recall"][k]["lo"] for e, n in zip(est, names)], [models[n]["recall"][k]["hi"] - e for e, n in zip(est, names)]]
+        err = [
+            [e - models[n]["recall"][k]["lo"] for e, n in zip(est, names)],
+            [models[n]["recall"][k]["hi"] - e for e, n in zip(est, names)],
+        ]
         ys = [j + (i - 0.5) * 0.36 for j in range(len(names))]
-        ax.barh(ys, est, height=0.34, xerr=err, color=["#9aa5b1", "#2f5fd0"][i], ecolor="#444", error_kw={"lw": 0.8}, label=k)
+        ax.barh(
+            ys,
+            est,
+            height=0.34,
+            xerr=err,
+            color=["#9aa5b1", "#2f5fd0"][i],
+            ecolor="#444",
+            error_kw={"lw": 0.8},
+            label=k,
+        )
         ax.axvline(summary["evaluation"]["chance"][k], color=["#9aa5b1", "#2f5fd0"][i], ls=":", lw=1)
     ax.set_yticks(range(len(names)), [LABELS.get(n, n) for n in names], fontsize=8)
     ax.invert_yaxis()
@@ -62,7 +75,9 @@ def plot_curve(summary: dict[str, Any], path: Path) -> None:
         sd = [r["sd"] for r in rows]
         colour = ["#9aa5b1", "#2f5fd0", "#d95f02", "#2ca02c"][i % 4]
         ax.plot(xs, mean, marker="o", markersize=4, linewidth=1.4, color=colour, label=LABELS.get(name, name))
-        ax.fill_between(xs, [m - s for m, s in zip(mean, sd)], [m + s for m, s in zip(mean, sd)], color=colour, alpha=0.15)
+        ax.fill_between(
+            xs, [m - s for m, s in zip(mean, sd)], [m + s for m, s in zip(mean, sd)], color=colour, alpha=0.15
+        )
     ax.set_xlabel("Players per group used to fit (average)")
     ax.set_ylabel("Recall@5 (higher is better)")
     ax.set_title("Retrieval against players used to fit")
@@ -91,11 +106,18 @@ def build_card(summary: dict[str, Any]) -> str:
     ]
     groups = list(next(iter(models.values()))["per_group"])
     per_group = [
-        [LABELS.get(n, n)] + [f"{m['per_group'][g]['recall@1']:.2f} / {m['per_group'][g]['recall@5']:.2f}" for g in groups]
+        [LABELS.get(n, n)]
+        + [f"{m['per_group'][g]['recall@1']:.2f} / {m['per_group'][g]['recall@5']:.2f}" for g in groups]
         for n, m in models.items()
     ]
     sens = [
-        [r["min_half_minutes"], r["n_players"], f"{r['baseline_recall5']:.3f}", f"{r['shipped_recall5']:.3f}", _diff(r["paired_recall5"])]
+        [
+            r["min_half_minutes"],
+            r["n_players"],
+            f"{r['baseline_recall5']:.3f}",
+            f"{r['shipped_recall5']:.3f}",
+            _diff(r["paired_recall5"]),
+        ]
         for r in summary["sensitivity"]
     ]
     curve_rows = []

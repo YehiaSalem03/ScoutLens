@@ -6,6 +6,7 @@ Python predictions for each, so the Node tests prove the export without any Stat
 being committed. A model id is a content hash, so a retrain changes `meta.xg_model_id` and
 with it `data_version`, invalidating every cache by itself.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -99,11 +100,25 @@ def parity_payload(trained: TrainedXg) -> dict[str, Any]:
     return {
         "note": "Synthetic shots (no StatsBomb data) with Python reference predictions.",
         "tolerance": PARITY_TOLERANCE,
-        "shots": _json_ready(shots[[
-            "x", "y", "body_part", "shot_type", "assist_type", "first_time",
-            "under_pressure", "defenders_in_cone", "gk_distance", "gk_off_line",
-            "one_on_one", "follows_dribble", "deflected",
-        ]]),
+        "shots": _json_ready(
+            shots[
+                [
+                    "x",
+                    "y",
+                    "body_part",
+                    "shot_type",
+                    "assist_type",
+                    "first_time",
+                    "under_pressure",
+                    "defenders_in_cone",
+                    "gk_distance",
+                    "gk_off_line",
+                    "one_on_one",
+                    "follows_dribble",
+                    "deflected",
+                ]
+            ]
+        ),
         "lr": trained.lr.predict(x).tolist(),
         "xgb": predict_xgb(trained.xgb, x).astype(float).tolist(),
     }

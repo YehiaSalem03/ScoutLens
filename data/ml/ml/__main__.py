@@ -20,6 +20,7 @@ xg, xgot, vaep, shrinkage and similarity take `--build DIR` (read another build;
 be outside data/ml) and `--set key.path=value` (override a config value). Also: xg `--winner lr|xgb`, similarity
 `--ship METHOD`, shrinkage `--metrics a,b,c`, roles `--no-doc`.
 """
+
 from __future__ import annotations
 
 import sys

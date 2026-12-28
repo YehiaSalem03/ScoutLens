@@ -6,6 +6,7 @@ and one context token (period, clock, score). Nothing is added or dropped, so an
 down to the architecture and not to the information they were given. Standardisation is fitted on the training
 matches of each fold only.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

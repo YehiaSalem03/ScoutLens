@@ -2,6 +2,7 @@
 
 Skipped when torch is absent (the optional `[dl]` group).
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -121,7 +122,19 @@ def test_benchmark_uses_the_vaep_folds_and_applies_the_rule(tiny, tmp_path) -> N
 
 def test_the_rule_requires_both_targets_to_win() -> None:
     def block(lo: float, hi: float) -> dict:
-        return {"paired": [{"model": "neural", "baseline": "xgboost", "metric": "log_loss", "estimate": (lo + hi) / 2, "lo": lo, "hi": hi, "excludes_zero": lo > 0 or hi < 0}]}
+        return {
+            "paired": [
+                {
+                    "model": "neural",
+                    "baseline": "xgboost",
+                    "metric": "log_loss",
+                    "estimate": (lo + hi) / 2,
+                    "lo": lo,
+                    "hi": hi,
+                    "excludes_zero": lo > 0 or hi < 0,
+                }
+            ]
+        }
 
     assert nnp.decide({"scores": block(-0.002, -0.0005), "concedes": block(-0.001, -0.0002)})["ship_network"]
     assert not nnp.decide({"scores": block(-0.002, -0.0005), "concedes": block(-0.001, 0.0001)})["ship_network"]

@@ -5,6 +5,7 @@
 Reads events/ and shots.parquet from the pipeline's Parquet directory and writes
 exports/xt/xt_grid.json (a 12 x 8 grid of numbers: no StatsBomb rows).
 """
+
 from __future__ import annotations
 
 import argparse

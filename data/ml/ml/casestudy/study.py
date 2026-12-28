@@ -4,6 +4,7 @@ Design position: takes frames in and returns the results dictionary, with no fil
 study runs on an invented league in the tests. Only the picks and the three players appear in the result; everyone
 else is a count.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -121,8 +122,15 @@ def _rate_rows(
         n_hits = int((y * preds[rule]).sum())
         lo, hi = percentile_interval(draws[rule]["rate"])
         rows[rule] = {
-            "check": check, "view": view, "rule": rule, "picks": n_picks, "hits": n_hits,
-            "rate": point[rule]["rate"], "lo": lo, "hi": hi, "random_p": chance.at_least(pmfs[rule], n_hits),
+            "check": check,
+            "view": view,
+            "rule": rule,
+            "picks": n_picks,
+            "hits": n_hits,
+            "rate": point[rule]["rate"],
+            "lo": lo,
+            "hi": hi,
+            "random_p": chance.at_least(pmfs[rule], n_hits),
         }
         for baseline in rules.BASELINES:
             d = paired_difference(draws, point, rule, baseline, "rate") if rule == rules.RULE_SCOUTLENS else None
@@ -139,8 +147,15 @@ def _rate_rows(
         return k / n_picks if n_picks else float("nan")
 
     rows["random"] = {
-        "check": check, "view": view, "rule": "random", "picks": n_picks, "hits": expected,
-        "rate": per_pick(expected), "lo": per_pick(low), "hi": per_pick(high), "random_p": None,
+        "check": check,
+        "view": view,
+        "rule": "random",
+        "picks": n_picks,
+        "hits": expected,
+        "rate": per_pick(expected),
+        "lo": per_pick(low),
+        "hi": per_pick(high),
+        "random_p": None,
     }
     for baseline in rules.BASELINES:
         for suffix in ("", "_lo", "_hi"):
@@ -185,11 +200,16 @@ def _pick_rows(data: StudyData, ev: Evaluation, names: Mapping[int, str]) -> lis
                 after = ev.outcome.loc[i]
                 views = [columns for columns in score.COLUMNS.values() if columns[0] in after]
                 row = {
-                    "rule": rule, "position_group": group, "rank": rank, "player_id": i, "player_name": names[i],
+                    "rule": rule,
+                    "position_group": group,
+                    "rank": rank,
+                    "player_id": i,
+                    "player_name": names[i],
                     "team_id": int(ev.players.loc[i, "team_id"]),
                     "score": None if value_of is None else float(value_of.loc[i]),
                     "minutes_before": float(ev.players.loc[i, "minutes"]),
-                    "minutes_after": float(after["minutes_after"]), "barely_played": bool(after["barely_played"]),
+                    "minutes_after": float(after["minutes_after"]),
+                    "barely_played": bool(after["barely_played"]),
                     "counted": counted,
                 }
                 for value, percentile, hit in views:
@@ -256,10 +276,13 @@ def _player_block(
             other = n["player_id"]
             neighbours.append(
                 {
-                    "player_id": other, "player_name": names[other],
+                    "player_id": other,
+                    "player_name": names[other],
                     "team_id": int(everyone.loc[other, "team_id"]),
-                    "minutes": float(everyone.loc[other, "minutes"]), "score": n["score"],
-                    "shared_strengths": n["shared_strengths"], "biggest_difference": n["biggest_difference"],
+                    "minutes": float(everyone.loc[other, "minutes"]),
+                    "score": n["score"],
+                    "shared_strengths": n["shared_strengths"],
+                    "biggest_difference": n["biggest_difference"],
                 }
             )
 
@@ -279,20 +302,32 @@ def _player_block(
         }
     )
     return {
-        "key": key, "player_id": player_id, "player_name": names[player_id], "position_group": group,
-        "team_id": int(row["team_id"]), "minutes_before": float(row["minutes"]), "rank": rank,
+        "key": key,
+        "player_id": player_id,
+        "player_name": names[player_id],
+        "position_group": group,
+        "team_id": int(row["team_id"]),
+        "minutes_before": float(row["minutes"]),
+        "rank": rank,
         "pool_size": len(ids),
         "score": float(ev.values[rules.RULE_SCOUTLENS].loc[player_id]) if rank is not None else None,
-        "key_metrics": key_metrics, "found": found,
+        "key_metrics": key_metrics,
+        "found": found,
         "in_top_3": rank is not None and rank <= rules.SENSITIVITY_TOP_N,
         "also_picked_by": [
-            rule for rule in rules.RANKED_RULES
+            rule
+            for rule in rules.RANKED_RULES
             if rule != rules.RULE_SCOUTLENS and player_id in ev.picks[rule].get(group or "", [])
         ],
-        "similar_method": method, "similar": neighbours,
+        "similar_method": method,
+        "similar": neighbours,
         "after": {
-            "minutes": minutes, "vaep90": after["vaep90"], "percentile": after["percentile"],
-            "hit": bool(after["hit"]), "barely_played": bool(after["barely_played"]), **added,
+            "minutes": minutes,
+            "vaep90": after["vaep90"],
+            "percentile": after["percentile"],
+            "hit": bool(after["hit"]),
+            "barely_played": bool(after["barely_played"]),
+            **added,
             "goals": int(score.goals(data.after_shots, one).iloc[0]),
             "assists": int(score.totals(data.after_counts, "assists", one).iloc[0]),
             "key_metrics": [
@@ -389,10 +424,7 @@ def run_study(
 
     headline_rows = {r["rule"]: r for r in rates if r["check"] == "main" and r["view"] == "vaep"}
     ours = headline_rows[rules.RULE_SCOUTLENS]
-    found = {
-        k: i for k, i in ids.items()
-        if any(i in chosen for chosen in main.picks[rules.RULE_SCOUTLENS].values())
-    }
+    found = {k: i for k, i in ids.items() if any(i in chosen for chosen in main.picks[rules.RULE_SCOUTLENS].values())}
     result = score.verdict(
         ours["hits"],
         {rule: headline_rows[rule]["hits"] for rule in rules.BASELINES},
@@ -408,7 +440,9 @@ def run_study(
         mine = main.players["position_group"] == group
         groups.append(
             {
-                "position_group": group, "eligible": int(mine.sum()), "peers": int((mine & main.outcome["peer"]).sum()),
+                "position_group": group,
+                "eligible": int(mine.sum()),
+                "peers": int((mine & main.outcome["peer"]).sum()),
                 "hits_among_peers": int((mine & main.outcome["hit"]).sum()) if group in rules.OUTFIELD else None,
             }
         )
@@ -416,9 +450,12 @@ def run_study(
     names = _display_names(data.players)
     body = clean(
         {
-            "freeze_date": rules.FREEZE_DATE, "comp_season": rules.COMP_SEASON,
-            "picks_per_group": rules.PICKS_PER_GROUP, "min_minutes_before": rules.MIN_MINUTES_BEFORE,
-            "min_minutes_after": rules.MIN_MINUTES_AFTER, "hit_percentile": rules.HIT_PERCENTILE,
+            "freeze_date": rules.FREEZE_DATE,
+            "comp_season": rules.COMP_SEASON,
+            "picks_per_group": rules.PICKS_PER_GROUP,
+            "min_minutes_before": rules.MIN_MINUTES_BEFORE,
+            "min_minutes_after": rules.MIN_MINUTES_AFTER,
+            "hit_percentile": rules.HIT_PERCENTILE,
             "groups": groups,
             "verdict": result,
             "whole_ranking": {

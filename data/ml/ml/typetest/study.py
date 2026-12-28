@@ -5,6 +5,7 @@ runs on invented leagues. The unit is a player in a league: every pool, pick, pe
 league, and only the rows of the bootstrap and the draws of the random odds are put together. What the protocol takes
 from the first case study is its code, imported from ml.casestudy.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -69,8 +70,11 @@ def type_table(players: pd.DataFrame, season_metric: pd.DataFrame) -> pd.DataFra
             out.append(
                 pd.DataFrame(
                     {
-                        "player_id": rows["player_id"].to_numpy(), "metric_id": metric, "position_group": group,
-                        "stored": stored, "percentile": percentile,
+                        "player_id": rows["player_id"].to_numpy(),
+                        "metric_id": metric,
+                        "position_group": group,
+                        "stored": stored,
+                        "percentile": percentile,
                     }
                 )
             )
@@ -134,7 +138,8 @@ def still_top_third(
         in_group = set(players.index[players["position_group"] == group])
         for player_type in rules.types_of(group):
             values = {
-                i: value for i in sorted(in_group & set(percentiles))
+                i: value
+                for i in sorted(in_group & set(percentiles))
                 if (value := rule.weighted_average(percentiles[i], player_type["weights"])) is not None
             }
             ranks = dict(zip(values, score.percentiles(list(values.values()))))
@@ -211,9 +216,7 @@ def stratified_draws(
     rng = np.random.default_rng(seed)
     out = {name: {"rate": np.empty(n_boot)} for name in preds}
     for b in range(n_boot):
-        idx = np.concatenate(
-            [members[g] for members in strata for g in rng.integers(0, len(members), len(members))]
-        )
+        idx = np.concatenate([members[g] for members in strata for g in rng.integers(0, len(members), len(members))])
         for name, p in preds.items():
             out[name]["rate"][b] = score.rate_metric(y[idx], p[idx])
     return out
@@ -225,9 +228,7 @@ def rate_rows(units: pd.DataFrame, view: str, n_boot: int) -> tuple[list[dict[st
     y = units[hit].to_numpy(dtype=float)
     preds = {name: units[name].to_numpy(dtype=float) for name in rules.RANKED_RULES}
     point = {name: {"rate": score.rate_metric(y, p)} for name, p in preds.items()}
-    draws = stratified_draws(
-        y, preds, units["team_id"].to_numpy(), units["comp_season"].to_numpy(), n_boot, base.SEED
-    )
+    draws = stratified_draws(y, preds, units["team_id"].to_numpy(), units["comp_season"].to_numpy(), n_boot, base.SEED)
     pmfs = {name: chance.hit_distribution(draw_groups(units, name, hit)) for name in rules.RANKED_RULES}
     out = []
     for name in rules.RANKED_RULES:
@@ -235,9 +236,16 @@ def rate_rows(units: pd.DataFrame, view: str, n_boot: int) -> tuple[list[dict[st
         lo, hi = percentile_interval(draws[name]["rate"])
         stayed = units[units[name] & ~units["barely_played"]]
         row: dict[str, Any] = {
-            "view": view, "rule": name, "picks": int(units[name].sum()), "hits": n_hits,
-            "rate": point[name]["rate"], "lo": lo, "hi": hi, "random_p": chance.at_least(pmfs[name], n_hits),
-            "picks_played": len(stayed), "hits_played": int(stayed[hit].sum()),
+            "view": view,
+            "rule": name,
+            "picks": int(units[name].sum()),
+            "hits": n_hits,
+            "rate": point[name]["rate"],
+            "lo": lo,
+            "hi": hi,
+            "random_p": chance.at_least(pmfs[name], n_hits),
+            "picks_played": len(stayed),
+            "hits_played": int(stayed[hit].sum()),
         }
         if name == rules.RULE_TYPES:
             for other in rules.BASELINES:
@@ -251,8 +259,14 @@ def rate_rows(units: pd.DataFrame, view: str, n_boot: int) -> tuple[list[dict[st
     expected = chance.expected_hits(pmf)
     out.append(
         {
-            "view": view, "rule": "random", "picks": n_picks, "hits": expected, "rate": expected / n_picks,
-            "lo": low / n_picks, "hi": high / n_picks, "random_p": None,
+            "view": view,
+            "rule": "random",
+            "picks": n_picks,
+            "hits": expected,
+            "rate": expected / n_picks,
+            "lo": low / n_picks,
+            "hi": high / n_picks,
+            "random_p": None,
         }
     )
     return out, pmf
@@ -290,8 +304,11 @@ def _by_league(units: pd.DataFrame) -> list[dict[str, Any]]:
             picked = mine[mine[name]]
             out.append(
                 {
-                    "comp_season": comp_season, "rule": name, "picks": len(picked),
-                    "hits": int(picked["hit"].sum()), "hits_no_shots": int(picked["hit_no_shots"].sum()),
+                    "comp_season": comp_season,
+                    "rule": name,
+                    "picks": len(picked),
+                    "hits": int(picked["hit"].sum()),
+                    "hits_no_shots": int(picked["hit_no_shots"].sum()),
                 }
             )
     return out
@@ -306,8 +323,13 @@ def _pick_rows(leagues: Mapping[str, League], names: Mapping[int, str]) -> list[
                 for rank, i in enumerate(ids, start=1):
                     after = league.outcome.loc[i]
                     row = {
-                        "rule": name, "comp_season": comp_season, "position_group": group, "rank": rank,
-                        "player_id": i, "player_name": names[i], "team_id": int(league.players.loc[i, "team_id"]),
+                        "rule": name,
+                        "comp_season": comp_season,
+                        "position_group": group,
+                        "rank": rank,
+                        "player_id": i,
+                        "player_name": names[i],
+                        "team_id": int(league.players.loc[i, "team_id"]),
                         "minutes_before": float(league.players.loc[i, "minutes"]),
                         "minutes_after": float(after["minutes_after"]),
                         "barely_played": bool(after["barely_played"]),
@@ -317,7 +339,9 @@ def _pick_rows(leagues: Mapping[str, League], names: Mapping[int, str]) -> list[
                     if name == rules.RULE_TYPES:
                         shown = league.types[i]
                         row |= {
-                            "type_id": shown["type_id"], "place": shown["place"], "score": shown["score"],
+                            "type_id": shown["type_id"],
+                            "place": shown["place"],
+                            "score": shown["score"],
                             "lasted": bool(league.lasted.loc[i]),
                         }
                     rows.append(row)
@@ -331,7 +355,8 @@ def _by_type(picks: list[dict[str, Any]]) -> list[dict[str, Any]]:
         of_type = [p for p in mine if p["type_id"] == player_type["id"]]
         out.append(
             {
-                "type_id": player_type["id"], "picks": len(of_type),
+                "type_id": player_type["id"],
+                "picks": len(of_type),
                 **{key: sum(p[key] for p in of_type) for key in ("hit", "hit_no_shots", "barely_played", "lasted")},
             }
         )
@@ -370,7 +395,9 @@ def run_study(
                 raise ValueError(f"only {size} eligible players in {comp_season} {group}: the test stops")
             pools.append(
                 {
-                    "comp_season": comp_season, "position_group": group, "eligible": size,
+                    "comp_season": comp_season,
+                    "position_group": group,
+                    "eligible": size,
                     "peers": int((mine & league.outcome["peer"]).sum()),
                 }
             )
@@ -398,8 +425,10 @@ def run_study(
     picks = _pick_rows(leagues, names)
     body = clean(
         {
-            "freeze_date": base.FREEZE_DATE, "comp_seasons": list(leagues),
-            "picks_per_group": base.PICKS_PER_GROUP, "hit_percentile": base.HIT_PERCENTILE,
+            "freeze_date": base.FREEZE_DATE,
+            "comp_seasons": list(leagues),
+            "picks_per_group": base.PICKS_PER_GROUP,
+            "hit_percentile": base.HIT_PERCENTILE,
             "verdict": result,
             "rates": rates,
             "by_league": _by_league(units),

@@ -5,6 +5,7 @@
 Reads midfield_style.parquet from the pipeline's Parquet directory and writes exports/midfield/midfield.json. Rebuild
 the pipeline afterwards so midfielders get their group and rating from the new centroids.
 """
+
 from __future__ import annotations
 
 import argparse

@@ -5,6 +5,7 @@ matches once and scores all models on those resamples, so "network minus XGBoost
 decision rule is fixed before the run (configs/nn.yaml): the network ships only if that interval lies below zero
 for BOTH targets.
 """
+
 from __future__ import annotations
 
 import time
@@ -34,8 +35,8 @@ BOOT_METRICS = {"log_loss": fast_log_loss, "brier": fast_brier, "ece": fast_ece}
 
 @dataclass
 class Benchmark:
-    oof: dict[str, dict[str, np.ndarray]]            # target -> model -> out-of-fold probability
-    nets: list[FittedNet]                            # one per fold, both targets
+    oof: dict[str, dict[str, np.ndarray]]  # target -> model -> out-of-fold probability
+    nets: list[FittedNet]  # one per fold, both targets
     cost: list[dict[str, Any]] = field(default_factory=list)
 
 
@@ -72,11 +73,20 @@ def cross_fit(data: VaepData, cfg: dict[str, Any], log: Any = None) -> Benchmark
             oof[t]["blend"][test] = 0.5 * (p[:, i] + oof[t]["xgboost"][test])
         nets.append(fitted)
         cost.append(
-            {"fold": f, "xgboost_seconds": xgb_seconds, "neural_seconds": fitted.seconds, "neural_epochs": fitted.epochs,
-             "neural_parameters": fitted.parameters, "neural_best_val_loss": fitted.best_val_loss}
+            {
+                "fold": f,
+                "xgboost_seconds": xgb_seconds,
+                "neural_seconds": fitted.seconds,
+                "neural_epochs": fitted.epochs,
+                "neural_parameters": fitted.parameters,
+                "neural_best_val_loss": fitted.best_val_loss,
+            }
         )
         if log:
-            log({"neural_seconds": fitted.seconds, "neural_epochs": fitted.epochs, "xgboost_seconds": xgb_seconds}, step=f)
+            log(
+                {"neural_seconds": fitted.seconds, "neural_epochs": fitted.epochs, "xgboost_seconds": xgb_seconds},
+                step=f,
+            )
     return Benchmark(oof, nets, cost)
 
 
@@ -110,10 +120,21 @@ def evaluate_targets(data: VaepData, bench: Benchmark, cfg: dict[str, Any]) -> d
 
 def decide(targets: dict[str, Any]) -> dict[str, Any]:
     """Apply the rule as written: both paired intervals (neural minus XGBoost, log loss) must lie below zero."""
-    rows = {t: next(p for p in targets[t]["paired"] if p["model"] == "neural" and p["baseline"] == "xgboost" and p["metric"] == "log_loss") for t in targets}
+    rows = {
+        t: next(
+            p
+            for p in targets[t]["paired"]
+            if p["model"] == "neural" and p["baseline"] == "xgboost" and p["metric"] == "log_loss"
+        )
+        for t in targets
+    }
     wins = all(r["hi"] < 0 for r in rows.values())
     worse = any(r["lo"] > 0 for r in rows.values())
-    verdict = "network ships" if wins else ("XGBoost ships: the network is worse" if worse else "XGBoost ships: no distinguishable difference")
+    verdict = (
+        "network ships"
+        if wins
+        else ("XGBoost ships: the network is worse" if worse else "XGBoost ships: no distinguishable difference")
+    )
     return {"ship_network": bool(wins), "verdict": verdict, "differences": rows}
 
 
@@ -147,8 +168,13 @@ def learning_curves(data: VaepData, cfg: dict[str, Any]) -> dict[str, Any]:
             for t in TARGETS:
                 v = scores[model][t]
                 out[model][t].append(
-                    {"fraction": float(frac), "n_matches": int(n_match), "n_rows": int(rows), "mean": float(np.mean(v)),
-                     "sd": float(np.std(v, ddof=1)) if len(v) > 1 else 0.0}
+                    {
+                        "fraction": float(frac),
+                        "n_matches": int(n_match),
+                        "n_rows": int(rows),
+                        "mean": float(np.mean(v)),
+                        "sd": float(np.std(v, ddof=1)) if len(v) > 1 else 0.0,
+                    }
                 )
     return out
 

@@ -5,6 +5,7 @@ the position group (the player's own other half is the one right answer). A quer
 answer is in the top k. Both directions (half 0 -> half 1 and back) count as queries; a player's two queries
 move together in the bootstrap, so the intervals resample players, not queries.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -52,7 +53,9 @@ def group_ranks(
     return ranks
 
 
-def pooled_ranks(groups: list[GroupHalves], names: list[str], seed: int, folds: int, fit_fraction: float = 1.0) -> dict[str, Any]:
+def pooled_ranks(
+    groups: list[GroupHalves], names: list[str], seed: int, folds: int, fit_fraction: float = 1.0
+) -> dict[str, Any]:
     per_group = {g.group: group_ranks(g, names, seed + gi, folds, fit_fraction) for gi, g in enumerate(groups)}
     cluster = np.asarray([gi * 10_000 + int(p) for gi, g in enumerate(groups) for p in g.player_ids for _ in (0, 1)])
     pooled = {name: np.concatenate([per_group[g.group][name].reshape(-1) for g in groups]) for name in names}
@@ -61,18 +64,29 @@ def pooled_ranks(groups: list[GroupHalves], names: list[str], seed: int, folds: 
 
 def chance_recall(groups: list[GroupHalves], k: int) -> float:
     """Expected recall@k of a random ranking, pooled over the queries."""
-    return float(sum(min(k, len(g.player_ids)) / len(g.player_ids) * 2 * len(g.player_ids) for g in groups) / sum(2 * len(g.player_ids) for g in groups))
+    return float(
+        sum(min(k, len(g.player_ids)) / len(g.player_ids) * 2 * len(g.player_ids) for g in groups)
+        / sum(2 * len(g.player_ids) for g in groups)
+    )
 
 
-def decide(models: dict[str, Any], baseline: str, cosine_scored: list[str], best_vs_other: dict[str, dict[str, Any]]) -> dict[str, Any]:
+def decide(
+    models: dict[str, Any], baseline: str, cosine_scored: list[str], best_vs_other: dict[str, dict[str, Any]]
+) -> dict[str, Any]:
     """The pre-stated rule (see configs/similarity.yaml)."""
     qualifying = [
-        n for n, m in models.items()
-        if n != baseline and all(m["paired"][f"recall@{k}"]["estimate"] > 0 and m["paired"][f"recall@{k}"]["excludes_zero"] for k in KS)
+        n
+        for n, m in models.items()
+        if n != baseline
+        and all(m["paired"][f"recall@{k}"]["estimate"] > 0 and m["paired"][f"recall@{k}"]["excludes_zero"] for k in KS)
     ]
     if not qualifying:
-        return {"shipped": baseline, "reason": "no candidate beats the baseline at both recall@1 and recall@5 with an interval that excludes zero",
-                "qualifying": [], "best": None}
+        return {
+            "shipped": baseline,
+            "reason": "no candidate beats the baseline at both recall@1 and recall@5 with an interval that excludes zero",
+            "qualifying": [],
+            "best": None,
+        }
     best = max(qualifying, key=lambda n: models[n]["recall"]["recall@5"]["estimate"])
     shipped, reason = best, "highest recall@5 among the candidates that beat the baseline at both k"
     for n in qualifying:
@@ -85,12 +99,25 @@ def decide(models: dict[str, Any], baseline: str, cosine_scored: list[str], best
     return {"shipped": shipped, "reason": reason, "qualifying": qualifying, "best": best}
 
 
-def evaluate(groups: list[GroupHalves], names: list[str], seed: int, n_boot: int, folds: int, baseline: str, cosine_scored: list[str]) -> dict[str, Any]:
+def evaluate(
+    groups: list[GroupHalves],
+    names: list[str],
+    seed: int,
+    n_boot: int,
+    folds: int,
+    baseline: str,
+    cosine_scored: list[str],
+) -> dict[str, Any]:
     """Pooled and per-group recall@k with player-level bootstrap intervals and paired differences to the baseline."""
     r = pooled_ranks(groups, names, seed, folds)
     pooled, cluster = r["pooled"], r["cluster"]
     zeros = np.zeros(len(cluster))
-    out: dict[str, Any] = {"n_queries": int(len(cluster)), "n_players": int(len(cluster) // 2), "chance": {}, "models": {}}
+    out: dict[str, Any] = {
+        "n_queries": int(len(cluster)),
+        "n_players": int(len(cluster) // 2),
+        "chance": {},
+        "models": {},
+    }
     draws_k: dict[int, Any] = {}
     point_k: dict[int, Any] = {}
     for k in KS:
@@ -114,7 +141,9 @@ def evaluate(groups: list[GroupHalves], names: list[str], seed: int, n_boot: int
         for g in groups:
             rk = r["per_group"][g.group][name].reshape(-1)
             out["models"][name]["per_group"][g.group] = {
-                "n_players": int(len(g.player_ids)), "recall@1": float((rk <= 1).mean()), "recall@5": float((rk <= 5).mean()),
+                "n_players": int(len(g.player_ids)),
+                "recall@1": float((rk <= 1).mean()),
+                "recall@5": float((rk <= 5).mean()),
             }
     # The decision needs the best candidate against each other qualifying one, on the same resamples.
     prelim = decide(out["models"], baseline, cosine_scored, {})
@@ -143,5 +172,12 @@ def learning_curve(
                 runs[n].append(float((r["pooled"][n] <= 5).mean()))
         n_fit = float(np.mean([len(g.player_ids) * (folds - 1) / folds * frac for g in groups]))
         for n in names:
-            out[n].append({"fraction": frac, "n_players": round(n_fit, 1), "mean": float(np.mean(runs[n])), "sd": float(np.std(runs[n]))})
+            out[n].append(
+                {
+                    "fraction": frac,
+                    "n_players": round(n_fit, 1),
+                    "mean": float(np.mean(runs[n])),
+                    "sd": float(np.std(runs[n])),
+                }
+            )
     return out

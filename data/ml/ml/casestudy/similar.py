@@ -5,6 +5,7 @@ one competition-season and no filters, tested against the same hand-worked cases
 noise-whitened vector when the group has one, else over the z vector with the key metrics weighted up. The explanation
 always uses the unweighted z.
 """
+
 from __future__ import annotations
 
 import math
@@ -46,6 +47,7 @@ def round_score(score: float) -> float:
 
 def explain(dims: Sequence[str], a: Sequence[float], b: Sequence[float]) -> dict[str, Any]:
     """Where both are well above the group, strongest first, and the metric they differ most on."""
+
     def figure(i: int) -> dict[str, Any]:
         return {"metric_id": dims[i], "z_target": float(a[i]), "z_other": float(b[i])}
 

@@ -15,6 +15,7 @@ learn something from data (a covariance, a whitening) are fitted only on players
                          differences (Ledoit-Wolf): dimensions that are noisy for the same player count less
   noise_whitened_cosine  the cosine in that noise-whitened space (a score in [-1, 1], like the shipped one)
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable

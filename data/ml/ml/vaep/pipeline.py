@@ -5,6 +5,7 @@ MATCHES and rate the matches of the fifth, so every action is valued by a model 
 five models per target are exported and the pipeline picks the fold of each match with the same rule, so the values
 in the product are out of fold too. Models are compared on the same folds and the same resampled matches.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -42,16 +43,16 @@ BOOT_METRICS = {"log_loss": fast_log_loss, "brier": fast_brier, "ece": fast_ece}
 @dataclass
 class VaepData:
     actions: pd.DataFrame
-    x: np.ndarray                # float32 features
-    y: dict[str, np.ndarray]     # target -> 0/1
+    x: np.ndarray  # float32 features
+    y: dict[str, np.ndarray]  # target -> 0/1
     fold: np.ndarray
     priors: dict[str, float]
 
 
 @dataclass
 class CrossFit:
-    oof: dict[str, dict[str, np.ndarray]]        # target -> model -> out-of-fold probability
-    xgb: dict[str, list[XGBClassifier]]          # target -> one model per fold
+    oof: dict[str, dict[str, np.ndarray]]  # target -> model -> out-of-fold probability
+    xgb: dict[str, list[XGBClassifier]]  # target -> one model per fold
 
 
 def resolve(cfg: dict[str, Any], key: str) -> Path:
@@ -121,8 +122,7 @@ def evaluate_targets(data: VaepData, fit: CrossFit, cfg: dict[str, Any]) -> dict
             for metric in ("log_loss", "brier", "ece")
         ]
         per_fold = [
-            float(fast_log_loss(y[data.fold == f], preds["xgboost"][data.fold == f]))
-            for f in range(cfg["folds"]["k"])
+            float(fast_log_loss(y[data.fold == f], preds["xgboost"][data.fold == f])) for f in range(cfg["folds"]["k"])
         ]
         out[t] = {
             "n_actions": int(len(y)),
@@ -180,7 +180,9 @@ def type_table(data: VaepData, values: pd.DataFrame) -> list[dict[str, Any]]:
     return rows
 
 
-def team_validity(data: VaepData, values: pd.DataFrame, matches: pd.DataFrame, bootstrap_n: int, seed: int) -> dict[str, Any]:
+def team_validity(
+    data: VaepData, values: pd.DataFrame, matches: pd.DataFrame, bootstrap_n: int, seed: int
+) -> dict[str, Any]:
     """Do team-match VAEP totals track the result? Pearson r with goal difference, interval from resampled matches."""
     a = data.actions[["match_id", "team_id"]].copy()
     a["vaep"] = values["vaep"].to_numpy()

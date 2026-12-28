@@ -5,6 +5,7 @@ pick C on VALID, report on TEST), so the committed exports do not move. Everythi
 sits around that fit: a tuned XGBoost, grouped cross-validation, match-level bootstrap intervals,
 paired differences, a learning curve and feature effects.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -66,8 +67,15 @@ def load_data(shots_path: str | Path, cfg: dict[str, Any]) -> XgData:
     train_all, valid_all, test_all = split_by_match(raw, cfg=cfg)
     train, valid, test = (open_play_and_set_pieces(d) for d in (train_all, valid_all, test_all))
     return XgData(
-        raw, train_all, valid_all, test_all, train, valid, test,
-        penalty_rate(train_all), int(train_all["is_penalty"].sum()),
+        raw,
+        train_all,
+        valid_all,
+        test_all,
+        train,
+        valid,
+        test,
+        penalty_rate(train_all),
+        int(train_all["is_penalty"].sum()),
     )
 
 
@@ -94,15 +102,21 @@ def _xy(df: pd.DataFrame, spec: dict[str, Any]) -> tuple[np.ndarray, np.ndarray,
     return encode(df, spec), df["is_goal"].to_numpy().astype(int), df["match_id"].to_numpy()
 
 
-def _sorted_ci_block(draws: dict[str, dict[str, np.ndarray]], preds: dict[str, np.ndarray], y: np.ndarray) -> dict[str, Any]:
+def _sorted_ci_block(
+    draws: dict[str, dict[str, np.ndarray]], preds: dict[str, np.ndarray], y: np.ndarray
+) -> dict[str, Any]:
     point = {name: full_metrics(y, p) for name, p in preds.items()}
     return {"point": point, "ci": summarise_ci(draws, point)}
 
 
-def _paired(draws: dict[str, dict[str, np.ndarray]], point: dict[str, dict[str, float]], names: list[str]) -> list[dict[str, Any]]:
+def _paired(
+    draws: dict[str, dict[str, np.ndarray]], point: dict[str, dict[str, float]], names: list[str]
+) -> list[dict[str, Any]]:
     rows = [
         paired_difference(draws, point, m, BASELINE, metric)
-        for m in names if m not in (BASELINE, V1) for metric in DIFF_METRICS
+        for m in names
+        if m not in (BASELINE, V1)
+        for metric in DIFF_METRICS
     ]
     if V1 in names:
         # v2 minus v1 on the same resampled matches: did the shot flags help?
@@ -189,11 +203,15 @@ def _feature_effects(data: XgData, trained: TrainedXg, cfg: dict[str, Any]) -> l
     rows = []
     for j, name in enumerate(trained.spec["feature_names"]):
         lo, hi = percentile_interval(stack[:, j])
-        rows.append({"feature": name, "coef_per_sd": float(point[j]), "lo": lo, "hi": hi, "odds_ratio": float(np.exp(point[j]))})
+        rows.append(
+            {"feature": name, "coef_per_sd": float(point[j]), "lo": lo, "hi": hi, "odds_ratio": float(np.exp(point[j]))}
+        )
     return rows
 
 
-def evaluate(data: XgData, trained: TrainedXg, cfg: dict[str, Any], reports_dir: Path, log_tracking: bool = True) -> dict[str, Any]:
+def evaluate(
+    data: XgData, trained: TrainedXg, cfg: dict[str, Any], reports_dir: Path, log_tracking: bool = True
+) -> dict[str, Any]:
     """Held-out metrics, tuned XGBoost, CV, intervals, paired differences, learning curves, plots, report."""
     spec = trained.spec
     x_test, y, groups = _xy(data.test, spec)
@@ -217,11 +235,14 @@ def evaluate(data: XgData, trained: TrainedXg, cfg: dict[str, Any], reports_dir:
     winner = "xgb" if own["xgboost"] < own[BASELINE] else "lr"
     context = {
         "scope": cfg["data"]["scope"],
-        "n_train": len(data.train), "n_valid": len(data.valid), "n_test": len(data.test),
+        "n_train": len(data.train),
+        "n_valid": len(data.valid),
+        "n_test": len(data.test),
         "m_train": int(data.train_all["match_id"].nunique()),
         "m_valid": int(data.valid_all["match_id"].nunique()),
         "m_test": int(data.test_all["match_id"].nunique()),
-        "penalty_rate": data.pen_rate, "n_penalties_train": data.n_pens,
+        "penalty_rate": data.pen_rate,
+        "n_penalties_train": data.n_pens,
         "winner": "xgboost" if winner == "xgb" else BASELINE,
         "flags": cfg.get("features", {}).get("flags", []),
         "lr_v1_c": lr_v1.c,
@@ -237,7 +258,10 @@ def evaluate(data: XgData, trained: TrainedXg, cfg: dict[str, Any], reports_dir:
             "n_matches": int(len(np.unique(groups))),
             "n_boot": boot["n_boot"],
             **block,
-            "calibration": {**{k: result["models"][k]["calibration"] for k in v1_names}, **{k: extra_cal["models"][k]["calibration"] for k in ("xgboost_tuned", V1)}},
+            "calibration": {
+                **{k: result["models"][k]["calibration"] for k in v1_names},
+                **{k: extra_cal["models"][k]["calibration"] for k in ("xgboost_tuned", V1)},
+            },
             "paired": _paired(draws, block["point"], list(preds)),
         },
         "tuning": {k: v for k, v in tuning.items()},
@@ -249,14 +273,23 @@ def evaluate(data: XgData, trained: TrainedXg, cfg: dict[str, Any], reports_dir:
     reports_dir.mkdir(parents=True, exist_ok=True)
     plot_reliability(
         {k: {"calibration": harness["held_out"]["calibration"][k]} for k in harness["held_out"]["calibration"]},
-        reports_dir / "calibration.png", "xG calibration, held-out matches", len(y),
+        reports_dir / "calibration.png",
+        "xG calibration, held-out matches",
+        len(y),
     )
     plot_learning_curve(
-        harness["learning_curve"]["curves"], reports_dir / "learning_curve.png",
-        "xG learning curve (held-out log loss)", "Held-out log loss",
+        harness["learning_curve"]["curves"],
+        reports_dir / "learning_curve.png",
+        "xG learning curve (held-out log loss)",
+        "Held-out log loss",
         {"statsbomb_xg (reference)": harness["learning_curve"]["statsbomb_log_loss"]},
     )
-    summary: dict[str, Any] = {"context": context, "result": result, "xgb_params": trained.xgb_params, "harness": harness}
+    summary: dict[str, Any] = {
+        "context": context,
+        "result": result,
+        "xgb_params": trained.xgb_params,
+        "harness": harness,
+    }
     (reports_dir / "metrics.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     (reports_dir / "xg_eval.md").write_text(render_report(summary), encoding="utf-8")
     if log_tracking:
@@ -266,7 +299,10 @@ def evaluate(data: XgData, trained: TrainedXg, cfg: dict[str, Any], reports_dir:
 
 def _log(cfg: dict[str, Any], summary: dict[str, Any]) -> None:
     held = summary["harness"]["held_out"]
-    params = {**{f"xgb.{k}": v for k, v in summary["xgb_params"].items()}, **{f"tuned.{k}": v for k, v in summary["harness"]["tuning"]["params"].items()}}
+    params = {
+        **{f"xgb.{k}": v for k, v in summary["xgb_params"].items()},
+        **{f"tuned.{k}": v for k, v in summary["harness"]["tuning"]["params"].items()},
+    }
     with track_run("xg", f"evaluate-{cfg['data']['scope']}", params) as log:
         for name, m in held["point"].items():
             log({f"{name}.{k}": v for k, v in m.items()})
@@ -274,7 +310,12 @@ def _log(cfg: dict[str, Any], summary: dict[str, Any]) -> None:
 
 
 def export(
-    data: XgData, trained: TrainedXg, cfg: dict[str, Any], exports_dir: Path, held_out: dict[str, Any], winner: str | None = None
+    data: XgData,
+    trained: TrainedXg,
+    cfg: dict[str, Any],
+    exports_dir: Path,
+    held_out: dict[str, Any],
+    winner: str | None = None,
 ) -> dict[str, Any]:
     """`winner` fixes the shipped family; by default the held-out log loss picks it."""
     if winner is None:

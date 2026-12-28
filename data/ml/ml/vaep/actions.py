@@ -7,6 +7,7 @@ kick, free kick, cross), because a corner and a throw-in do not carry the same t
 that are not actions (receipts, pressures, substitutions, ...) are dropped. The TypeScript port in
 `data/pipeline/src/apply-models/vaep.ts` follows these rules line for line; a parity fixture proves it.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -15,9 +16,25 @@ import numpy as np
 import pandas as pd
 
 ACTION_TYPES = [
-    "pass", "cross", "corner", "free_kick", "throw_in", "goal_kick", "carry", "take_on", "shot",
-    "shot_penalty", "tackle", "interception", "clearance", "block", "recovery", "keeper", "foul",
-    "bad_touch", "aerial_lost",
+    "pass",
+    "cross",
+    "corner",
+    "free_kick",
+    "throw_in",
+    "goal_kick",
+    "carry",
+    "take_on",
+    "shot",
+    "shot_penalty",
+    "tackle",
+    "interception",
+    "clearance",
+    "block",
+    "recovery",
+    "keeper",
+    "foul",
+    "bad_touch",
+    "aerial_lost",
 ]
 TYPE_ID = {name: i for i, name in enumerate(ACTION_TYPES)}
 
@@ -41,8 +58,26 @@ MOVE_TYPES = {"pass", "cross", "corner", "free_kick", "throw_in", "goal_kick", "
 SHOT_TYPES = ("shot", "shot_penalty")
 
 EVENT_COLUMNS = [
-    "event_id", "match_id", "idx", "period", "minute", "second", "team_id", "player_id", "type", "outcome",
-    "x", "y", "end_x", "end_y", "body_part", "pass_type", "pass_cross", "duel_type", "gk_type", "card",
+    "event_id",
+    "match_id",
+    "idx",
+    "period",
+    "minute",
+    "second",
+    "team_id",
+    "player_id",
+    "type",
+    "outcome",
+    "x",
+    "y",
+    "end_x",
+    "end_y",
+    "body_part",
+    "pass_type",
+    "pass_cross",
+    "duel_type",
+    "gk_type",
+    "card",
 ]
 
 
@@ -66,9 +101,15 @@ def _action_type(row_type: str, outcome, pass_type, pass_cross, duel_type, is_pe
             return "aerial_lost"
         return None
     simple = {
-        "Interception": "interception", "Clearance": "clearance", "Block": "block", "Ball Recovery": "recovery",
-        "Goal Keeper": "keeper", "Foul Committed": "foul", "Miscontrol": "bad_touch",
-        "Dispossessed": "bad_touch", "Own Goal Against": "bad_touch",
+        "Interception": "interception",
+        "Clearance": "clearance",
+        "Block": "block",
+        "Ball Recovery": "recovery",
+        "Goal Keeper": "keeper",
+        "Foul Committed": "foul",
+        "Miscontrol": "bad_touch",
+        "Dispossessed": "bad_touch",
+        "Own Goal Against": "bad_touch",
     }
     return simple.get(row_type)
 
@@ -102,10 +143,29 @@ def _body(body_part) -> int:
 def events_to_actions(events: pd.DataFrame, penalty_ids: set[str] | None = None) -> pd.DataFrame:
     """One row per action, ordered by (match_id, idx). `penalty_ids` are the event ids of penalty shots."""
     penalty_ids = penalty_ids or set()
-    keep = events["type"].isin(
-        ["Pass", "Carry", "Dribble", "Shot", "Duel", "Interception", "Clearance", "Block", "Ball Recovery",
-         "Goal Keeper", "Foul Committed", "Miscontrol", "Dispossessed", "Own Goal Against"]
-    ) & events["x"].notna() & events["y"].notna() & events["team_id"].notna()
+    keep = (
+        events["type"].isin(
+            [
+                "Pass",
+                "Carry",
+                "Dribble",
+                "Shot",
+                "Duel",
+                "Interception",
+                "Clearance",
+                "Block",
+                "Ball Recovery",
+                "Goal Keeper",
+                "Foul Committed",
+                "Miscontrol",
+                "Dispossessed",
+                "Own Goal Against",
+            ]
+        )
+        & events["x"].notna()
+        & events["y"].notna()
+        & events["team_id"].notna()
+    )
     ev = events[keep].sort_values(["match_id", "idx"], kind="stable")
     rows = []
     for r in ev.itertuples(index=False):
@@ -118,14 +178,38 @@ def events_to_actions(events: pd.DataFrame, penalty_ids: set[str] | None = None)
         ey = r.end_y if move and not pd.isna(r.end_y) else r.y
         rows.append(
             (
-                eid, int(r.match_id), int(r.idx), int(r.period), int(r.minute) * 60 + int(r.second), int(r.team_id),
-                -1 if pd.isna(r.player_id) else int(r.player_id), TYPE_ID[name],
-                _result(name, r.type, r.outcome, r.gk_type, r.card), _body(r.body_part),
-                float(r.x), float(r.y), float(ex), float(ey),
+                eid,
+                int(r.match_id),
+                int(r.idx),
+                int(r.period),
+                int(r.minute) * 60 + int(r.second),
+                int(r.team_id),
+                -1 if pd.isna(r.player_id) else int(r.player_id),
+                TYPE_ID[name],
+                _result(name, r.type, r.outcome, r.gk_type, r.card),
+                _body(r.body_part),
+                float(r.x),
+                float(r.y),
+                float(ex),
+                float(ey),
             )
         )
-    cols = ["event_id", "match_id", "idx", "period", "time_s", "team_id", "player_id", "type_id", "result",
-            "body", "x", "y", "end_x", "end_y"]
+    cols = [
+        "event_id",
+        "match_id",
+        "idx",
+        "period",
+        "time_s",
+        "team_id",
+        "player_id",
+        "type_id",
+        "result",
+        "body",
+        "x",
+        "y",
+        "end_x",
+        "end_y",
+    ]
     return pd.DataFrame(rows, columns=cols)
 
 

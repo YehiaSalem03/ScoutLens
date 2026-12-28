@@ -1,4 +1,5 @@
 """The frozen-against-full comparison: which rows it scores, and that it scores them correctly."""
+
 import numpy as np
 import pandas as pd
 import pytest

@@ -5,6 +5,7 @@ state, a keeper and a defensive set-up, so a shot-level split leaks and flatters
 score. Penalties are removed here and given a constant elsewhere because their xG does not
 depend on geometry (pipeline plan D8).
 """
+
 from __future__ import annotations
 
 from pathlib import Path

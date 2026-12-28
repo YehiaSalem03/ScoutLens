@@ -5,6 +5,7 @@ thousand weights. The attention block is written out (not `nn.TransformerEncoder
 a plain graph without the library's inference fast path. Two logits come out of one shared trunk: P(score) and
 P(concede). The network is multi-task because the two labels describe the same game state.
 """
+
 from __future__ import annotations
 
 import math
@@ -42,7 +43,17 @@ class Block(nn.Module):
 class ActionValueNet(nn.Module):
     """tokens (n, 3, D) and context (n, 5) -> logits (n, 2): P(score), P(concede)."""
 
-    def __init__(self, token_dim: int, context_dim: int, d_model: int, heads: int, layers: int, ff: int, dropout: float, head_hidden: int) -> None:
+    def __init__(
+        self,
+        token_dim: int,
+        context_dim: int,
+        d_model: int,
+        heads: int,
+        layers: int,
+        ff: int,
+        dropout: float,
+        head_hidden: int,
+    ) -> None:
         super().__init__()
         self.token_in = nn.Linear(token_dim, d_model)
         self.context_in = nn.Linear(context_dim, d_model)
@@ -63,7 +74,14 @@ class ActionValueNet(nn.Module):
 
 def build_net(token_dim: int, context_dim: int, net_cfg: dict[str, Any]) -> ActionValueNet:
     return ActionValueNet(
-        token_dim, context_dim, net_cfg["d_model"], net_cfg["heads"], net_cfg["layers"], net_cfg["ff"], net_cfg["dropout"], net_cfg["head_hidden"]
+        token_dim,
+        context_dim,
+        net_cfg["d_model"],
+        net_cfg["heads"],
+        net_cfg["layers"],
+        net_cfg["ff"],
+        net_cfg["dropout"],
+        net_cfg["head_hidden"],
     )
 
 

@@ -4,6 +4,7 @@ Design position: nothing here reads a file or knows a player by name, so every r
 invented rows. Section numbers are those of docs/case-study/PROTOCOL.md. A "players" frame is indexed by player_id and
 has `minutes` (before the freeze, over all clubs), `team_id` and `position_group`.
 """
+
 from __future__ import annotations
 
 import unicodedata

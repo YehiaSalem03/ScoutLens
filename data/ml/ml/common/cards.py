@@ -4,6 +4,7 @@ Design position: a card holds aggregate numbers only, never rows, so it can be c
 redistributing StatsBomb data (docs/DATA_LICENCES.md). The same dict feeds the markdown, so the
 prose cannot drift from the metrics.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

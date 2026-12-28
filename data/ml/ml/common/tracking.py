@@ -5,6 +5,7 @@ requirement. When mlflow is not installed, or SCOUTLENS_NO_TRACKING is set, ever
 no-op, so tests and CI run the same code path without it. Only summary tables are committed
 (the model cards); `data/ml/mlruns/` is gitignored.
 """
+
 from __future__ import annotations
 
 import os

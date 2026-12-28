@@ -7,6 +7,7 @@ Design position: every database is opened read-only. The frozen build supplies e
 normal build supplies only matches on or after the freeze date. The rules are constants (rules.py), so there is no
 option that changes a result. --check runs everything and shows sizes only.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -99,8 +100,19 @@ def load(frozen: Path, build: Path) -> StudyData:
     finally:
         con.close()
     return StudyData(
-        season, season_metric, before_counts, before_shots, vectors, players, dims, key_dims,
-        after_minutes, after_counts, after_shots, after_events, json.loads(XT_GRID.read_text(encoding="utf-8")),
+        season,
+        season_metric,
+        before_counts,
+        before_shots,
+        vectors,
+        players,
+        dims,
+        key_dims,
+        after_minutes,
+        after_counts,
+        after_shots,
+        after_events,
+        json.loads(XT_GRID.read_text(encoding="utf-8")),
     )
 
 

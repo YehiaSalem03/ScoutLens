@@ -1,4 +1,5 @@
 """xGOT on synthetic shots (no StatsBomb data): placement carries signal, the export reproduces the model."""
+
 import json
 
 import numpy as np
@@ -83,10 +84,16 @@ def test_same_matches_as_the_xg_split(shots_file):
 def test_full_run_writes_report_and_card(shots_file, tmp_path):
     cfg_path = tmp_path / "xgot.yaml"
     cfg_path.write_text(yaml.safe_dump(small_config()), encoding="utf-8")
-    out = cli.run(cli.argparse.Namespace(
-        command="all", config=str(cfg_path), shots=str(shots_file), scope="synthetic",
-        reports=str(tmp_path / "reports"), exports=str(tmp_path / "exports"),
-    ))
+    out = cli.run(
+        cli.argparse.Namespace(
+            command="all",
+            config=str(cfg_path),
+            shots=str(shots_file),
+            scope="synthetic",
+            reports=str(tmp_path / "reports"),
+            exports=str(tmp_path / "exports"),
+        )
+    )
     assert out["shipped"].startswith("xgot-lr-")
     card = (tmp_path / "reports" / "model_card.md").read_text(encoding="utf-8")
     assert "Limitations" in card and "Learning curve" in card

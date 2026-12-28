@@ -1,4 +1,5 @@
 """The case study's scoring rules on invented players, with the answers worked out by hand in the comments."""
+
 from __future__ import annotations
 
 import itertools
@@ -164,8 +165,13 @@ def test_the_spot_is_read_as_the_opponent_sees_it(x: float, y: float, seen: floa
 
 def test_danger_stopped_adds_to_vaep_per_90() -> None:
     events = events_frame(
-        [(1, "Block", None, 10, 10), (1, "Clearance", None, 110, 70), (1, "Dribbled Past", None, 10, 70),
-         (2, "Pass", "Complete", 10, 10), (3, "Block", None, None, None)]
+        [
+            (1, "Block", None, 10, 10),
+            (1, "Clearance", None, 110, 70),
+            (1, "Dribbled Past", None, 10, 70),
+            (2, "Pass", "Complete", 10, 10),
+            (3, "Block", None, None, None),
+        ]
     )
     danger = score.danger_stopped(events, GRID)
     assert danger.to_dict() == {1: 3.0}  # 4 + 1 - 2; player 3's block has no position
@@ -379,8 +385,9 @@ def invented_league() -> StudyData:
             vectors.append({"player_id": pid, "position_group": group, "z": z, "zw": None if group == "GK" else z})
     return StudyData(
         season=pd.DataFrame(frames["season"], columns=["player_id", "team_id", "minutes", "position_group"]),
-        season_metric=pd.DataFrame(frames["metric"], columns=["player_id", "metric_id", "total", "per90", "percentile"])
-        .assign(total=lambda d: np.where(d["metric_id"].isin(rules.RATES), d["per90"], d["total"])),
+        season_metric=pd.DataFrame(
+            frames["metric"], columns=["player_id", "metric_id", "total", "per90", "percentile"]
+        ).assign(total=lambda d: np.where(d["metric_id"].isin(rules.RATES), d["per90"], d["total"])),
         before_counts=counts_frame(frames["before"]),
         before_shots=pd.DataFrame(frames["shots"], columns=["player_id", "is_goal"]),
         vectors=vectors,
@@ -437,7 +444,11 @@ def test_the_combined_shortlist_in_the_league(results: dict) -> None:
     # ScoutLens ranks 21, 20, 19, ... and goals plus assists 0, 1, 2, ...: taking turns gives 21, 0, 20, 1, 19.
     strikers = [p for p in results["picks"] if (p["rule"], p["position_group"]) == ("combined", "ST")]
     assert [(p["rank"], p["player_id"], p["score"]) for p in strikers] == [
-        (1, 621, None), (2, 600, None), (3, 620, None), (4, 601, None), (5, 619, None),
+        (1, 621, None),
+        (2, 600, None),
+        (3, 620, None),
+        (4, 601, None),
+        (5, 619, None),
     ]
     assert "GK" not in {p["position_group"] for p in results["picks"] if p["rule"] == "combined"}
     # Three of five are hits in each group, and two at centre-back, where player 21 barely played.

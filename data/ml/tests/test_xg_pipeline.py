@@ -1,4 +1,5 @@
 """End to end on synthetic shots: train, evaluate (tuned XGBoost, CV, bootstrap), export, card."""
+
 import json
 
 import numpy as np
@@ -75,16 +76,26 @@ def test_full_run_writes_report_card_and_exports(shots_file, tmp_path):
 
     cfg_path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
     reports, exports = tmp_path / "reports", tmp_path / "exports"
-    out = cli.run(cli.argparse.Namespace(
-        command="all", config=str(cfg_path), shots=str(shots_file), scope="synthetic",
-        reports=str(reports), exports=str(exports), no_cache=True,
-    ))
+    out = cli.run(
+        cli.argparse.Namespace(
+            command="all",
+            config=str(cfg_path),
+            shots=str(shots_file),
+            scope="synthetic",
+            reports=str(reports),
+            exports=str(exports),
+            no_cache=True,
+        )
+    )
     assert out["shipped"].startswith("xg-")
     summary = json.loads((reports / "metrics.json").read_text(encoding="utf-8"))
     # The v1 keys the How it works page reads are still there.
     assert set(summary["result"]["models"]) == {"logistic_regression", "xgboost", "statsbomb_xg"}
     assert "logistic_regression_v1" in summary["harness"]["held_out"]["ci"]
-    assert any(r["model"] == "logistic_regression" and r["baseline"] == "logistic_regression_v1" for r in summary["harness"]["cv"]["paired"])
+    assert any(
+        r["model"] == "logistic_regression" and r["baseline"] == "logistic_regression_v1"
+        for r in summary["harness"]["cv"]["paired"]
+    )
     held = summary["harness"]["held_out"]
     for model in ("logistic_regression", "xgboost", "xgboost_tuned", "statsbomb_xg"):
         ci = held["ci"][model]["log_loss"]
@@ -113,5 +124,3 @@ def test_train_is_cached_and_cache_is_keyed_on_config(shots_file, tmp_path, monk
     other["lr"]["c_grid"] = [0.5]
     pipeline.train(data, other)
     assert len(list((tmp_path / "cache").glob("*.joblib"))) == 2
-
-

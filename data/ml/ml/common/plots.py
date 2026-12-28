@@ -1,4 +1,5 @@
 """Reliability diagrams (with confidence bands) and learning curves, drawn from aggregate tables."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
@@ -16,7 +17,9 @@ PALETTE = ["#1f77b4", "#d95f02", "#2ca02c", "#7570b3", "#666666"]
 def plot_reliability(models: Mapping[str, Mapping[str, Any]], path: str | Path, title: str, n_label: int) -> None:
     """Mean predicted vs observed rate per equal-count bin; vertical bars are Wilson 95% intervals."""
     fig, ax = plt.subplots(figsize=(5.8, 5.8), dpi=130)
-    top = max(max(r["mean_pred"], r["observed"], r.get("hi", 0.0)) for body in models.values() for r in body["calibration"])
+    top = max(
+        max(r["mean_pred"], r["observed"], r.get("hi", 0.0)) for body in models.values() for r in body["calibration"]
+    )
     lim = min(1.0, top * 1.08)
     ax.plot([0, lim], [0, lim], color="#888", linestyle="--", linewidth=1, label="perfect")
     for i, (name, body) in enumerate(models.items()):
@@ -53,7 +56,9 @@ def plot_learning_curve(
         sd = [r["sd"] for r in rows]
         colour = PALETTE[i % len(PALETTE)]
         ax.plot(xs, mean, marker="o", markersize=4, linewidth=1.4, color=colour, label=name)
-        ax.fill_between(xs, [m - s for m, s in zip(mean, sd)], [m + s for m, s in zip(mean, sd)], color=colour, alpha=0.15)
+        ax.fill_between(
+            xs, [m - s for m, s in zip(mean, sd)], [m + s for m, s in zip(mean, sd)], color=colour, alpha=0.15
+        )
     for j, (name, value) in enumerate((reference or {}).items()):
         ax.axhline(value, color=PALETTE[(len(curves) + j) % len(PALETTE)], linestyle="--", linewidth=1, label=name)
     ax.set_xlabel("Training matches")

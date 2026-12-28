@@ -3,6 +3,7 @@
 type_shortlist_cases.json was written by the TypeScript shortlist rule; the pipeline's tests check that it still says
 what that rule says, so a pass here means the two copies agree.
 """
+
 from __future__ import annotations
 
 import itertools
@@ -57,7 +58,9 @@ def test_ties_go_to_minutes_then_id_and_the_first_type() -> None:
     players = [player(3, a=50, b=50), player(2, a=50, b=50), player(1, 800, a=50, b=50)]
     picks = rule.shortlist(players, TWO_TYPES, 5)
     assert [(p["player_id"], p["type_id"], p["place"]) for p in picks] == [
-        (2, "first", 1), (3, "first", 2), (1, "first", 3)
+        (2, "first", 1),
+        (3, "first", 2),
+        (1, "first", 3),
     ]
     assert rule.shortlist(players, TWO_TYPES, 0) == []
 
@@ -187,7 +190,9 @@ def invented_league(offset: int, names: dict[tuple[str, int], str] | None = None
     counts = counts.drop_duplicates(["player_id", "metric_id"], keep="last")
     data = study.LeagueData(
         season=pd.DataFrame(frames["season"], columns=["player_id", "team_id", "minutes", "position_group"]),
-        season_metric=pd.DataFrame(frames["metric"], columns=["player_id", "metric_id", "total", "per90", "percentile"]),
+        season_metric=pd.DataFrame(
+            frames["metric"], columns=["player_id", "metric_id", "total", "per90", "percentile"]
+        ),
         before_counts=pd.DataFrame(columns=["player_id", "metric_id", "total"]).astype({"total": float}),
         before_shots=pd.DataFrame(frames["shots"], columns=["player_id", "is_goal"]),
         after_minutes=pd.DataFrame(frames["after"], columns=["player_id", "minutes"]),
@@ -236,8 +241,7 @@ def test_the_leagues_score_as_worked_out(results: dict) -> None:
 
 def test_picks_carry_their_type_and_whether_the_job_lasted(results: dict) -> None:
     centre_backs = [
-        p for p in results["picks"]
-        if (p["rule"], p["comp_season"], p["position_group"]) == ("types", "11_27", "CB")
+        p for p in results["picks"] if (p["rule"], p["comp_season"], p["position_group"]) == ("types", "11_27", "CB")
     ]
     # The specialist and the best of the other type tie on score; more minutes goes first.
     assert [p["player_id"] for p in centre_backs] == [1100, 1123, 1122, 1121, 1120]
@@ -325,8 +329,13 @@ def write_databases(leagues: dict[str, study.LeagueData], players: pd.DataFrame,
             # A build has the columns even with no row to hold.
             "player_match_metric": [
                 pd.DataFrame(
-                    {"player_id": [0], "metric_id": ["assists"], "total": [0.0], "match_id": [0],
-                     "comp_season": ["11_27"]}
+                    {
+                        "player_id": [0],
+                        "metric_id": ["assists"],
+                        "total": [0.0],
+                        "match_id": [0],
+                        "comp_season": ["11_27"],
+                    }
                 )
             ],
             "shots": each("before_shots"),

@@ -5,6 +5,7 @@ settings. The two JSON blocks are copies of packages/shared (types, rate metrics
 the pipeline reads them and compares them with the originals. Everything the protocol takes from the first case study
 is in ml.casestudy.rules and is imported from there.
 """
+
 from __future__ import annotations
 
 import json

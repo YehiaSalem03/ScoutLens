@@ -7,6 +7,7 @@ cluster-bootstrap interval. The question the evaluation answers is "does knowing
 went add information beyond the chance itself?", so the main comparison is placement features
 against the same model without them.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -90,9 +91,7 @@ def train(data: XgotData, cfg: dict[str, Any]) -> TrainedXgot:
     spec = build_xgot_spec(data.train, cfg["flags"])
     y_tr, y_va = _y(data.train), _y(data.valid)
     lr = fit_lr(encode_xgot(data.train, spec), y_tr, encode_xgot(data.valid, spec), y_va, cfg["lr"])
-    context = fit_lr(
-        encode_xgot(data.train, spec, False), y_tr, encode_xgot(data.valid, spec, False), y_va, cfg["lr"]
-    )
+    context = fit_lr(encode_xgot(data.train, spec, False), y_tr, encode_xgot(data.valid, spec, False), y_va, cfg["lr"])
     return TrainedXgot(spec, lr, context, _fit_statsbomb(data.train), float(y_tr.mean()))
 
 
@@ -111,7 +110,9 @@ def _ci_block(draws: dict[str, dict[str, np.ndarray]], preds: dict[str, np.ndarr
 
 
 def _paired(draws: Any, point: Any) -> list[dict[str, Any]]:
-    rows = [paired_difference(draws, point, SHIPPED, other, m) for other in (CONTEXT, STATSBOMB, BASE) for m in DIFF_METRICS]
+    rows = [
+        paired_difference(draws, point, SHIPPED, other, m) for other in (CONTEXT, STATSBOMB, BASE) for m in DIFF_METRICS
+    ]
     return rows
 
 
@@ -129,8 +130,11 @@ def _cross_validate(data: XgotData, t: TrainedXgot, cfg: dict[str, Any]) -> dict
     draws = bootstrap_draws(y, oof, groups, boot["n_boot"], boot["seed"] + 1)
     block = _ci_block(draws, oof, y)
     return {
-        "folds": cfg["cv"]["folds"], "n_shots": int(len(y)), "n_matches": int(len(np.unique(groups))),
-        **block, "paired": _paired(draws, block["point"]),
+        "folds": cfg["cv"]["folds"],
+        "n_shots": int(len(y)),
+        "n_matches": int(len(np.unique(groups))),
+        **block,
+        "paired": _paired(draws, block["point"]),
     }
 
 
@@ -161,7 +165,9 @@ def _coefficient_table(t: TrainedXgot) -> list[dict[str, Any]]:
     return [{"feature": n, "coefficient": float(w)} for n, w in zip(names, t.lr.coefficients)]
 
 
-def evaluate(data: XgotData, t: TrainedXgot, cfg: dict[str, Any], reports_dir: Path, log_tracking: bool = True) -> dict[str, Any]:
+def evaluate(
+    data: XgotData, t: TrainedXgot, cfg: dict[str, Any], reports_dir: Path, log_tracking: bool = True
+) -> dict[str, Any]:
     preds = predictions(data, t, data.test)
     y, groups = _y(data.test), data.test["match_id"].to_numpy()
     boot = cfg["bootstrap"]
@@ -170,7 +176,9 @@ def evaluate(data: XgotData, t: TrainedXgot, cfg: dict[str, Any], reports_dir: P
     result = evaluate_models(y, preds, cfg["calibration"]["bins"])
     harness: dict[str, Any] = {
         "held_out": {
-            "n_shots": int(len(y)), "n_matches": int(len(np.unique(groups))), "n_boot": boot["n_boot"],
+            "n_shots": int(len(y)),
+            "n_matches": int(len(np.unique(groups))),
+            "n_boot": boot["n_boot"],
             **block,
             "calibration": {k: result["models"][k]["calibration"] for k in preds},
             "paired": _paired(draws, block["point"]),
@@ -180,22 +188,35 @@ def evaluate(data: XgotData, t: TrainedXgot, cfg: dict[str, Any], reports_dir: P
         "coefficients": _coefficient_table(t),
     }
     context = {
-        "scope": cfg["data"]["scope"], "n_train": len(data.train), "n_valid": len(data.valid), "n_test": len(data.test),
-        "m_train": int(data.train["match_id"].nunique()), "m_valid": int(data.valid["match_id"].nunique()),
-        "m_test": int(data.test["match_id"].nunique()), "n_shots_total": data.n_shots_total,
-        "n_on_target_total": data.n_on_target_total, "base_rate": t.base_rate, "c": t.lr.c, "context_c": t.context.c,
-        "flags": cfg["flags"], "on_target": cfg["on_target"],
+        "scope": cfg["data"]["scope"],
+        "n_train": len(data.train),
+        "n_valid": len(data.valid),
+        "n_test": len(data.test),
+        "m_train": int(data.train["match_id"].nunique()),
+        "m_valid": int(data.valid["match_id"].nunique()),
+        "m_test": int(data.test["match_id"].nunique()),
+        "n_shots_total": data.n_shots_total,
+        "n_on_target_total": data.n_on_target_total,
+        "base_rate": t.base_rate,
+        "c": t.lr.c,
+        "context_c": t.context.c,
+        "flags": cfg["flags"],
+        "on_target": cfg["on_target"],
         "end_z_max_goal": float(pd.concat([data.train, data.valid, data.test]).query("is_goal")["end_z"].max()),
         "goal_height_yards": GOAL_HEIGHT_YARDS,
     }
     reports_dir.mkdir(parents=True, exist_ok=True)
     plot_reliability(
         {k: {"calibration": harness["held_out"]["calibration"][k]} for k in (SHIPPED, CONTEXT, STATSBOMB)},
-        reports_dir / "calibration.png", "xGOT calibration, held-out matches", len(y),
+        reports_dir / "calibration.png",
+        "xGOT calibration, held-out matches",
+        len(y),
     )
     plot_learning_curve(
-        harness["learning_curve"]["curves"], reports_dir / "learning_curve.png",
-        "xGOT learning curve (held-out log loss)", "Held-out log loss",
+        harness["learning_curve"]["curves"],
+        reports_dir / "learning_curve.png",
+        "xGOT learning curve (held-out log loss)",
+        "Held-out log loss",
     )
     summary = {"context": context, "harness": harness}
     (reports_dir / "metrics.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
@@ -207,6 +228,7 @@ def evaluate(data: XgotData, t: TrainedXgot, cfg: dict[str, Any], reports_dir: P
 
 
 # ----- export -----
+
 
 def _hash(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()[:8]
@@ -224,8 +246,23 @@ def _json_ready(df: pd.DataFrame) -> list[dict[str, Any]]:
 def parity_payload(t: TrainedXgot) -> dict[str, Any]:
     shots = make_shots(4 * PARITY_SHOTS, seed=PARITY_SEED)
     shots = shots[shots["outcome"].isin(["Goal", "Saved"])].head(PARITY_SHOTS).reset_index(drop=True)
-    cols = ["x", "y", "body_part", "shot_type", "assist_type", "first_time", "under_pressure", "defenders_in_cone",
-            "gk_distance", "gk_off_line", "one_on_one", "follows_dribble", "deflected", "end_y", "end_z"]
+    cols = [
+        "x",
+        "y",
+        "body_part",
+        "shot_type",
+        "assist_type",
+        "first_time",
+        "under_pressure",
+        "defenders_in_cone",
+        "gk_distance",
+        "gk_off_line",
+        "one_on_one",
+        "follows_dribble",
+        "deflected",
+        "end_y",
+        "end_z",
+    ]
     return {
         "note": "Synthetic on-target shots (no StatsBomb data) with Python reference predictions.",
         "tolerance": PARITY_TOLERANCE,
@@ -234,7 +271,9 @@ def parity_payload(t: TrainedXgot) -> dict[str, Any]:
     }
 
 
-def export(data: XgotData, t: TrainedXgot, cfg: dict[str, Any], exports_dir: Path, held_out: dict[str, Any]) -> dict[str, Any]:
+def export(
+    data: XgotData, t: TrainedXgot, cfg: dict[str, Any], exports_dir: Path, held_out: dict[str, Any]
+) -> dict[str, Any]:
     out = Path(exports_dir)
     out.mkdir(parents=True, exist_ok=True)
     mid = model_id(t.lr, t.spec)

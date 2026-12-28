@@ -6,6 +6,7 @@ model is scored on the SAME resamples, which makes the difference between two mo
 statistic: its interval says whether model B really beats model A, not whether their separate
 intervals overlap.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping

@@ -5,6 +5,7 @@ strongest and weakest dimensions. The typical players are real people with their
 go to a second, uncommitted file under data/review/ (docs/DATA_LICENCES.md). The point stays the
 same: a person reads the two side by side and decides whether each label is honest.
 """
+
 from __future__ import annotations
 
 import numpy as np

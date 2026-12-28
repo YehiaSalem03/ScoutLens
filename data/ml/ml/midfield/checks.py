@@ -7,6 +7,7 @@ packages/shared through node, so they are not written down twice. Scores for hal
 full season is worked out the same way first and compared with the database, so a difference from the pipeline shows.
 Exits 1 when one of the three checks fails.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -35,7 +36,14 @@ MAX_POSSESSION_LINK = 0.30
 WEAK, STRONG = 33, 67
 
 DEFEND_TYPES = (
-    "Duel", "Interception", "Ball Recovery", "Block", "Clearance", "Pressure", "Foul Committed", "Dribbled Past",
+    "Duel",
+    "Interception",
+    "Ball Recovery",
+    "Block",
+    "Clearance",
+    "Pressure",
+    "Foul Committed",
+    "Dribbled Past",
 )
 
 SHARED_JS = """
@@ -51,7 +59,10 @@ console.log(JSON.stringify({ ratings: RATINGS, catalog: METRICS_CATALOG,
 def load_shared() -> dict[str, Any]:
     out = subprocess.run(
         ["node", "--input-type=module", "-e", SHARED_JS, str(REPO / "packages" / "shared" / "src")],
-        capture_output=True, text=True, encoding="utf-8", check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
     )
     return json.loads(out.stdout)
 
@@ -79,9 +90,7 @@ def load(db: Path) -> dict[str, pd.DataFrame]:
             ).df(),
             "rating": con.execute("SELECT * FROM player_rating ORDER BY rating_group, player_id").df(),
             "style": con.execute("SELECT * FROM midfield_style ORDER BY player_id").df(),
-            "strength": con.execute(
-                "SELECT team_id, position_group, weighted_percentile FROM position_strength"
-            ).df(),
+            "strength": con.execute("SELECT team_id, position_group, weighted_percentile FROM position_strength").df(),
         }
     finally:
         con.close()
@@ -107,12 +116,14 @@ def style(table: pd.DataFrame) -> pd.DataFrame:
     count = lambda c: table[c] if c in table else zero  # noqa: E731
     create = count("key_passes") + count("passes_into_box") + table["shots"] + count("box_touches")
     completed = count("passes_completed")
-    return pd.DataFrame({
-        "height": table["sum_x"] / n,
-        "defend_share": table["defending"] / n,
-        "create_share": create / n,
-        "final_third_share": count("passes_into_final_third") / completed.where(completed > 0),
-    })[MEASURES]
+    return pd.DataFrame(
+        {
+            "height": table["sum_x"] / n,
+            "defend_share": table["defending"] / n,
+            "create_share": create / n,
+            "final_third_share": count("passes_into_final_third") / completed.where(completed > 0),
+        }
+    )[MEASURES]
 
 
 def groups(values: pd.DataFrame, split: dict) -> pd.Series:
@@ -124,8 +135,12 @@ def groups(values: pd.DataFrame, split: dict) -> pd.Series:
 
 
 def metric_values(
-    table: pd.DataFrame, minutes: pd.Series, catalog: dict[str, dict], attempts: dict[str, int],
-    metric_id: str, share: float,
+    table: pd.DataFrame,
+    minutes: pd.Series,
+    catalog: dict[str, dict],
+    attempts: dict[str, int],
+    metric_id: str,
+    share: float,
 ) -> pd.Series:
     """What a percentile ranks: the per-90, or the rate with enough attempts (`share` of the season's bar)."""
     rate = catalog[metric_id].get("rate")
@@ -143,7 +158,13 @@ def percentiles(values: pd.Series) -> pd.Series:
 
 
 def rating_score(
-    rating: dict, pool: pd.Index, table: pd.DataFrame, minutes: pd.Series, catalog: dict, attempts: dict, share: float,
+    rating: dict,
+    pool: pd.Index,
+    table: pd.DataFrame,
+    minutes: pd.Series,
+    catalog: dict,
+    attempts: dict,
+    share: float,
 ) -> pd.DataFrame:
     """Each part and the score of the pool's players, as transforms/rating does it."""
     out = pd.DataFrame(index=pool)
@@ -160,7 +181,12 @@ def rating_score(
 
 
 def old_score(
-    position_group: str, pool: pd.Index, table: pd.DataFrame, minutes: pd.Series, catalog: dict, attempts: dict,
+    position_group: str,
+    pool: pd.Index,
+    table: pd.DataFrame,
+    minutes: pd.Series,
+    catalog: dict,
+    attempts: dict,
     share: float,
 ) -> pd.Series:
     """The score before this work: the plain mean of the position group's key metric percentiles."""
@@ -278,7 +304,9 @@ def main(argv: list[str] | None = None) -> None:
     for group in ratings:
         for version in ("old", "new"):
             r = float(np.mean(links[(group, version)]))
-            print(f"  {group} {'today' if version == 'old' else 'new'}: half r {r:.3f}, full season {2 * r / (1 + r):.3f}")
+            print(
+                f"  {group} {'today' if version == 'old' else 'new'}: half r {r:.3f}, full season {2 * r / (1 + r):.3f}"
+            )
     if args.before:
         import duckdb
 

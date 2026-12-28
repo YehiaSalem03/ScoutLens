@@ -6,6 +6,7 @@ stepped up with Spearman-Brown to the full season. Players are resampled togethe
 difference between two reliabilities has a paired interval. VAEP is compared both in total and on passes and
 carries only, which is the same action set xT covers.
 """
+
 from __future__ import annotations
 
 import json
@@ -29,9 +30,10 @@ def xt_added(actions: pd.DataFrame, grid_path: Path) -> np.ndarray:
     flat = np.asarray(grid["values"], dtype=float).ravel()
     t = actions["type_id"].to_numpy()
     move = np.isin(t, MOVE_IDS)
-    value = flat[cell_index(actions["end_x"].to_numpy(), actions["end_y"].to_numpy())] - flat[
-        cell_index(actions["x"].to_numpy(), actions["y"].to_numpy())
-    ]
+    value = (
+        flat[cell_index(actions["end_x"].to_numpy(), actions["end_y"].to_numpy())]
+        - flat[cell_index(actions["x"].to_numpy(), actions["y"].to_numpy())]
+    )
     failed_pass = move & (t != CARRY_ID) & (actions["result"].to_numpy() != SUCCESS)
     return np.where(failed_pass, 0.0, np.where(move, value, np.nan))
 
@@ -48,7 +50,11 @@ def season_group(player_match: pd.DataFrame) -> pd.Series:
     """Season position group of each player: the group with the most minutes (the pipeline's rule)."""
     pm = player_match[player_match["minutes"] > 0]
     by = pm.groupby(["player_id", "position_group"])["minutes"].sum().reset_index()
-    return by.sort_values(["player_id", "minutes", "position_group"], ascending=[True, False, True]).drop_duplicates("player_id").set_index("player_id")["position_group"]
+    return (
+        by.sort_values(["player_id", "minutes", "position_group"], ascending=[True, False, True])
+        .drop_duplicates("player_id")
+        .set_index("player_id")["position_group"]
+    )
 
 
 def half_values(
@@ -100,17 +106,26 @@ def reliability_report(
         lo, hi = np.nanpercentile(diff, [2.5, 97.5])
         out["paired"].append(
             {
-                "model": model, "baseline": base,
+                "model": model,
+                "baseline": base,
                 "estimate": out["metrics"][model]["r_half"] - out["metrics"][base]["r_half"],
-                "lo": float(lo), "hi": float(hi), "excludes_zero": bool(lo > 0 or hi < 0),
+                "lo": float(lo),
+                "hi": float(hi),
+                "excludes_zero": bool(lo > 0 or hi < 0),
             }
         )
     return out
 
 
 def reliability_vs_xt(
-    actions: pd.DataFrame, vaep: np.ndarray, player_match: pd.DataFrame, matches: pd.DataFrame,
-    grid_path: Path, min_half_minutes: float, n_boot: int, seed: int,
+    actions: pd.DataFrame,
+    vaep: np.ndarray,
+    player_match: pd.DataFrame,
+    matches: pd.DataFrame,
+    grid_path: Path,
+    min_half_minutes: float,
+    n_boot: int,
+    seed: int,
 ) -> dict[str, Any]:
     xt = xt_added(actions, grid_path)
     group = group_of_type_id(actions["type_id"].to_numpy())

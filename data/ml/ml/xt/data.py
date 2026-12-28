@@ -6,6 +6,7 @@ missing a start or end coordinate are dropped (they cannot be placed in a cell).
 are left out of the shots: a penalty is awarded by a foul, not reached by moving the ball
 into the spot cell, and keeping them would inflate that cell's scoring rate.
 """
+
 from __future__ import annotations
 
 from pathlib import Path

@@ -5,6 +5,7 @@ the fold model of each match by the same hash rule and writes a value for every 
 of SYNTHETIC events (no StatsBomb rows) with the Python actions, features, probabilities and values, so the Node
 tests prove the whole path to 1e-5. The model id is a content hash: retraining changes `data_version`.
 """
+
 from __future__ import annotations
 
 import hashlib

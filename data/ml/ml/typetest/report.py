@@ -3,6 +3,7 @@
 Design position: `render` shows the whole result. `render_check` is for proving the run works without seeing it, so it
 prints sizes and counts only: no name, id, rank, hit, rate or verdict.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
@@ -49,8 +50,11 @@ def _rates(rows: Sequence[Mapping[str, Any]]) -> list[str]:
             ("rule", "picks", "hits", "rate", "95%", "random as good", "without barely played"),
             [
                 (
-                    r["rule"], r["picks"], f"{r['hits']:.1f}" if r["rule"] == "random" else r["hits"],
-                    _pct(r["rate"]), f"{_pct(r['lo'])} to {_pct(r['hi'])}",
+                    r["rule"],
+                    r["picks"],
+                    f"{r['hits']:.1f}" if r["rule"] == "random" else r["hits"],
+                    _pct(r["rate"]),
+                    f"{_pct(r['lo'])} to {_pct(r['hi'])}",
                     "-" if r["random_p"] is None else f"{r['random_p']:.3f}",
                     f"{r['hits_played']}/{r['picks_played']}" if "picks_played" in r else "-",
                 )
@@ -105,11 +109,16 @@ def render(results: Mapping[str, Any]) -> str:
         ("league", "group", "player", "type", "VAEP percentile after", "hit", "barely played"),
         [
             (
-                _league(p["comp_season"]), p["position_group"], p["player_name"], p["type_id"],
+                _league(p["comp_season"]),
+                p["position_group"],
+                p["player_name"],
+                p["type_id"],
                 "-" if p["percentile"] is None else f"{p['percentile']:.0f}",
-                "yes" if p["hit"] else "no", "yes" if p["barely_played"] else "no",
+                "yes" if p["hit"] else "no",
+                "yes" if p["barely_played"] else "no",
             )
-            for p in results["picks"] if p["rule"] == rules.RULE_TYPES
+            for p in results["picks"]
+            if p["rule"] == rules.RULE_TYPES
         ],
     )
     return "\n".join(out)
@@ -121,8 +130,12 @@ def render_illustration(rows: Sequence[Mapping[str, Any]]) -> str:
         ("player", "group", "in top 5", "rank", "type", "place in type", "VAEP percentile after", "hit"),
         [
             (
-                r["key"], r.get("position_group", "-"), "yes" if r["in_top_5"] else "no", r.get("rank", "-"),
-                r.get("type_id", "-"), r.get("place", "-"),
+                r["key"],
+                r.get("position_group", "-"),
+                "yes" if r["in_top_5"] else "no",
+                r.get("rank", "-"),
+                r.get("type_id", "-"),
+                r.get("place", "-"),
                 "-" if r.get("percentile_after") is None else f"{r['percentile_after']:.0f}",
                 "-" if "hit" not in r else ("yes" if r["hit"] else "no"),
             )

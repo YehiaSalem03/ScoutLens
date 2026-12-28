@@ -1,4 +1,5 @@
 """xG pipeline tests on synthetic shots (no StatsBomb data)."""
+
 import json
 import math
 
@@ -41,10 +42,30 @@ def test_goal_distance_and_angle_hand_solved():
 def test_encode_shape_nulls_and_one_hot():
     shots = pd.DataFrame(
         [
-            dict(x=108, y=40, body_part="Head", shot_type="Free Kick", assist_type=None, first_time=True,
-                 under_pressure=False, defenders_in_cone=2.0, gk_distance=10.0, gk_off_line=1.0),
-            dict(x=100, y=30, body_part=None, shot_type="Open Play", assist_type="Cross", first_time=False,
-                 under_pressure=True, defenders_in_cone=None, gk_distance=None, gk_off_line=None),
+            dict(
+                x=108,
+                y=40,
+                body_part="Head",
+                shot_type="Free Kick",
+                assist_type=None,
+                first_time=True,
+                under_pressure=False,
+                defenders_in_cone=2.0,
+                gk_distance=10.0,
+                gk_off_line=1.0,
+            ),
+            dict(
+                x=100,
+                y=30,
+                body_part=None,
+                shot_type="Open Play",
+                assist_type="Cross",
+                first_time=False,
+                under_pressure=True,
+                defenders_in_cone=None,
+                gk_distance=None,
+                gk_off_line=None,
+            ),
         ]
     )
     spec = build_spec(shots)
@@ -102,10 +123,25 @@ def test_models_recover_signal_on_synthetic(trained_bundle):
         assert metrics(y, p)["auc"] > 0.7
         assert abs(p.mean() - y.mean()) < 0.02  # calibrated in the large
     # Closer shots must score higher than distant ones with all else equal (LR is monotone here).
-    near = pd.DataFrame([dict(x=112, y=40, body_part="Right Foot", shot_type="Open Play", assist_type=None,
-                              first_time=False, under_pressure=False, defenders_in_cone=0.0,
-                              gk_distance=8.0, gk_off_line=1.0, one_on_one=False, follows_dribble=False,
-                              deflected=False)])
+    near = pd.DataFrame(
+        [
+            dict(
+                x=112,
+                y=40,
+                body_part="Right Foot",
+                shot_type="Open Play",
+                assist_type=None,
+                first_time=False,
+                under_pressure=False,
+                defenders_in_cone=0.0,
+                gk_distance=8.0,
+                gk_off_line=1.0,
+                one_on_one=False,
+                follows_dribble=False,
+                deflected=False,
+            )
+        ]
+    )
     far = near.assign(x=85)
     assert trained.lr.predict(encode(near, trained.spec))[0] > trained.lr.predict(encode(far, trained.spec))[0]
 
@@ -132,7 +168,12 @@ def test_flags_are_features_and_recovered(trained_bundle):
     from ml.common.config import load_config
     from ml.xg.train import fit_lr_fixed
 
-    lr = fit_lr_fixed(encode(shots.iloc[:48000], spec), shots.iloc[:48000]["is_goal"].to_numpy().astype(int), 100.0, load_config("xg")["lr"])
+    lr = fit_lr_fixed(
+        encode(shots.iloc[:48000], spec),
+        shots.iloc[:48000]["is_goal"].to_numpy().astype(int),
+        100.0,
+        load_config("xg")["lr"],
+    )
     w = dict(zip(spec["feature_names"], lr.coefficients))
     assert w["one_on_one"] == pytest.approx(0.9, abs=0.25)
     assert w["deflected"] == pytest.approx(-0.5, abs=0.35)

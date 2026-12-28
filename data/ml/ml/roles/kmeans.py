@@ -7,6 +7,7 @@ that choice is recorded next to the score it overrode. Everything that could mak
 differ is fixed: row order (sorted by key), the seed, and cluster numbering (largest cluster
 first), so the same inputs always produce the same roles and the same `roles_id`.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

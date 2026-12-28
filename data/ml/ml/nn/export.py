@@ -5,6 +5,7 @@ standardiser and the token gather inside it, so a serving path only swaps the mo
 probabilities. The files are written only when the network wins the benchmark; otherwise the manifest says so and
 the boosted model stays in the product. The export itself is exercised on synthetic data by the tests.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -30,9 +31,14 @@ def to_onnx(fitted: FittedNet) -> bytes:
     sample = torch.zeros(2, len(FEATURE_NAMES))
     buffer = io.BytesIO()
     torch.onnx.export(
-        wrapper, (sample,), buffer,  # type: ignore[arg-type, unused-ignore]  # needed only when torch is installed
-        input_names=[ONNX_INPUT_NAME], output_names=["probabilities"],
-        dynamic_axes={ONNX_INPUT_NAME: {0: "n"}, "probabilities": {0: "n"}}, opset_version=ONNX_OPSET, dynamo=False,
+        wrapper,
+        (sample,),
+        buffer,  # type: ignore[arg-type, unused-ignore]  # needed only when torch is installed
+        input_names=[ONNX_INPUT_NAME],
+        output_names=["probabilities"],
+        dynamic_axes={ONNX_INPUT_NAME: {0: "n"}, "probabilities": {0: "n"}},
+        opset_version=ONNX_OPSET,
+        dynamo=False,
     )
     return buffer.getvalue()
 
@@ -45,7 +51,9 @@ def onnx_probability(onnx_bytes: bytes, x: np.ndarray) -> np.ndarray:
     return np.asarray(sess.run(None, {ONNX_INPUT_NAME: x.astype(np.float32)})[0], dtype=float)
 
 
-def write_exports(out_dir: str | Path, nets: list[FittedNet], cfg: dict[str, Any], decision: dict[str, Any], summary: dict[str, Any]) -> dict[str, Any]:
+def write_exports(
+    out_dir: str | Path, nets: list[FittedNet], cfg: dict[str, Any], decision: dict[str, Any], summary: dict[str, Any]
+) -> dict[str, Any]:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     for stale in out.glob("fold*.onnx"):
@@ -67,7 +75,10 @@ def write_exports(out_dir: str | Path, nets: list[FittedNet], cfg: dict[str, Any
         "rule": cfg["decision"]["rule"],
         "scope": cfg["data"]["scope"],
         "architecture": {**cfg["net"], "parameters": summary["cost"]["neural_parameters"]},
-        "folds": {"k": cfg["folds"]["k"], "rule": f"same as VAEP: fold = (((match_id * {FOLD_MULTIPLIER}) mod 2^32) >> 16) mod k"},
+        "folds": {
+            "k": cfg["folds"]["k"],
+            "rule": f"same as VAEP: fold = (((match_id * {FOLD_MULTIPLIER}) mod 2^32) >> 16) mod k",
+        },
         "onnx_input": ONNX_INPUT_NAME,
         "onnx_output": "probabilities (n, 2): P(score), P(concede)",
         "models": files,

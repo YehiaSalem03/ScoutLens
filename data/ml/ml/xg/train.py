@@ -5,6 +5,7 @@ matches; the exported models are those same fitted objects (no refit on all data
 numbers in the eval report describe exactly what ships. Hyperparameters are chosen on the
 validation matches, never on test. Every setting lives in configs/xg.yaml.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

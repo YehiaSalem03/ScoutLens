@@ -17,6 +17,7 @@ toward x = 120, so no flipping is needed here. Cell lookup is the one formula sh
 the Node applier (apply-models/xt.ts) and the SQL it generates; the three must stay in
 step, and a Node test pins them to each other.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

@@ -9,6 +9,7 @@ express "far corner, low" without one.
 Units: StatsBomb's end_z is in the pitch's own yards (goal height 2.67, i.e. 8 ft); the check lives
 in tests/test_xgot.py and in the model card.
 """
+
 from __future__ import annotations
 
 from typing import Any

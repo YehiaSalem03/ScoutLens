@@ -4,6 +4,7 @@ Why synthetic: the licence forbids committing real StatsBomb rows, and a known g
 process lets tests assert that training recovers the signal (closer shots score higher)
 instead of just checking that code runs. Used by pytest and for the 500-shot parity fixture.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -15,7 +16,18 @@ _BODY = ["Right Foot", "Left Foot", "Head", "Other"]
 _BODY_P = [0.54, 0.29, 0.16, 0.01]
 _TYPE = ["Open Play", "Free Kick", "Corner"]
 _TYPE_P = [0.93, 0.065, 0.005]
-_ASSIST = [None, "Regular Play", "Cross", "Corner", "Through Ball", "Free Kick", "Recovery", "Throw-in", "Cut-back", "Switch"]
+_ASSIST = [
+    None,
+    "Regular Play",
+    "Cross",
+    "Corner",
+    "Through Ball",
+    "Free Kick",
+    "Recovery",
+    "Throw-in",
+    "Cut-back",
+    "Switch",
+]
 _ASSIST_P = [0.28, 0.42, 0.12, 0.07, 0.03, 0.03, 0.035, 0.007, 0.005, 0.003]
 
 

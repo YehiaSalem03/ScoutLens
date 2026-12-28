@@ -10,6 +10,7 @@ exists to catch, so it is generated from this spec rather than repeated.
 Geometry is StatsBomb's 120 x 80 frame, shooter in the acting team's frame (attacking
 left to right), goal mouth on x = 120 between y = 36 and y = 44.
 """
+
 from __future__ import annotations
 
 import math
@@ -106,10 +107,7 @@ def build_spec(train: pd.DataFrame, flags: list[str] | None = None) -> dict[str,
     unknown = [f for f in flags if f not in FLAG_FEATURES]
     if unknown:
         raise ValueError(f"unknown shot flags {unknown}; known: {FLAG_FEATURES}")
-    impute = {
-        name: float(train[name].median()) if train[name].notna().any() else 0.0
-        for name in FREEZE_FRAME_FEATURES
-    }
+    impute = {name: float(train[name].median()) if train[name].notna().any() else 0.0 for name in FREEZE_FRAME_FEATURES}
     return {
         "feature_names": feature_names(flags),
         "numeric": NUMERIC_FEATURES + flags,

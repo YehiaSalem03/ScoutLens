@@ -1,4 +1,5 @@
 """`python -m ml finishing evaluate|card|all`: the hierarchical finishing report (aggregate numbers only)."""
+
 from __future__ import annotations
 
 import argparse
@@ -50,7 +51,9 @@ def evaluate(shots: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, Any]:
     deltas = []
     for _ in range(fc["n_boot"]):
         pick = rng.choice(matches, len(matches))
-        f = model.fit_model(pd.concat([by_match[m] for m in pick], ignore_index=True), fit.groups, np.r_[fit.delta, np.log(fit.tau)])
+        f = model.fit_model(
+            pd.concat([by_match[m] for m in pick], ignore_index=True), fit.groups, np.r_[fit.delta, np.log(fit.tau)]
+        )
         deltas.append(f.delta)
     d = np.vstack(deltas)
     upper = model.tau_upper_limit(shots, fit, np.linspace(0.02, 0.4, 20))
@@ -74,7 +77,10 @@ def evaluate(shots: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, Any]:
     rng = np.random.default_rng(fc["seed"] + 1)
     for _ in range(1000):
         idx = np.concatenate([members[i] for i in rng.integers(0, len(members), len(members))])
-        diffs.append(fast_log_loss(y[idx], preds["xg_plus_position_and_player"][idx]) - fast_log_loss(y[idx], preds["xg_plus_position"][idx]))
+        diffs.append(
+            fast_log_loss(y[idx], preds["xg_plus_position_and_player"][idx])
+            - fast_log_loss(y[idx], preds["xg_plus_position"][idx])
+        )
     lo, hi = np.percentile(diffs, [2.5, 97.5])
 
     # Stability: does the player effect from odd matches agree with the one from even matches?
@@ -97,7 +103,11 @@ def evaluate(shots: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, Any]:
         "min_shots": fc["min_shots"],
         "tau": {"estimate": fit.tau, "at_lower_bound": bool(fit.tau < 0.003), "upper95": upper},
         "position_offset": {
-            g: {"estimate": float(fit.delta[i]), "lo": float(np.percentile(d[:, i], 2.5)), "hi": float(np.percentile(d[:, i], 97.5))}
+            g: {
+                "estimate": float(fit.delta[i]),
+                "lo": float(np.percentile(d[:, i], 2.5)),
+                "hi": float(np.percentile(d[:, i], 97.5)),
+            }
             for i, g in enumerate(fit.groups)
         },
         "distinguishable_players": distinct,
@@ -106,7 +116,11 @@ def evaluate(shots: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, Any]:
         "out_of_sample": {
             "n_even_shots": int(len(even)),
             "log_loss": ll,
-            "player_minus_position": {"estimate": ll["xg_plus_position_and_player"] - ll["xg_plus_position"], "lo": float(lo), "hi": float(hi)},
+            "player_minus_position": {
+                "estimate": ll["xg_plus_position_and_player"] - ll["xg_plus_position"],
+                "lo": float(lo),
+                "hi": float(hi),
+            },
         },
         "stability": {
             "n_players_shrunk": int(len(both)),
@@ -157,7 +171,10 @@ def build_card(s: dict[str, Any]) -> str:
                 "heading": "Position offsets (log-odds added to xG)",
                 "note": "Positive means the group scores more often than the xG model says.",
                 "header": ["Group", "Offset [95% CI]"],
-                "rows": [[g, f"{v['estimate']:+.3f} [{v['lo']:+.3f}, {v['hi']:+.3f}]"] for g, v in s["position_offset"].items()],
+                "rows": [
+                    [g, f"{v['estimate']:+.3f} [{v['lo']:+.3f}, {v['hi']:+.3f}]"]
+                    for g, v in s["position_offset"].items()
+                ],
             },
             {
                 "heading": f"Out of sample (fit on odd matches, score {oos['n_even_shots']} even-match shots)",
@@ -169,7 +186,11 @@ def build_card(s: dict[str, Any]) -> str:
                 "note": "Correlation of each player's estimate in the two halves, for players with 3+ shots in each. Shrinking should raise it.",
                 "header": ["Estimate", "Players", "Correlation"],
                 "rows": [
-                    ["Raw (goals minus xG per shot)", s["stability"]["n_players_raw"], f"{s['stability']['r_raw']:+.3f}"],
+                    [
+                        "Raw (goals minus xG per shot)",
+                        s["stability"]["n_players_raw"],
+                        f"{s['stability']['r_raw']:+.3f}",
+                    ],
                     ["Shrunk player effect", s["stability"]["n_players_shrunk"], f"{s['stability']['r_shrunk']:+.3f}"],
                 ],
             },
@@ -197,7 +218,11 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         summary = evaluate(load_shots(db, cfg["data"]["comp_season"]), cfg)
         (reports / "metrics.json").write_text(json.dumps(summary, indent=1, default=float) + "\n", encoding="utf-8")
     (reports / "model_card.md").write_text(build_card(summary), encoding="utf-8")
-    return {"tau": summary["tau"], "out_of_sample": summary["out_of_sample"]["player_minus_position"], "stability": summary["stability"]}
+    return {
+        "tau": summary["tau"],
+        "out_of_sample": summary["out_of_sample"]["player_minus_position"],
+        "stability": summary["stability"],
+    }
 
 
 def main(argv: list[str] | None = None) -> None:

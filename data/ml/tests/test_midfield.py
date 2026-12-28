@@ -1,4 +1,5 @@
 """Midfield split tests, on invented players only."""
+
 import json
 
 import numpy as np

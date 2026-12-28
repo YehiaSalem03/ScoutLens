@@ -1,4 +1,5 @@
 """Fit the network on one fold: both targets at once, early stopping on held-out TRAINING matches, fixed seeds."""
+
 from __future__ import annotations
 
 import time
@@ -40,7 +41,9 @@ def predict(fitted: FittedNet, x: np.ndarray, batch: int = 16384) -> np.ndarray:
     return np.concatenate(out).astype(np.float64) if out else np.zeros((0, 2))
 
 
-def fit_net(x: np.ndarray, y: np.ndarray, match_ids: np.ndarray, cfg: dict[str, Any], seed_offset: int = 0) -> FittedNet:
+def fit_net(
+    x: np.ndarray, y: np.ndarray, match_ids: np.ndarray, cfg: dict[str, Any], seed_offset: int = 0
+) -> FittedNet:
     """`x` is the flat feature matrix of the TRAINING matches, `y` is (n, 2). The validation matches come out of it."""
     tc, nc = cfg["train"], cfg["net"]
     torch.set_num_threads(int(tc["threads"]))

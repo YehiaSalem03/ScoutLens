@@ -4,6 +4,7 @@ The cross-check loads socceraction's own `xthreat.py` by file path with its sche
 dependencies stubbed: socceraction 1.5.3 pins pandera/numpy/pandas versions that have no
 Python 3.14 wheels, and only its solver (plain numpy/pandas) is being compared.
 """
+
 import importlib.util
 import sys
 import types
@@ -49,9 +50,7 @@ def test_two_by_two_toy_grid_hand_solved():
     # B: 2 shots, 1 goal -> p_goal 0.5. A: 2 moves (A->B ok, one failed), no shots.
     # B: 2 moves (B->A ok, one failed) + 2 shots -> p_shot = p_move = 0.5.
     shots = _shots([(*B, True), (*B, False)])
-    moves = _moves(
-        [(*A, *B, True), (*A, *B, False), (*B, *A, True), (*B, *A, False)]
-    )
+    moves = _moves([(*A, *B, True), (*A, *B, False), (*B, *A, True), (*B, *A, False)])
     # xT_B = 0.5*0.5 + 0.5*(0.5*xT_A) ; xT_A = 1.0*(0.5*xT_B)
     # => xT_B = 0.25 / (1 - 0.125) = 2/7 ; xT_A = 1/7 ; C, D never visited = 0
     fit = fit_xt(moves, shots, l=2, w=2, eps=1e-13)
@@ -141,9 +140,7 @@ def test_matches_socceraction_expected_threat(capsys):
     sx, sy = rng.uniform(0, 120, n_moves), rng.uniform(0, 80, n_moves)
     ex = np.clip(sx + rng.normal(6, 14, n_moves), 0, 119.99)
     ey = np.clip(sy + rng.normal(0, 10, n_moves), 0, 79.99)
-    moves = pd.DataFrame(
-        {"x": sx, "y": sy, "end_x": ex, "end_y": ey, "success": rng.random(n_moves) < 0.8}
-    )
+    moves = pd.DataFrame({"x": sx, "y": sy, "end_x": ex, "end_y": ey, "success": rng.random(n_moves) < 0.8})
     hx, hy = rng.uniform(70, 120, n_shots), rng.uniform(15, 65, n_shots)
     shots = pd.DataFrame({"x": hx, "y": hy, "is_goal": rng.random(n_shots) < (hx / 120) ** 6 * 0.4})
 
@@ -157,7 +154,9 @@ def test_matches_socceraction_expected_threat(capsys):
             pd.DataFrame(
                 {
                     "type_id": types_.index("pass"),
-                    "result_id": np.where(moves["success"], config.results.index("success"), config.results.index("fail")),
+                    "result_id": np.where(
+                        moves["success"], config.results.index("success"), config.results.index("fail")
+                    ),
                     "start_x": moves["x"] * to_m_x,
                     "start_y": moves["y"] * to_m_y,
                     "end_x": moves["end_x"] * to_m_x,
@@ -167,7 +166,9 @@ def test_matches_socceraction_expected_threat(capsys):
             pd.DataFrame(
                 {
                     "type_id": types_.index("shot"),
-                    "result_id": np.where(shots["is_goal"], config.results.index("success"), config.results.index("fail")),
+                    "result_id": np.where(
+                        shots["is_goal"], config.results.index("success"), config.results.index("fail")
+                    ),
                     "start_x": shots["x"] * to_m_x,
                     "start_y": shots["y"] * to_m_y,
                     "end_x": shots["x"] * to_m_x,

@@ -1,4 +1,5 @@
 """The xGOT model card, built from reports/xgot/metrics.json."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -65,10 +66,16 @@ def build_card(summary: dict[str, Any], manifest: dict[str, Any] | None = None) 
                 "heading": "Learning curve",
                 "note": "Held-out log loss against training matches (5 random subsets per size).",
                 "header": ["Matches", "With placement", "Context only"],
-                "rows": [[a["n_matches"], f"{a['mean']:.4f} ({a['sd']:.4f})", f"{b['mean']:.4f} ({b['sd']:.4f})"] for a, b in zip(lc["curves"]["xgot_lr"], lc["curves"]["context_only"])],
+                "rows": [
+                    [a["n_matches"], f"{a['mean']:.4f} ({a['sd']:.4f})", f"{b['mean']:.4f} ({b['sd']:.4f})"]
+                    for a, b in zip(lc["curves"]["xgot_lr"], lc["curves"]["context_only"])
+                ],
             },
         ],
-        "figures": [("Reliability diagram with 95% Wilson bars", "calibration.png"), ("Learning curve", "learning_curve.png")],
+        "figures": [
+            ("Reliability diagram with 95% Wilson bars", "calibration.png"),
+            ("Learning curve", "learning_curve.png"),
+        ],
         "limitations": [
             f"Only about {round(held['n_shots'] * held['point']['xgot_lr']['goal_rate'])} goals in the held-out set: intervals are wide, and a single goalkeeper faces a few dozen on-target shots in a season, so goals prevented is noisy (see the shrinkage work).",
             "Placement is recorded to a tenth of a yard and only for shots that reach the goal frame; blocked and wayward shots have no xGOT.",

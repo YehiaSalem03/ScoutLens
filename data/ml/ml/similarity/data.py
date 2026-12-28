@@ -8,6 +8,7 @@ and standard deviation of the whole season's per-90 values in the position group
 
 Everything is read from aggregate per-match counts and the exported vectors; nothing here is written to disk.
 """
+
 from __future__ import annotations
 
 import json
@@ -41,12 +42,26 @@ def load_dims(parquet_dir: Path) -> tuple[dict[str, list[str]], dict[str, list[s
     return dims, keys
 
 
-def _per_half_totals(matches: pd.DataFrame, counts: pd.DataFrame, metric_ids: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
+def _per_half_totals(
+    matches: pd.DataFrame, counts: pd.DataFrame, metric_ids: list[str]
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Minutes and metric totals per (player, half), metrics as columns (absent counts are zero)."""
     m = add_halves(matches)[["player_id", "match_id", "minutes", "half"]]
-    minutes = m.groupby(["player_id", "half"])["minutes"].sum().unstack(fill_value=0.0).reindex(columns=[0, 1], fill_value=0.0)
-    c = counts[counts["metric_id"].isin(metric_ids)].merge(m[["player_id", "match_id", "half"]], on=["player_id", "match_id"])
-    totals = c.groupby(["player_id", "half", "metric_id"])["total"].sum().unstack(fill_value=0.0).reindex(columns=metric_ids, fill_value=0.0)
+    minutes = (
+        m.groupby(["player_id", "half"])["minutes"]
+        .sum()
+        .unstack(fill_value=0.0)
+        .reindex(columns=[0, 1], fill_value=0.0)
+    )
+    c = counts[counts["metric_id"].isin(metric_ids)].merge(
+        m[["player_id", "match_id", "half"]], on=["player_id", "match_id"]
+    )
+    totals = (
+        c.groupby(["player_id", "half", "metric_id"])["total"]
+        .sum()
+        .unstack(fill_value=0.0)
+        .reindex(columns=metric_ids, fill_value=0.0)
+    )
     return minutes, totals
 
 
@@ -60,7 +75,9 @@ def build_group_halves(
     comp_season: str,
 ) -> GroupHalves | None:
     """Half vectors for one group, for the players that have an exported season vector."""
-    rows = vectors[(vectors["position_group"] == group) & (vectors["comp_season"] == comp_season)].sort_values("player_id")
+    rows = vectors[(vectors["position_group"] == group) & (vectors["comp_season"] == comp_season)].sort_values(
+        "player_id"
+    )
     if rows.empty:
         return None
     ids = rows["player_id"].to_numpy()

@@ -12,6 +12,7 @@ cluster by match and by opponent). A Pearson dispersion `phi` is estimated from 
 data, and the totals are divided by it (an effective-sample-size correction), so the interval is
 not over-confident. This is the standard quasi-likelihood fix; it is not a full hierarchical model.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -111,9 +112,7 @@ def gamma_posterior(
     return Posterior(mean=a / b * phi, lo=lo, hi=hi, sd=np.sqrt(a) / b * phi)
 
 
-def beta_posterior(
-    a0: float, b0: float, deff: float, k: np.ndarray, n: np.ndarray, level: float = LEVEL
-) -> Posterior:
+def beta_posterior(a0: float, b0: float, deff: float, k: np.ndarray, n: np.ndarray, level: float = LEVEL) -> Posterior:
     """Posterior of a percentage; k and n are divided by the design effect first."""
     k, n = np.asarray(k, dtype=float) / deff, np.asarray(n, dtype=float) / deff
     a, b = a0 + k, b0 + n - k
@@ -127,9 +126,7 @@ def beta_posterior(
     )
 
 
-def normal_posterior(
-    mu: float, tau2: float, r: np.ndarray, s2: np.ndarray, level: float = LEVEL
-) -> Posterior:
+def normal_posterior(mu: float, tau2: float, r: np.ndarray, s2: np.ndarray, level: float = LEVEL) -> Posterior:
     s2 = np.maximum(np.asarray(s2, dtype=float), 1e-9)
     w = tau2 / (tau2 + s2)
     mean = mu + w * (np.asarray(r, dtype=float) - mu)

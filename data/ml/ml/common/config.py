@@ -4,6 +4,7 @@ Design position: the configs name the default build (`../build/...`). Another bu
 rebasing those paths at load time, never by editing the YAML. A run on another build must not touch the committed
 models, so it refuses any data path or output folder that would fall back to them.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -46,7 +47,11 @@ def load_config(
 def add_data_arguments(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--build", default=None, help="folder holding parquet/ and scoutlens.duckdb (default: data/build)")
     ap.add_argument(
-        "--set", dest="overrides", action="append", default=None, metavar="KEY.PATH=VALUE",
+        "--set",
+        dest="overrides",
+        action="append",
+        default=None,
+        metavar="KEY.PATH=VALUE",
         help="override one config value, read as YAML (repeatable)",
     )
 

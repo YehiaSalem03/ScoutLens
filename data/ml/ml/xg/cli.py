@@ -1,4 +1,5 @@
 """`python -m ml xg train|evaluate|export|card|all`."""
+
 from __future__ import annotations
 
 import argparse
@@ -23,7 +24,9 @@ def add_arguments(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--exports", default=str(ML_ROOT / "exports" / "xg"))
     add_data_arguments(ap)
     ap.add_argument("--no-cache", action="store_true", help="refit the shipped models instead of reusing the cache")
-    ap.add_argument("--winner", choices=("lr", "xgb"), default=None, help="export this family whatever the held-out scores say")
+    ap.add_argument(
+        "--winner", choices=("lr", "xgb"), default=None, help="export this family whatever the held-out scores say"
+    )
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:

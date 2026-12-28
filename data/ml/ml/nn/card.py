@@ -1,4 +1,5 @@
 """The neural benchmark report and model card, built from reports/nn/metrics.json (aggregates only)."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -17,7 +18,12 @@ TARGET_LABELS = {"scores": "P(score within the horizon)", "concedes": "P(concede
 
 def _metric_rows(block: dict[str, Any]) -> list[list[str]]:
     return [
-        [label, *(fmt_ci(block["ci"][m][k]) for k in ("log_loss", "brier", "ece")), f"{block['point'][m]['auc']:.4f}", f"{block['skill'][m]:+.1%}"]
+        [
+            label,
+            *(fmt_ci(block["ci"][m][k]) for k in ("log_loss", "brier", "ece")),
+            f"{block['point'][m]['auc']:.4f}",
+            f"{block['skill'][m]:+.1%}",
+        ]
         for m, label in MODEL_LABELS.items()
     ]
 
@@ -27,8 +33,13 @@ def _paired_rows(tg: dict[str, Any]) -> list[list[str]]:
     for t, block in tg.items():
         for p in block["paired"]:
             rows.append(
-                [TARGET_LABELS[t], f"{MODEL_LABELS[p['model']]} minus {MODEL_LABELS[p['baseline']].lower()}", p["metric"].replace("_", " "),
-                 f"{p['estimate']:+.5f} [{p['lo']:+.5f}, {p['hi']:+.5f}]", "yes" if p["excludes_zero"] else "no"]
+                [
+                    TARGET_LABELS[t],
+                    f"{MODEL_LABELS[p['model']]} minus {MODEL_LABELS[p['baseline']].lower()}",
+                    p["metric"].replace("_", " "),
+                    f"{p['estimate']:+.5f} [{p['lo']:+.5f}, {p['hi']:+.5f}]",
+                    "yes" if p["excludes_zero"] else "no",
+                ]
             )
     return rows
 
@@ -42,7 +53,13 @@ def _curve_rows(curves: dict[str, Any], target: str) -> list[list[Any]]:
 
 def _cost_rows(cost: dict[str, Any]) -> list[list[Any]]:
     return [
-        [r["fold"], f"{r['xgboost_seconds']:.0f}", f"{r['neural_seconds']:.0f}", r["neural_epochs"], f"{r['neural_best_val_loss']:.5f}"]
+        [
+            r["fold"],
+            f"{r['xgboost_seconds']:.0f}",
+            f"{r['neural_seconds']:.0f}",
+            r["neural_epochs"],
+            f"{r['neural_best_val_loss']:.5f}",
+        ]
         for r in cost["per_fold"]
     ]
 
@@ -75,27 +92,49 @@ def render_report(summary: dict[str, Any]) -> str:
     ]
     for t, block in tg.items():
         lines += [
-            f"## {TARGET_LABELS[t]}", "",
-            f"Base rate {block['base_rate']:.4f}. Skill is the log-loss reduction against the base rate.", "",
-            *md_table(["Model", "Log loss", "Brier", "ECE", "AUC", "Skill"], _metric_rows(block)), "",
-            f"Per-fold log loss, XGBoost: {', '.join(f'{v:.5f}' for v in block['per_fold']['xgboost'])}.", "",
-            f"Per-fold log loss, network: {', '.join(f'{v:.5f}' for v in block['per_fold']['neural'])}.", "",
-            f"![calibration]({t}_calibration.png)", "",
+            f"## {TARGET_LABELS[t]}",
+            "",
+            f"Base rate {block['base_rate']:.4f}. Skill is the log-loss reduction against the base rate.",
+            "",
+            *md_table(["Model", "Log loss", "Brier", "ECE", "AUC", "Skill"], _metric_rows(block)),
+            "",
+            f"Per-fold log loss, XGBoost: {', '.join(f'{v:.5f}' for v in block['per_fold']['xgboost'])}.",
+            "",
+            f"Per-fold log loss, network: {', '.join(f'{v:.5f}' for v in block['per_fold']['neural'])}.",
+            "",
+            f"![calibration]({t}_calibration.png)",
+            "",
         ]
     lines += [
-        "## Paired differences", "", "Negative favours the first model. Same resampled matches for both.", "",
-        *md_table(["Target", "Comparison", "Metric", "Difference [95% CI]", "Interval excludes zero"], _paired_rows(tg)), "",
-        "## Learning curves", "",
-        "Held-out log loss on one fold against the number of training matches (mean of random subsets, SD in brackets).", "",
-        "![learning curve](learning_curve.png)", "",
-        "Scoring:", "",
-        *md_table(["Matches", "XGBoost", "Network"], _curve_rows(summary["learning_curve"], "scores")), "",
-        "Conceding:", "",
-        *md_table(["Matches", "XGBoost", "Network"], _curve_rows(summary["learning_curve"], "concedes")), "",
-        "## Training cost", "",
+        "## Paired differences",
+        "",
+        "Negative favours the first model. Same resampled matches for both.",
+        "",
+        *md_table(
+            ["Target", "Comparison", "Metric", "Difference [95% CI]", "Interval excludes zero"], _paired_rows(tg)
+        ),
+        "",
+        "## Learning curves",
+        "",
+        "Held-out log loss on one fold against the number of training matches (mean of random subsets, SD in brackets).",
+        "",
+        "![learning curve](learning_curve.png)",
+        "",
+        "Scoring:",
+        "",
+        *md_table(["Matches", "XGBoost", "Network"], _curve_rows(summary["learning_curve"], "scores")),
+        "",
+        "Conceding:",
+        "",
+        *md_table(["Matches", "XGBoost", "Network"], _curve_rows(summary["learning_curve"], "concedes")),
+        "",
+        "## Training cost",
+        "",
         f"Wall-clock seconds on this machine's CPU ({ctx['threads']} threads); XGBoost covers both targets. Mean: XGBoost {cost['xgboost_seconds_mean']:.0f} s, "
-        f"network {cost['neural_seconds_mean']:.0f} s ({cost['ratio']:.0f} times as long, about {cost['neural_epochs_mean']:.1f} epochs).", "",
-        *md_table(["Fold", "XGBoost s", "Network s", "Epochs", "Best validation loss"], _cost_rows(cost)), "",
+        f"network {cost['neural_seconds_mean']:.0f} s ({cost['ratio']:.0f} times as long, about {cost['neural_epochs_mean']:.1f} epochs).",
+        "",
+        *md_table(["Fold", "XGBoost s", "Network s", "Epochs", "Best validation loss"], _cost_rows(cost)),
+        "",
     ]
     return "\n".join(lines)
 
@@ -129,13 +168,42 @@ def build_card(summary: dict[str, Any], manifest: dict[str, Any] | None = None) 
             "The folds, the labels and the actions are the VAEP ones (configs/vaep.yaml, ml/vaep).",
         ],
         "tables": [
-            {"heading": "Out-of-fold metrics: scoring", "note": "95% cluster-bootstrap intervals. Skill: log-loss reduction against the base rate.", "header": ["Model", "Log loss", "Brier", "ECE", "AUC", "Skill"], "rows": _metric_rows(tg["scores"])},
-            {"heading": "Out-of-fold metrics: conceding", "note": "Same layout.", "header": ["Model", "Log loss", "Brier", "ECE", "AUC", "Skill"], "rows": _metric_rows(tg["concedes"])},
-            {"heading": "Paired differences", "note": "Negative favours the first model. The rule uses the log-loss rows against XGBoost.", "header": ["Target", "Comparison", "Metric", "Difference [95% CI]", "Interval excludes zero"], "rows": _paired_rows(tg)},
-            {"heading": "Learning curve: scoring (held-out log loss)", "note": "One fold held out; models trained on a share of the other folds' matches.", "header": ["Matches", "XGBoost", "Network"], "rows": _curve_rows(lc, "scores")},
-            {"heading": "Training cost", "note": f"Seconds per fold on CPU ({ctx['threads']} threads).", "header": ["Fold", "XGBoost s", "Network s", "Epochs", "Best validation loss"], "rows": _cost_rows(cost)},
+            {
+                "heading": "Out-of-fold metrics: scoring",
+                "note": "95% cluster-bootstrap intervals. Skill: log-loss reduction against the base rate.",
+                "header": ["Model", "Log loss", "Brier", "ECE", "AUC", "Skill"],
+                "rows": _metric_rows(tg["scores"]),
+            },
+            {
+                "heading": "Out-of-fold metrics: conceding",
+                "note": "Same layout.",
+                "header": ["Model", "Log loss", "Brier", "ECE", "AUC", "Skill"],
+                "rows": _metric_rows(tg["concedes"]),
+            },
+            {
+                "heading": "Paired differences",
+                "note": "Negative favours the first model. The rule uses the log-loss rows against XGBoost.",
+                "header": ["Target", "Comparison", "Metric", "Difference [95% CI]", "Interval excludes zero"],
+                "rows": _paired_rows(tg),
+            },
+            {
+                "heading": "Learning curve: scoring (held-out log loss)",
+                "note": "One fold held out; models trained on a share of the other folds' matches.",
+                "header": ["Matches", "XGBoost", "Network"],
+                "rows": _curve_rows(lc, "scores"),
+            },
+            {
+                "heading": "Training cost",
+                "note": f"Seconds per fold on CPU ({ctx['threads']} threads).",
+                "header": ["Fold", "XGBoost s", "Network s", "Epochs", "Best validation loss"],
+                "rows": _cost_rows(cost),
+            },
         ],
-        "figures": [("Scoring calibration", "scores_calibration.png"), ("Conceding calibration", "concedes_calibration.png"), ("Learning curves", "learning_curve.png")],
+        "figures": [
+            ("Scoring calibration", "scores_calibration.png"),
+            ("Conceding calibration", "concedes_calibration.png"),
+            ("Learning curves", "learning_curve.png"),
+        ],
         "limitations": [
             "One season, 380 matches. With the smallest training share the network scores "
             f"{first_n['mean']:.5f} against {first_x['mean']:.5f} for XGBoost; with all training matches {last_n['mean']:.5f} against {last_x['mean']:.5f}. "

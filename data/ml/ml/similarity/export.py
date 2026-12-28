@@ -5,6 +5,7 @@ the inverse square root of the noise covariance (Ledoit-Wolf over a player's own
 fitted on every eligible player of the group. `parity.json` holds SYNTHETIC vectors and their products with the
 matrix, so the TypeScript port is checked without committing a single player row.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -39,7 +40,9 @@ def build_whitening(groups: list[GroupHalves], parity_rows: int, seed: int) -> t
     return out, parity
 
 
-def write_exports(groups: list[GroupHalves], cfg: dict[str, Any], decision: dict[str, Any], exports: Path) -> dict[str, Any]:
+def write_exports(
+    groups: list[GroupHalves], cfg: dict[str, Any], decision: dict[str, Any], exports: Path
+) -> dict[str, Any]:
     exports.mkdir(parents=True, exist_ok=True)
     shipped = decision["shipped"]
     if shipped not in SERVABLE:
@@ -51,7 +54,12 @@ def write_exports(groups: list[GroupHalves], cfg: dict[str, Any], decision: dict
         whitening, parity = build_whitening(groups, cfg["export"]["parity_rows"], cfg["evaluate"]["seed"])
         manifest["similarity_id"] = similarity_id(whitening)
         manifest["min_half_minutes"] = cfg["evaluate"]["min_half_minutes"]
-        payload = {"similarity_id": manifest["similarity_id"], "scope": cfg["data"]["scope"], "kind": shipped, "groups": whitening}
+        payload = {
+            "similarity_id": manifest["similarity_id"],
+            "scope": cfg["data"]["scope"],
+            "kind": shipped,
+            "groups": whitening,
+        }
         (exports / "whitening.json").write_text(json.dumps(payload, indent=1) + "\n", encoding="utf-8")
         (exports / "parity.json").write_text(json.dumps(parity) + "\n", encoding="utf-8")
     else:

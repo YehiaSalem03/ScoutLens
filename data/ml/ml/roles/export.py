@@ -6,6 +6,7 @@ it `data_version`, which invalidates every cache. `dims` is stored per group bec
 pipeline refuses to assign roles against vectors whose dimensions differ (e.g. a build with
 no xG model has fewer dimensions than the fit).
 """
+
 from __future__ import annotations
 
 import hashlib

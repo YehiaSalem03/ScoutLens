@@ -4,6 +4,7 @@ Design position: the curve answers "is one season enough?". If it is still falli
 training matches, more data would help; if it is flat, the model (or the features) is the limit.
 Subsets are drawn by match, several times, so the spread is visible too.
 """
+
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence

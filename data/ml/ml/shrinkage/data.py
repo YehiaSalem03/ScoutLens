@@ -5,6 +5,7 @@ nothing here is ever written to disk except fitted priors):
   matches: player_id, match_id, match_date, minutes, position_group  (one row per match played)
   counts:  player_id, match_id, metric_id, total                     (sparse: absent means zero)
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -47,7 +48,9 @@ def load_ranked_groups(path: str | Path, comp_season: str) -> dict[str, set[str]
 
     con = duckdb.connect(str(path), read_only=True)
     try:
-        if not con.execute("SELECT 1 FROM information_schema.tables WHERE table_name = 'player_season_metric'").fetchone():
+        if not con.execute(
+            "SELECT 1 FROM information_schema.tables WHERE table_name = 'player_season_metric'"
+        ).fetchone():
             return {}
         rows = con.execute(
             """SELECT DISTINCT psm.metric_id, ps.position_group
@@ -83,7 +86,13 @@ def player_counts(matches: pd.DataFrame, counts: pd.DataFrame, metric_id: str) -
     d = _dense(matches, counts, metric_id, "x")
     d["e"] = d["minutes"] / 90.0
     g = d.groupby("player_id")
-    out = g.agg(group=("position_group", "first"), minutes=("minutes", "sum"), e=("e", "sum"), y=("x", "sum"), n_rows=("x", "size"))
+    out = g.agg(
+        group=("position_group", "first"),
+        minutes=("minutes", "sum"),
+        e=("e", "sum"),
+        y=("x", "sum"),
+        n_rows=("x", "size"),
+    )
     r = (out["y"] / out["e"]).rename("r")
     d = d.join(r, on="player_id")
     resid = (d["x"] - d["r"] * d["e"]) ** 2
@@ -102,7 +111,9 @@ def player_rates(matches: pd.DataFrame, counts: pd.DataFrame, num_id: str, den_i
     d = _dense(matches, counts, num_id, "k")
     d = d.merge(_dense(matches, counts, den_id, "n")[["player_id", "match_id", "n"]], on=["player_id", "match_id"])
     d["k"] = np.minimum(d["k"], d["n"])
-    tot = d.groupby("player_id").agg(group=("position_group", "first"), minutes=("minutes", "sum"), k=("k", "sum"), n=("n", "sum"))
+    tot = d.groupby("player_id").agg(
+        group=("position_group", "first"), minutes=("minutes", "sum"), k=("k", "sum"), n=("n", "sum")
+    )
     p = (tot["k"] / tot["n"].where(tot["n"] > 0)).rename("p")
     d = d.join(p, on="player_id")
     ok = (d["n"] > 0) & (d["p"] > 0) & (d["p"] < 1)

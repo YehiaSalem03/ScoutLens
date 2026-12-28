@@ -1,4 +1,5 @@
 """The xG model card, built from reports/xg/metrics.json."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -19,7 +20,9 @@ def build_card(summary: dict[str, Any], manifest: dict[str, Any] | None = None) 
     last, prev = full_ll[-1]["mean"], ref["mean"]
     shipped = manifest["shipped_model_id"] if manifest else "see exports/xg/manifest.json"
     v2v1 = p[("logistic_regression", "logistic_regression_v1", "log_loss")]
-    cv_v2v1 = {(r["model"], r["baseline"], r["metric"]): r for r in cv["paired"]}[("logistic_regression", "logistic_regression_v1", "log_loss")]
+    cv_v2v1 = {(r["model"], r["baseline"], r["metric"]): r for r in cv["paired"]}[
+        ("logistic_regression", "logistic_regression_v1", "log_loss")
+    ]
     card = {
         "title": "xG (expected goals), v2",
         "summary": (
@@ -53,7 +56,9 @@ def build_card(summary: dict[str, Any], manifest: dict[str, Any] | None = None) 
                 "heading": f"Held-out metrics ({held['n_shots']} shots, {held['n_matches']} matches)",
                 "note": f"95% intervals from a match-level cluster bootstrap ({held['n_boot']} resamples).",
                 "header": ["Model", *(label for _, label in METRIC_LABELS)],
-                "rows": [[n, *(fmt_ci(held["ci"][n][m]) for m, _ in METRIC_LABELS)] for n in MODEL_ORDER if n in held["ci"]],
+                "rows": [
+                    [n, *(fmt_ci(held["ci"][n][m]) for m, _ in METRIC_LABELS)] for n in MODEL_ORDER if n in held["ci"]
+                ],
             },
             {
                 "heading": "Paired log-loss differences on the held-out matches",
@@ -65,22 +70,44 @@ def build_card(summary: dict[str, Any], manifest: dict[str, Any] | None = None) 
                 "heading": f"Grouped {cv['folds']}-fold cross-validation",
                 "note": "Pooled out-of-fold log loss. The tuned model's CV score is optimistic: its hyperparameters were selected on these folds.",
                 "header": ["Model", "Log loss [95% CI]", "Fold mean (SD)"],
-                "rows": [[n, fmt_ci(cv["ci"][n]["log_loss"]), f"{cv['fold_log_loss'][n]['mean']:.4f} ({cv['fold_log_loss'][n]['sd']:.4f})"] for n in MODEL_ORDER if n in cv["ci"]],
+                "rows": [
+                    [
+                        n,
+                        fmt_ci(cv["ci"][n]["log_loss"]),
+                        f"{cv['fold_log_loss'][n]['mean']:.4f} ({cv['fold_log_loss'][n]['sd']:.4f})",
+                    ]
+                    for n in MODEL_ORDER
+                    if n in cv["ci"]
+                ],
             },
             {
                 "heading": "Learning curve",
                 "note": "Held-out log loss against training matches (5 random subsets per size).",
                 "header": ["Matches", "Logistic regression", "XGBoost"],
-                "rows": [[a["n_matches"], f"{a['mean']:.4f} ({a['sd']:.4f})", f"{b['mean']:.4f} ({b['sd']:.4f})"] for a, b in zip(lc["curves"]["logistic_regression"], lc["curves"]["xgboost"])],
+                "rows": [
+                    [a["n_matches"], f"{a['mean']:.4f} ({a['sd']:.4f})", f"{b['mean']:.4f} ({b['sd']:.4f})"]
+                    for a, b in zip(lc["curves"]["logistic_regression"], lc["curves"]["xgboost"])
+                ],
             },
         ],
-        "figures": [("Reliability diagram with 95% Wilson bars", "calibration.png"), ("Learning curve", "learning_curve.png")],
+        "figures": [
+            ("Reliability diagram with 95% Wilson bars", "calibration.png"),
+            ("Learning curve", "learning_curve.png"),
+        ],
         "limitations": [
             f"The held-out set has about {round(held['n_shots'] * held['point']['logistic_regression']['goal_rate'])} goals, so intervals are wide. "
             f"StatsBomb's xG has the lower log loss by {abs(sb_vs['estimate']):.4f} (paired difference 95% CI [{sb_vs['lo']:+.4f}, {sb_vs['hi']:+.4f}]); "
-            + ("that gap is distinguishable from noise." if sb_vs["excludes_zero"] else "that gap is not distinguishable from noise at this sample size."),
+            + (
+                "that gap is distinguishable from noise."
+                if sb_vs["excludes_zero"]
+                else "that gap is not distinguishable from noise at this sample size."
+            ),
             f"One season may not be enough: logistic-regression log loss moves {prev - last:+.4f} between {ref['fraction']:.0%} and 100% of the training matches"
-            + (", so the curve has not fully flattened." if prev - last > 0.0005 else ", so the curve is essentially flat."),
+            + (
+                ", so the curve has not fully flattened."
+                if prev - last > 0.0005
+                else ", so the curve is essentially flat."
+            ),
             "The goalkeeper and defender features come from freeze frames that exist for most, not all, shots; a flag covers the gap.",
             "The flags are StatsBomb annotations recorded with the shot. Deflected is partly a description of what happened after the strike, so it makes the model slightly less of a pure pre-shot chance model; follows-dribble has only a handful of shots and its effect is not distinguishable from zero.",
             "ECE is biased upwards at a 9% base rate and is compared across models, not read against zero.",

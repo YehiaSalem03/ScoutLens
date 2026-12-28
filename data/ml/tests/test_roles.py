@@ -1,4 +1,5 @@
 """Role clustering tests, on synthetic vectors only (no StatsBomb rows)."""
+
 import json
 
 import numpy as np
@@ -127,9 +128,7 @@ def _rendered():
     dims = {"ST": ["a", "b", "c", "d"]}
     labels = {"ST": {"labels": ["Poacher", "Winger", "Target man"]}}
     payload = build_payload({"ST": fit}, dims, labels, "test", {})
-    rows = pd.DataFrame(
-        {"name": [f"Zed Name{i}" for i in range(len(z))], "comp_season": "9001_1", "minutes": 1234.0}
-    )
+    rows = pd.DataFrame({"name": [f"Zed Name{i}" for i in range(len(z))], "comp_season": "9001_1", "minutes": 1234.0})
     public = render_markdown({"ST": fit}, {"ST": rows}, dims, labels, payload, {})
     review = render_typical_players({"ST": fit}, {"ST": rows}, {"ST": z}, payload)
     return public, review
@@ -162,7 +161,14 @@ def test_stability_reports_aggregates_only_and_separates_blobs_from_noise():
     fit = fit_group(z)
     cfg = {
         "stability": {"n_subsamples": 12, "subsample_fraction": 0.8, "n_null": 6, "seed": 1},
-        "gmm": {"covariance_type": "diag", "n_init": 2, "reg_covar": 1e-3, "ambiguous_below": 0.6, "secondary_at_least": 0.3, "seed": 1},
+        "gmm": {
+            "covariance_type": "diag",
+            "n_init": 2,
+            "reg_covar": 1e-3,
+            "ambiguous_below": 0.6,
+            "secondary_at_least": 0.3,
+            "seed": 1,
+        },
     }
     committed = {"groups": {"ST": {"dims": ["a", "b", "c", "d"], "centroids": fit.centroids.tolist()}}}
     rep = group_report(z, fit, cfg, 0, committed, "ST", ["a", "b", "c", "d"])

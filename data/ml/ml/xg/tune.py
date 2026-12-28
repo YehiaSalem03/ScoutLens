@@ -6,6 +6,7 @@ It sees TRAIN + VALID matches only; the held-out test matches are never touched,
 comparison stays unbiased. The CV score of the winning trial is optimistic (it was selected on
 those folds) and the report says so.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -38,7 +39,9 @@ def suggest_params(trial: optuna.Trial, space: dict[str, Any]) -> dict[str, Any]
     }
 
 
-def cv_log_loss(x: np.ndarray, y: np.ndarray, groups: np.ndarray, params: dict[str, Any], folds: int, seed: int) -> float:
+def cv_log_loss(
+    x: np.ndarray, y: np.ndarray, groups: np.ndarray, params: dict[str, Any], folds: int, seed: int
+) -> float:
     losses = []
     for tr, te in grouped_folds(groups, folds, seed):
         model = fit_xgb_fixed(x[tr], y[tr], params)

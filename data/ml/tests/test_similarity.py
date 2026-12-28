@@ -1,4 +1,5 @@
 """Retrieval benchmark tests on synthetic vectors only (no StatsBomb rows)."""
+
 import json
 
 import numpy as np
@@ -17,8 +18,13 @@ def _group(n=40, d=5, noisy_dim=0, noise=3.0, seed=1, name="ST"):
     sd[noisy_dim] = noise
     halves = np.stack([truth + rng.normal(0, 1, size=(n, d)) * sd for _ in range(2)], axis=1)
     return data.GroupHalves(
-        group=name, dims=[f"m{i}" for i in range(d)], key_mask=np.array([i == 1 for i in range(d)]),
-        player_ids=np.arange(n), minutes=np.full((n, 2), 900.0), z_full=halves.mean(axis=1), z_half=halves,
+        group=name,
+        dims=[f"m{i}" for i in range(d)],
+        key_mask=np.array([i == 1 for i in range(d)]),
+        player_ids=np.arange(n),
+        minutes=np.full((n, 2), 900.0),
+        z_full=halves.mean(axis=1),
+        z_half=halves,
         reconstruction_error=0.0,
     )
 
@@ -42,8 +48,24 @@ def test_noiseless_halves_are_found_first():
 def test_evaluate_is_deterministic_and_reports_paired_differences():
     groups = [_group(seed=1, name="ST"), _group(seed=2, name="CB")]
     names = list(CANDIDATES)
-    a = benchmark.evaluate(groups, names, seed=5, n_boot=60, folds=4, baseline="weighted_cosine", cosine_scored=["weighted_cosine", "noise_whitened_cosine"])
-    b = benchmark.evaluate(groups, names, seed=5, n_boot=60, folds=4, baseline="weighted_cosine", cosine_scored=["weighted_cosine", "noise_whitened_cosine"])
+    a = benchmark.evaluate(
+        groups,
+        names,
+        seed=5,
+        n_boot=60,
+        folds=4,
+        baseline="weighted_cosine",
+        cosine_scored=["weighted_cosine", "noise_whitened_cosine"],
+    )
+    b = benchmark.evaluate(
+        groups,
+        names,
+        seed=5,
+        n_boot=60,
+        folds=4,
+        baseline="weighted_cosine",
+        cosine_scored=["weighted_cosine", "noise_whitened_cosine"],
+    )
     assert json.dumps(a, sort_keys=True, default=float) == json.dumps(b, sort_keys=True, default=float)
     assert "paired" in a["models"]["cosine"] and not a["models"]["weighted_cosine"]["paired"]
     assert a["n_queries"] == 160
@@ -103,15 +125,35 @@ def test_half_vectors_follow_the_pipeline_recipe():
     rows, cnt = [], []
     for p in players:
         for m in range(6):
-            rows.append({"player_id": p, "match_id": p * 100 + m, "match_date": f"2016-01-{m + 1:02d}", "minutes": 90.0, "position_group": "ST"})
+            rows.append(
+                {
+                    "player_id": p,
+                    "match_id": p * 100 + m,
+                    "match_date": f"2016-01-{m + 1:02d}",
+                    "minutes": 90.0,
+                    "position_group": "ST",
+                }
+            )
             for metric in ("a", "b"):
-                cnt.append({"player_id": p, "match_id": p * 100 + m, "metric_id": metric, "total": float(rng.poisson(2 + p % 3))})
+                cnt.append(
+                    {
+                        "player_id": p,
+                        "match_id": p * 100 + m,
+                        "metric_id": metric,
+                        "total": float(rng.poisson(2 + p % 3)),
+                    }
+                )
     matches, counts = pd.DataFrame(rows), pd.DataFrame(cnt)
     per90 = counts.groupby(["player_id", "metric_id"])["total"].sum().unstack() * 90.0 / 540.0
     z = (per90 - per90.mean()) / per90.std(ddof=0)
-    vectors = pd.DataFrame({
-        "comp_season": "c", "player_id": players, "position_group": "ST", "z": [z.loc[p].to_numpy() for p in players],
-    })
+    vectors = pd.DataFrame(
+        {
+            "comp_season": "c",
+            "player_id": players,
+            "position_group": "ST",
+            "z": [z.loc[p].to_numpy() for p in players],
+        }
+    )
     g = data.build_group_halves("ST", ["a", "b"], ["a"], vectors, matches, counts, "c")
     assert g is not None and g.reconstruction_error < 1e-9
     assert g.key_mask.tolist() == [True, False] and np.allclose(g.minutes, 270.0)
@@ -123,12 +165,27 @@ def test_half_vectors_follow_the_pipeline_recipe():
 def test_card_renders_every_candidate():
     groups = [_group(seed=1), _group(seed=2, name="CB")]
     names = list(CANDIDATES)
-    res = benchmark.evaluate(groups, names, seed=1, n_boot=30, folds=3, baseline="weighted_cosine", cosine_scored=["weighted_cosine"])
+    res = benchmark.evaluate(
+        groups, names, seed=1, n_boot=30, folds=3, baseline="weighted_cosine", cosine_scored=["weighted_cosine"]
+    )
     curve = benchmark.learning_curve(groups, ["weighted_cosine"], 1, 3, [0.5, 1.0], 2)
     summary = {
-        "scope": "t", "min_half_minutes": 450, "n_boot": 30, "similarity_id": "none",
-        "decision_rule": {"baseline": "weighted_cosine", "text": "t"}, "evaluation": res, "learning_curve": curve,
-        "sensitivity": [{"min_half_minutes": 450, "n_players": 80, "baseline_recall5": 0.5, "shipped_recall5": 0.5, "paired_recall5": None}],
+        "scope": "t",
+        "min_half_minutes": 450,
+        "n_boot": 30,
+        "similarity_id": "none",
+        "decision_rule": {"baseline": "weighted_cosine", "text": "t"},
+        "evaluation": res,
+        "learning_curve": curve,
+        "sensitivity": [
+            {
+                "min_half_minutes": 450,
+                "n_players": 80,
+                "baseline_recall5": 0.5,
+                "shipped_recall5": 0.5,
+                "paired_recall5": None,
+            }
+        ],
     }
     card = build_card(summary)
     assert "# Model card" in card and "Noise-whitened cosine" in card and "recall@5" in card

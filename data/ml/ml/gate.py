@@ -7,6 +7,7 @@ is the local check that a code change did not silently move a model. It fits the
   - the exported files (coefficients, parity fixture, ONNX, manifest) are unchanged.
 Exit code 0 on a match, 1 on any drift, 2 when the data is missing.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -220,7 +221,9 @@ def check_similarity() -> tuple[list[str], str]:
     try:
         groups = scli.load_groups(cfg, cfg["evaluate"]["min_half_minutes"])
     except FileNotFoundError:
-        return problems + ["similarity: the built vectors are missing, run `pnpm data:build --scope=pl1516`"], str(manifest["similarity_id"])
+        return problems + ["similarity: the built vectors are missing, run `pnpm data:build --scope=pl1516`"], str(
+            manifest["similarity_id"]
+        )
     fresh, _ = export.build_whitening(groups, 1, cfg["evaluate"]["seed"])
     for group, body in fresh.items():
         old = np.asarray(committed["groups"][group]["w"])
@@ -267,4 +270,6 @@ def main(argv: list[str] | None = None) -> None:
         print("\n".join(f"  - {p}" for p in problems))
         sys.exit(1)
     shipped = json.loads((exports / "manifest.json").read_text(encoding="utf-8"))["shipped_model_id"]
-    print(f"ml:gate ok: held-out metrics within {args.tolerance} and exports unchanged (shipped {shipped}, {xgot_shipped}, {shrink_shipped}, {vaep_shipped}, {nn_shipped}, {sim_shipped}).")
+    print(
+        f"ml:gate ok: held-out metrics within {args.tolerance} and exports unchanged (shipped {shipped}, {xgot_shipped}, {shrink_shipped}, {vaep_shipped}, {nn_shipped}, {sim_shipped})."
+    )

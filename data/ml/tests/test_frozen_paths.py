@@ -1,4 +1,5 @@
 """Reading another build (`--build`, `--set`) and the flags that pin a model's choices. Synthetic data only."""
+
 import hashlib
 import json
 import sys
@@ -107,10 +108,19 @@ def small_config(tmp_path: Path, model: str) -> Path:
 def test_full_run_on_another_build_leaves_the_committed_models_alone(model, build_dir, tmp_path):
     before = committed_files()
     extra = ["--no-cache"] if model == "xg" else []
-    CLIS[model].main([
-        "all", "--config", str(small_config(tmp_path, model)), "--build", str(build_dir),
-        "--set", "data.scope=synthetic-frozen", *out_args(tmp_path), *extra,
-    ])
+    CLIS[model].main(
+        [
+            "all",
+            "--config",
+            str(small_config(tmp_path, model)),
+            "--build",
+            str(build_dir),
+            "--set",
+            "data.scope=synthetic-frozen",
+            *out_args(tmp_path),
+            *extra,
+        ]
+    )
     manifest = json.loads((tmp_path / "exports" / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["shipped_model_id"]
     metrics = json.loads((tmp_path / "reports" / "metrics.json").read_text(encoding="utf-8"))
@@ -152,7 +162,9 @@ def test_ship_fixes_the_method_and_records_what_the_rule_picked(ship, tmp_path, 
 
 def write_duckdb(path: Path) -> None:
     rng = np.random.default_rng(1)
-    matches = pd.DataFrame({"match_id": range(1, 7), "match_date": [f"2015-09-{d:02d}" for d in range(1, 7)], "comp_season": "2_27"})
+    matches = pd.DataFrame(
+        {"match_id": range(1, 7), "match_date": [f"2015-09-{d:02d}" for d in range(1, 7)], "comp_season": "2_27"}
+    )
     pairs = [(p, m) for p in range(1, 41) for m in range(1, 7)]
     player_match = pd.DataFrame(pairs, columns=["player_id", "match_id"]).assign(minutes=90.0)
     player_season = pd.DataFrame({"player_id": range(1, 41), "comp_season": "2_27", "position_group": "ST"})
@@ -162,7 +174,12 @@ def write_duckdb(path: Path) -> None:
         columns=["player_id", "match_id", "metric_id", "total", "comp_season"],
     )
     con = duckdb.connect(str(path))
-    for name, frame in {"matches": matches, "player_match": player_match, "player_season": player_season, "player_match_metric": metric}.items():
+    for name, frame in {
+        "matches": matches,
+        "player_match": player_match,
+        "player_season": player_season,
+        "player_match_metric": metric,
+    }.items():
         con.register("frame", frame)
         con.execute(f"CREATE TABLE {name} AS SELECT * FROM frame")
         con.unregister("frame")
@@ -185,19 +202,37 @@ def test_no_doc_writes_exports_and_reports_only(tmp_path, monkeypatch):
     rng = np.random.default_rng(3)
     centres = np.eye(3, 4) * 4
     z = np.vstack([c + rng.normal(0, 0.3, size=(n, 4)) for c, n in zip(centres, (30, 20, 12))])
-    frame = pd.DataFrame({
-        "comp_season": "c", "player_id": range(len(z)), "name": "p", "position_group": "ST", "minutes": 900.0,
-        "z": [row.tolist() for row in z],
-    })
+    frame = pd.DataFrame(
+        {
+            "comp_season": "c",
+            "player_id": range(len(z)),
+            "name": "p",
+            "position_group": "ST",
+            "minutes": 900.0,
+            "z": [row.tolist() for row in z],
+        }
+    )
     frame.to_parquet(tmp_path / "player_vectors.parquet")
     (tmp_path / "vector_dims.json").write_text(json.dumps({"ST": ["a", "b", "c", "d"]}), encoding="utf-8")
     cfg = load_config("roles")
     cfg["stability"].update(n_subsamples=6, n_null=6)
     monkeypatch.setattr(roles_run, "load_config", lambda model: cfg)
     doc = tmp_path / "doc.md"
-    monkeypatch.setattr(sys, "argv", [
-        "ml roles", "--parquet", str(tmp_path), "--scope", "synthetic", "--doc", str(doc), "--no-doc", *out_args(tmp_path),
-    ])
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "ml roles",
+            "--parquet",
+            str(tmp_path),
+            "--scope",
+            "synthetic",
+            "--doc",
+            str(doc),
+            "--no-doc",
+            *out_args(tmp_path),
+        ],
+    )
     roles_run.main()
     assert not doc.exists()
     assert (tmp_path / "exports" / "roles.json").exists()

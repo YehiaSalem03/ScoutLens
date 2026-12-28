@@ -5,6 +5,7 @@ previous action by the other team is mirrored), plus the score and the clock at 
 three earlier actions repeats its first action. Everything is plain arithmetic on arrays so that the
 TypeScript port can match it to the last digit (data/pipeline/src/apply-models/vaep.ts).
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -93,7 +94,10 @@ def build_features(actions: pd.DataFrame) -> np.ndarray:
             gx, gy = PITCH_L - px, np.abs(py - GOAL_Y)
             cols += [np.sqrt(gx * gx + gy * gy), np.arctan2(gy, gx)]
         if s > 0:
-            cols += [(team[j] == team).astype(float), np.maximum(actions["time_s"].to_numpy() - actions["time_s"].to_numpy()[j], 0.0)]
+            cols += [
+                (team[j] == team).astype(float),
+                np.maximum(actions["time_s"].to_numpy() - actions["time_s"].to_numpy()[j], 0.0),
+            ]
     period = actions["period"].to_numpy()
     time_s = actions["time_s"].to_numpy()
     cols += [period.astype(float), time_s - np.where(period == 2, 2700, 0).astype(float)]

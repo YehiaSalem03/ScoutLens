@@ -4,6 +4,7 @@ Design position: the pipeline computes the style measures once and Python only f
 from how a player plays, never how well. The file holds numbers only (no player rows) and `midfield_id` is a content
 hash, so a refit changes `data_version`. Rows are sorted by key and the seed is fixed, so a rerun gives the same file.
 """
+
 from __future__ import annotations
 
 import hashlib

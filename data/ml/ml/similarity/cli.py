@@ -1,4 +1,5 @@
 """`python -m ml similarity evaluate|export|card|all`."""
+
 from __future__ import annotations
 
 import argparse
@@ -32,7 +33,9 @@ def add_arguments(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--exports", default=str(ML_ROOT / "exports" / "similarity"))
     add_data_arguments(ap)
     ap.add_argument(
-        "--ship", choices=export.SERVABLE, default=None,
+        "--ship",
+        choices=export.SERVABLE,
+        default=None,
         help="ship this method whatever the decision rule picks",
     )
 
@@ -44,7 +47,9 @@ def load_groups(cfg: dict[str, Any], min_half_minutes: float) -> list[data.Group
     vectors = pd.read_parquet(parquet / "player_vectors.parquet")
     out = []
     for group in dims:
-        built = data.build_group_halves(group, dims[group], keys.get(group, []), vectors, matches, counts, cfg["data"]["comp_season"])
+        built = data.build_group_halves(
+            group, dims[group], keys.get(group, []), vectors, matches, counts, cfg["data"]["comp_season"]
+        )
         if built is not None:
             out.append(data.eligible(built, min_half_minutes))
     return out
@@ -54,13 +59,22 @@ def summarise(cfg: dict[str, Any], ship: str | None = None) -> tuple[dict[str, A
     ev, dec = cfg["evaluate"], cfg["decision"]
     names = list(CANDIDATES)
     groups = load_groups(cfg, ev["min_half_minutes"])
-    result = benchmark.evaluate(groups, names, ev["seed"], ev["n_boot"], ev["folds"], dec["baseline"], dec["cosine_scored"])
+    result = benchmark.evaluate(
+        groups, names, ev["seed"], ev["n_boot"], ev["folds"], dec["baseline"], dec["cosine_scored"]
+    )
     if ship:
         picked = result["decision"]["shipped"]
-        result["decision"] = {**result["decision"], "shipped": ship, "reason": "fixed with --ship, not chosen by this run's decision rule", "fresh_choice": picked}
+        result["decision"] = {
+            **result["decision"],
+            "shipped": ship,
+            "reason": "fixed with --ship, not chosen by this run's decision rule",
+            "fresh_choice": picked,
+        }
     shipped = result["decision"]["shipped"]
     curve_names = [dec["baseline"]] + ([shipped] if shipped != dec["baseline"] else [])
-    curve = benchmark.learning_curve(groups, curve_names, ev["seed"], ev["folds"], ev["curve_fractions"], ev["curve_repeats"])
+    curve = benchmark.learning_curve(
+        groups, curve_names, ev["seed"], ev["folds"], ev["curve_fractions"], ev["curve_repeats"]
+    )
     sensitivity = []
     for minutes in [ev["min_half_minutes"], *ev["sensitivity_minutes"]]:
         gs = groups if minutes == ev["min_half_minutes"] else load_groups(cfg, minutes)
@@ -70,13 +84,22 @@ def summarise(cfg: dict[str, Any], ship: str | None = None) -> tuple[dict[str, A
         from ml.common.bootstrap import bootstrap_draws
 
         zeros = r["cluster"] * 0.0
-        draws = bootstrap_draws(zeros, hits, r["cluster"], ev["n_boot"], ev["seed"], {"recall": lambda y, p: float(p.mean())})
+        draws = bootstrap_draws(
+            zeros, hits, r["cluster"], ev["n_boot"], ev["seed"], {"recall": lambda y, p: float(p.mean())}
+        )
         point = {n: {"recall": float(h.mean())} for n, h in hits.items()}
-        paired = paired_difference(draws, point, shipped, dec["baseline"], "recall") if shipped != dec["baseline"] else None
-        sensitivity.append({
-            "min_half_minutes": minutes, "n_players": int(sum(len(g.player_ids) for g in gs)),
-            "baseline_recall5": point[dec["baseline"]]["recall"], "shipped_recall5": point[shipped]["recall"], "paired_recall5": paired,
-        })
+        paired = (
+            paired_difference(draws, point, shipped, dec["baseline"], "recall") if shipped != dec["baseline"] else None
+        )
+        sensitivity.append(
+            {
+                "min_half_minutes": minutes,
+                "n_players": int(sum(len(g.player_ids) for g in gs)),
+                "baseline_recall5": point[dec["baseline"]]["recall"],
+                "shipped_recall5": point[shipped]["recall"],
+                "paired_recall5": paired,
+            }
+        )
     whitening, _ = export.build_whitening(groups, 1, ev["seed"]) if shipped == "noise_whitened_cosine" else ({}, {})
     summary = {
         "scope": cfg["data"]["scope"],
@@ -109,8 +132,16 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         plot_curve(summary, reports / "learning_curve.png")
         (reports / "model_card.md").write_text(build_card(summary), encoding="utf-8")
         shipped = summary["evaluation"]["decision"]["shipped"]
-        with track_run("similarity", "evaluate", {"shipped": shipped, "min_half_minutes": cfg["evaluate"]["min_half_minutes"]}) as log:
-            log({f"{k.replace('@', '_at_')}_{n}": m["recall"][k]["estimate"] for n, m in summary["evaluation"]["models"].items() for k in ("recall@1", "recall@5")})
+        with track_run(
+            "similarity", "evaluate", {"shipped": shipped, "min_half_minutes": cfg["evaluate"]["min_half_minutes"]}
+        ) as log:
+            log(
+                {
+                    f"{k.replace('@', '_at_')}_{n}": m["recall"][k]["estimate"]
+                    for n, m in summary["evaluation"]["models"].items()
+                    for k in ("recall@1", "recall@5")
+                }
+            )
     if args.command in ("export", "all"):
         out["manifest"] = export.write_exports(groups, cfg, summary["evaluation"]["decision"], exports)
     return out

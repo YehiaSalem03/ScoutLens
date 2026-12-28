@@ -5,6 +5,7 @@ shot rows, so it can be committed without redistributing StatsBomb data (licence
 docs/DATA_LICENCES.md). StatsBomb's xG is a benchmark here, not a feature: it is never an
 input to any model.
 """
+
 from __future__ import annotations
 
 from typing import Any

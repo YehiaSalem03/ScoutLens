@@ -1,4 +1,5 @@
 """VAEP: action mapping, features, labels, values, cross-fitting and the ONNX export, all on synthetic events."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -58,9 +59,20 @@ def test_features_are_finite_and_match_the_names(actions: pd.DataFrame) -> None:
 def test_previous_actions_are_mirrored_into_the_current_teams_frame() -> None:
     a = pd.DataFrame(
         {
-            "match_id": [1, 1], "idx": [0, 1], "period": [1, 1], "time_s": [10, 12], "team_id": [5, 6],
-            "player_id": [1, 2], "type_id": [0, 0], "result": [1, 1], "body": [0, 0], "x": [100.0, 30.0],
-            "y": [20.0, 10.0], "end_x": [100.0, 30.0], "end_y": [20.0, 10.0], "event_id": ["a", "b"],
+            "match_id": [1, 1],
+            "idx": [0, 1],
+            "period": [1, 1],
+            "time_s": [10, 12],
+            "team_id": [5, 6],
+            "player_id": [1, 2],
+            "type_id": [0, 0],
+            "result": [1, 1],
+            "body": [0, 0],
+            "x": [100.0, 30.0],
+            "y": [20.0, 10.0],
+            "end_x": [100.0, 30.0],
+            "end_y": [20.0, 10.0],
+            "event_id": ["a", "b"],
         }
     )
     x = build_features(a)
@@ -74,10 +86,20 @@ def test_previous_actions_are_mirrored_into_the_current_teams_frame() -> None:
 def test_score_before_an_action_excludes_the_action() -> None:
     a = pd.DataFrame(
         {
-            "match_id": [1] * 3, "idx": [0, 1, 2], "period": [1] * 3, "time_s": [5, 8, 9], "team_id": [5, 6, 5],
-            "player_id": [1, 2, 3], "type_id": [TYPE_ID["shot"], TYPE_ID["bad_touch"], TYPE_ID["pass"]],
-            "result": [SUCCESS, OWN_GOAL, SUCCESS], "body": [0] * 3, "x": [100.0] * 3, "y": [40.0] * 3,
-            "end_x": [100.0] * 3, "end_y": [40.0] * 3, "event_id": ["a", "b", "c"],
+            "match_id": [1] * 3,
+            "idx": [0, 1, 2],
+            "period": [1] * 3,
+            "time_s": [5, 8, 9],
+            "team_id": [5, 6, 5],
+            "player_id": [1, 2, 3],
+            "type_id": [TYPE_ID["shot"], TYPE_ID["bad_touch"], TYPE_ID["pass"]],
+            "result": [SUCCESS, OWN_GOAL, SUCCESS],
+            "body": [0] * 3,
+            "x": [100.0] * 3,
+            "y": [40.0] * 3,
+            "end_x": [100.0] * 3,
+            "end_y": [40.0] * 3,
+            "event_id": ["a", "b", "c"],
         }
     )
     assert goal_for(a).tolist() == [5, 5, -1]  # team 6's own goal counts for team 5
@@ -90,10 +112,20 @@ def test_score_before_an_action_excludes_the_action() -> None:
 def test_labels_look_forward_and_stop_at_the_period() -> None:
     a = pd.DataFrame(
         {
-            "match_id": [1] * 4, "idx": range(4), "period": [1, 1, 1, 2], "time_s": [1, 2, 3, 2701],
-            "team_id": [5, 5, 6, 5], "player_id": [1] * 4,
-            "type_id": [0, 0, TYPE_ID["shot"], TYPE_ID["shot"]], "result": [1, 1, SUCCESS, SUCCESS], "body": [0] * 4,
-            "x": [50.0] * 4, "y": [40.0] * 4, "end_x": [50.0] * 4, "end_y": [40.0] * 4, "event_id": list("abcd"),
+            "match_id": [1] * 4,
+            "idx": range(4),
+            "period": [1, 1, 1, 2],
+            "time_s": [1, 2, 3, 2701],
+            "team_id": [5, 5, 6, 5],
+            "player_id": [1] * 4,
+            "type_id": [0, 0, TYPE_ID["shot"], TYPE_ID["shot"]],
+            "result": [1, 1, SUCCESS, SUCCESS],
+            "body": [0] * 4,
+            "x": [50.0] * 4,
+            "y": [40.0] * 4,
+            "end_x": [50.0] * 4,
+            "end_y": [40.0] * 4,
+            "event_id": list("abcd"),
         }
     )
     scores, concedes = make_labels(a, 10)
@@ -105,10 +137,20 @@ def test_labels_look_forward_and_stop_at_the_period() -> None:
 def test_values_reset_after_a_goal_and_use_the_priors() -> None:
     a = pd.DataFrame(
         {
-            "match_id": [1] * 3, "idx": range(3), "period": [1] * 3, "time_s": [1, 2, 3], "team_id": [5, 5, 6],
-            "player_id": [1] * 3, "type_id": [TYPE_ID["shot"], TYPE_ID["pass"], TYPE_ID["corner"]],
-            "result": [SUCCESS] * 3, "body": [0] * 3, "x": [50.0] * 3, "y": [40.0] * 3, "end_x": [50.0] * 3,
-            "end_y": [40.0] * 3, "event_id": list("abc"),
+            "match_id": [1] * 3,
+            "idx": range(3),
+            "period": [1] * 3,
+            "time_s": [1, 2, 3],
+            "team_id": [5, 5, 6],
+            "player_id": [1] * 3,
+            "type_id": [TYPE_ID["shot"], TYPE_ID["pass"], TYPE_ID["corner"]],
+            "result": [SUCCESS] * 3,
+            "body": [0] * 3,
+            "x": [50.0] * 3,
+            "y": [40.0] * 3,
+            "end_x": [50.0] * 3,
+            "end_y": [40.0] * 3,
+            "event_id": list("abc"),
         }
     )
     v = action_values(a, np.array([0.9, 0.2, 0.1]), np.array([0.01, 0.02, 0.3]), {"penalty": 0.8, "corner": 0.05}, 10)

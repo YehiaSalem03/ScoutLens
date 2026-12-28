@@ -1,4 +1,5 @@
 """The shared evaluation harness: folds, bootstrap, calibration, learning curve, cards, tracking."""
+
 import math
 
 import numpy as np
@@ -132,12 +133,25 @@ def test_config_loads_and_missing_file_fails():
 
 def test_model_card_renders_every_section():
     card = {
-        "title": "demo", "summary": "S.", "details": ["d"], "intended_use": ["u"], "data": ["x"],
-        "tables": [{"heading": "T", "header": ["a", "b"], "rows": [[1, fmt_ci({"estimate": 0.1, "lo": 0.05, "hi": 0.15})]]}],
-        "limitations": ["l"], "licence": ["no rows"],
+        "title": "demo",
+        "summary": "S.",
+        "details": ["d"],
+        "intended_use": ["u"],
+        "data": ["x"],
+        "tables": [
+            {"heading": "T", "header": ["a", "b"], "rows": [[1, fmt_ci({"estimate": 0.1, "lo": 0.05, "hi": 0.15})]]}
+        ],
+        "limitations": ["l"],
+        "licence": ["no rows"],
     }
     text = render_model_card(card)
-    for needle in ("# Model card: demo", "## Model details", "0.1000 [0.0500, 0.1500]", "## Limitations", "## Licence and ethics"):
+    for needle in (
+        "# Model card: demo",
+        "## Model details",
+        "0.1000 [0.0500, 0.1500]",
+        "## Limitations",
+        "## Licence and ethics",
+    ):
         assert needle in text
 
 

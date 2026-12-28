@@ -1,4 +1,5 @@
 """The VAEP evaluation report and model card, built from reports/vaep/metrics.json (aggregates only)."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -15,20 +16,30 @@ def _ci_rows(block: dict[str, Any]) -> list[list[str]]:
     for model, label in MODEL_LABELS.items():
         point = block["point"][model]
         ci = block["ci"][model]
-        rows.append([label, *(fmt_ci(ci[m]) for m, _ in METRICS), f"{point['auc']:.4f}", f"{block['skill'][model]:+.1%}"])
+        rows.append(
+            [label, *(fmt_ci(ci[m]) for m, _ in METRICS), f"{point['auc']:.4f}", f"{block['skill'][model]:+.1%}"]
+        )
     return rows
 
 
 def _paired_rows(block: dict[str, Any], metric: str) -> list[list[str]]:
     return [
-        [f"XGBoost vs {MODEL_LABELS[p['baseline']].lower()}", f"{p['estimate']:+.5f} [{p['lo']:+.5f}, {p['hi']:+.5f}]", "yes" if p["excludes_zero"] else "no"]
+        [
+            f"XGBoost vs {MODEL_LABELS[p['baseline']].lower()}",
+            f"{p['estimate']:+.5f} [{p['lo']:+.5f}, {p['hi']:+.5f}]",
+            "yes" if p["excludes_zero"] else "no",
+        ]
         for p in block["paired"]
         if p["metric"] == metric
     ]
 
 
 def _reliability_rows(rel: dict[str, Any]) -> list[list[str]]:
-    labels = {"vaep": "VAEP per 90 (all actions)", "vaep_pass_carry": "VAEP per 90 (passes and carries)", "xt_added": "xT added per 90 (passes and carries)"}
+    labels = {
+        "vaep": "VAEP per 90 (all actions)",
+        "vaep_pass_carry": "VAEP per 90 (passes and carries)",
+        "xt_added": "xT added per 90 (passes and carries)",
+    }
     return [
         [labels[k], f"{v['r_half']:.3f} [{v['lo']:.3f}, {v['hi']:.3f}]", f"{v['r_season']:.3f}"]
         for k, v in rel["metrics"].items()
@@ -37,7 +48,11 @@ def _reliability_rows(rel: dict[str, Any]) -> list[list[str]]:
 
 def _reliability_paired(rel: dict[str, Any]) -> list[list[str]]:
     return [
-        [f"{p['model']} minus {p['baseline']}", f"{p['estimate']:+.3f} [{p['lo']:+.3f}, {p['hi']:+.3f}]", "yes" if p["excludes_zero"] else "no"]
+        [
+            f"{p['model']} minus {p['baseline']}",
+            f"{p['estimate']:+.3f} [{p['lo']:+.3f}, {p['hi']:+.3f}]",
+            "yes" if p["excludes_zero"] else "no",
+        ]
         for p in rel["paired"]
     ]
 
@@ -51,7 +66,15 @@ def _curve_rows(curves: dict[str, Any]) -> list[list[Any]]:
 
 def _type_rows(types: list[dict[str, Any]]) -> list[list[Any]]:
     return [
-        [t["type"], t["group"], t["n"], f"{t['success_rate']:.1%}", f"{t['mean_vaep'] * 1000:+.2f}", f"{t['mean_offensive'] * 1000:+.2f}", f"{t['mean_defensive'] * 1000:+.2f}"]
+        [
+            t["type"],
+            t["group"],
+            t["n"],
+            f"{t['success_rate']:.1%}",
+            f"{t['mean_vaep'] * 1000:+.2f}",
+            f"{t['mean_offensive'] * 1000:+.2f}",
+            f"{t['mean_defensive'] * 1000:+.2f}",
+        ]
         for t in types
     ]
 
@@ -80,15 +103,26 @@ def render_report(summary: dict[str, Any]) -> str:
             "",
         ]
         for metric, label in METRICS[:1]:
-            lines += [f"### Paired {label.lower()} differences", "", "Negative means XGBoost is better. Same resampled matches for both models.", "",
-                      *md_table(["Comparison", "Difference [95% CI]", "Interval excludes zero"], _paired_rows(block, metric)), ""]
+            lines += [
+                f"### Paired {label.lower()} differences",
+                "",
+                "Negative means XGBoost is better. Same resampled matches for both models.",
+                "",
+                *md_table(["Comparison", "Difference [95% CI]", "Interval excludes zero"], _paired_rows(block, metric)),
+                "",
+            ]
         lines += [
             "### Calibration (XGBoost, equal-count bins)",
             "",
             f"![calibration]({t}_calibration.png)",
             "",
-            *md_table(["Bin", "n", "Mean predicted", "Observed [95% Wilson]"],
-                      [[i, r["n"], f"{r['mean_pred']:.5f}", f"{r['observed']:.5f} [{r['lo']:.5f}, {r['hi']:.5f}]"] for i, r in enumerate(block["calibration"]["xgboost"], 1)]),
+            *md_table(
+                ["Bin", "n", "Mean predicted", "Observed [95% Wilson]"],
+                [
+                    [i, r["n"], f"{r['mean_pred']:.5f}", f"{r['observed']:.5f} [{r['lo']:.5f}, {r['hi']:.5f}]"]
+                    for i, r in enumerate(block["calibration"]["xgboost"], 1)
+                ],
+            ),
             "",
             f"Per-fold XGBoost log loss: {', '.join(f'{v:.5f}' for v in block['xgb_log_loss_per_fold'])}.",
             "",
@@ -111,7 +145,9 @@ def render_report(summary: dict[str, Any]) -> str:
         "",
         "Paired differences in r (players resampled together):",
         "",
-        *md_table(["Comparison", "Difference [95% CI]", "Interval excludes zero"], _reliability_paired(summary["reliability"])),
+        *md_table(
+            ["Comparison", "Difference [95% CI]", "Interval excludes zero"], _reliability_paired(summary["reliability"])
+        ),
         "",
         "## Does the value track results?",
         "",
@@ -129,7 +165,10 @@ def render_report(summary: dict[str, Any]) -> str:
 def build_card(summary: dict[str, Any], manifest: dict[str, Any] | None = None) -> str:
     ctx, tg, rel = summary["context"], summary["targets"], summary["reliability"]
     s, c = tg["scores"], tg["concedes"]
-    vs_lr = {t: next(p for p in tg[t]["paired"] if p["baseline"] == "logistic_regression" and p["metric"] == "log_loss") for t in tg}
+    vs_lr = {
+        t: next(p for p in tg[t]["paired"] if p["baseline"] == "logistic_regression" and p["metric"] == "log_loss")
+        for t in tg
+    }
     vs_xt = next(p for p in rel["paired"] if p["model"] == "vaep_pass_carry")
     vs_xt_all = next(p for p in rel["paired"] if p["model"] == "vaep")
     lc = summary["learning_curve"]["scores"]
@@ -159,17 +198,52 @@ def build_card(summary: dict[str, Any], manifest: dict[str, Any] | None = None) 
             "Folds are a fixed hash of the match id. Labels and features never cross a match; label windows stop at the end of a period.",
         ],
         "tables": [
-            {"heading": "Out-of-fold metrics: scoring", "note": "95% cluster-bootstrap intervals. Skill: log-loss reduction against the base rate.", "header": ["Model", "Log loss", "Brier", "ECE", "AUC", "Skill"], "rows": _ci_rows(s)},
-            {"heading": "Out-of-fold metrics: conceding", "note": "Same layout.", "header": ["Model", "Log loss", "Brier", "ECE", "AUC", "Skill"], "rows": _ci_rows(c)},
-            {"heading": "Paired log-loss differences", "note": "XGBoost minus baseline on the same resampled matches. Negative is better.", "header": ["Comparison", "Difference [95% CI]", "Interval excludes zero"], "rows": [[f"{TARGET_LABELS[t]}: " + r[0], r[1], r[2]] for t in tg for r in _paired_rows(tg[t], "log_loss")]},
-            {"heading": "Learning curve (held-out log loss)", "note": "One fold held out; the boosted model trained on a share of the other folds' matches.", "header": ["Matches", "Scores", "Concedes"], "rows": _curve_rows(summary["learning_curve"])},
-            {"heading": "Reliability against xT", "note": f"{rel['n_players']} outfield players. Paired difference VAEP (all actions) minus xT: {vs_xt_all['estimate']:+.3f} [{vs_xt_all['lo']:+.3f}, {vs_xt_all['hi']:+.3f}].", "header": ["Metric", "Half-split r [95% CI]", "Season r"], "rows": _reliability_rows(rel)},
+            {
+                "heading": "Out-of-fold metrics: scoring",
+                "note": "95% cluster-bootstrap intervals. Skill: log-loss reduction against the base rate.",
+                "header": ["Model", "Log loss", "Brier", "ECE", "AUC", "Skill"],
+                "rows": _ci_rows(s),
+            },
+            {
+                "heading": "Out-of-fold metrics: conceding",
+                "note": "Same layout.",
+                "header": ["Model", "Log loss", "Brier", "ECE", "AUC", "Skill"],
+                "rows": _ci_rows(c),
+            },
+            {
+                "heading": "Paired log-loss differences",
+                "note": "XGBoost minus baseline on the same resampled matches. Negative is better.",
+                "header": ["Comparison", "Difference [95% CI]", "Interval excludes zero"],
+                "rows": [
+                    [f"{TARGET_LABELS[t]}: " + r[0], r[1], r[2]] for t in tg for r in _paired_rows(tg[t], "log_loss")
+                ],
+            },
+            {
+                "heading": "Learning curve (held-out log loss)",
+                "note": "One fold held out; the boosted model trained on a share of the other folds' matches.",
+                "header": ["Matches", "Scores", "Concedes"],
+                "rows": _curve_rows(summary["learning_curve"]),
+            },
+            {
+                "heading": "Reliability against xT",
+                "note": f"{rel['n_players']} outfield players. Paired difference VAEP (all actions) minus xT: {vs_xt_all['estimate']:+.3f} [{vs_xt_all['lo']:+.3f}, {vs_xt_all['hi']:+.3f}].",
+                "header": ["Metric", "Half-split r [95% CI]", "Season r"],
+                "rows": _reliability_rows(rel),
+            },
         ],
-        "figures": [("Scoring calibration", "scores_calibration.png"), ("Conceding calibration", "concedes_calibration.png"), ("Learning curve", "learning_curve.png")],
+        "figures": [
+            ("Scoring calibration", "scores_calibration.png"),
+            ("Conceding calibration", "concedes_calibration.png"),
+            ("Learning curve", "learning_curve.png"),
+        ],
         "limitations": [
             "A single season. The scoring learning curve moves "
             f"{lc[-2]['mean'] - lc[-1]['mean']:+.5f} between {lc[-2]['n_matches']} and {lc[-1]['n_matches']} training matches, so the curve is "
-            + ("still falling and more matches would help." if lc[-2]["mean"] - lc[-1]["mean"] > 0.0002 else "essentially flat."),
+            + (
+                "still falling and more matches would help."
+                if lc[-2]["mean"] - lc[-1]["mean"] > 0.0002
+                else "essentially flat."
+            ),
             "Goals are rare in a ten-action window (about 5%), so log loss gains are small in absolute terms; read the intervals, not only the point values.",
             "Values depend on the actions that follow, so players on teams that finish well look better; that is a property of VAEP, not a fix for it.",
             f"The tracking-free design cannot see off-the-ball work. Team-match VAEP totals correlate {summary['team_validity']['r_goal_difference']:.2f} with goal difference.",

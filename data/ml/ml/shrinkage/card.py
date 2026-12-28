@@ -1,4 +1,5 @@
 """The shrinkage model card and its gain-by-metric figure, from reports/shrinkage/metrics.json."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -61,8 +62,15 @@ def build_card(summary: dict[str, Any]) -> str:
                 "groups the metric is ranked for, so groups that are never shown it do not flatter the result."
             ),
             "header": [
-                "Metric", "Model", "Players", "Error removed [95% CI]", "Players under 900 min", "80% predictive coverage",
-                "Ranked positions: players", "Ranked: error removed [95% CI]", "Ranked: 80% coverage",
+                "Metric",
+                "Model",
+                "Players",
+                "Error removed [95% CI]",
+                "Players under 900 min",
+                "80% predictive coverage",
+                "Ranked positions: players",
+                "Ranked: error removed [95% CI]",
+                "Ranked: 80% coverage",
             ],
             "rows": [
                 [
@@ -86,11 +94,31 @@ def build_card(summary: dict[str, Any]) -> str:
                     f"Contribution = {' + '.join(sl['components'])} per 90. Each interval is built from the odd matches and scored "
                     "against the contribution actually realised in the even matches."
                 ),
-                "header": ["Interval", "Stated level", "Share of even-half values inside", "Median half-width (per 90)"],
+                "header": [
+                    "Interval",
+                    "Stated level",
+                    "Share of even-half values inside",
+                    "Median half-width (per 90)",
+                ],
                 "rows": [
-                    ["Old: raw rate, plus or minus |h1 - h2| / 2", "about 68%", f"{100 * sl['split_half_coverage']:.0f}%", f"{sl['split_half_median_halfwidth']:.2f}"],
-                    ["Posterior of the rate itself (not shown in the Squad lab)", f"{100 * sl['level']:.0f}%", f"{100 * sl['posterior_rate_coverage']:.0f}%", f"{sl['posterior_rate_median_halfwidth']:.2f}"],
-                    ["New: posterior predictive, with the even half's own sampling noise (what the panel shows)", f"{100 * sl['level']:.0f}%", f"{100 * sl['predictive_coverage']:.0f}%", f"{sl['predictive_median_halfwidth']:.2f}"],
+                    [
+                        "Old: raw rate, plus or minus |h1 - h2| / 2",
+                        "about 68%",
+                        f"{100 * sl['split_half_coverage']:.0f}%",
+                        f"{sl['split_half_median_halfwidth']:.2f}",
+                    ],
+                    [
+                        "Posterior of the rate itself (not shown in the Squad lab)",
+                        f"{100 * sl['level']:.0f}%",
+                        f"{100 * sl['posterior_rate_coverage']:.0f}%",
+                        f"{sl['posterior_rate_median_halfwidth']:.2f}",
+                    ],
+                    [
+                        "New: posterior predictive, with the even half's own sampling noise (what the panel shows)",
+                        f"{100 * sl['level']:.0f}%",
+                        f"{100 * sl['predictive_coverage']:.0f}%",
+                        f"{sl['predictive_median_halfwidth']:.2f}",
+                    ],
                 ],
             }
         )

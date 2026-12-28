@@ -1,4 +1,5 @@
 """Shrinkage and the hierarchical finishing model on synthetic data (no StatsBomb data needed)."""
+
 import duckdb
 import numpy as np
 import pandas as pd
@@ -89,7 +90,11 @@ def test_finishing_model_detects_a_real_player_effect():
 
 def test_unshrunk_leaves_out_rates_as_well_as_per90_metrics():
     counts = pd.DataFrame({"metric_id": ["shots", "vaep", "won", "tried"], "total": [1.0, -0.1, 1.0, 2.0]})
-    cfg = {"support": ["tried"], "rates": {"won_pct": ["won", "tried"], "share": ["won", "tried"]}, "unshrunk": ["vaep", "share"]}
+    cfg = {
+        "support": ["tried"],
+        "rates": {"won_pct": ["won", "tried"], "share": ["won", "tried"]},
+        "unshrunk": ["vaep", "share"],
+    }
     assert [s.metric_id for s in pipeline.build_specs(counts, cfg)] == ["shots", "won", "won_pct"]
 
 
@@ -163,9 +168,13 @@ def test_ranked_groups_are_those_with_a_percentile(tmp_path):
     con.close()
     assert sdata.load_ranked_groups(path, "c") == {}
     con = duckdb.connect(str(path))
-    con.execute("CREATE TABLE player_season_metric (comp_season TEXT, player_id INT, metric_id TEXT, percentile DOUBLE)")
+    con.execute(
+        "CREATE TABLE player_season_metric (comp_season TEXT, player_id INT, metric_id TEXT, percentile DOUBLE)"
+    )
     con.execute("INSERT INTO player_season VALUES ('c', 1, 'ST'), ('c', 2, 'CB')")
-    con.execute("INSERT INTO player_season_metric VALUES ('c', 1, 'shots', 50), ('c', 2, 'shots', NULL), ('c', 2, 'blocks', 10)")
+    con.execute(
+        "INSERT INTO player_season_metric VALUES ('c', 1, 'shots', 50), ('c', 2, 'shots', NULL), ('c', 2, 'blocks', 10)"
+    )
     con.close()
     assert sdata.load_ranked_groups(path, "c") == {"shots": {"ST"}, "blocks": {"CB"}}
 

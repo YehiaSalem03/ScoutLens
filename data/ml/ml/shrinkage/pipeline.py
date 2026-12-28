@@ -4,6 +4,7 @@ The test that matters: fit on one half of every player's matches, predict the ot
 estimate that does not beat the raw rate out of sample would be decoration. One season is enough
 for it, because the two halves are interleaved in time.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -31,11 +32,7 @@ def build_specs(counts: pd.DataFrame, cfg: dict[str, Any]) -> list[Spec]:
     unshrunk = set(cfg.get("unshrunk", []))
     skip = set(cfg["support"]) | set(rates) | unshrunk
     low = counts.groupby("metric_id")["total"].min()
-    specs = [
-        Spec(m, "normal" if low[m] < 0 else "gamma")
-        for m in sorted(low.index)
-        if m not in skip
-    ]
+    specs = [Spec(m, "normal" if low[m] < 0 else "gamma") for m in sorted(low.index) if m not in skip]
     specs += [Spec(r, "beta", num, den) for r, (num, den) in sorted(rates.items()) if r not in unshrunk]
     return specs
 
@@ -75,7 +72,11 @@ def fit_group(frame: pd.DataFrame, spec: Spec) -> dict[str, float] | None:
 
 
 def fit_priors(
-    matches: pd.DataFrame, counts: pd.DataFrame, specs: list[Spec], cfg: dict[str, Any], min_minutes: float | None = None
+    matches: pd.DataFrame,
+    counts: pd.DataFrame,
+    specs: list[Spec],
+    cfg: dict[str, Any],
+    min_minutes: float | None = None,
 ) -> dict[str, dict[str, Any]]:
     """{metric_id: {family, groups: {group: params + n}}} fitted on players with enough minutes.
 
@@ -101,9 +102,13 @@ def fit_priors(
 
 def posterior(spec: Spec, params: dict[str, float], frame: pd.DataFrame, level: float) -> core.Posterior:
     if spec.family == "gamma":
-        return core.gamma_posterior(params["alpha"], params["beta"], params["phi"], frame["y"].to_numpy(), frame["e"].to_numpy(), level)
+        return core.gamma_posterior(
+            params["alpha"], params["beta"], params["phi"], frame["y"].to_numpy(), frame["e"].to_numpy(), level
+        )
     if spec.family == "beta":
-        return core.beta_posterior(params["a"], params["b"], params["deff"], frame["k"].to_numpy(), frame["n"].to_numpy(), level)
+        return core.beta_posterior(
+            params["a"], params["b"], params["deff"], frame["k"].to_numpy(), frame["n"].to_numpy(), level
+        )
     return core.normal_posterior(params["mu"], params["tau2"], frame["r"].to_numpy(), frame["s2"].to_numpy(), level)
 
 
@@ -124,14 +129,26 @@ def predictive_coverage(
     z = float(stats.norm.ppf(1 - (1 - level) / 2))
     if spec.family == "gamma":
         lo, hi = core.gamma_predictive_interval(
-            params["alpha"], params["beta"], params["phi"], train["y"].to_numpy(), train["e"].to_numpy(), test["e"].to_numpy(), level
+            params["alpha"],
+            params["beta"],
+            params["phi"],
+            train["y"].to_numpy(),
+            train["e"].to_numpy(),
+            test["e"].to_numpy(),
+            level,
         )
         y = test["y"].to_numpy()
         # A count interval is discrete, so a value on its edge counts as inside (this slightly over-covers).
         return (y >= lo) & (y <= hi), (hi - lo) / test["e"].to_numpy()
     if spec.family == "beta":
         lo, hi = core.beta_predictive_interval(
-            params["a"], params["b"], params["deff"], train["k"].to_numpy(), train["n"].to_numpy(), test["n"].to_numpy(), level
+            params["a"],
+            params["b"],
+            params["deff"],
+            train["k"].to_numpy(),
+            train["n"].to_numpy(),
+            test["n"].to_numpy(),
+            level,
         )
         k = test["k"].to_numpy()
         return (k >= lo) & (k <= hi), 100.0 * (hi - lo) / test["n"].to_numpy()
@@ -146,7 +163,9 @@ def _weighted_gain(raw_err: np.ndarray, shr_err: np.ndarray, idx: np.ndarray) ->
     return 1.0 - float(shr_err[idx].sum() / raw_err[idx].sum())
 
 
-def _bootstrap_gain(raw_err: np.ndarray, shr_err: np.ndarray, n_boot: int, seed: int) -> tuple[float, float, np.ndarray]:
+def _bootstrap_gain(
+    raw_err: np.ndarray, shr_err: np.ndarray, n_boot: int, seed: int
+) -> tuple[float, float, np.ndarray]:
     rng = np.random.default_rng(seed)
     n = len(raw_err)
     draws = np.empty(n_boot)
@@ -221,7 +240,12 @@ def evaluate_halves(
             tr_cols = [c for c in sel.columns if not c.endswith("_te") and c != "player_id"]
             te_cols = [c for c in sel.columns if c.endswith("_te")]
             tr_part = sel[["player_id", *tr_cols]].reset_index(drop=True)
-            te_part = sel[te_cols].rename(columns=lambda c: c[:-3]).assign(player_id=sel["player_id"].to_numpy()).reset_index(drop=True)
+            te_part = (
+                sel[te_cols]
+                .rename(columns=lambda c: c[:-3])
+                .assign(player_id=sel["player_id"].to_numpy())
+                .reset_index(drop=True)
+            )
             post = posterior(spec, params, tr_part, level)
             target = raw_value(spec, te_part)
             w = weight(spec, te_part)
@@ -253,11 +277,20 @@ def evaluate_halves(
                 "coverage": float(cov.mean()),
                 "median_width": float(np.median(np.concatenate(widths))),
                 **_ranked_score(
-                    re_, se_, cov, np.isin(np.concatenate(scored_groups), sorted((ranked or {}).get(spec.metric_id, ()))), ev
+                    re_,
+                    se_,
+                    cov,
+                    np.isin(np.concatenate(scored_groups), sorted((ranked or {}).get(spec.metric_id, ()))),
+                    ev,
                 ),
             }
         )
-        fits[spec.metric_id] = (spec, groups, pd.concat(used_tr, ignore_index=True), pd.concat(used_te, ignore_index=True))
+        fits[spec.metric_id] = (
+            spec,
+            groups,
+            pd.concat(used_tr, ignore_index=True),
+            pd.concat(used_te, ignore_index=True),
+        )
 
     gains = np.array([r["gain"] for r in rows])
     macro = np.mean(np.vstack(macro_draws), axis=0)

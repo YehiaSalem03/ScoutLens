@@ -10,6 +10,7 @@ the roles predict nothing that can be scored this way, so they are described sid
 This runs after the frozen build is finished and nothing here goes back into it. Model-level figures only: no player
 appears in the output.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -47,7 +48,11 @@ def predict_logistic(model: Mapping[str, Any], features: np.ndarray) -> np.ndarr
 
 
 def score_pair(
-    y: np.ndarray, preds: dict[str, np.ndarray], groups: np.ndarray, n_boot: int, seed: int,
+    y: np.ndarray,
+    preds: dict[str, np.ndarray],
+    groups: np.ndarray,
+    n_boot: int,
+    seed: int,
     metrics: Mapping[str, MetricFn] | None = None,
 ) -> dict[str, Any]:
     """Both versions on the same rows: point, interval, and frozen minus full season on shared resamples of matches."""
@@ -81,8 +86,11 @@ def compare_xg(shots: pd.DataFrame, exports: dict[str, Path]) -> dict[str, Any]:
     models = {name: read_json(folder / "xg" / "coefficients.json") for name, folder in exports.items()}
     preds = {name: predict_logistic(m, encode(rows, m["spec"])) for name, m in models.items()}
     out = score_pair(
-        rows["is_goal"].to_numpy().astype(int), {**preds, "statsbomb_xg": rows["xg_statsbomb"].to_numpy(dtype=float)},
-        rows["match_id"].to_numpy(), cfg["n_boot"], cfg["seed"],
+        rows["is_goal"].to_numpy().astype(int),
+        {**preds, "statsbomb_xg": rows["xg_statsbomb"].to_numpy(dtype=float)},
+        rows["match_id"].to_numpy(),
+        cfg["n_boot"],
+        cfg["seed"],
     )
     out["penalty_xg"] = {name: m["penalty_xg"]["value"] for name, m in models.items()}
     return out
@@ -94,7 +102,9 @@ def compare_xgot(shots: pd.DataFrame, exports: dict[str, Path]) -> dict[str, Any
     models = {name: read_json(folder / "xgot" / "coefficients.json") for name, folder in exports.items()}
     preds = {name: predict_logistic(m, encode_xgot(rows, m["spec"])) for name, m in models.items()}
     boot = cfg["bootstrap"]
-    return score_pair(rows["is_goal"].to_numpy().astype(int), preds, rows["match_id"].to_numpy(), boot["n_boot"], boot["seed"])
+    return score_pair(
+        rows["is_goal"].to_numpy().astype(int), preds, rows["match_id"].to_numpy(), boot["n_boot"], boot["seed"]
+    )
 
 
 def vaep_probabilities(folder: Path, target: str, x: np.ndarray, match_id: np.ndarray) -> np.ndarray:
@@ -118,8 +128,12 @@ def compare_vaep(events: pd.DataFrame, penalties: set[str], exports: dict[str, P
     boot = cfg["bootstrap"]
     return {
         target: score_pair(
-            y, {name: vaep_probabilities(folder / "vaep", target, x, groups) for name, folder in exports.items()},
-            groups, boot["n_boot"], boot["seed"], VAEP_METRICS,
+            y,
+            {name: vaep_probabilities(folder / "vaep", target, x, groups) for name, folder in exports.items()},
+            groups,
+            boot["n_boot"],
+            boot["seed"],
+            VAEP_METRICS,
         )
         for target, y in labels.items()
     }
@@ -171,7 +185,10 @@ def describe_similarity(reports: dict[str, Path]) -> dict[str, Any]:
             "min_half_minutes": s["min_half_minutes"],
             "chance_recall5": s["evaluation"]["chance"]["recall@5"],
             "recall": [
-                {k: r[k] for k in ("min_half_minutes", "n_players", "baseline_recall5", "shipped_recall5", "paired_recall5")}
+                {
+                    k: r[k]
+                    for k in ("min_half_minutes", "n_players", "baseline_recall5", "shipped_recall5", "paired_recall5")
+                }
                 for r in s["sensitivity"]
             ],
         }
@@ -219,9 +236,11 @@ def build_comparison(frozen: Path, build: Path, freeze: str) -> dict[str, Any]:
 def render(c: dict[str, Any]) -> str:
     """The scored part as a Markdown table; the rest is in the JSON."""
     scored = c["scored_on_unseen_matches"]
-    blocks = [("xG", scored["xg"]), ("xGOT", scored["xgot"]),
-              *((f"VAEP {t}", b) for t, b in scored["vaep"].items())]
-    out = ["| Model | Rows | Matches | Metric | Frozen | Full season | Frozen minus full [95%] |", "|---|---|---|---|---|---|---|"]
+    blocks = [("xG", scored["xg"]), ("xGOT", scored["xgot"]), *((f"VAEP {t}", b) for t, b in scored["vaep"].items())]
+    out = [
+        "| Model | Rows | Matches | Metric | Frozen | Full season | Frozen minus full [95%] |",
+        "|---|---|---|---|---|---|---|",
+    ]
     for name, b in blocks:
         for d in b["frozen_minus_full"]:
             values = [b["scores"][v][d["metric"]]["estimate"] for v in (FROZEN, FULL)]
@@ -230,8 +249,11 @@ def render(c: dict[str, Any]) -> str:
                 f"| {d['estimate']:+.5f} [{d['lo']:+.5f}, {d['hi']:+.5f}] |"
             )
     xt = c["xt"]
-    out += ["", f"xT grid: correlation {xt['correlation']:.4f}, mean cell difference {xt['mean_absolute_difference']:.4f}, "
-                f"largest {xt['largest_difference']:.4f}."]
+    out += [
+        "",
+        f"xT grid: correlation {xt['correlation']:.4f}, mean cell difference {xt['mean_absolute_difference']:.4f}, "
+        f"largest {xt['largest_difference']:.4f}.",
+    ]
     return "\n".join(out)
 
 

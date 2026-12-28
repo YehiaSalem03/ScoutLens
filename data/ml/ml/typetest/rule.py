@@ -3,6 +3,7 @@
 Design position: the one difference is that a type score is rounded to 6 decimals before ordering (PROTOCOL.md
 section 6). Both copies are tested against the same invented players.
 """
+
 from __future__ import annotations
 
 import math
@@ -57,8 +58,11 @@ def shortlist(
             held = best.get(player["player_id"])
             if held is None or place < held["place"] or (place == held["place"] and score > held["score"]):
                 best[player["player_id"]] = {
-                    "player_id": player["player_id"], "type_id": player_type["id"], "place": place,
-                    "score": score, "minutes": player["minutes"],
+                    "player_id": player["player_id"],
+                    "type_id": player_type["id"],
+                    "place": place,
+                    "score": score,
+                    "minutes": player["minutes"],
                 }
     ordered = sorted(best.values(), key=lambda p: (p["place"], -p["score"], -p["minutes"], p["player_id"]))
     return [{k: p[k] for k in ("player_id", "type_id", "place", "score")} for p in ordered[: max(0, limit)]]

@@ -6,6 +6,7 @@ baseline plus position and player effects. They sample it with MCMC; here it is 
 because PyMC needs a C compiler that this machine does not have and the quadrature is exact in one dimension.
 The player posterior is then a closed-form weighted sum over the same nodes, so it has a proper interval.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -29,7 +30,9 @@ class Fit:
     nll: float
 
 
-def _prepare(shots: pd.DataFrame, groups: list[str]) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+def _prepare(
+    shots: pd.DataFrame, groups: list[str]
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     s = shots.sort_values("player_id", kind="stable")
     base = logit(np.clip(s["xg"].to_numpy(dtype=float), EPS, 1 - EPS))
     y = s["is_goal"].to_numpy(dtype=float)
@@ -39,7 +42,9 @@ def _prepare(shots: pd.DataFrame, groups: list[str]) -> tuple[np.ndarray, np.nda
     return base, y, gi, starts, pid[starts]
 
 
-def _player_loglik(base: np.ndarray, y: np.ndarray, gi: np.ndarray, starts: np.ndarray, delta: np.ndarray, tau: float) -> np.ndarray:
+def _player_loglik(
+    base: np.ndarray, y: np.ndarray, gi: np.ndarray, starts: np.ndarray, delta: np.ndarray, tau: float
+) -> np.ndarray:
     eta = base[:, None] + delta[gi][:, None] + tau * _NODES[None, :]
     ll = y[:, None] * eta - np.logaddexp(0.0, eta)
     return np.add.reduceat(ll, starts, axis=0)  # (players, nodes)
@@ -55,7 +60,9 @@ def fit_model(shots: pd.DataFrame, groups: list[str] | None = None, start: np.nd
         return float(-logsumexp(lp + _LOGW[None, :], axis=1).sum())
 
     start = np.r_[np.zeros(len(groups)), np.log(0.2)] if start is None else start
-    res = optimize.minimize(nll, start, method="L-BFGS-B", bounds=[(-3, 3)] * len(groups) + [(-6, 1)], options={"ftol": 1e-9})
+    res = optimize.minimize(
+        nll, start, method="L-BFGS-B", bounds=[(-3, 3)] * len(groups) + [(-6, 1)], options={"ftol": 1e-9}
+    )
     return Fit(groups, res.x[:-1], float(np.exp(res.x[-1])), float(res.fun))
 
 
@@ -79,7 +86,9 @@ def player_posterior(shots: pd.DataFrame, fit: Fit, level: float = 0.8) -> pd.Da
 def predict(shots: pd.DataFrame, fit: Fit, effects: pd.DataFrame | None) -> np.ndarray:
     """P(goal) with the position offset, and the player effect when one is known (unseen players get 0)."""
     gmap = {g: i for i, g in enumerate(fit.groups)}
-    eta = logit(np.clip(shots["xg"].to_numpy(dtype=float), EPS, 1 - EPS)) + fit.delta[shots["group"].map(gmap).to_numpy()]
+    eta = (
+        logit(np.clip(shots["xg"].to_numpy(dtype=float), EPS, 1 - EPS)) + fit.delta[shots["group"].map(gmap).to_numpy()]
+    )
     if effects is not None:
         eta = eta + shots["player_id"].map(effects.set_index("player_id")["mean"]).fillna(0.0).to_numpy()
     return np.asarray(expit(eta))

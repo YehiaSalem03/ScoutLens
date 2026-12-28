@@ -8,6 +8,7 @@ Design position: every database is opened read-only. The frozen build supplies e
 full-season one supplies only matches on or after the freeze date. The rules are constants (rules.py), so there is no
 option that changes a result. --check runs everything and shows sizes only.
 """
+
 from __future__ import annotations
 
 import argparse

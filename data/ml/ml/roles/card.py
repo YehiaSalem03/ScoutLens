@@ -1,4 +1,5 @@
 """The roles stability report: reports/roles/metrics.json and model_card.md (aggregates only, no players)."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -16,20 +17,36 @@ def build_card(summary: dict[str, Any]) -> str:
     groups = summary["groups"]
     stab = [
         [
-            g, r["n"], r["k"], f"{r['silhouette']:.2f}", _ari(r["subsample"]["ari"]),
-            f"{100 * r['subsample']['k_same_share']:.0f}%", _ari((r["null"] or {}).get("ari")), f"{r['seed']['mean']:.2f}",
+            g,
+            r["n"],
+            r["k"],
+            f"{r['silhouette']:.2f}",
+            _ari(r["subsample"]["ari"]),
+            f"{100 * r['subsample']['k_same_share']:.0f}%",
+            _ari((r["null"] or {}).get("ari")),
+            f"{r['seed']['mean']:.2f}",
         ]
         for g, r in groups.items()
     ]
     soft = [
         [
-            g, f"{r['soft']['mean_top_share']:.2f}", f"{100 * r['soft']['mixed_share']:.0f}%", f"{100 * r['soft']['secondary_share']:.0f}%",
-            f"{r['soft']['agreement_with_kmeans']:.2f}", f"{r['soft']['ari_with_kmeans']:.2f}", r["soft"]["bic_best_k"],
+            g,
+            f"{r['soft']['mean_top_share']:.2f}",
+            f"{100 * r['soft']['mixed_share']:.0f}%",
+            f"{100 * r['soft']['secondary_share']:.0f}%",
+            f"{r['soft']['agreement_with_kmeans']:.2f}",
+            f"{r['soft']['ari_with_kmeans']:.2f}",
+            r["soft"]["bic_best_k"],
         ]
         for g, r in groups.items()
     ]
     drift = [
-        [g, (r.get("drift") or {}).get("committed_k", "n/a"), r["k"], f"{r['drift']['ari']:.2f}" if r.get("drift") else "n/a"]
+        [
+            g,
+            (r.get("drift") or {}).get("committed_k", "n/a"),
+            r["k"],
+            f"{r['drift']['ari']:.2f}" if r.get("drift") else "n/a",
+        ]
         for g, r in groups.items()
     ]
     gm = summary["config"]["gmm"]
@@ -73,7 +90,15 @@ def build_card(summary: dict[str, Any]) -> str:
                 {
                     "heading": "Soft membership (Gaussian mixture)",
                     "note": f"'Top share' is the mean membership of a player's best role. 'Mixed' is the share of players whose best role gets under {int(100 * gm['ambiguous_below'])}%; 'secondary' the share with a second role at {int(100 * gm['secondary_at_least'])}% or more. The BIC column is the k the mixture itself prefers.",
-                    "header": ["Group", "Top share", "Mixed", "Secondary", "Agrees with k-means", "ARI vs k-means", "BIC k"],
+                    "header": [
+                        "Group",
+                        "Top share",
+                        "Mixed",
+                        "Secondary",
+                        "Agrees with k-means",
+                        "ARI vs k-means",
+                        "BIC k",
+                    ],
                     "rows": soft,
                 },
             ],
