@@ -2,7 +2,7 @@
  * The player-metric catalog: which metrics exist, which way is "good", and which
  * position groups each applies to (docs/METRICS.md is the prose spec).
  *
- * Design position: the pipeline computes from this list and the API/web read it, so a
+ * The pipeline computes from this list and the API/web read it, so a
  * metric cannot be added to one side only. Polarity carries a provenance string, like a
  * tunable: "fouls are bad" is a judgement, and an unexplained one is how highlights end
  * up praising a player for losing the ball. This file is import-free on purpose: the

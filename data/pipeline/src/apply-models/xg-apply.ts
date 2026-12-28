@@ -1,7 +1,7 @@
 /**
  * Fills `shots.xg` with our own model's value for every shot.
  *
- * Design position: the model that ships is whichever the trainer's manifest names (logistic
+ * The model that ships is whichever the trainer's manifest names (logistic
  * regression via coefficients, or XGBoost via ONNX). Both read the same encoded features
  * (xg.ts), and the model id goes into `meta.xg_model_id` so a retrain invalidates caches.
  * xG is computed once here and stored: the API never loads a model.

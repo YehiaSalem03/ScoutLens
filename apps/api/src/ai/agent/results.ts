@@ -1,7 +1,7 @@
 /**
  * One tool call's result, as the parts of a turn that write from it without a model read it.
  *
- * Design position: every tool, the five data tools and the ones that build cards, leaves the same
+ * Every tool, the five data tools and the ones that build cards, leaves the same
  * shape behind, so the computed summary, the attached table and the caveats do not care which one
  * ran. Figures stay `Figure`s here; they are numbered only when a model is shown them.
  */

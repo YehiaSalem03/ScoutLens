@@ -1,7 +1,7 @@
 /**
  * Checks a freely written answer against the figures it cites.
  *
- * Design position: the model may word things as it likes, so everything that can be wrong is read
+ * The model may word things as it likes, so everything that can be wrong is read
  * back out of the prose. Each number belongs to the citation that follows it, not to any citation
  * on the line, which is what catches two players' figures swapped. Each problem is tied to its
  * line, so one bad bullet can be dropped without losing the answer. The older `validate` still

@@ -2,7 +2,7 @@
  * The position ratings: which stats rate a centre-back, a holding midfielder (6) and a box-to-box or
  * playmaking midfielder (8), and how much each counts.
  *
- * Design position: the weights are football judgement, fixed before the real build and not fitted to any
+ * The weights are football judgement, fixed before the real build and not fitted to any
  * result, so each one carries its reason. They live only here. The pipeline reads this file by relative
  * path under plain Node, so it may import types only.
  */

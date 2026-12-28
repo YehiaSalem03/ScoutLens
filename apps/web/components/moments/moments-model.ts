@@ -1,7 +1,7 @@
 /**
  * What the moments screen says and where it puts the step discs.
  *
- * Design position: pure, so every sentence is tested without a browser. A sentence is a list of
+ * Pure, so every sentence is tested without a browser. A sentence is a list of
  * words and people rather than one string, so each name can link to its profile. All wording is in
  * strings.ts; nothing here is written from anything but the events the API returned.
  */

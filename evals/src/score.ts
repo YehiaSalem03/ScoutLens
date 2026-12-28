@@ -1,7 +1,7 @@
 /**
  * Eval scoring (PLAN section 10): pure functions over recorded runs, so the gate itself is tested.
  *
- * Design position: the invented-number check is INDEPENDENT of the validator that ran inside the
+ * The invented-number check is INDEPENDENT of the validator that ran inside the
  * loop. It re-reads the delivered template with its own digit, number-word and name checks and
  * re-renders it from the public facts; if the loop's gates ever regress, this catches what they
  * let through. Only AI-written text is judged: a deterministic fallback is computed, not written

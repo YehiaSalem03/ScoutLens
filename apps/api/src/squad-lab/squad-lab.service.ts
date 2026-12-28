@@ -1,7 +1,7 @@
 /**
  * Squad lab reads: the lineup a team's slots are drawn from, and the deterministic what-if.
  *
- * Design position: no model, no LLM. The what-if reads three per-90 metric rows per player and,
+ * No model, no LLM. The what-if reads three per-90 metric rows per player and,
  * for the range only, the player's per-match shots; everything else is the formula in
  * `contribution.ts`. A question the data cannot answer (unknown minutes, same player, xG model not
  * applied) is a 200 with `available: false` and a reason, not an error: the panel shows the reason.

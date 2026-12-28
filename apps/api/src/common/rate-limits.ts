@@ -1,7 +1,7 @@
 /**
  * The two request limits, both counted per client address.
  *
- * Design position: `default` counts a minute. The web server renders every page from one address,
+ * `default` counts a minute. The web server renders every page from one address,
  * so behind a proxy its own requests (no X-Forwarded-For) get a much larger limit than a
  * visitor's. `aiDay` counts the questions a person asks the AI: one count over every marked
  * route, so switching route does not buy more. The throttler checks the shorter window first, so

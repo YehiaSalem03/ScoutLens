@@ -2,7 +2,7 @@
  * The demo clip's sound effects, made from arithmetic: a cue sheet in, a WAV file out. The app
  * itself makes no sound, so these exist only in the recording.
  *
- * Design position: nothing is sampled or downloaded, so there is no licence to keep. Each sound
+ * Nothing is sampled or downloaded, so there is no licence to keep. Each sound
  * is tied to one thing the viewer sees land, and the noise is seeded, so the same cue sheet always
  * gives the same file.
  */

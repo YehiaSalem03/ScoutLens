@@ -8,7 +8,7 @@
  *     --skip-axe
  *     --keep-raw              keep each Lighthouse report in <out.json>.raw/
  *
- * Design position: every run is stored in run order and none is dropped, so the medians can be
+ * Every run is stored in run order and none is dropped, so the medians can be
  * checked against their spread. Lighthouse figures move with the machine: compare two files only
  * when their benchmark_index is close.
  */

@@ -1,6 +1,6 @@
 """Moves and shots for the xT fit, read from OUR Parquet (one source of truth; no statsbombpy).
 
-Design position: a move is a Pass or a Carry. A pass succeeds only when its outcome is
+A move is a Pass or a Carry. A pass succeeds only when its outcome is
 `Complete`; a carry has no failure outcome in StatsBomb data, so it always succeeds. Moves
 missing a start or end coordinate are dropped (they cannot be placed in a cell). Penalties
 are left out of the shots: a penalty is awarded by a foul, not reached by moving the ball

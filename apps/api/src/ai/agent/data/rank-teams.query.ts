@@ -1,7 +1,7 @@
 /**
  * The league order on one team measure, for `rank_teams`.
  *
- * Design position: where the build stored a league rank it is the rank shown, so the chat and the
+ * Where the build stored a league rank it is the rank shown, so the chat and the
  * team pages agree; the rest are ranked here from the same columns, level teams sharing a place.
  */
 import type { Db } from '../../../data/duckdb.service';

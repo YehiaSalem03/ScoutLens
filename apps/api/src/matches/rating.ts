@@ -1,7 +1,7 @@
 /**
  * The ScoutLens match rating: a transparent 0-10 score for one player in one match.
  *
- * Design position: a pure function over the match counts the stats endpoint already holds, so
+ * A pure function over the match counts the stats endpoint already holds, so
  * every point is hand-checkable. It starts at a base (6.0), adds weighted components, and
  * returns the components next to the result so a screen can show "how this was built". The
  * weights depend on the position group (TUNABLES.match.rating.weights); they are a design

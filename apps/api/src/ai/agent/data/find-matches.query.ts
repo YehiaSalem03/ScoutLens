@@ -1,7 +1,7 @@
 /**
  * A team's matches, or one match, for `find_matches`.
  *
- * Design position: the totals are always added up from the rows returned, so a total can never
+ * The totals are always added up from the rows returned, so a total can never
  * describe different matches from the ones listed. Who scored and who stood out is read only for
  * one or two matches, which keeps a longer list short.
  */

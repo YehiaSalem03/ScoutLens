@@ -1,7 +1,7 @@
 /**
  * Pipeline CLI: `node src/cli.ts <fetch|standardise|build|check> [--scope=<name>]`.
  *
- * Design position: the scope comes from `--scope`, else `DATA_SCOPE`, else the small
+ * The scope comes from `--scope`, else `DATA_SCOPE`, else the small
  * default (pl1516); a typo is an error, never a silent fallback (config/scopes.ts).
  * `build` runs the whole chain (fetch, standardise, DuckDB) because every step is
  * idempotent and cheap when nothing changed; `--offline` skips the network and works

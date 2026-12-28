@@ -1,7 +1,7 @@
 /**
  * Saved answers: a checked answer to a first question is kept on this machine and given again.
  *
- * Design position: the strong models allow few requests a day, and the same opening questions come
+ * The strong models allow few requests a day, and the same opening questions come
  * back. The key holds everything that reaches the model (the question, the persona, the page, the
  * card) plus the data version and the answer version, so a saved answer cannot go stale. Only
  * answers that passed the check are kept, and only to a first question, because a later one depends

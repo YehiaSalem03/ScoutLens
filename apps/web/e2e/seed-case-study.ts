@@ -2,7 +2,7 @@
  * Writes the invented case study (test/case-study.ts) into the fixture database, which holds no
  * results of its own. Playwright runs it after building that database.
  *
- * Design position: it fills `data/build/fixture-a` and nothing else, so an invented result can
+ * It fills `data/build/fixture-a` and nothing else, so an invented result can
  * never land in a real build. Node runs this file as it is, hence the `.ts` import and DuckDB
  * loaded from the pipeline package, as scripts/compare-db.mjs does.
  */

@@ -1,7 +1,7 @@
 /**
  * The formation the squad lab draws: one fixed 4-2-3-1.
  *
- * Design position: StatsBomb lineups give positions per spell, not a formation, and a team's
+ * StatsBomb lineups give positions per spell, not a formation, and a team's
  * shape changes match to match, so inferring one would invent a fact. A fixed slot layout keyed
  * by position group is a display convention, and the lineup says so in its caveats. The occupant
  * of each slot is the team's n-th player in that group by minutes.

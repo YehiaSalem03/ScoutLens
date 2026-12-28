@@ -1,7 +1,7 @@
 /**
  * Minutes played, derived from a lineup's `positions[]` spells.
  *
- * Design position: minutes are ELAPSED PLAY TIME, so a spell that crosses half time
+ * Minutes are ELAPSED PLAY TIME, so a spell that crosses half time
  * must include first-half stoppage time, and a player who finishes the match must
  * include second-half stoppage. A naive `to - from` on the clock string loses both
  * (a full-match player would get 90.0 instead of the real 95.8). Each period's real

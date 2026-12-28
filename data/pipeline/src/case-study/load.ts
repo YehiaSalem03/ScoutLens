@@ -1,7 +1,7 @@
 /**
  * The case study results file and the four tables it fills (docs/case-study/PROTOCOL.md).
  *
- * Design position: the results are made once, by `pnpm data:case-study`, against one build. A later build loads
+ * The results are made once, by `pnpm data:case-study`, against one build. A later build loads
  * them only while it has the same matches, pipeline and VAEP model; otherwise the tables stay empty, so the app
  * never shows figures that no longer describe its data. Player names are not stored: the API joins them.
  */

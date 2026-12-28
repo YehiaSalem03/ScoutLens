@@ -1,7 +1,7 @@
 /**
  * Fact registry types: how a model is allowed to mention a figure or a name.
  *
- * Design position: a model never types a number or a proper name. It writes
+ * A model never types a number or a proper name. It writes
  * `{f12}`, and the server substitutes the fact's `display`. A fact binds the
  * value, the entity it belongs to and the evidence it came from, which closes
  * the gap a numeric-only check leaves open (a real number attached to the

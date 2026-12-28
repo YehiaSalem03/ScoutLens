@@ -1,7 +1,7 @@
 /**
  * Position groups (docs/PLAN.md s9): GK, CB, FB (incl. wing backs), DM_CM, AM_W, ST.
  *
- * Design position: a player's group for a season is the MODE BY MINUTES of the
+ * A player's group for a season is the MODE BY MINUTES of the
  * groups he played in, never the first listed position (trap 5): a winger moved to
  * full back for 60 minutes is a full back that day. The same function is used per
  * match here and per season by the player metrics later.

@@ -55,7 +55,7 @@ const MAX_DASHBOARDS = 50;
  * Resolves a card, builds its fact registry, and runs the grounded pipeline behind a cache and a
  * concurrency limit.
  *
- * Design position: the card is rebuilt server-side from (view, id, comp, window), never accepted
+ * The card is rebuilt server-side from (view, id, comp, window), never accepted
  * from the client. A client-supplied payload would let anyone have the model "narrate" figures
  * nobody computed, and the Corpus gate would then bless them against that same forged payload.
  * Dashboards are memoised per data version (a small bounded map) so a page asking for eight

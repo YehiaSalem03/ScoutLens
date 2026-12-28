@@ -1,7 +1,7 @@
 /**
  * Response cache: in-memory LRU plus ETag.
  *
- * Design position (PLAN.md D14): data is read-only and `data_version` changes only on redeploy,
+ * Data is read-only and `data_version` changes only on redeploy,
  * so one instance needs no Redis. The key is `${dataVersion}:${path}:${hash(query)}`, so a
  * redeploy invalidates everything by construction, and the ETag `"<data_version>-<hash>"` lets a
  * client revalidate for free. Only successful bodies are cached; an error is never stored.

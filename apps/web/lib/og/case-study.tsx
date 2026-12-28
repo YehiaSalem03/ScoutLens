@@ -3,7 +3,7 @@
  * combined list beside the finds as magnets. Without: the question and one-line answer beside the
  * finished season board.
  *
- * Design position: the words and figures are the page's own, and the board is the same still the
+ * The words and figures are the page's own, and the board is the same still the
  * Home band draws (geometry.ts through `stillBoard`), so the picture cannot say other than the
  * page. Satori draws no text inside an
  * SVG and resolves no gradient by url, so the shapes are plain SVG and every word is a positioned

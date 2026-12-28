@@ -1,7 +1,7 @@
 /**
  * The position ratings as the chat's data tools show them.
  *
- * Design position: the scores and ranks are the stored rows the player page's Rating card reads, so
+ * The scores and ranks are the stored rows the player page's Rating card reads, so
  * the two cannot disagree. A midfield rating is ranked among the 6s or the 8s only, so every figure
  * names its pool. A rank in the group that is not the player's own has its own unit: it never
  * proves that the player is first at anything.

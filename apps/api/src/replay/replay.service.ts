@@ -1,7 +1,7 @@
 /**
  * Replay data access: loads one match, then builds its frames.
  *
- * Design position: the database is read once per connection and the frames are built in memory,
+ * The database is read once per connection and the frames are built in memory,
  * so a replay holds no database connection while it plays (a 90-minute stream at 1x would
  * otherwise pin one for 90 minutes). The clock timers it creates are counted so a leaked timer
  * is observable, which is what the abort test asserts on. Loading is apart from building because

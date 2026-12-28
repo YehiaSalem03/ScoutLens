@@ -6,7 +6,7 @@
  * passed in; positions and every word arrive as plain data (see pick-board-data.ts), so neither
  * the study nor the case study's copy is downloaded.
  *
- * Design position: each player has one button, moved by CSS between the flat place (from `lg`) and
+ * Each player has one button, moved by CSS between the flat place (from `lg`) and
  * the upright one, so a player on two lists stays put when the list changes.
  */
 import Link from 'next/link';

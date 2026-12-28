@@ -1,6 +1,6 @@
 """Cross-fit, evaluate and export VAEP. Aggregates only: nothing here writes an action or a player row.
 
-Design position: the two classifiers (P(score), P(concede)) are fitted once per fold on four fifths of the
+The two classifiers (P(score), P(concede)) are fitted once per fold on four fifths of the
 MATCHES and rate the matches of the fifth, so every action is valued by a model that never saw its match. The same
 five models per target are exported and the pipeline picks the fold of each match with the same rule, so the values
 in the product are out of fold too. Models are compared on the same folds and the same resampled matches.

@@ -2,7 +2,7 @@
  * The agent's two briefs: one for the model that looks things up and one for the model that writes,
  * with what the data can and cannot do.
  *
- * Design position: the looking-up model never writes the answer and the writing model never sees a
+ * The looking-up model never writes the answer and the writing model never sees a
  * tool, so each gets only the rules it can break. `DOMAIN_NOTES` come straight from the StatsBomb
  * findings traps (1 to 6) and the "what we cannot build" list, so the agent states data limits the
  * same way the rest of the product does. `CANNOT_ANSWER` is also enforced BEFORE any model call

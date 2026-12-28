@@ -1,7 +1,7 @@
 /**
  * The card envelope: the one shape every figure on every screen travels in.
  *
- * Design position: the envelope keeps the reference `to_dict` keys exactly, so
+ * The envelope keeps the reference `to_dict` keys exactly, so
  * the frontend has one renderer per `type` and every card answers the same
  * questions: what is this, does it have data, if not why not, what limits the
  * figures, and which date window did it respond to.

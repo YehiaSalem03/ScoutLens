@@ -1,7 +1,7 @@
 /**
  * Evidence packs: what moved, and how much of the move the named causes explain.
  *
- * Design position: a flagged step is only half an answer; "why" needs the contributors that
+ * A flagged step is only half an answer; "why" needs the contributors that
  * add up to it. When the named contributors explain less than half of the swing, the pack says
  * so in a caveat instead of letting the top cause stand in for the whole story (a caveat
  * qualifies the figures, it is never an insight). Pure functions: the DuckDB drill-downs

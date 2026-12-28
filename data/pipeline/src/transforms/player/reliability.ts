@@ -1,7 +1,7 @@
 /**
  * SQL for player_match_metric and metric_reliability (Q5).
  *
- * Design position: reliability is measured on the data itself. Each player's matches in a
+ * Reliability is measured on the data itself. Each player's matches in a
  * competition-season are split into odd and even halves by date, a per-90 (or rate) value is
  * computed per half, and the Pearson r across players says how much of the between-player
  * spread is stable rather than match-to-match noise. Spearman-Brown then turns that r into the

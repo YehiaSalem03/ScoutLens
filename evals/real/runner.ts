@@ -1,7 +1,7 @@
 /**
  * Asks the real-data questions, a few conversations at once, and keeps what it has.
  *
- * Design position: the free allowance is small, so every answer is appended as it arrives and a
+ * The free allowance is small, so every answer is appended as it arrives and a
  * later run asks only what is missing. A question the models could not be reached for is not an
  * answer and stays missing; a rejected answer is one, and counts against the run. Turns of one
  * conversation run in order, each with the earlier ones as history.

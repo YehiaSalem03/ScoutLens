@@ -1,7 +1,7 @@
 /**
  * Retry policy: retry what can recover, fail fast on what cannot.
  *
- * Design position: an invalid key, a model the account cannot use or a malformed request
+ * An invalid key, a model the account cannot use or a malformed request
  * fails identically every time, so retrying only delays the degrade-to-deterministic path
  * that is the whole point of the layer. 429 and 5xx (and connection errors, which carry no
  * status) are retried with exponential backoff. The SDK's own retries are off (maxRetries 0)

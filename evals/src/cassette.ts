@@ -1,7 +1,7 @@
 /**
  * Cassettes: recorded model replies keyed by a hash of the request.
  *
- * Design position: CI must exercise the real loop, tools, validator and renderer without a
+ * CI must exercise the real loop, tools, validator and renderer without a
  * network call or a key, so the only thing replaced is the model. A reply is looked up by the
  * hash of everything the model was shown (system brief, messages, tool names), which means any
  * change to the brief, a tool schema or a tool result changes the hash and the cassette goes

@@ -1,6 +1,6 @@
 """Game-state features from the last three actions (Decroos et al. 2019), and the match-to-fold rule.
 
-Design position: the state at action i is a_i, a_(i-1), a_(i-2), all put in the frame of a_i's team (a
+The state at action i is a_i, a_(i-1), a_(i-2), all put in the frame of a_i's team (a
 previous action by the other team is mirrored), plus the score and the clock at a_i. A match with fewer than
 three earlier actions repeats its first action. Everything is plain arithmetic on arrays so that the
 TypeScript port can match it to the last digit (data/pipeline/src/apply-models/vaep.ts).

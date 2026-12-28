@@ -1,7 +1,7 @@
 /**
  * Set pieces: the team page's card, and the shots and people behind it.
  *
- * Design position: the pipeline decides which restart a shot came from and ranks the teams
+ * The pipeline decides which restart a shot came from and ranks the teams
  * (docs/METRICS.md); nothing is recomputed here. The card holds only totals. The shot points,
  * targets and takers have their own endpoint, because a few hundred points would slow every
  * team page and would reach the AI commentary.

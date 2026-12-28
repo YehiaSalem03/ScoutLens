@@ -1,7 +1,7 @@
 /**
  * The buttons under an answer: the writer's checked question first, then questions built in code.
  *
- * Design position: a built follow-up is a fixed template filled with a name the answer actually
+ * A built follow-up is a fixed template filled with a name the answer actually
  * cited, so a button can only ask about something the user has just seen, and sending it runs the
  * normal chat path with every gate. The persona only orders the templates. A template that would
  * repeat what this turn already looked up is left out.

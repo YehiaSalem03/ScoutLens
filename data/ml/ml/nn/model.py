@@ -1,6 +1,6 @@
 """A small transformer over the last three actions and a context token. Needs torch (the optional `[dl]` group).
 
-Design position: the sequence is four tokens long, so attention is cheap and the whole model is about forty
+The sequence is four tokens long, so attention is cheap and the whole model is about forty
 thousand weights. The attention block is written out (not `nn.TransformerEncoderLayer`) so that the ONNX export is
 a plain graph without the library's inference fast path. Two logits come out of one shared trunk: P(score) and
 P(concede). The network is multi-task because the two labels describe the same game state.

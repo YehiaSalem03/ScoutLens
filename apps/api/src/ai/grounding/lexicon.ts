@@ -2,7 +2,7 @@
  * Word lists for validator rules 9 and 10: the evaluative and trend words a model may use only
  * when a cited fact backs them.
  *
- * Design position: a band or a trend is decided in code (`bandOf`, `trendOf`), so the words that
+ * A band or a trend is decided in code (`bandOf`, `trendOf`), so the words that
  * express them are a closed list here. A word absent from the list is not policed; a word on the
  * list needs a fact in the same sentence whose band or trend allows it. Raw direction words
  * (rose, fell, up, down) are left out on purpose: whether a rise is good depends on polarity, which

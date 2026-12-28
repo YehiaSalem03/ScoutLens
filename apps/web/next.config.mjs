@@ -1,5 +1,5 @@
 /**
- * Design position: the browser only ever talks to its own origin (`/api/*`), which Next rewrites
+ * The browser only ever talks to its own origin (`/api/*`), which Next rewrites
  * to the Nest API. That keeps CORS out of the browser path and lets one Compose network name
  * (`http://api:3001`) serve both server components and client fetches.
  *

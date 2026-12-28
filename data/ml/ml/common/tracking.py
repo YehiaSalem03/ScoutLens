@@ -1,6 +1,6 @@
 """Experiment tracking with MLflow, into a local file store that git ignores.
 
-Design position: tracking is a convenience for the person running the models, never a
+Tracking is a convenience for the person running the models, never a
 requirement. When mlflow is not installed, or SCOUTLENS_NO_TRACKING is set, every call is a
 no-op, so tests and CI run the same code path without it. Only summary tables are committed
 (the model cards); `data/ml/mlruns/` is gitignored.

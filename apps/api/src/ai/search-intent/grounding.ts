@@ -2,7 +2,7 @@
  * Grounding for the description search: what of a model's (or the rules') answer may reach the
  * filters.
  *
- * Design position: the scout typed the numbers, so only numbers the scout typed can become a
+ * The scout typed the numbers, so only numbers the scout typed can become a
  * filter. A number the model adds on its own ("under 24" is fine, "at least 80th percentile" out of
  * thin air is not) is dropped and listed in the notes. The one exception is a preset's own defaults,
  * which are ScoutLens's published recipe. Metric ids are checked with the same rules as the search

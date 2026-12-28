@@ -1,7 +1,7 @@
 /**
  * Thresholds the player transforms read, taken from the shared tunables.
  *
- * Design position: the pipeline runs under plain Node, which cannot resolve the shared
+ * The pipeline runs under plain Node, which cannot resolve the shared
  * package's extensionless imports, so it imports the two import-free source files
  * (tunables, metrics-catalog) by relative path. That keeps one source of truth for every
  * threshold; the Docker image must copy packages/shared/src/{tunables,metrics-catalog}.ts.

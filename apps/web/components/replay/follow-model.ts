@@ -1,7 +1,7 @@
 /**
  * Followed-player and player-table figures, counted in the browser from the frames received.
  *
- * Design position: the stream sends one event per frame and the browser keeps them all, so a
+ * The stream sends one event per frame and the browser keeps them all, so a
  * player's running totals are a pure function of "the frames up to the cursor". That makes them
  * right when the replay is paused, scrubbed or at full time, and when the followed set changes:
  * nothing is asked of the server and nothing is lost by reconnecting. The rating mirrors the

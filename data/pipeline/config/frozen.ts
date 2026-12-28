@@ -2,7 +2,7 @@
  * Settings of the frozen build: a second copy of the app whose fitted and computed values come only from
  * Premier League 2015/16 matches before 2016-01-01.
  *
- * Design position: every value is fixed by docs/case-study/PROTOCOL.md section 2, written before any result was
+ * Every value is fixed by docs/case-study/PROTOCOL.md section 2, written before any result was
  * seen, so none of them is a tunable. The app's own thresholds stay in packages/shared/src/tunables.ts.
  */
 import type { PositionGroupId } from '../../../packages/shared/src/metrics-catalog.ts';

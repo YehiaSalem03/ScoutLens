@@ -1,7 +1,7 @@
 /**
  * Wikidata SPARQL client: HOW the query is sent (POST, retry, polite gap).
  *
- * Design position: the public endpoint answers 429 under load and 5xx on a slow query,
+ * The public endpoint answers 429 under load and 5xx on a slow query,
  * both transient, so those back off and retry (honouring Retry-After). A 400 means OUR
  * query is malformed and retrying cannot fix it, so it fails fast with the server's
  * message. Wikidata's user-agent policy asks automated clients to identify themselves;

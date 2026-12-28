@@ -1,7 +1,7 @@
 /**
  * StatsBomb Open Data (events v4 / lineups / matches) to the standardised shapes.
  *
- * Design position: one pure function per match, no I/O, so the whole mapping is
+ * One pure function per match, no I/O, so the whole mapping is
  * testable on the synthetic fixtures. Every field that StatsBomb encodes by
  * absence goes through coerce.ts, where the "unknown vs false" choice is explicit:
  *   - pass outcome absent        -> 'Complete' (outcome is present only on failure, by spec)

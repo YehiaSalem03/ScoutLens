@@ -1,7 +1,7 @@
 /**
  * Decides whether a replay stream may open, and loads what it will play.
  *
- * Design position: this is a guard, not the start of the handler, because the app's global
+ * This is a guard, not the start of the handler, because the app's global
  * interceptors make Nest wrap an `@Sse` handler in an Observable at once. Nest then commits the
  * 200 headers on the next macrotask, before a handler's database read is done, and a refusal
  * thrown there arrives as `event: error` on a 200. Guards run before interceptors, so here a

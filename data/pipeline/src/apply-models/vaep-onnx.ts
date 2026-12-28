@@ -1,7 +1,7 @@
 /**
  * The ten VAEP classifiers (P(score) and P(concede), one per fold) over onnxruntime-node.
  *
- * Design position: onnxruntime-node is imported lazily, like the xG one, so only the data build ever loads the native
+ * onnxruntime-node is imported lazily, like the xG one, so only the data build ever loads the native
  * binary. A match is scored by the model of its fold, which never saw that match (cross-fitting), so the values that
  * reach the product are out of fold.
  */

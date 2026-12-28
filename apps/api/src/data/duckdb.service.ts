@@ -1,7 +1,7 @@
 /**
  * Read-only DuckDB access.
  *
- * Design position: one process-wide instance opened `READ_ONLY` (the pipeline is the only
+ * One process-wide instance opened `READ_ONLY` (the pipeline is the only
  * writer; a write from the API would fork the data from its `data_version`), and one
  * short-lived connection per unit of work. Connections are cheap and isolate concurrent
  * requests from each other's prepared state; they are always closed in `finally` so a

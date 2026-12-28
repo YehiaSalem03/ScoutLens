@@ -1,7 +1,7 @@
 /**
  * Storage that never throws.
  *
- * Design position: `localStorage` is absent or throws in private windows, with cookies blocked,
+ * `localStorage` is absent or throws in private windows, with cookies blocked,
  * when the quota is full and during server rendering. A shortlist that crashes the page in those
  * cases would lose the user's work, so every read and write goes through here: on the first
  * failure the store switches to memory for the rest of the session and says so (`persistent`),

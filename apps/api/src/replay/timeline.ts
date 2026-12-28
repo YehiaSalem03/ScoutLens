@@ -1,7 +1,7 @@
 /**
  * Replay timeline: turns one match's events into frames carrying running state.
  *
- * Design position: a pure function over rows, no clock and no database, so every figure on a
+ * A pure function over rows, no clock and no database, so every figure on a
  * frame is hand-checkable. Two rules shape it.
  *  1. A frame never contains the future. A live replay that showed a substitution's "after"
  *     numbers at the moment of the change would be a spoiler, so each frame computes sub-impact

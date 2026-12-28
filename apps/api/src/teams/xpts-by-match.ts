@@ -1,7 +1,7 @@
 /**
  * Expected points per match, for the requested window.
  *
- * Design position: this is the one team card that responds to the window, and it says so
+ * This is the one team card that responds to the window, and it says so
  * (`applied()`). The previous window has the same length or does not exist (equal-length rule:
  * "last 5 vs the 5 before", never "last 5 vs everything"); when it does not, the reason is a
  * caveat on the figures, not an insight. Whole-season per-match xPts is also scanned for steps

@@ -2,7 +2,7 @@
  * The case study's words. Kept apart from lib/strings.ts, which every route downloads: only the
  * case study page, its band on Home and its preview image import this file.
  *
- * Design position: no result, count or date is written here. Each sentence that states one is a
+ * No result, count or date is written here. Each sentence that states one is a
  * function of the values, and every verdict and player label has its own words.
  */
 import type { ShortAnswer } from '@/components/case-study/story';

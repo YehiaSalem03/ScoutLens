@@ -24,7 +24,7 @@ const MAX_UNSUPPORTED_CHARS = 60;
 /**
  * Turns a typed description into filters.
  *
- * Design position: refuse early (no model call), then one cheap structured call, then ground every
+ * Refuse early (no model call), then one cheap structured call, then ground every
  * number. Any failure of the AI (off, over quota, unreadable) falls back to the rules matcher and
  * says so, so the box always does something useful and never claims the AI read it when it did not.
  * Answers are cached on the text, the competition, the prompt version and the catalog hash.

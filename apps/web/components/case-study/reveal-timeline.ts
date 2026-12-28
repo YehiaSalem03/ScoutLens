@@ -3,7 +3,7 @@
  * the timeline in the design (stillness, halfway line and date, floodlights and hit line, one
  * crossing every 0.8 s in landing order, closing sentence).
  *
- * Design position: pure, so it is tested without a browser. Every track ends on the finished
+ * Pure, so it is tested without a browser. Every track ends on the finished
  * markup, so cancelling leaves the server's drawing. A drop's and the reveal's first frame match
  * what came before them, so nothing flashes when one takes over. Each element gets one track per
  * phase, because a later animation replaces an earlier one, its backwards fill included.

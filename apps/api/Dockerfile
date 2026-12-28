@@ -4,7 +4,7 @@
 # Build context is the REPO ROOT (see docker-compose.yml): the API bundles @scoutlens/shared
 # from packages/shared at build time.
 #
-# Design position: no data enters the image. The DuckDB file arrives as a read-only volume
+# No data enters the image. The DuckDB file arrives as a read-only volume
 # (docs/DATA_LICENCES.md safeguard); the `api-with-data` variant is a later, private-only stage.
 
 FROM node:24-slim AS build

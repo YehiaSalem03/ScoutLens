@@ -3,7 +3,7 @@
  *   import { withServers } from './lib/serve.mjs';
  *   await withServers(async ({ web, api }) => { ... });
  *
- * Design position: a server already on either port is never reused, because it may be another
+ * A server already on either port is never reused, because it may be another
  * folder's build and the figures would then describe code nobody meant to measure. Ports 3200 and
  * 3201 are apart from the dev (3000/3001) and e2e (3100/3101) ones.
  */

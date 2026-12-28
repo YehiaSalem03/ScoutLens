@@ -2,7 +2,7 @@
  * Fills player_season, player_season_metric, player_vector and heatmap_bins from the events
  * and lineups already in the database.
  *
- * Design position: a pure function of the loaded tables (idempotent: it clears the four
+ * A pure function of the loaded tables (idempotent: it clears the four
  * tables first), run inside the build before the file is renamed into place, so the API
  * never sees a half-computed season. Metrics that need the xG model or xT grid are NULL,
  * not zero, when the model was not applied: a 0 would rank everyone equal and look real.

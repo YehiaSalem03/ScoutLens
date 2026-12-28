@@ -1,7 +1,7 @@
 /**
  * The shortlist store: pure transitions plus a tiny external store for React.
  *
- * Design position: every change is a pure `ShortlistData -> ShortlistData` function (tested
+ * Every change is a pure `ShortlistData -> ShortlistData` function (tested
  * without a DOM), and the store only loads, applies, saves and notifies. State is read from
  * storage once; if what is stored is unreadable the store starts empty and says so rather than
  * throwing, and the unreadable text is left alone until the user's first change replaces it.

@@ -1,7 +1,7 @@
 /**
  * Player profile reads: the header, the dashboard and the pitch cards.
  *
- * Design position: one connection per request, one resolved player-season per request. The
+ * One connection per request, one resolved player-season per request. The
  * unit is (player, competition-season) because percentiles exist per competition-season; when
  * the caller names no season the one with most minutes is used and echoed back in the header,
  * so a client never has to guess which season a figure came from. A mid-season transfer

@@ -3,7 +3,7 @@
  * + xt_grid_id + tunables hash [+ roles_id] [+ xgot_id] [+ shrinkage_id] [+ vaep_id] [+ similarity_id] [+ ratings_id]
  * [+ settings_id] [+ case_study_id])[:12] (docs/PLAN.md s6).
  *
- * Design position: it changes when, and only when, the data an answer was computed
+ * It changes when, and only when, the data an answer was computed
  * from changes, so every API cache and AI narration keyed on it invalidates by itself.
  * The tunables hash is the hash of the tunables source file: a threshold change moves
  * the data_version without the pipeline having to import the shared package (which is

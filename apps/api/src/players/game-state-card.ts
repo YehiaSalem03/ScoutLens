@@ -1,7 +1,7 @@
 /**
  * Game-state split: how a player's output changes while his team is winning, drawing or losing.
  *
- * Design position: the pipeline does the splitting (player_season_state_metric), so this card
+ * The pipeline does the splitting (player_season_state_metric), so this card
  * only reads and lays out. The caveat is part of the card, not the narration: a per-90 over a few
  * minutes in a state moves by a third on one action, so any state under `minStateMinutes` is named.
  * The figures describe a context, not quality: a team that is ahead sits deeper and shoots less.

@@ -1,7 +1,7 @@
 /**
  * Checks that a cited figure is used for what it measures.
  *
- * Design position: a number can be copied perfectly and still be a lie, because it was given to the
+ * A number can be copied perfectly and still be a lie, because it was given to the
  * other player, called assists when it counts goals, or read as a percentage when it is a
  * percentile. The fact's own label says whose figure it is and of what, so the words round the
  * number are held to that. Each rule only speaks when the sentence plainly contradicts the label:

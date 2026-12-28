@@ -4,7 +4,7 @@
  *   node scripts/ml.mjs all        (pnpm ml:all)
  *   node scripts/ml.mjs gate       (pnpm ml:gate)
  *
- * Design position: a worktree borrows the main folder's virtualenv when it has
+ * A worktree borrows the main folder's virtualenv when it has
  * none, but never its code. The working directory stays this folder's data/ml,
  * so `-m ml` loads the branch being worked on, not whatever main has.
  */

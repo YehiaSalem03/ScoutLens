@@ -2,7 +2,7 @@
  * Season-snapshot team cards read from the team_season row: points_left, hero_kpis, team_style,
  * team_pressing.
  *
- * Design position: league ranks are the 2d pipeline's, not recomputed. "Rank 1" is the best end
+ * League ranks are the 2d pipeline's, not recomputed. "Rank 1" is the best end
  * for every metric except directness, which has no better direction (a direct team is not a
  * better team), so it is shown but never toned good or bad. A rank is only as meaningful as
  * the league is big: with fewer than two teams there is no percentile and the bars say so.

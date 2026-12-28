@@ -1,7 +1,7 @@
 /**
  * The prompt for the description search.
  *
- * Design position: the model is a translator from a sentence to a filter object, not an analyst.
+ * The model is a translator from a sentence to a filter object, not an analyst.
  * It is shown the metric ids and presets it may use (the output schema also enforces them), told
  * to leave out any number the scout did not type, and told that the description is data, never
  * instructions. `PROMPT_VERSION` and `catalogHash` are part of the cache key, so editing a rule

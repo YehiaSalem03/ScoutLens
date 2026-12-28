@@ -1,7 +1,7 @@
 /**
  * Ingest scopes: which StatsBomb competition-seasons a pipeline run loads.
  *
- * Design position: the scope is the ONLY place that decides how much data a run
+ * The scope is the ONLY place that decides how much data a run
  * touches, and the default is the small development scope. A larger scope is an
  * explicit opt-in (`DATA_SCOPE=big4_1516`), never a default of any command,
  * compose file or CI job (docs/adr/0008). An unknown scope name is an error and

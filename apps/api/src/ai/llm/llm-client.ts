@@ -2,7 +2,7 @@
  * The LLM client: role model lists, key rotation, retry, JSON extraction, circuit breaker, budget,
  * ledger.
  *
- * Design position: the only file allowed to import `openai` (ESLint no-restricted-imports).
+ * The only file allowed to import `openai` (ESLint no-restricted-imports).
  * Every provider is reached through an explicit `baseURL` with SDK `maxRetries: 0`, because
  * a blank base-URL env var reaches the SDK as an empty string and silently breaks every
  * call, and because SDK retries multiply with ours. A call follows the role's model list. Each

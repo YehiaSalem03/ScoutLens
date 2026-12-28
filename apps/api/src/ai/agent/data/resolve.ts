@@ -1,7 +1,7 @@
 /**
  * Names to ids: nickname, full name, surname or accent-free spelling.
  *
- * Design position: the best kind of match wins, and two players matching equally well are both
+ * The best kind of match wins, and two players matching equally well are both
  * returned. Picking the one with more minutes would answer about the wrong player without saying
  * so. A player is resolved to the competition-season the page would open (most minutes), a team to
  * the one with most matches.

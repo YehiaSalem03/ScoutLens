@@ -1,7 +1,7 @@
 /**
  * Compare verdict: a plain-words read of who is better at what, from percentiles alone.
  *
- * Design position: deterministic templates, never model text, so every sentence can be traced
+ * Deterministic templates, never model text, so every sentence can be traced
  * to the figures on the metric table. Metrics are grouped into four families (shooting,
  * creation, progression, defending) and each player is scored by the mean percentile of the
  * family's metrics they are ranked on. A percentile is against the player's own position

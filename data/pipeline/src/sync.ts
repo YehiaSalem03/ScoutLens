@@ -1,7 +1,7 @@
 /**
  * Fetch step: bring the raw cache up to date and write the run manifest.
  *
- * Design position: the manifest records three numbers per competition-season, never
+ * The manifest records three numbers per competition-season, never
  * one. CLAIMED is what the scope expects (380 for a league), LISTED is what the source
  * says it has, RETRIEVED is what we actually hold. Reporting only a total would hide
  * Ligue 1 2015/16 being 377 of 380; the gap goes to a caveat on the cards instead of

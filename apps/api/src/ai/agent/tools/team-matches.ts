@@ -1,7 +1,7 @@
 /**
  * Shared by the investigate tools: resolve a team and read its match-by-match rows.
  *
- * Design position: the rows come from the SAME `xpts_by_match` card the team screen shows (built
+ * The rows come from the SAME `xpts_by_match` card the team screen shows (built
  * for the whole season), not from a second query. The investigation therefore cannot disagree with
  * the Insights tab, and the tools stay SQL-free: a tool can only ask for filters and sorts the
  * code below knows, never for text that is run as a query (PLAN section 10: "constrained query

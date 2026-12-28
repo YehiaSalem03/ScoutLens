@@ -2,7 +2,6 @@
  * Age enrichment step: reads players from the built DuckDB, asks Wikidata, keeps the
  * outcome in a state file, writes ambiguous cases to a review CSV, applies the result.
  *
- * Design position:
  * - The state file (`data/review/wikidata-state.<scope>.json`, gitignored) is the
  *   "reviewed mapping": the build re-applies it on every rebuild, so ages survive a
  *   rebuild without another network round trip, and a lookup is never repeated for a

@@ -1,7 +1,7 @@
 /**
  * Takes an unproven adjective out of a sentence that is right without it.
  *
- * Design position: most drafts that fail the check fail on one word of praise ("a strong run") in
+ * Most drafts that fail the check fail on one word of praise ("a strong run") in
  * front of figures that are correct. Leaving the word out claims less, so code may do it, and the
  * answer is not lost to a second draft. A word the sentence hangs on ("is weak") cannot be left
  * out, so that sentence still fails.

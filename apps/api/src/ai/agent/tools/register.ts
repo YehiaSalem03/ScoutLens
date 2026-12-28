@@ -2,7 +2,7 @@
  * Turns a tool's outcome into the one result shape a turn works with, and into the text the model
  * reads.
  *
- * Design position: the data tools already return rows of figures; a card tool's cards are read
+ * The data tools already return rows of figures; a card tool's cards are read
  * into the same rows, so there is one way a model is shown a figure and one way it is checked. The
  * walk over cards is generic, so a new card type needs no new extractor. Every figure carries its
  * citation id (`annotate`); no figure reaches a model without one. Output is capped, and the text

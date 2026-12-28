@@ -1,6 +1,6 @@
 """Shot feature encoding shared by training, the exported spec and the TypeScript evaluator.
 
-Design position: ONE ordered feature spec (FEATURE_SPEC) is the contract. Python encodes with
+ONE ordered feature spec (FEATURE_SPEC) is the contract. Python encodes with
 it for training, and `coefficients.json` carries it verbatim so the Node evaluator
 (data/pipeline/src/apply-models/xg.ts) re-encodes a shot with the same rules. The ONNX
 XGBoost model consumes the same vector. A second hand-written encoder would drift silently

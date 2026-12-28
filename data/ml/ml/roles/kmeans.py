@@ -1,6 +1,6 @@
 """Seeded k-means per position group, with k scored by silhouette.
 
-Design position: k is a proposal, not a verdict. The silhouette of every candidate k is
+The choice of k is a proposal, not a verdict. The silhouette of every candidate k is
 reported so a human can pick the k whose clusters read as football roles (PLAN s9: "k chosen
 by silhouette and interpretability"); `labels.json` may pin a k with a stated reason, and
 that choice is recorded next to the score it overrode. Everything that could make two runs

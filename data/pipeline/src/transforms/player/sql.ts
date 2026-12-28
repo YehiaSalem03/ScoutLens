@@ -3,7 +3,7 @@
  * heatmap_bins). Each statement is a pure string builder, so the whole transform is one
  * readable pipeline of temp tables run by apply.ts.
  *
- * Design position: the metrics live in SQL, once. A TypeScript twin of the percentile or
+ * The metrics live in SQL, once. A TypeScript twin of the percentile or
  * progressive rule would be a second definition that can drift from the one that fills the
  * database, so the unit tests run the SQL itself over hand-placed events instead.
  * Coordinates are in the ACTING team's frame (trap 1), which is what every player metric

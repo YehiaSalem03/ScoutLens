@@ -1,7 +1,7 @@
 /**
  * Typed API access for server components and the browser.
  *
- * Design position: one openapi-fetch client built from the generated paths, so a renamed query
+ * One openapi-fetch client built from the generated paths, so a renamed query
  * parameter is a compile error here rather than a runtime 400. On the server we call the API
  * directly (API_URL); in the browser we call `/api/*`, which next.config.mjs rewrites to the API.
  */

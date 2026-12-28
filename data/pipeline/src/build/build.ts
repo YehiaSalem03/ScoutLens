@@ -1,7 +1,7 @@
 /**
  * Build step: Parquet to the read-only DuckDB file the API opens.
  *
- * Design position: the file is built under a temporary name and renamed into place, so
+ * The file is built under a temporary name and renamed into place, so
  * the API (which opens it read-only) never sees a half-built database, and a failed
  * build leaves the previous good file untouched. The schema is created from
  * sql/schema.sql first and data is inserted BY NAME, so a column added to a Parquet file

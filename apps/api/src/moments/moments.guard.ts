@@ -1,7 +1,7 @@
 /**
  * Moments show single events, so `REPLAY_ENABLED=false` switches them off with the replay.
  *
- * Design position: a guard, not a check in the handler, because guards run before the response
+ * A guard, not a check in the handler, because guards run before the response
  * cache. A check in the handler would be skipped by a cache hit, and a browser revalidating its
  * copy would be told 304 and keep showing it.
  */

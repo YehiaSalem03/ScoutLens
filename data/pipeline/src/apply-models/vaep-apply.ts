@@ -1,7 +1,7 @@
 /**
  * Fills `action_value`: a VAEP value for every action, from the cross-fitted models (vaep.ts, vaep-onnx.ts).
  *
- * Design position: matches are processed fold by fold in small batches, so memory stays flat (about 25k actions at a
+ * Matches are processed fold by fold in small batches, so memory stays flat (about 25k actions at a
  * time) and each ONNX call scores one fold's matches with the model that never saw them. Like xG, it is computed once
  * in the build and stored: the API never loads a model.
  */

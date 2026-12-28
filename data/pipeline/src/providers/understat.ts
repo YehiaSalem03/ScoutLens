@@ -1,7 +1,7 @@
 /**
  * Understat provider: an OPTIONAL, LOCAL-ONLY adapter behind `DataProvider` (PLAN D17).
  *
- * Design position: Understat has no published terms and no API (its `robots.txt`
+ * Understat has no published terms and no API (its `robots.txt`
  * returns an error page), so "unverified" is treated as "do not redistribute". This
  * adapter therefore (1) refuses to construct unless UNDERSTAT_ENABLED=1, so no
  * compose file, CI job or public deploy can reach it by accident, (2) never ships a

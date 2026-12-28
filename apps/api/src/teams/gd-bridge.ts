@@ -3,7 +3,7 @@
  *
  *   xG difference + finishing + goalkeeping/opposition finishing + own goals = goal difference
  *
- * Design position: the four bars are differences of the same sums the `team_season` row stores
+ * The four bars are differences of the same sums the `team_season` row stores
  * (xG for/against, goals for/against, own goals for/against), so they add back to GD up to float
  * noise. The formula is re-implemented here from those columns (the pipeline's `bridge.ts`
  * cannot be imported: Node resolves it as TS source but the API bundles with Vite). A bridge that

@@ -3,7 +3,7 @@
 # Pipeline image: a one-shot job that downloads StatsBomb Open Data (cached in the
 # raw_cache volume), standardises it and builds the read-only DuckDB into the data volume.
 #
-# Design position: build context is the REPO ROOT (see docker-compose.yml) because the
+# Build context is the REPO ROOT (see docker-compose.yml) because the
 # data_version hash reads packages/shared/src/tunables.ts (build/data-version.ts); without
 # it the hash degrades to 'none' and a threshold change would not move the version.
 # Runtime data never enters the image: it lives in volumes, so the image carries no

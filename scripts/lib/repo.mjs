@@ -2,7 +2,7 @@
  * Lookups the repo scripts share: this folder, the git worktrees, and how to
  * start a command on Windows.
  *
- * Design position: everything is asked of git on each call rather than built
+ * Everything is asked of git on each call rather than built
  * from folder names, so a script gives the same answer from any worktree and a
  * test that copies scripts/ into a temp repo never reaches the real one.
  */

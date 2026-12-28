@@ -1,7 +1,7 @@
 /**
  * Spotting a name in free text, including the surnames that are also ordinary words.
  *
- * Design position: "young strikers" and "field tilt" are football talk, not people. A surname from
+ * "young strikers" and "field tilt" are football talk, not people. A surname from
  * this list counts as a name only when it is capitalised in the middle of a sentence; a full name
  * always counts. The price is that a sentence opening on such a surname alone goes unread, which
  * is cheaper than refusing every answer about young players.

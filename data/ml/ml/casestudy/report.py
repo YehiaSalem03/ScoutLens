@@ -1,6 +1,6 @@
 """The results as text: everything sections 9 and 10 of the protocol say is published.
 
-Design position: `render` shows the whole result. `render_check` is for proving the run works without seeing it, so it
+`render` shows the whole result. `render_check` is for proving the run works without seeing it, so it
 prints sizes and counts only: no name, id, rank, hit, rate or verdict.
 """
 

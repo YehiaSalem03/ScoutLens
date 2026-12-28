@@ -1,7 +1,7 @@
 /**
  * Thumbs up and down on recommended actions, kept in this browser only.
  *
- * Design position: the database is read-only, so feedback can only live in localStorage, like the
+ * The database is read-only, so feedback can only live in localStorage, like the
  * done and dismissed marks on the shortlist. It has its own key and its own small store so a
  * bad vote record can never take the shortlist down with it. A vote is keyed by the action's
  * fingerprint (the rule and its subject), not its evidence hash: "this kind of recommendation

@@ -3,7 +3,7 @@
 /**
  * Drives one replay from an EventSource.
  *
- * Design position: the server stream is stateless, so every pause and speed change
+ * The server stream is stateless, so every pause and speed change
  * is "close this connection, open a new one from the next event". The browser keeps the frames,
  * the server keeps nothing. Two rules:
  *  - `from` is always last received idx + 1, so reconnecting never repeats or skips an event.

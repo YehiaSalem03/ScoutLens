@@ -1,7 +1,7 @@
 /**
  * The starter questions of Scout Desk.
  *
- * Design position: one list for the web, which shows them, and for the API, which prepares answers
+ * One list for the web, which shows them, and for the API, which prepares answers
  * to them ahead of time. A saved answer is found by the question's words, so two copies that drift
  * apart would leave a starter unprepared. Each one must be answerable with the chat's tools.
  */

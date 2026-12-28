@@ -1,6 +1,6 @@
 """Post-shot xG (xGOT): train, evaluate, export.
 
-Design position: same discipline as xG. The split is by match (the SAME matches as the xG split,
+Same discipline as xG. The split is by match (the SAME matches as the xG split,
 so one model's test matches never train the other), hyperparameters are chosen on validation
 matches, the shipped model is the fitted object (no refit), and every number has a match-level
 cluster-bootstrap interval. The question the evaluation answers is "does knowing where the ball

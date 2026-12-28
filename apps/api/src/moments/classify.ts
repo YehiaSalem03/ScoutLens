@@ -2,7 +2,7 @@
  * The rules of a moment: what counts as a touch, where a move starts, who lost the ball and what
  * the move is called.
  *
- * Design position: every rule is a pure function of event rows, so each can be tested on a few
+ * Every rule is a pure function of event rows, so each can be tested on a few
  * hand-built events and read beside docs/METRICS.md. Coordinates stay in each team's own frame
  * (attacking x = 120). A rule names a cause only when the data shows it; otherwise it says nothing.
  */

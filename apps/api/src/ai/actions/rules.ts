@@ -1,7 +1,7 @@
 /**
  * Action rule detectors: pure functions from the team cards to a list of actions.
  *
- * Design position: rules read CARDS ONLY (what the user can see and open), never SQL. That keeps
+ * Rules read CARDS ONLY (what the user can see and open), never SQL. That keeps
  * every sentence traceable to a card the evidence link can open, and it means a rule cannot
  * quietly use a figure the page does not show. A missing or empty input card makes its rules
  * stay silent; it never makes them guess. Rules are deterministic text: no model is involved,

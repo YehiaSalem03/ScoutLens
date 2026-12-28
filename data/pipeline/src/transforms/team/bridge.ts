@@ -3,7 +3,7 @@
  *
  *   xGD  +  finishing  +  goalkeeping/opposition finishing  +  own goals  =  GD
  *
- * Design position: every bar is a difference of the SAME four sums the team_season row
+ * Every bar is a difference of the SAME four sums the team_season row
  * stores, so the bars add back to GD identically (the xG terms cancel in pairs). A bridge
  * that is built from separately computed quantities can be off by a rounding or an
  * own-goal double count, and a waterfall that does not close is the first thing a reader

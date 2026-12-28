@@ -2,7 +2,7 @@
  * SQL of the position ratings. apply.ts runs it in this order: the style measures, the members of each
  * rating group, their values, percentiles, scores and ranks.
  *
- * Design position: the minutes bar, the position group and the percentile formula are the ones of the
+ * The minutes bar, the position group and the percentile formula are the ones of the
  * season percentiles (transforms/player/sql.ts), so a stat that counts the same way for both reads the
  * same in both. A player ranked in a second group (is_primary FALSE) is placed in that pool without being
  * counted for anyone else in it.

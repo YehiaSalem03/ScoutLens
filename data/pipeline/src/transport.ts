@@ -3,7 +3,7 @@
  * What is read and which fields matter live in the provider, never here
  * (the transport/connector split from the connectors reference).
  *
- * Design position: absorb the host's defects once. GitHub's raw host rate-limits
+ * Absorb the host's defects once. GitHub's raw host rate-limits
  * (429) and drops connections under a long download, so retryable failures back off
  * and retry; a 404 is a fact about the data (a match that does not exist), not a
  * transient fault, so it fails fast and the caller records it. Bodies are decoded as

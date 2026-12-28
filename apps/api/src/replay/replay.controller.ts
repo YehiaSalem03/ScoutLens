@@ -1,7 +1,7 @@
 /**
  * SSE replay: `GET /matches/:id/replay?from&speed`.
  *
- * Design position (PLAN.md D5, section 7): the stream is stateless and ends with its connection.
+ * The stream is stateless and ends with its connection.
  * Three things can end it, and each must clear the clock: the client closing the socket
  * (`close` on the response), the process shutting down (the registry's `closed$`), or the match
  * running out of events. The listener is on the response, not the request: since Node 16 a

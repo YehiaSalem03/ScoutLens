@@ -2,7 +2,7 @@
  * Where the pipeline reads and writes. Everything lives under one data directory
  * (`DATA_DIR`, default `<repo>/data`) so a container can mount a single volume.
  *
- * Design position: a fixture build must NEVER overwrite a developer's real build, so
+ * A fixture build must NEVER overwrite a developer's real build, so
  * fixtures get their own raw cache and build directory. A real scope builds to
  * `data/build/scoutlens.duckdb` (the path docs/DATA_EXPANSION.md backs up).
  */

@@ -1,7 +1,7 @@
 /**
  * Archetype presets: a named recipe of weighted metrics for the scored player search.
  *
- * Design position: a preset is ScoutLens's own opinion, not StatsBomb data, so each one carries a
+ * A preset is ScoutLens's own opinion, not StatsBomb data, so each one carries a
  * plain description, a reason for every weight and a provenance line. Selecting one only fills in
  * the search (position, weights, floors, minutes); the scout can then edit every part, so a preset
  * is a starting point, never a verdict. Metric ids are checked against the catalog in the tests.

@@ -1,7 +1,7 @@
 /**
  * The shortlist behind `rank_players`.
  *
- * Design position: players are ordered by their values, never by stored percentiles. A percentile
+ * Players are ordered by their values, never by stored percentiles. A percentile
  * ranks a player inside one position, so sorting a mixed list by it puts a midfielder with few
  * goals above a striker with many. With several metrics each player's standing is worked out from
  * the values of the filtered players, and the weakest standing decides, so the top names are good

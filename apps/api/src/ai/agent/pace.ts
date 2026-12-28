@@ -1,7 +1,7 @@
 /**
  * The pause before a saved answer is given, with the steps that found it shown again.
  *
- * Design position: a saved answer is read at once, which feels abrupt beside one that is being
+ * A saved answer is read at once, which feels abrupt beside one that is being
  * written. It is paced like a live one instead: the lookups it really rests on appear one by one,
  * then "writing", then the answer. The figures and words are untouched, and the response still says
  * `saved`. A client that leaves ends the wait.

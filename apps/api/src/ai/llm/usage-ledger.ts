@@ -1,7 +1,7 @@
 /**
  * Usage ledger and budget gate.
  *
- * Design position: every provider call appends one JSONL line in the skill's format
+ * Every provider call appends one JSONL line in the skill's format
  * (`data/llm_logs/llm_usage.jsonl`) so "what does this cost" has a checkable answer. The day's
  * counters are derived from that append-only file, never held as private state: before every
  * check and after every write the ledger reads the lines it has not yet seen, its own and those

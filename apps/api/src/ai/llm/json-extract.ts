@@ -1,7 +1,7 @@
 /**
  * Pulls a JSON value out of model text.
  *
- * Design position: models wrap JSON in ```json fences or a sentence of prose however firmly
+ * Models wrap JSON in ```json fences or a sentence of prose however firmly
  * the prompt forbids it. Strip fences first, then fall back to the outermost {...} or [...].
  * Failure prevented: a valid answer rejected over decoration. Never throws: returns
  * `{ ok: false }` so the caller decides between repair and fallback.

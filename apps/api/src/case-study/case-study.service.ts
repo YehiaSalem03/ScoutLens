@@ -1,7 +1,7 @@
 /**
  * The case study as the pipeline loaded it (docs/case-study/PROTOCOL.md).
  *
- * Design position: no result is computed here. The results are fixed when they are scored, so this only reads the four
+ * No result is computed here. The results are fixed when they are scored, so this only reads the four
  * tables and adds what they leave out: player and team names, metric labels and how many matches fall on each side of
  * the freeze date. A database without results is a
  * normal state (a fixture build, or one made before the case study was run), so it answers 200 with a reason.

@@ -1,7 +1,7 @@
 /**
  * Thresholds the team transforms read, taken from the shared tunables.
  *
- * Design position: same as the player config. Node cannot resolve the shared package's
+ * Same as the player config. Node cannot resolve the shared package's
  * extensionless imports, so the import-free tunables file is imported by relative path
  * (the Docker image must copy packages/shared/src/{tunables,metrics-catalog}.ts).
  */

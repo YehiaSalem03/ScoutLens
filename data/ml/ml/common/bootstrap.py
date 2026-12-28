@@ -1,6 +1,6 @@
 """Match-level cluster bootstrap and paired differences.
 
-Design position: shots (or actions) in one match are not independent, so a plain row bootstrap
+Shots (or actions) in one match are not independent, so a plain row bootstrap
 gives intervals that are too narrow. Here whole matches are resampled with replacement. Every
 model is scored on the SAME resamples, which makes the difference between two models a paired
 statistic: its interval says whether model B really beats model A, not whether their separate

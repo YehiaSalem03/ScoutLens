@@ -1,7 +1,7 @@
 /**
  * Case study CLI: `node src/case-study/cli.ts [--check]`.
  *
- * Design position: the only option is --check. The scope and the freeze are the frozen build's, and the rules are
+ * The only option is --check. The scope and the freeze are the frozen build's, and the rules are
  * constants in the scorer, so no option can change a result.
  */
 import { pathToFileURL } from 'node:url';

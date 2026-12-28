@@ -2,7 +2,7 @@
  * Fills team_match, team_season, position_strength and the set-piece tables from the events,
  * shots, matches and player metric tables already in the database.
  *
- * Design position: a pure function of the loaded tables (idempotent: it clears its tables
+ * A pure function of the loaded tables (idempotent: it clears its tables
  * first), run inside the build before the file is renamed into place. It must run AFTER
  * applyPlayerMetrics and applyRatings because position_strength reads their figures. The exact
  * Poisson-binomial xPts is done in TypeScript (SQL has no convolution), everything else is

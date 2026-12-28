@@ -1,6 +1,6 @@
 """The numbers and names of the protocol, in one place.
 
-Design position: docs/case-study/PROTOCOL.md was approved before any result existed, so these are constants, not
+docs/case-study/PROTOCOL.md was approved before any result existed, so these are constants, not
 settings. There is no config file and no command-line override. KEY_METRICS is a plain dict literal so that a test in
 the pipeline can read it and compare it with the metric catalog.
 """

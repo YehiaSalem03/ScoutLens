@@ -1,6 +1,6 @@
 """Split midfielders into holding (6) and box-to-box or playmaker (8) from how they play.
 
-Design position: the pipeline computes the style measures once and Python only fits the two centroids. The groups come
+The pipeline computes the style measures once and Python only fits the two centroids. The groups come
 from how a player plays, never how well. The file holds numbers only (no player rows) and `midfield_id` is a content
 hash, so a refit changes `data_version`. Rows are sorted by key and the seed is fixed, so a rerun gives the same file.
 """

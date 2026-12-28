@@ -1,7 +1,7 @@
 /**
  * What the committed exports chose, and the ids they carry.
  *
- * Design position: the frozen build refits the app's choices (model family, similarity method, which metrics get
+ * The frozen build refits the app's choices (model family, similarity method, which metrics get
  * priors, pinned role counts) without making a new selection. Only those choices are read here; no coefficient,
  * prior, grid or centroid ever is.
  */

@@ -1,6 +1,6 @@
 """Metrics, calibration and grouped folds shared by every model.
 
-Design position: every number a model card reports is built from these functions, so two models
+Every number a model card reports is built from these functions, so two models
 are always scored the same way. Folds are grouped (by match): rows from one match share a game
 state, so splitting them across train and test leaks and flatters the score.
 """

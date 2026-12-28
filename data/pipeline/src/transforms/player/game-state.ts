@@ -1,7 +1,7 @@
 /**
  * SQL for match_state_timeline and player_season_state_metric (Q5).
  *
- * Design position: time is ELAPSED play time in seconds, the same clock the lineup minutes use.
+ * Time is ELAPSED play time in seconds, the same clock the lineup minutes use.
  * The event clock (minute * 60 + second) restarts at 45:00 for period 2, so a period's elapsed
  * offset is the summed real length of the periods before it, and a period's real end is the
  * latest clock reading in it (the Half End event). A player's on-pitch interval is

@@ -1,7 +1,7 @@
 /**
  * Set pieces: which restart each shot came from, and each team's totals for and against.
  *
- * Design position: StatsBomb's play_pattern labels a whole possession, so a shot long after a
+ * StatsBomb's play_pattern labels a whole possession, so a shot long after a
  * corner still reads "From Corner". A shot here belongs to a set piece only if it follows the
  * team's own restart within `windowSeconds` in the same possession. shot_origin is the single
  * definition; the rules and the evidence for them are in docs/METRICS.md. Runs inside

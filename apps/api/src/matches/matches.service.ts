@@ -1,7 +1,7 @@
 /**
  * Match list and match detail: the replay picker and the replay header.
  *
- * Design position: metadata only (teams, score, lineups, substitutions). Event-level data lives
+ * Metadata only (teams, score, lineups, substitutions). Event-level data lives
  * behind the replay stream, which is the part the REPLAY_ENABLED switch turns off, so the list
  * endpoints stay useful when the stream is off.
  */

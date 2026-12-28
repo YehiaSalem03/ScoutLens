@@ -25,7 +25,7 @@ function badgeKind(r: ChatResponse): AiBadgeKind {
  * The Investigate tab: ask where a team's season changed and watch each tool call arrive as it
  * happens (NDJSON), then read the answer.
  *
- * Design position: the steps are the product, not decoration. They show only tool names and
+ * The steps are the product, not decoration. They show only tool names and
  * outcomes, never data, so the trace cannot carry a figure past the placeholder layer. The answer
  * is the same grounded text as everywhere else (`FactText`, `--ai-accent`, an AI or Computed
  * badge): when the model is off or rejected, the API sends the flagged steps listed and the badge

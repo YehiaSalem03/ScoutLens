@@ -1,7 +1,7 @@
 /**
  * Full-time match stats: team and player figures from the whole match, plus the match rating.
  *
- * Design position: three reads (team sums, player sums, lineup) over the match's events, with
+ * Three reads (team sums, player sums, lineup) over the match's events, with
  * the counting rules the season metrics use (progressive flag stored on the event, won tackles
  * and interceptions, touches from the same action list). Penalty shoot-out events (period 5)
  * are left out of every figure. Possession is the share of the two sides' passes, because the

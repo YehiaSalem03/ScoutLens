@@ -1,7 +1,7 @@
 /**
  * Season radar: percentile of the position group's metrics, drawn as one polygon.
  *
- * Design position: axes are the metrics the group is ranked on (key metrics first, then
+ * Axes are the metrics the group is ranked on (key metrics first, then
  * catalog order) minus `neutral` ones, capped so the spokes stay readable. An axis without a
  * percentile (pool too small, rate with too few attempts) is left out rather than drawn at 0:
  * absence is not zero, and a polygon that dips to the centre would read as "worst in the league".

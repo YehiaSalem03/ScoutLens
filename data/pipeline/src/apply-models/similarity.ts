@@ -2,7 +2,7 @@
  * Noise-whitened similarity: the per-group matrix (data/ml/exports/similarity/whitening.json) that turns each
  * player's z vector into the vector the Similar page takes the cosine of.
  *
- * Design position: the matrix is fitted offline (python -m ml similarity export) from how much a player's own
+ * The matrix is fitted offline (python -m ml similarity export) from how much a player's own
  * half-seasons differ, so dimensions that are noise for the same player count less. The pipeline only multiplies
  * (zw = W z) and stores the result next to z in player_vector, so the API still never fits or learns anything and
  * `data:build` needs no Python. The multiply is pinned to Python's by a parity fixture of synthetic vectors. A group

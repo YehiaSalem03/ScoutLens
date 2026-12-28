@@ -1,7 +1,7 @@
 /**
  * Per-turn state of the chat agent: the fact registry and the results of the tools run so far.
  *
- * Design position: one `AgentState` lives for exactly one chat turn and is never shared. Fact ids
+ * One `AgentState` lives for exactly one chat turn and is never shared. Fact ids
  * are sequential within its registry, so a citation copied from an earlier turn (or from a
  * stranger's conversation) fails the check instead of resolving to someone else's figure. Results
  * are kept as rows; they are numbered as facts when a model is shown them.

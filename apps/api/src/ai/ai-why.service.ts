@@ -7,7 +7,7 @@ import type { CardRef } from './narration/card-ai.service';
 /**
  * "Ask why" on one card: the same grounded pipeline as narration, fed an evidence pack.
  *
- * Design position: the answer's reasons come from the card's own contributors (waterfall deltas,
+ * The answer's reasons come from the card's own contributors (waterfall deltas,
  * ranked rows, series steps), registered as `cause` facts, so a causal sentence has something
  * legitimate to cite. When the model is off or rejected, the evidence-pack template is served:
  * "the largest contributors were ...".

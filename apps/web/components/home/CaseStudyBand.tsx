@@ -4,7 +4,7 @@
  * the finished board. Server only, so it adds no script to Home, and rendered only when the
  * database holds results.
  *
- * Design position: the words and the figures are the case study page's own, so the two cannot
+ * The words and the figures are the case study page's own, so the two cannot
  * disagree. Where the board is too small for its stamps to be read (phones, and beside the text on
  * a laptop), it drops them and sets the names larger.
  */

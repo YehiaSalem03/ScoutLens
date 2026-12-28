@@ -2,7 +2,7 @@
  * Profile panels: one card per group of metrics added after the core set (MetricDef.panel), in the
  * same row shape as the key-metrics table so the web draws them with the same bars.
  *
- * Design position: a panel metric never enters the highlights, the radar or the comparison, so this
+ * A panel metric never enters the highlights, the radar or the comparison, so this
  * card is where it is seen. Rows are only the metrics ranked for the player's position group: a
  * metric outside the group has no percentile to draw, and showing it bare would read as a gap.
  */

@@ -2,7 +2,7 @@
  * The position rating of a centre-back or a midfielder: the card, the pool words and the reads the
  * other cards share.
  *
- * Design position: the scores are the pipeline's (player_rating), never worked out here. A midfield
+ * The scores are the pipeline's (player_rating), never worked out here. A midfield
  * rating compares a player with the 6s or the 8s only, so every percentile taken from one carries
  * that pool's name and size, and cannot be read as a percentile among all midfielders. A database
  * with no rating rows gives no rating and leaves every other card as it was.

@@ -1,7 +1,7 @@
 /**
  * Bounded concurrency for model calls (PLAN section 4: `p-limit(LLM_NARRATION_CONCURRENCY)`).
  *
- * Design position: a profile page asks for every card's narration at once; unbounded, that bursts
+ * A profile page asks for every card's narration at once; unbounded, that bursts
  * the free-tier tokens-per-minute window and gets the whole page rate-limited. Waiters queue in
  * order. Written inline (twelve lines) instead of adding `p-limit` for one use.
  */

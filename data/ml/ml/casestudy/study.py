@@ -1,6 +1,6 @@
 """Puts the rules together: the main result, the sensitivity checks and the three players.
 
-Design position: takes frames in and returns the results dictionary, with no file or database access, so the whole
+Takes frames in and returns the results dictionary, with no file or database access, so the whole
 study runs on an invented league in the tests. Only the picks and the three players appear in the result; everyone
 else is a count.
 """

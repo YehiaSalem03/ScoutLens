@@ -1,7 +1,7 @@
 /**
  * Form trend: rolling per-90 output across the team's matches, and the last N against the N before.
  *
- * Design position: the x axis is the team's match number, not the player's appearance count.
+ * The x axis is the team's match number, not the player's appearance count.
  * A match the player missed stays on the axis as a gap (`played: false`, value from the matches
  * that were played) because squeezing out the missing matches would make a month-long injury
  * look like consecutive form. Attackers and midfielders are read on xG + xA, defenders on

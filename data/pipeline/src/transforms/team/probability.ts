@@ -1,7 +1,7 @@
 /**
  * Match-outcome probabilities from shot xG.
  *
- * Design position: the headline xPts is EXACT. Each shot is an independent Bernoulli(xG),
+ * The headline xPts is EXACT. Each shot is an independent Bernoulli(xG),
  * so a team's goals follow a Poisson-binomial distribution, and the two teams' goals are
  * independent given their shots. Convolving the shots (O(n^2)) is cheap for n <= ~40 and
  * avoids the Poisson approximation's known bias: it treats 20 half-chances like 2 certain

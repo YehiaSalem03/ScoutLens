@@ -1,7 +1,7 @@
 /**
  * The frozen build: the normal chain run over matches before the freeze date, with every model refitted on them.
  *
- * Design position: it writes only under data/frozen and reads no fitted value from the committed models, so the
+ * It writes only under data/frozen and reads no fitted value from the committed models, so the
  * normal build cannot change and nothing later than the freeze can leak in through a model. The database is built
  * twice because the priors, the similarity method and the roles are fitted from a database that already carries
  * the other models. frozen.json is deleted first and written last: it exists only for a build that passed.

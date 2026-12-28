@@ -1,6 +1,6 @@
 """xGOT features: the xG v2 shot features plus where the shot crossed the goal line.
 
-Design position: placement is entered as a small polynomial in two numbers (distance from the
+Placement is entered as a small polynomial in two numbers (distance from the
 goal's centre across the goal, and height), so the model stays a plain logistic regression whose
 coefficients the Node pipeline can apply. About 3,000 on-target shots is too few for boosting to
 earn its keep, and a spline basis would need its own Node encoder; a quadratic surface is enough to

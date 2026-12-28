@@ -1,7 +1,7 @@
 /**
  * `node src/enrich/wikidata-cli.ts [--scope=<name>] [--refresh]`: the `data:enrich-age` command.
  *
- * Design position: it runs on an already built database (`data:build` first) and never
+ * It runs on an already built database (`data:build` first) and never
  * on the fixture scope, whose players are synthetic and must not be sent to Wikidata
  * (a synthetic name could match a real footballer and attach a real birth date to it).
  */

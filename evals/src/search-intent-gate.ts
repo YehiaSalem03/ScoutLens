@@ -1,7 +1,7 @@
 /**
  * The description-search gate: no number in the delivered filters may be one the scout did not type.
  *
- * Design position: this is checked on the OUTPUT, separately from the grounding code that is meant
+ * This is checked on the OUTPUT, separately from the grounding code that is meant
  * to guarantee it, so a bug in grounding cannot also hide itself. A number is allowed when the text
  * states it ("under 24" may leave 23, "over 25" may leave 26), when a preset supplies it, or when it
  * is the documented default weight.

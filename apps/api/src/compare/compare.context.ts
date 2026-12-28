@@ -1,7 +1,7 @@
 /**
  * Compare context: what the per-90 figures do not show, per player.
  *
- * Design position: availability, sample size and team role, each said as the data proves it.
+ * Availability, sample size and team role, each said as the data proves it.
  * "Missed" counts team league matches without an appearance; the data holds no reason, so the
  * screen says so, and the only injury evidence is a substitution coded as an injury. Sample
  * size comes from `metric_reliability`: a metric whose reliable length exceeds the player's

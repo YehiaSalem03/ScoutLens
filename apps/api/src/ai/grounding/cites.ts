@@ -1,7 +1,7 @@
 /**
  * Citations: how the model sees a tool's figures.
  *
- * Design position: the model writes its own sentences and copies `[fN]` after each figure, so every
+ * The model writes its own sentences and copies `[fN]` after each figure, so every
  * figure it is given arrives already numbered, with its percentile as a second citable figure and
  * its band in words. The band word is the only judgement the model is offered, and `checkAnswer`
  * holds it to that.

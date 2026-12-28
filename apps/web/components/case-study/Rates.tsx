@@ -3,7 +3,7 @@
  * method, with and without shots side by side at one size, and the view added later beside what
  * it does not show; then every sensitivity check.
  *
- * Design position: one 0 to 100% scale, a row's figure always written out, and random's line
+ * One 0 to 100% scale, a row's figure always written out, and random's line
  * dashed and called a range of luck, since it is not an interval. The dashed pass mark belongs to
  * the main scoring only, the one the verdict was set on.
  */

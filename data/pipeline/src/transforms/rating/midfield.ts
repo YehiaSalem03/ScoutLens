@@ -2,7 +2,7 @@
  * The exported midfield split: reads it, assigns a midfielder to the nearer centroid and names the
  * content of a rating build.
  *
- * Design position: like the roles, the fit is offline (data/ml/ml/midfield) and the pipeline only applies
+ * Like the roles, the fit is offline (data/ml/ml/midfield) and the pipeline only applies
  * the committed numbers, so a build is deterministic. A build with no export still rates centre-backs.
  */
 import { createHash } from 'node:crypto';

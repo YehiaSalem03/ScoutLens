@@ -2,7 +2,7 @@
  * Limits of the AI layer: the free-tier limits of each model per API key, and the bounds of one
  * chat turn.
  *
- * Design position: limits belong to a lane (one key with one model), because one spent model must
+ * Limits belong to a lane (one key with one model), because one spent model must
  * not block its key for the others. They live here, not in the shared tunables, because editing
  * that file changes the data version. `LLM_MODEL_LIMITS` overrides any of them per deployment.
  */

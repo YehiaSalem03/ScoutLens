@@ -2,7 +2,7 @@
  * Roles: assign each player-season to the nearest exported centroid, and export the vectors
  * the roles are fitted from.
  *
- * Design position: clustering happens offline in Python (data/ml/ml/roles); the pipeline only
+ * Clustering happens offline in Python (data/ml/ml/roles); the pipeline only
  * applies the committed centroids, so a build is deterministic and the API reads precomputed
  * role_id / role_label (it never clusters). Assignment is by Euclidean distance in z-space,
  * the same space k-means minimised, with ties going to the lower role id. A group is skipped

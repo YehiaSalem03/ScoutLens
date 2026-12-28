@@ -3,7 +3,7 @@
 # Web image (Next.js standalone, node:24-slim). Build context is the REPO ROOT (docker-compose.yml)
 # because the app transpiles @scoutlens/shared and @scoutlens/api-client from the workspace.
 #
-# Design position: API_URL is a BUILD argument. next.config.mjs bakes the `/api/*` rewrite into the
+# API_URL is a BUILD argument. next.config.mjs bakes the `/api/*` rewrite into the
 # routes manifest at build time, so the API's address on the Compose network must be known here.
 
 FROM node:24-slim AS build

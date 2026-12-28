@@ -2,7 +2,7 @@
  * The eleven a team draws: its most-used announced formation, each slot filled by the player with
  * the most minutes in that exact StatsBomb position.
  *
- * Design position: pure functions over rows the service reads, so every rule is testable without a
+ * Pure functions over rows the service reads, so every rule is testable without a
  * database. The shape (which eleven positions) is the most common set of Starting XI positions in
  * the matches that used the formation; coordinates come from the shared position table. A slot
  * nobody played in falls back to a player of the same side and group, then the same group, and

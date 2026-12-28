@@ -1,7 +1,7 @@
 /**
  * Turns a move's touches into steps: one step is one player's part, in order.
  *
- * Design position: a carry and the pass after it are one step, because an analyst reads a move as
+ * A carry and the pass after it are one step, because an analyst reads a move as
  * who did what, not as a list of events. A touch with no named player is never merged.
  */
 import type { Located, MomentEvent } from './classify';

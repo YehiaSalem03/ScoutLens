@@ -2,7 +2,7 @@
  * Part one: what the page found, or the question when it found nobody, all in the first HTML. No
  * entrance animation, so the heading and the answer are painted at once.
  *
- * Design position: with finds, the headline leads and the official result stays in the same first
+ * With finds, the headline leads and the official result stays in the same first
  * screen; the backdrop is left out, since its halfway line would run through the tally. Without
  * finds the question, its date and the short answer stand alone.
  */

@@ -1,7 +1,7 @@
 /**
  * The table or comparison card shown under an answer, chosen by rule from the tool rows.
  *
- * Design position: which table helps follows from what was looked up (two reports make a
+ * Which table helps follows from what was looked up (two reports make a
  * comparison, a ranking makes a shortlist), so no model call is spent on asking for one and a
  * card can only hold what a tool returned.
  */

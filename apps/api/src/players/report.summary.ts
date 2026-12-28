@@ -1,7 +1,7 @@
 /**
  * Deterministic report summary.
  *
- * Design position: the report must read the same with the AI layer off, so its prose is built
+ * The report must read the same with the AI layer off, so its prose is built
  * from the header and the figures printed on the same page with fixed phrases, never generated.
  * A reader can check each claim against the page itself. An absent figure leaves the clause out;
  * a missing percentile is never replaced by a guess, and a figure whose range or minutes do not

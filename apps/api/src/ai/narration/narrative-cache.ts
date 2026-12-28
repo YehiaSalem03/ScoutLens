@@ -1,7 +1,7 @@
 /**
  * Hash-keyed narration cache with no TTL.
  *
- * Design position: a narration is a pure function of (feature, prompt version, the facts shown,
+ * A narration is a pure function of (feature, prompt version, the facts shown,
  * the data version), so the key carries all of them and an entry can never be stale; only the LRU
  * bound evicts. A TTL would re-spend free-tier calls to regenerate identical text. Only outcomes
  * that are properties of the input are stored (a model answer, or a rejection by the gates): a

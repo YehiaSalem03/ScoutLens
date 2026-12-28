@@ -1,6 +1,6 @@
 """Write `roles.json`: centroids and labels the pipeline assigns roles from.
 
-Design position: the file holds numbers and human-written labels only (no player rows), and
+The file holds numbers and human-written labels only (no player rows), and
 `roles_id` is a content hash, so retraining or relabelling changes `meta.roles_id` and with
 it `data_version`, which invalidates every cache. `dims` is stored per group because the
 pipeline refuses to assign roles against vectors whose dimensions differ (e.g. a build with

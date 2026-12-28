@@ -2,7 +2,7 @@
  * Home's link preview: the league headline beside the top scorer's own shots on the night pitch,
  * inside the shared frame.
  *
- * Design position: every figure is read at request time and shaped by the helpers Home itself uses
+ * Every figure is read at request time and shaped by the helpers Home itself uses
  * (`leagueStory`, `pickSpotlight`, `buildHero`), so the picture cannot say other than the page. It
  * is drawn from real data, so it is never committed (ADR 0007). Satori lays out flexbox only, draws
  * no text inside an SVG and has no CSS variables.

@@ -2,7 +2,7 @@
  * The LLM judge (live runs with `--judge`): reads an AI answer against the tool results the model
  * was shown and counts claims they do not support.
  *
- * Design position: the judge is a second opinion on top of the loop's own gates, which already
+ * The judge is a second opinion on top of the loop's own gates, which already
  * catch an invented figure or name. It looks for what those cannot: a sentence that is built from
  * real placeholders but says something the data does not (a wrong comparison, an overstated
  * trend). It is reported, not gated, because a judge model is itself noisy. Parsing is strict:

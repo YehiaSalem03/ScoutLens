@@ -1,7 +1,7 @@
 /**
  * Which day a provider's daily quota belongs to.
  *
- * Design position: Google resets Gemini quotas at midnight Pacific time and Groq counts UTC days.
+ * Google resets Gemini quotas at midnight Pacific time and Groq counts UTC days.
  * The zone rules come from Intl, so a clock change needs no code here.
  */
 import type { ProviderId } from './types';

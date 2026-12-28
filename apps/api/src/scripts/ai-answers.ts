@@ -1,7 +1,7 @@
 /**
  * `ai:warm` and `ai:answers`: prepare the starter questions, and list or delete saved answers.
  *
- * Design position: it runs the app's own wiring without the HTTP server, so a prepared answer is
+ * It runs the app's own wiring without the HTTP server, so a prepared answer is
  * made and found exactly as a visitor's is. The strong models' day is small and people need some of
  * it, so preparing stops while each key still has a reserve. It waits for per-minute limits, skips
  * what a strong model already answered, and so picks up where it left off when run again.

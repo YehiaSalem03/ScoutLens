@@ -1,7 +1,7 @@
 /**
  * Fills `shots.xgot` for every on-target, non-penalty shot with a 3D end location.
  *
- * Design position: like xG, computed once in the build and stored, so the API never loads a model.
+ * Like xG, computed once in the build and stored, so the API never loads a model.
  * Shots that are not on target (blocked, off target, post) have no post-shot value and stay NULL.
  */
 import type { DuckDBConnection } from '@duckdb/node-api';

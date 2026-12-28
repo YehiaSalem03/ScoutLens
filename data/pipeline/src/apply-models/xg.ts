@@ -1,7 +1,7 @@
 /**
  * Own xG model, evaluated in the pipeline from the files data/ml exports.
  *
- * Design position: the feature encoding is NOT re-specified here. `coefficients.json` carries
+ * The feature encoding is NOT re-specified here. `coefficients.json` carries
  * the ordered feature spec the Python trainer used (ml/xg/features.py), and this module
  * encodes a shot by walking that spec. Two hand-written encoders would drift silently (a swapped
  * one-hot column still produces plausible xG); the parity test against Python predictions on

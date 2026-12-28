@@ -1,6 +1,6 @@
 """Fit the logistic-regression baseline and the XGBoost model on a match-level split.
 
-Design position: both models are trained on TRAIN only and reported on the held-out TEST
+Both models are trained on TRAIN only and reported on the held-out TEST
 matches; the exported models are those same fitted objects (no refit on all data), so the
 numbers in the eval report describe exactly what ships. Hyperparameters are chosen on the
 validation matches, never on test. Every setting lives in configs/xg.yaml.

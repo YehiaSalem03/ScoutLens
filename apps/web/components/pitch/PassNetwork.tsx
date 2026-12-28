@@ -41,7 +41,7 @@ export interface PassNetworkData {
 /**
  * Builds the network from completed passes.
  *
- * Design position: edges are undirected (a to b and b to a add up) so one pair draws one line, not
+ * Edges are undirected (a to b and b to a add up) so one pair draws one line, not
  * two overlapping ones, and the line carries the pair's total link. A pass with no known receiver
  * still moves its passer's average but creates no edge: guessing a receiver would draw links that
  * never happened. `minPasses` hides one-off passes so the picture shows the team's habits.

@@ -1,6 +1,6 @@
 """The numbers and names of docs/type-test/PROTOCOL.md, in one place.
 
-Design position: the protocol was approved before the test leagues were downloaded, so these are constants, not
+The protocol was approved before the test leagues were downloaded, so these are constants, not
 settings. The two JSON blocks are copies of packages/shared (types, rate metrics, attempt bars, direction); a test in
 the pipeline reads them and compares them with the originals. Everything the protocol takes from the first case study
 is in ml.casestudy.rules and is imported from there.

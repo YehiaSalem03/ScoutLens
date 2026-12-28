@@ -1,6 +1,6 @@
 """The xG train / evaluate / export / card steps behind `python -m ml xg ...`.
 
-Design position: the shipped models are fitted exactly as before (train on TRAIN, early-stop and
+The shipped models are fitted exactly as before (train on TRAIN, early-stop and
 pick C on VALID, report on TEST), so the committed exports do not move. Everything added here
 sits around that fit: a tuned XGBoost, grouped cross-validation, match-level bootstrap intervals,
 paired differences, a learning curve and feature effects.

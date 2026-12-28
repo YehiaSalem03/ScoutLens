@@ -1,6 +1,6 @@
 """ONNX export of the network and the manifest that records the ship decision.
 
-Design position: the ONNX graph takes the same flat VAEP feature vector as the boosted models and has the
+The ONNX graph takes the same flat VAEP feature vector as the boosted models and has the
 standardiser and the token gather inside it, so a serving path only swaps the model file and reads two
 probabilities. The files are written only when the network wins the benchmark; otherwise the manifest says so and
 the boosted model stays in the product. The export itself is exercised on synthetic data by the tests.

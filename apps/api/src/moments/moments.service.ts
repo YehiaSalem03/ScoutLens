@@ -1,7 +1,7 @@
 /**
  * Moment data access: reads one match and hands its rows to `buildMoments`.
  *
- * Design position: coordinates come from `events` and `shot_player`, both in the acting team's
+ * Coordinates come from `events` and `shot_player`, both in the acting team's
  * frame, so every move is drawn attacking the same way. Never `events_home_frame`.
  */
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';

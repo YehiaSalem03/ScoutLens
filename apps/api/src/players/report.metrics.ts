@@ -2,7 +2,7 @@
  * The figures behind the report's table and summary: one row per chosen metric with its percentile,
  * its 80% range and how far it can be trusted.
  *
- * Design position: the report reads the estimates itself, because a player of 300 to 899 minutes
+ * The report reads the estimates itself, because a player of 300 to 899 minutes
  * has a season row (totals, no per-90) beside the estimate, and the estimate is what can be ranked.
  * Which metrics have a range is whatever `player_season_shrunk` holds, so a new prior shows up here
  * with no code change. An absent figure is null, never 0.

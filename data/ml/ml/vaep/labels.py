@@ -1,6 +1,6 @@
 """Labels and values: P(score) and P(concede) within the next actions, and the value of an action.
 
-Design position: the label of action i is 1 when, among actions i .. i+horizon-1 of the same match and period,
+The label of action i is 1 when, among actions i .. i+horizon-1 of the same match and period,
 its team scores (or the opponent scores an own goal). The value of an action is how much it moves those two
 probabilities, measured against the state before it (Decroos et al. 2019; socceraction's handling of possession
 changes, long gaps, goals, penalties and corners). Probabilities are for the state AFTER the action.

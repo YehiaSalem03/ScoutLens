@@ -3,7 +3,7 @@
     python -m ml case-study --frozen ../frozen --build ../build --out ../build/case-study.json
     python -m ml case-study --frozen ../frozen --build ../build --check
 
-Design position: every database is opened read-only. The frozen build supplies everything a pick is made from; the
+Every database is opened read-only. The frozen build supplies everything a pick is made from; the
 normal build supplies only matches on or after the freeze date. The rules are constants (rules.py), so there is no
 option that changes a result. --check runs everything and shows sizes only.
 """

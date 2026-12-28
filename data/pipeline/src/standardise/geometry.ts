@@ -1,7 +1,7 @@
 /**
  * Pitch geometry in StatsBomb's 120 x 80 frame.
  *
- * Design position: pure functions with no I/O, because every one of them has been
+ * Pure functions with no I/O, because every one of them has been
  * a silent-wrong-answer bug somewhere (a mirrored pressing map, a cone that counts
  * the keeper). They are tested against hand-solved cases.
  */

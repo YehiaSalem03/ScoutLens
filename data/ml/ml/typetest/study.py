@@ -1,6 +1,6 @@
 """Puts the rules of the type test together. Section numbers are those of docs/type-test/PROTOCOL.md.
 
-Design position: takes frames in and returns the results dictionary, with no file or database access, so the whole test
+Takes frames in and returns the results dictionary, with no file or database access, so the whole test
 runs on invented leagues. The unit is a player in a league: every pool, pick, peer and outcome is worked out within one
 league, and only the rows of the bootstrap and the draws of the random odds are put together. What the protocol takes
 from the first case study is its code, imported from ml.casestudy.

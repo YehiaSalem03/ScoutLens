@@ -1,7 +1,7 @@
 /**
  * StatsBomb Open Data provider: resumable, cached, idempotent.
  *
- * Design position: the raw cache is the source of truth for a rebuild, so a fetch is
+ * The raw cache is the source of truth for a rebuild, so a fetch is
  * safe to interrupt and re-run. Files are written atomically (temp file then rename)
  * so a kill mid-download never leaves a truncated JSON that later parses as data.
  * A match is skipped when the cache index already holds the same `last_updated` for

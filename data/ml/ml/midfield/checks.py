@@ -2,7 +2,7 @@
 
     python -m ml.midfield.checks [--db ../build/scoutlens.duckdb] [--before OLD.duckdb]
 
-Design position: it only reads, and prints counts and rates, never a player. The weights and key metrics are read from
+It only reads, and prints counts and rates, never a player. The weights and key metrics are read from
 packages/shared through node, so they are not written down twice. Scores for half a season are worked out here, and the
 full season is worked out the same way first and compared with the database, so a difference from the pipeline shows.
 Exits 1 when one of the three checks fails.

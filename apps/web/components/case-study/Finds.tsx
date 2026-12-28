@@ -2,7 +2,7 @@
  * Part two: everyone ScoutLens found and goals plus assists did not, each a magnet with a way to
  * the profile. Server only; drawn only when there is someone to show.
  *
- * Design position: the list is never shown as one-sided. What goals plus assists found and
+ * The list is never shown as one-sided. What goals plus assists found and
  * ScoutLens missed is counted under it.
  */
 import Link from 'next/link';

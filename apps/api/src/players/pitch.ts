@@ -1,7 +1,7 @@
 /**
  * Pitch cards: the points behind the profile's shot map, heatmap, pass map and defensive map.
  *
- * Design position: points go in `rows` and geometry in `meta` (PLAN §1); the envelope is
+ * Points go in `rows` and geometry in `meta` (PLAN §1); the envelope is
  * unchanged. Coordinates are the StatsBomb frame in the acting team's own direction (120 x 80,
  * attacking toward x = 120), so a player's season overlays without flipping.
  *

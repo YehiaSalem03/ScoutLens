@@ -6,7 +6,7 @@
  * often than the key-metric weighting, see data/ml/reports/similarity) it is the whitened vector
  * with flat weights; otherwise it is the z vector with the key metrics weighted up.
  *
- * Design position: pure functions over plain arrays, so every figure a scout is shown can be
+ * Pure functions over plain arrays, so every figure a scout is shown can be
  * checked by hand (3-player vectors in the tests). Cosine compares the SHAPE of two profiles
  * (what the player does more or less than the position's average), not their volume, which is
  * the right question for "who plays like him"; the z-scoring upstream already removes league

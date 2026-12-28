@@ -1,7 +1,7 @@
 /**
  * Writes standardised matches to Parquet (the pipeline's intermediate, gitignored).
  *
- * Design position: matches are streamed to NDJSON as they are standardised and only
+ * Matches are streamed to NDJSON as they are standardised and only
  * converted to Parquet at the end, so memory stays flat across 380 matches (about
  * 1.4 million events) and a crash leaves no half-written Parquet. DuckDB does the
  * conversion; the column types below are the Parquet contract that Python reads and

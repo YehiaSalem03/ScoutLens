@@ -1,7 +1,7 @@
 /**
  * Player similarity: nearest neighbours in the z-scored per-90 space of one position group.
  *
- * Design position: all scoring happens here over precomputed `player_vector` rows (the API
+ * All scoring happens here over precomputed `player_vector` rows (the API
  * never clusters or fits anything); the position group is a hard boundary, because a
  * striker's vector and a goalkeeper's do not even share dimensions. Filters run in memory over
  * the group's rows (a few hundred) so that the unmatched-because-of-unknown-age count can be

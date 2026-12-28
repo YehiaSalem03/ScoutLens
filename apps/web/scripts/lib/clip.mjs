@@ -2,7 +2,7 @@
  * The arithmetic and the checks behind record-clip.mjs: the picture's sizes, which captured frame
  * goes into which video frame, how smooth a shot was, and where the clip may be written.
  *
- * Design position: nothing here opens a browser or encodes anything, so every rule that can stop
+ * Nothing here opens a browser or encodes anything, so every rule that can stop
  * a recording is tested without one. The clip shows real data, so the folder rule asks git itself
  * and takes no answer but "ignored".
  */

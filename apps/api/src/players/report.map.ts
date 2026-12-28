@@ -2,7 +2,7 @@
  * The one pitch map the report prints, chosen by position group: shots for attackers, touches for
  * defenders and midfielders, on-target shots faced for goalkeepers.
  *
- * Design position: shots and touches are the profile's own pitch cards. Shots faced use the filter
+ * Shots and touches are the profile's own pitch cards. Shots faced use the filter
  * goals prevented is summed over, so the marks on the map and the sample in the table agree.
  */
 import { TUNABLES, type Card, type PositionGroupId } from '@scoutlens/shared';

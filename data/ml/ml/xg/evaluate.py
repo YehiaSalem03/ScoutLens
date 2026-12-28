@@ -1,6 +1,6 @@
 """xG evaluation entry points over the shared harness (ml/common).
 
-Design position: the report carries aggregates only (metrics and per-bin means), never
+The report carries aggregates only (metrics and per-bin means), never
 shot rows, so it can be committed without redistributing StatsBomb data (licence posture,
 docs/DATA_LICENCES.md). StatsBomb's xG is a benchmark here, not a feature: it is never an
 input to any model.

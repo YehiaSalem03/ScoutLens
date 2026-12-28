@@ -1,7 +1,7 @@
 /**
  * Chat personas: a framing the user picks.
  *
- * Design position: a persona changes which tools the agent reaches for first and how the writer
+ * A persona changes which tools the agent reaches for first and how the writer
  * frames an answer, never what it may claim. The writer's rules and the check on every answer are
  * the same for each, so a persona cannot loosen a grounding rule. The starter questions shown for
  * each persona live with the drawer's copy (`apps/web/lib/strings.ts`).

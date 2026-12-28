@@ -1,7 +1,7 @@
 /**
  * The one place StatsBomb coordinates become SVG coordinates (PLAN section 8).
  *
- * Design position: every pitch component draws in StatsBomb yards (120 x 80, attacking toward
+ * Every pitch component draws in StatsBomb yards (120 x 80, attacking toward
  * x = 120, y = 0 at the top) and calls `toSvg` for every point. The vertical orientation is a
  * quarter turn counter-clockwise (attack points up), done here and nowhere else, so a shot cannot
  * land in the wrong half because one component rotated its own marks. Points are clamped into the

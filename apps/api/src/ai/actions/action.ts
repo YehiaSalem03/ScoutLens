@@ -1,7 +1,7 @@
 /**
  * The Action contract: a recommendation with the figures that justify it.
  *
- * Design position: an action is derived data, never stored data. Two identities exist on
+ * An action is derived data, never stored data. Two identities exist on
  * purpose. `fingerprint` names the RULE and its subject ("weak_position:team 12:CB"), so it is
  * stable across data versions and is what the user's disposition (dismissed, done) is stored
  * against. `evidence_hash` hashes the figures the rule saw when it fired, so a disposition can

@@ -1,5 +1,5 @@
 /**
- * Report assembly. Design position: a thin composition of existing services (header, pitch cards,
+ * Report assembly. A thin composition of existing services (header, pitch cards,
  * similarity, meta) and the report's own figures and map. Each piece is requested independently and
  * a failure becomes an entry in `failed_cards` (or `similar.available = false`), so one broken part
  * never costs the reader the whole report, the same isolation rule as the dashboards.

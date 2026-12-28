@@ -1,7 +1,7 @@
 /**
  * Placeholder rendering plus the second grounding gate.
  *
- * Design position: validation says the prose is shaped correctly; rendering
+ * Validation says the prose is shaped correctly; rendering
  * substitutes each `{fN}` with the fact's display; then the rendered text is
  * checked against the evidence the model was actually shown (PLAN D9). The
  * gate's evidence is the card or tool payload, deliberately NOT the registry's

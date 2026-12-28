@@ -1,7 +1,7 @@
 /**
  * Everything about one player, for `player_report`.
  *
- * Design position: the season figures are the stored rows the profile page reads, grouped by the
+ * The season figures are the stored rows the profile page reads, grouped by the
  * question they answer and limited to the metrics of the player's position. The season halves are
  * rebuilt from the match rows: minutes come from every match played and totals from the sparse
  * metric rows, so a match with none of an action still counts in the per 90.

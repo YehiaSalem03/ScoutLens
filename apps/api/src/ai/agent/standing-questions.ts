@@ -1,7 +1,7 @@
 /**
  * Which prepared answer a question means, however it was reached.
  *
- * Design position: the same question is offered in several places. "How is this player doing this
+ * The same question is offered in several places. "How is this player doing this
  * season?" on a player's page and "How is Jamie Vardy playing?" under an answer ask for one thing,
  * so they share one saved answer. Only the app's own wordings are recognised, and only with a full
  * name in them: such a question means the same at any point of a conversation. Anything else is

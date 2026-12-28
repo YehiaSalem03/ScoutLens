@@ -1,7 +1,7 @@
 /**
  * Wikidata age matching: pure logic (query building, response parsing, candidate choice).
  *
- * Design position: StatsBomb lineups carry no birth date (docs/statsbomb-findings.md,
+ * StatsBomb lineups carry no birth date (docs/statsbomb-findings.md,
  * correction row 3), so age comes from Wikidata (CC0). A WRONG age is worse than no
  * age: it would put a veteran in an "under 21" shortlist with full confidence. So a
  * birth date is accepted only when the name matches a footballer AND a club corroborates

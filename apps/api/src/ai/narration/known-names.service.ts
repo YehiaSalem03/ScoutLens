@@ -5,7 +5,7 @@ import type { KnownName } from '../grounding/validator';
 /**
  * Every player, team and competition name in the database, for validator rule 4 (no typed names).
  *
- * Design position: read once and memoised, like `data_version`: the database is read-only and
+ * Read once and memoised, like `data_version`: the database is read-only and
  * replaced as a whole. Player nicknames become aliases so "Vardy" and "Jamie Vardy" both trip the
  * rule. Failure prevented: the model typing a name the registry never offered, which could attach
  * a real figure to the wrong person.

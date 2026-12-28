@@ -2,7 +2,7 @@
  * Loads the exported models the build applies (xG and xGOT for shots, xT and VAEP for events, the similarity
  * whitening for vectors, the midfield split for the ratings).
  *
- * Design position: with no folder given the committed exports are read. A build that names its own folder must find
+ * With no folder given the committed exports are read. A build that names its own folder must find
  * every file there, because a silent skip would look like a finished build that lacks a model.
  */
 import { join } from 'node:path';

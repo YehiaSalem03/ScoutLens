@@ -1,7 +1,7 @@
 /**
  * A checked answer as the panel draws it, and what is left when part of it fails.
  *
- * Design position: the API keeps its `{fN}` template shape, so a figure keeps its hover evidence.
+ * The API keeps its `{fN}` template shape, so a figure keeps its hover evidence.
  * A placeholder shows exactly what the model wrote, rounding included. Salvage only removes whole
  * lines: editing inside a sentence would publish words nobody wrote.
  */

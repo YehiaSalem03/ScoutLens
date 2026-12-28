@@ -1,6 +1,6 @@
 """The app's similarity, applied to the frozen vectors.
 
-Design position: a copy of apps/api/src/similarity (similarity.math.ts and the ordering in similarity.service.ts) for
+A copy of apps/api/src/similarity (similarity.math.ts and the ordering in similarity.service.ts) for
 one competition-season and no filters, tested against the same hand-worked cases. The cosine is taken over the
 noise-whitened vector when the group has one, else over the z vector with the key metrics weighted up. The explanation
 always uses the unweighted z.

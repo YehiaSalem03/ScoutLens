@@ -1,7 +1,7 @@
 /**
  * What must hold before a frozen build may call itself finished.
  *
- * Design position: the build is only worth something if nothing on or after the freeze date reached it, so the
+ * The build is only worth something if nothing on or after the freeze date reached it, so the
  * checks look at the finished database and at what each model says it was fitted on, not at what the build meant
  * to do. Every failure is returned, so one run names all of them.
  */

@@ -1,6 +1,6 @@
 """Events to SPADL-like actions (Decroos et al. 2019), written for the pipeline's `events` table.
 
-Design position: an action is one on-the-ball event that changes the game state, reduced to a
+An action is one on-the-ball event that changes the game state, reduced to a
 type, a result (fail, success or own goal), a body part and start and end coordinates in the
 acting team's frame. Passes are split by how the ball was put in play (corner, throw-in, goal
 kick, free kick, cross), because a corner and a throw-in do not carry the same threat. Events

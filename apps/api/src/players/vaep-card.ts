@@ -2,7 +2,7 @@
  * VAEP on the profile: the player's possession value per 90 split by action group, and the few actions
  * that moved a match most, each with the match and event index the replay needs to open at that moment.
  *
- * Design position: the pipeline values every action (action_value, out of fold); this file only sums and
+ * The pipeline values every action (action_value, out of fold); this file only sums and
  * lists. The list is capped (`player.topActions`) so the licensed per-action data cannot be enumerated.
  */
 import { TUNABLES } from '@scoutlens/shared';

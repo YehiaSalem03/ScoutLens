@@ -1,7 +1,7 @@
 /**
  * The rules matcher behind "Matched without AI".
  *
- * Design position: when the AI is off, over quota or failing, a scout can still type the same
+ * When the AI is off, over quota or failing, a scout can still type the same
  * sentence and get the same kind of chips for the parts a fixed vocabulary can read: a preset's
  * name or a synonym, a position word, "under 24", "over 900 minutes", "young". Everything it does
  * not understand is handed back word for word, so the screen can say "Not in this data: ..."

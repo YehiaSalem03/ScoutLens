@@ -5,7 +5,7 @@
  *   node apps/web/scripts/first-load.mjs --chunks /           that route's chunks and what they hold
  *                                                             (Git Bash: set MSYS_NO_PATHCONV=1)
  *
- * Design position: the method of docs/perf.md, so the figures line up across phases: the chunks
+ * The method of docs/perf.md, so the figures line up across runs: the chunks
  * Next lists for a route in .next/diagnostics/route-bundle-stats.json, each gzipped at level 9 and
  * summed. It needs no server. Libraries are recognised by strings that survive minification, so a
  * missing name means "not found by its marker", not proof that nothing of it is there.

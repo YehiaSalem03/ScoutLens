@@ -1,7 +1,7 @@
 /**
  * Card builder: the one way analytics code constructs a card.
  *
- * Design position: builders fill in what they know and `toCard()` computes the
+ * Builders fill in what they know and `toCard()` computes the
  * rest (`has_data`) and validates the result against the shared zod schema. A
  * builder that produces no data and no `empty_reason` therefore throws, and
  * `buildDashboard` names it in `failed_charts`. That is the enforcement of

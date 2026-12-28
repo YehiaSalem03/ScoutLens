@@ -1,7 +1,7 @@
 /**
  * Investigate: the chat engine pointed at one team's season, with a streamed step trace.
  *
- * Design position: this is NOT a second agent. It is `runChat` with its own instructions, a larger
+ * This is NOT a second agent. It is `runChat` with its own instructions, a larger
  * round budget and a different computed summary, so an investigation passes through exactly the
  * same checks as every other chat answer and can degrade the same way. What differs is the
  * contract with the reader: each tool call is reported as a step while it happens (NDJSON, section

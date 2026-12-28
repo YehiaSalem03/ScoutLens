@@ -1,7 +1,7 @@
 /**
  * Step and skew detection over a labelled series.
  *
- * Design position: "unusual" is judged against the series' own typical movement, with a floor
+ * "unusual" is judged against the series' own typical movement, with a floor
  * so a flat series does not flag noise. A fixed percentage would flag every wobble of a small
  * number and miss a real swing in a big one. Thresholds come from `TUNABLES.anomalies`; the
  * caller passes `minAbs` when the series is not a count (per-90 xG moves by tenths, so the

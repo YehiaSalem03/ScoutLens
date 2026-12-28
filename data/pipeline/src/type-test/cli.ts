@@ -1,7 +1,7 @@
 /**
  * Player type test CLI: `node src/type-test/cli.ts <fetch|counts|build|full|verify|score [--check]|illustrate>`.
  *
- * Design position: the only option is --check. The leagues, the freeze and the rules are fixed
+ * The only option is --check. The leagues, the freeze and the rules are fixed
  * (docs/type-test/PROTOCOL.md), so no option can change a result. Everything is written under the test's own data
  * folder (command.ts).
  */

@@ -1,7 +1,7 @@
 /**
  * Environment contract, validated once at boot.
  *
- * Design position: a misconfigured process must refuse to start with a message naming
+ * A misconfigured process must refuse to start with a message naming
  * every bad variable, not fail on the first request. The schema also holds the safe
  * defaults: DATA_SCOPE defaults to `pl1516` and never to a larger scope (the Premier
  * League season is the demo; bigger scopes are an explicit opt-in, docs/DATA_EXPANSION.md).

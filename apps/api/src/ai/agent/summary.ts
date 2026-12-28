@@ -1,7 +1,7 @@
 /**
  * The answer when no model's words can be shown: short sentences built from the tool rows.
  *
- * Design position: the reader asked a question, so the fallback states what was found, not that a
+ * The reader asked a question, so the fallback states what was found, not that a
  * search ran. Counts take the right plural and ranks read "1st of 20"; a unit that means nothing
  * on its own ("rank", "ratio") is never printed after a number.
  */

@@ -1,7 +1,7 @@
 /**
  * Part three: how the test was kept honest, in three steps and a link to the rules. Server only.
  *
- * Design position: the rules written first were those of ScoutLens's own list, and the words say
+ * The rules written first were those of ScoutLens's own list, and the words say
  * so, since the combined list and the second measure came later.
  */
 import type { CaseStudy } from '@/lib/api';

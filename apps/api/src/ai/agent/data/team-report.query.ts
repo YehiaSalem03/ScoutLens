@@ -1,7 +1,7 @@
 /**
  * Everything about one team, for `team_report`.
  *
- * Design position: the figures are the rows the team page reads, ranked as it ranks them. Why the
+ * The figures are the rows the team page reads, ranked as it ranks them. Why the
  * results differ from the chances comes from the same bridge the page draws (`gdBridge`), with the
  * direction put in words so a sign cannot be read the wrong way round.
  */

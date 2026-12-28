@@ -2,7 +2,7 @@
  * The chat engine: a light model looks things up, a second call writes, the server checks. How hard
  * the question is (`difficulty.ts`) decides which model writes.
  *
- * Design position: the two jobs are separate calls. Looking up is a bounded loop of tool rounds on
+ * The two jobs are separate calls. Looking up is a bounded loop of tool rounds on
  * the light models; writing starts from a clean message holding the conversation and the evidence,
  * so the writer never reads tool-call history and needs no tool schemas. The writer may ask once
  * for more lookups. What it writes is checked figure by figure against the citations; a failure is

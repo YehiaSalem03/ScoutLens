@@ -2,7 +2,7 @@
  * The hero's tally: one row of dots a list, a filled dot for each pick who had a strong second
  * half. Server only.
  *
- * Design position: the figures are real text and the dots only picture them. The dots share one row
+ * The figures are real text and the dots only picture them. The dots share one row
  * at any width, so the lengths can be compared by eye. The combined list is never shown without
  * the tag saying it was added later.
  */

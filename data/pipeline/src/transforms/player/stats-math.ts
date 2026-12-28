@@ -1,7 +1,7 @@
 /**
  * The three quantile functions the shrinkage posteriors need, with no dependency.
  *
- * Design position: `data:build` must not need Python, so the posterior intervals are computed here
+ * `data:build` must not need Python, so the posterior intervals are computed here
  * from the closed-form posteriors the Python fit exports the priors for. Accuracy is pinned to scipy
  * by a parity fixture (exports/shrinkage/parity.json, 1e-6). The quantiles are found by bisection on
  * the regularised incomplete gamma / beta functions: slower than an inverse series but exact enough and

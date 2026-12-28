@@ -1,6 +1,6 @@
 """Model cards (Mitchell et al., 2019) rendered from a plain dict.
 
-Design position: a card holds aggregate numbers only, never rows, so it can be committed without
+A card holds aggregate numbers only, never rows, so it can be committed without
 redistributing StatsBomb data (docs/DATA_LICENCES.md). The same dict feeds the markdown, so the
 prose cannot drift from the metrics.
 """

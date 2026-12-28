@@ -1,7 +1,7 @@
 /**
  * The shortlist rule: one list of players for a position, taken across the player types.
  *
- * Design position: ranking everyone on one average marks a specialist down for work that is not
+ * Ranking everyone on one average marks a specialist down for work that is not
  * their job. So players are ranked within each type, then ordered by their best place in any type:
  * the best of every type comes before the second best of any, and no type can fill the list.
  *

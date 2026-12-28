@@ -1,6 +1,6 @@
 """Turn the VAEP feature matrix into sequence tensors for the network. Same rows, same labels, same folds.
 
-Design position: the boosted model reads one flat vector (three action blocks plus the clock and the score). The
+The boosted model reads one flat vector (three action blocks plus the clock and the score). The
 network reads the same numbers as a short sequence: one token per action (the current action and the two before it)
 and one context token (period, clock, score). Nothing is added or dropped, so any difference between the models is
 down to the architecture and not to the information they were given. Standardisation is fitted on the training

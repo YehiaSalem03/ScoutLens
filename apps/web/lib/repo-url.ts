@@ -1,7 +1,7 @@
 /**
  * Addresses that pages link to: the repository on GitHub and the case study.
  *
- * Design position: no 'use client' here. A server component cannot read a value out of a client
+ * No 'use client' here. A server component cannot read a value out of a client
  * file, and both kinds of component link to the repository.
  */
 

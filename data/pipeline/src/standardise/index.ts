@@ -1,7 +1,7 @@
 /**
  * Standardise step: cached raw JSON to Parquet.
  *
- * Design position: re-runs are cheap. A state file records which source stamps the
+ * Re-runs are cheap. A state file records which source stamps the
  * Parquet was built from; when they and the standardiser version are unchanged the step
  * is skipped, so `data:build` on an unchanged cache does no work. NULL rates per
  * coerced field are logged: docs/DATA_EXPANSION.md step 4 uses them to spot a new

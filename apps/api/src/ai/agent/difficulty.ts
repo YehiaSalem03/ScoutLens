@@ -1,7 +1,7 @@
 /**
  * How hard a question is, which decides the model that writes its answer.
  *
- * Design position: medium is the rule. Its model is strong and has a daily allowance of its own,
+ * Medium is the rule. Its model is strong and has a daily allowance of its own,
  * while the two models kept for hard questions run out first. An easy answer only reads figures
  * out, and the looking-up model says so in the reply that ends its lookups, at no extra request.
  * It is a light model, so the wording of the question can move its rating up, never down. Only a

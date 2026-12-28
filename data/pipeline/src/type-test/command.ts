@@ -2,7 +2,7 @@
  * The steps of the player type test that are not a frozen build: where its data lives, counting before the freeze,
  * remembering a passed leak test, and scoring.
  *
- * Design position: the order of the protocol is enforced here rather than trusted. Everything lives in its own data
+ * The order of the protocol is enforced here rather than trusted. Everything lives in its own data
  * folder, never the app's. A result needs a clean commit, two builds made by the code as it stands and a leak test
  * that passed on the frozen one; `--check` needs the builds only, because it shows no result.
  */

@@ -1,7 +1,7 @@
 /**
  * Evidence for "Ask why": what moved on a card and which named contributors explain it.
  *
- * Design position: "why" is answered from figures already on the card, never from the model's
+ * "why" is answered from figures already on the card, never from the model's
  * general knowledge. Contributors come from the card's own structure: a waterfall's deltas, or the
  * ranked rows of any other card. Each becomes a `cause` fact so a causal sentence has something
  * legitimate to cite (validator rule 5). When the contributors explain under half of a swing the

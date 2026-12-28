@@ -1,6 +1,6 @@
 """What picking at random would have scored, worked out exactly.
 
-Design position: drawing n of N eligible players in a group, K of whom turn out to be hits, gives a hypergeometric
+Drawing n of N eligible players in a group, K of whom turn out to be hits, gives a hypergeometric
 number of hits. The groups are drawn independently, so the total is the convolution of their distributions. Nothing is
 simulated, so there is no seed and no sampling error.
 """

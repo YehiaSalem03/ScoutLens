@@ -1,6 +1,6 @@
 """Shot loading and the match-level split.
 
-Design position: the split is by MATCH, never by shot. Shots in one match share a game
+The split is by MATCH, never by shot. Shots in one match share a game
 state, a keeper and a defensive set-up, so a shot-level split leaks and flatters the held-out
 score. Penalties are removed here and given a constant elsewhere because their xG does not
 depend on geometry (pipeline plan D8).

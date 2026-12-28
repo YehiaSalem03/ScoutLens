@@ -4,7 +4,7 @@
  *   node scripts/compare-db.mjs <before.duckdb> <after.duckdb>
  * Exit code: 0 same, 1 different, 2 could not compare.
  *
- * Design position: rows are matched by key and numbers compared at 6 decimals,
+ * Rows are matched by key and numbers compared at 6 decimals,
  * so a rebuild that only shuffles rows or moves the last bit of a float reads as
  * unchanged, while a real shift in one metric names the column and the players.
  * SQL does the comparing because the events table has over a million rows, and

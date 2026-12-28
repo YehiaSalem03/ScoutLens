@@ -2,7 +2,7 @@
  * A written draft on its way to the panel: what is wrong with it, what is left when lines are
  * dropped, and the answer's shape once it passes.
  *
- * Design position: the checks and blocks live in `grounding/`; what a chat turn adds is here. The
+ * The checks and blocks live in `grounding/`; what a chat turn adds is here. The
  * follow-up question is split off and dropped quietly if it fails, the length is bounded, and only
  * notes about a figure the reader can see are shown with it.
  */

@@ -1,7 +1,7 @@
 /**
  * Expected-threat grid, applied to events in the pipeline.
  *
- * Design position: the grid is a 12 x 8 table of numbers exported by data/ml (ml/xt). The
+ * The grid is a 12 x 8 table of numbers exported by data/ml (ml/xt). The
  * cell lookup here is the same arithmetic as `cell_index` in Python, and `xtAddedSql`
  * generates the same arithmetic for DuckDB so the value is computed at INSERT time (one pass
  * over ~650k moves, no row-by-row UPDATE). A test pins the SQL to a plain TypeScript version of

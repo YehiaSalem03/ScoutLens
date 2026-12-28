@@ -1,7 +1,7 @@
 /**
  * openfootball provider: Premier League 2015/16 results, used ONLY as a cross-check.
  *
- * Design position: the StatsBomb scores are what the product uses; this file is an
+ * The StatsBomb scores are what the product uses; this file is an
  * independent second source (openfootball/football.json, a public-domain dataset) that
  * `data:check` compares them against, by date plus team name. It never feeds a metric.
  * Because it is a convenience check and not part of the build, every failure (offline,

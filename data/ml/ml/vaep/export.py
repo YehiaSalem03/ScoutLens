@@ -1,6 +1,6 @@
 """Export VAEP for the pipeline: ten ONNX models (two targets by five folds), a manifest, and a parity fixture.
 
-Design position: the pipeline never needs Python. It loads these files, builds the features with its own port, picks
+The pipeline never needs Python. It loads these files, builds the features with its own port, picks
 the fold model of each match by the same hash rule and writes a value for every action. The parity fixture is made
 of SYNTHETIC events (no StatsBomb rows) with the Python actions, features, probabilities and values, so the Node
 tests prove the whole path to 1e-5. The model id is a content hash: retraining changes `data_version`.

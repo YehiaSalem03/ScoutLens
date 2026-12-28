@@ -1,7 +1,7 @@
 /**
  * Role summaries: who is in each role of a competition-season and what a typical member does.
  *
- * Design position: roles are assigned by the pipeline (player_season.role_id / role_label from
+ * Roles are assigned by the pipeline (player_season.role_id / role_label from
  * the exported centroids), never here. The "centroid profile" is the members' mean z in the
  * requested competition-season, which is what a scout sees in the list; it can differ slightly
  * from the exported fit centroid when the competition is a subset of the fit.

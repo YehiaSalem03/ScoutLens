@@ -2,7 +2,7 @@
 
     python -m ml frozen --frozen ../frozen --build ../build --freeze 2016-01-01
 
-Design position: the two versions' own test scores come from different matches, so comparing those would mix the model
+The two versions' own test scores come from different matches, so comparing those would mix the model
 with the sample. Where a model makes a prediction (xG, xGOT, VAEP) both versions are scored on the SAME matches after
 the freeze, which neither was trained on, with paired match-level intervals. xT, the priors, the similarity method and
 the roles predict nothing that can be scored this way, so they are described side by side and marked as such.

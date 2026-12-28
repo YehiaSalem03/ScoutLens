@@ -2,7 +2,7 @@
  * Per-turn fact registry: every figure or name a model may mention is
  * registered here first and referenced as `{fN}`.
  *
- * Design position: names are facts too, so the model never types one. Ids are
+ * Names are facts too, so the model never types one. Ids are
  * sequential within a registry and meaningless outside it; a placeholder
  * copied from another turn must fail validation (rule 3) rather than resolve
  * to a stranger's figure. Registering the same fact twice returns the same id,

@@ -1,7 +1,7 @@
 /**
  * What the normal build looks like on disk, so the frozen build can prove it changed none of it.
  *
- * Design position: path, size and content hash. Times are left out because a tool may touch a file without
+ * Path, size and content hash. Times are left out because a tool may touch a file without
  * changing it, and only a changed, added or removed file matters.
  */
 import { createHash } from 'node:crypto';

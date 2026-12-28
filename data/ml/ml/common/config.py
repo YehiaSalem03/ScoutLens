@@ -1,6 +1,6 @@
 """Load a model's YAML config from data/ml/configs/.
 
-Design position: the configs name the default build (`../build/...`). Another build (a frozen one, say) is read by
+The configs name the default build (`../build/...`). Another build (a frozen one, say) is read by
 rebasing those paths at load time, never by editing the YAML. A run on another build must not touch the committed
 models, so it refuses any data path or output folder that would fall back to them.
 """

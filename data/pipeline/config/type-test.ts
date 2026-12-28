@@ -2,7 +2,7 @@
  * Settings of the player type test: the frozen build of La Liga, Serie A and Ligue 1 2015/16, and the full-season
  * build of the same leagues that the outcome is measured in.
  *
- * Design position: every value is fixed by docs/type-test/PROTOCOL.md, written before the leagues were downloaded, so
+ * Every value is fixed by docs/type-test/PROTOCOL.md, written before the leagues were downloaded, so
  * none of them is a tunable. The thresholds are the ones of the Premier League frozen build. The counts are the one
  * thing the data has to supply: they are counted, committed and only then built against.
  */

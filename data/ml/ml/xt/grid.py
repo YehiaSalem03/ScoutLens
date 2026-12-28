@@ -1,6 +1,6 @@
 """Expected threat (xT) grid by value iteration (Karun Singh's formulation).
 
-Design position: xT values a CELL by the long-run probability that possession starting
+xT values a CELL by the long-run probability that possession starting
 there ends in a goal, assuming the team keeps choosing between shooting and moving the way
 the data says it does. Per cell:
 

@@ -1,7 +1,7 @@
 /**
  * Scores one real-data answer and sums up a run.
  *
- * Design position: the four measures are read from the answer's words by rule, so a run can be
+ * The four measures are read from the answer's words by rule, so a run can be
  * repeated and compared. They do not replace reading the answers: whether a sentence is garbled or
  * a fact is misused is judged by a person.
  */

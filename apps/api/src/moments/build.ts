@@ -1,7 +1,7 @@
 /**
  * Builds the key moments of one match from its events.
  *
- * Design position: a moment is one attack by one team, up to its goal or its best shot, so a
+ * A moment is one attack by one team, up to its goal or its best shot, so a
  * flurry of rebounds is one moment. It says what happened in order and never that one action
  * caused the goal. Pure, so the whole rule set runs in tests without a database.
  */

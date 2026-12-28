@@ -1,7 +1,7 @@
 /**
  * The grounded generation pipeline shared by narration and Ask-why.
  *
- * Design position (PLAN section 10): fact registry -> strict JSON -> validator -> one repair ->
+ * Fact registry -> strict JSON -> validator -> one repair ->
  * render -> Corpus second gate -> deterministic fallback. Every exit that is not a clean AI answer
  * is a deterministic text with the reason recorded, never an error: degradation is the normal
  * path (non-negotiable 2), so this function does not throw for provider trouble, bad output or a

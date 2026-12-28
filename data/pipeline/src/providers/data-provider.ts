@@ -1,7 +1,7 @@
 /**
  * The seam between "where match data comes from" and everything after it.
  *
- * Design position: a provider owns transport, caching and the mapping into the
+ * A provider owns transport, caching and the mapping into the
  * standardised shapes; nothing downstream knows which vendor produced a row. This is
  * what lets the Understat adapter (phase 6e) sit beside StatsBomb without touching the
  * Parquet or DuckDB steps.

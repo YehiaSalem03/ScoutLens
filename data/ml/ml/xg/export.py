@@ -1,6 +1,6 @@
 """Export the fitted models for the pipeline: coefficients JSON, ONNX, and a parity fixture.
 
-Design position: only the pipeline ever runs these artefacts (xG is precomputed into DuckDB,
+Only the pipeline ever runs these artefacts (xG is precomputed into DuckDB,
 so the API image never loads a model). The parity fixture is 500 SYNTHETIC shots plus the
 Python predictions for each, so the Node tests prove the export without any StatsBomb row
 being committed. A model id is a content hash, so a retrain changes `meta.xg_model_id` and

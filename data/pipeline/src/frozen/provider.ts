@@ -1,7 +1,7 @@
 /**
  * A view of a data provider that ends at a date.
  *
- * Design position: the filter sits at the provider, the one door match data comes through, so nothing downstream
+ * The filter sits at the provider, the one door match data comes through, so nothing downstream
  * (Parquet, DuckDB, model fits) can see a later match. A match with no readable date stops the run instead of being
  * guessed onto either side. The raw cache is only read: nothing is downloaded and the cache index is not rewritten.
  */

@@ -2,7 +2,7 @@
  * VAEP (valuing actions by estimating probabilities, Decroos et al. 2019): events to actions, game-state
  * features, and the value of an action from two probabilities.
  *
- * Design position: this file is a line-for-line port of data/ml/ml/vaep/{actions,features,labels}.py. Two
+ * This file is a line-for-line port of data/ml/ml/vaep/{actions,features,labels}.py. Two
  * hand-written encoders would drift silently (a swapped one-hot column still gives plausible values), so the
  * parity fixture exported by Python (synthetic events, no StatsBomb rows) pins actions, features and values here
  * to 1e-5. The models themselves are ONNX files scored in vaep-onnx.ts.

@@ -1,7 +1,7 @@
 /**
  * What a data tool returns: plain rows whose numbers are `Figure`s.
  *
- * Design position: a tool never formats a figure or numbers a citation. It says what the number is
+ * A tool never formats a figure or numbers a citation. It says what the number is
  * (value, unit, label, and where one exists the percentile, its band and a sample warning) and the
  * citation layer decides how the model sees it. Values stay at full precision, so they are the
  * same numbers the page endpoints return.

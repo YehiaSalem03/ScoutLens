@@ -1,7 +1,7 @@
 /**
  * Player search over `player_season`.
  *
- * Design position: the unit of a result is a player-season (one player in one competition-season),
+ * The unit of a result is a player-season (one player in one competition-season),
  * because percentiles exist per competition-season and a mid-season transfer must not show twice.
  * Every value that comes from a client is bound as a parameter; the only interpolated SQL is
  * chosen from closed whitelists (sort column, direction) or is a validated integer (paging).

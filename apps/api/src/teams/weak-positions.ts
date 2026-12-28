@@ -1,7 +1,7 @@
 /**
  * Weak positions: which position groups of the squad rank low against the competition.
  *
- * Design position: the pipeline already weights each group's key-metric percentiles by minutes
+ * The pipeline already weights each group's key-metric percentiles by minutes
  * (`position_strength`). A group with too few minutes of ranked players has a NULL percentile
  * and is listed as "not scored" rather than dropped or read as weak: absence is not zero.
  * Weak/strong are cuts of that percentile from `TUNABLES.teamView`; `outlier` additionally marks

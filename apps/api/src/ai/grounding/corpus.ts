@@ -1,7 +1,7 @@
 /**
  * Whether a written sentence may claim the figures it contains.
  *
- * Design position: a model that phrases precomputed evidence can go wrong in
+ * A model that phrases precomputed evidence can go wrong in
  * one way review cannot catch: it writes a number nobody computed. So the rule
  * is mechanical. Every numeral in the candidate text must already appear in the
  * evidence the model was given. This is the SECOND gate (PLAN D9): the

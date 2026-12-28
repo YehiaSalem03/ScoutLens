@@ -1,5 +1,5 @@
 /**
- * Production build. Design position: Node cannot import the workspace package
+ * Production build. Node cannot import the workspace package
  * `@scoutlens/shared` (TypeScript source, extensionless imports) and Nest needs decorator
  * metadata that plain type-stripping does not emit, so SWC compiles the API and bundles the
  * shared package into dist/; every other dependency stays external and loads from node_modules.

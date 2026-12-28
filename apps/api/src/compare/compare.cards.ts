@@ -1,7 +1,7 @@
 /**
  * Compare cards: the radar overlay, the metric table and the shot maps for 2-3 players.
  *
- * Design position: a comparison is only as honest as its axes. The overlay draws a metric only
+ * A comparison is only as honest as its axes. The overlay draws a metric only
  * if EVERY player has a percentile on it (an axis one player lacks would draw as a zero for
  * them), and players from different position groups are compared on the metrics all their
  * groups are ranked on, with the caveat stated: a centre-back's percentile is against centre-

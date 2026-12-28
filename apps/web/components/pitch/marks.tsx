@@ -4,7 +4,7 @@
  * Shared behaviour of every drawn mark: a roving tab stop, arrow-key movement, and a tooltip
  * that appears on hover and on focus.
  *
- * Design position: a season of passes is 300 marks; making each one a tab stop would trap a
+ * A season of passes is 300 marks; making each one a tab stop would trap a
  * keyboard user for 300 presses. Exactly one mark is tabbable (roving tabindex) and the arrow
  * keys, Home and End move between marks. The tooltip is an HTML element placed by percentage of
  * the view box, not an SVG node, so it is never clipped by the drawing and a test can find it by

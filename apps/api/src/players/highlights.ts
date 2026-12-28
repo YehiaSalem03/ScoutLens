@@ -1,7 +1,7 @@
 /**
  * Highlights: which metrics make a player stand out, by direction.
  *
- * Design position: percentiles in `player_season_metric` are already direction-adjusted (high =
+ * Percentiles in `player_season_metric` are already direction-adjusted (high =
  * good, 2c), so "good" and "bad" need no per-metric branching here. What polarity decides is
  * eligibility: a `neutral` metric (clearances, goalkeeper actions) is never praised or blamed,
  * because its volume does not say which way is better. Cut-offs come from `TUNABLES.player`.

@@ -1,7 +1,7 @@
 /**
  * Turns the validated Env into the LLM layer's configuration.
  *
- * Design position: one place knows which models serve each role and in what order, which
+ * One place knows which models serve each role and in what order, which
  * keys exist (one rotation slot each), what each model may use per key, and how each model wants its
  * parameters. Everything the client does is driven by this object, so tests build it directly and
  * never touch process.env. Only models of a provider with a key are listed; no key disables AI.

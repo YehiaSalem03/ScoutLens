@@ -1,5 +1,5 @@
 /**
- * Shared flat config. Design position: type-aware rules stay off at the root so
+ * Shared flat config. Type-aware rules stay off at the root so
  * `pnpm lint` is fast and needs no per-package tsconfig wiring; `tsc` (the
  * `typecheck` task) is the type gate. Prettier owns formatting, so stylistic
  * rules are disabled to prevent lint/format fights.

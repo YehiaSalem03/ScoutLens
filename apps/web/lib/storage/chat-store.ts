@@ -1,7 +1,7 @@
 /**
  * The Scout Desk conversation, kept in this tab so a reload does not lose it.
  *
- * Design position: sessionStorage, not localStorage. A conversation is about the page the user was
+ * sessionStorage, not localStorage. A conversation is about the page the user was
  * on and the data build they were looking at; it should not follow them into a new tab next week.
  * Each stored answer is trimmed to what the panel needs to show it again (text with its
  * placeholders, its lines, facts, caveats, tool trace, source). Cards are dropped: they can be large, and they

@@ -1,7 +1,7 @@
 /**
  * Match-count windows: the comparison unit for form, trend and "last N".
  *
- * Design position: football seasons have no calendar rhythm a date range can
+ * Football seasons have no calendar rhythm a date range can
  * respect (international breaks, postponements, a player who missed a month),
  * so a window is "the last N matches of this team", not "the last 30 days".
  * Calendar presets from the reference periods module are deliberately dropped;

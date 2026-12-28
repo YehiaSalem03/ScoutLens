@@ -1,7 +1,7 @@
 /**
  * The shortlist data model and its import file.
  *
- * Design position: one zod schema is both the shape of what is stored and the file a user can
+ * One zod schema is both the shape of what is stored and the file a user can
  * export and import, versioned from the first release so a later change is a migration and not a
  * silent misread. Import is all-or-nothing and reports every problem with its path, so a
  * hand-edited file is fixed in one pass instead of one error at a time.

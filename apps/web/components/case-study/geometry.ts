@@ -3,7 +3,7 @@
  * upright for phones (`vertical`). Units are SVG user units of the board's own `width` x `height`,
  * so a drawing can use them in a viewBox or as percentages.
  *
- * Design position: pure, and used by every drawing (page, Home band, preview image). On the season
+ * Pure, and used by every drawing (page, Home band, preview image). On the season
  * board the halfway line is the freeze date: standing among players in the same position runs
  * towards the top (flat) or the right (upright), depth is the player's role, and each magnet moves
  * exactly half a board. On the pick board a magnet may be nudged to clear a neighbour, but never

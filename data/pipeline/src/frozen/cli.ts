@@ -1,7 +1,7 @@
 /**
  * Frozen build CLI: `node src/frozen/cli.ts <build|verify>`.
  *
- * Design position: there are no options. The settings are fixed (config/frozen.ts) and the raw cache must already
+ * There are no options. The settings are fixed (config/frozen.ts) and the raw cache must already
  * hold the season, so two runs of the same commit do the same thing.
  */
 import { join } from 'node:path';

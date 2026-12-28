@@ -1,7 +1,7 @@
 /**
  * Every threshold the analytics and AI layers use, in one place.
  *
- * Design position: a bare number in an analytics file cannot be audited, and a
+ * A bare number in an analytics file cannot be audited, and a
  * number whose origin nobody remembers gets "tuned" until the tests pass.
  * Each entry therefore carries `provenance`: where the value came from (a
  * spec, a measurement, or an honest "design choice, revisit when X"). A test

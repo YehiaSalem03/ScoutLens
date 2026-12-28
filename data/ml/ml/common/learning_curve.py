@@ -1,6 +1,6 @@
 """Learning curves: held-out score against the number of training matches.
 
-Design position: the curve answers "is one season enough?". If it is still falling at 100% of the
+The curve answers "is one season enough?". If it is still falling at 100% of the
 training matches, more data would help; if it is flat, the model (or the features) is the limit.
 Subsets are drawn by match, several times, so the spread is visible too.
 """

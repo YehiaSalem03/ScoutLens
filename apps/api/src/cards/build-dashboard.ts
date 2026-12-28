@@ -1,7 +1,7 @@
 /**
  * Dashboard assembly with failure isolation.
  *
- * Design position: a dashboard that renders nothing because one query threw is
+ * A dashboard that renders nothing because one query threw is
  * a worse outcome than a dashboard with one card missing and named. Each
  * builder runs in isolation; a throw (including the card contract being
  * broken, such as an empty card with no reason) puts the builder's id in

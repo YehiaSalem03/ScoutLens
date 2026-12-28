@@ -1,6 +1,6 @@
 """Benchmark the network against the boosted VAEP on the same labels and the same match folds. Aggregates only.
 
-Design position: every model is scored out of fold, on the same actions, and the paired bootstrap resamples whole
+Every model is scored out of fold, on the same actions, and the paired bootstrap resamples whole
 matches once and scores all models on those resamples, so "network minus XGBoost" has an honest interval. The
 decision rule is fixed before the run (configs/nn.yaml): the network ships only if that interval lies below zero
 for BOTH targets.

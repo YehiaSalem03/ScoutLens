@@ -2,7 +2,7 @@
  * The season board's drawing on its own, with no client code, so Home can show it without taking
  * on the page's reveal.
  *
- * Design position: the server draws the finished board. On the case study page every moving part
+ * The server draws the finished board. On the case study page every moving part
  * (trail, start ring, magnet, name, hit ring, hit line, the cover over the second half, stamp) is
  * its own element with a `data-part`, and a `data-player` where it belongs to one, laid out at its
  * final place; the reveal only offsets them, and parts it alone needs rest at opacity 0. `still`

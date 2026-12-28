@@ -1,7 +1,7 @@
 /**
  * Registry of open long-lived streams (replay SSE now, investigate NDJSON in 6d).
  *
- * Design position: a stream is a resource with an owner (a client socket) and a deadline (process
+ * A stream is a resource with an owner (a client socket) and a deadline (process
  * shutdown). Both ends must be able to close it, or a dropped browser tab leaves a timer running
  * for the rest of the match and a SIGTERM waits on streams that never finish. Every stream takes
  * a lease here; the lease gives the stream a `closed$` that fires on shutdown and counts it per

@@ -1,7 +1,7 @@
 /**
  * What the printed report shows for each position group, and the words it uses.
  *
- * Design position: the report is one page, so each group gets a chosen list, not every metric the
+ * The report is one page, so each group gets a chosen list, not every metric the
  * catalog ranks. Luck-heavy rates stay on the profile. A phrase is null where the figure must not be
  * read that way: crossing little is a style. Goals prevented can be named either way, always with a
  * note that one season is a small sample.

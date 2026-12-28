@@ -1,6 +1,6 @@
 """The protocol's scoring rules as pure functions on pandas frames.
 
-Design position: nothing here reads a file or knows a player by name, so every rule can be checked by hand on a few
+Nothing here reads a file or knows a player by name, so every rule can be checked by hand on a few
 invented rows. Section numbers are those of docs/case-study/PROTOCOL.md. A "players" frame is indexed by player_id and
 has `minutes` (before the freeze, over all clubs), `team_id` and `position_group`.
 """

@@ -1,7 +1,7 @@
 /**
  * `pnpm data:case-study [--check]`: scores the case study against the frozen build and loads the result.
  *
- * Design position: the picks must come from the code as it stands, so the frozen build has to be newer than every
+ * The picks must come from the code as it stands, so the frozen build has to be newer than every
  * file that shapes one of its numbers, and the full-season build has to be what the current code and models would
  * produce. The scorer (data/ml/ml/casestudy) and this folder make no number of either build, so they are left out
  * of the first test. `--check` stops after the scorer, which then prints sizes only and writes nothing.

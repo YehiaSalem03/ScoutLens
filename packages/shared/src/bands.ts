@@ -1,7 +1,7 @@
 /**
  * Bands and trends: the words a model may use about a figure, decided in code.
  *
- * Design position: the model never judges how good a number is or which way it moved. A band comes
+ * The model never judges how good a number is or which way it moved. A band comes
  * only from the direction-adjusted percentile (a high percentile always means good, see METRICS.md),
  * and a trend only from a change's sign read through the metric's polarity in `METRICS_CATALOG`.
  * The prompt shows these as fields and the validator (rules 9 and 10) rejects prose that disagrees.

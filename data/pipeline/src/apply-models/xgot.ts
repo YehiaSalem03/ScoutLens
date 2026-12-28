@@ -1,7 +1,7 @@
 /**
  * Post-shot xG (xGOT): P(goal | on target), scored in the pipeline from the files data/ml exports.
  *
- * Design position: the same spec-driven encoder as xG (xg.ts), with placement features computed
+ * The same spec-driven encoder as xG (xg.ts), with placement features computed
  * from the shot's end point. xGOT is a logistic regression applied from its coefficients, as xG's
  * shipped model is, so there is no ONNX file for it: a 20-term LR does not need a runtime, and the
  * Python/TypeScript parity test (500 synthetic on-target shots, max abs diff < 1e-5) is the proof.

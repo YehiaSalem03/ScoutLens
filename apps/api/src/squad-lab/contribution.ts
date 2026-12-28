@@ -1,7 +1,7 @@
 /**
  * The squad-lab contribution model: pure arithmetic, no database.
  *
- * Design position: the estimate is a transparent formula a scout can check on paper, not a
+ * The estimate is a transparent formula a scout can check on paper, not a
  * fitted model. A player's attacking contribution is (goals or npxG) + xA per 90; the team's
  * change is the difference between incoming and outgoing, scaled by the share of the slot's
  * minutes the incoming player plays and by a user-set league-strength adjustment. xG against is

@@ -3,7 +3,7 @@
 /**
  * Card data hooks for the player profile.
  *
- * Design position: card states live in resolveCard.ts (shared with the server shell). Query keys carry the data version (`dv`) so a rebuilt
+ * Card states live in resolveCard.ts (shared with the server shell). Query keys carry the data version (`dv`) so a rebuilt
  * database never serves a stale card; within one version results never go stale.
  */
 import { useMutation, useQuery } from '@tanstack/react-query';

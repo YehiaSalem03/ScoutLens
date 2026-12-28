@@ -12,7 +12,7 @@
  * Writes clip.mp4 with sound effects, clip-silent.mp4, one silent MP4 per shot, contact-sheet.png
  * and timing.json, which holds the cue sheet.
  *
- * Design position: every cut is taken from a signal the app itself gives (the splash event, the
+ * Every cut is taken from a signal the app itself gives (the splash event, the
  * counter going quiet, the goal flash, the reveal's state), never from a guessed delay, and a run
  * that misses one, stalls or shows a placeholder stops rather than leave a clip that looks fine
  * until someone watches it. Each page is played through once unrecorded first, because a first

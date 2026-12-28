@@ -1,6 +1,6 @@
 """Write the fitted grid for the pipeline.
 
-Design position: the grid id is a content hash, so retraining on a bigger scope changes
+The grid id is a content hash, so retraining on a bigger scope changes
 `meta.xt_grid_id` and with it `data_version`, invalidating every cache and narration.
 """
 

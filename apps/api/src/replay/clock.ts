@@ -2,7 +2,7 @@
  * The replay clock: turns a list of timestamped items into an Observable that emits each item
  * `gap / speed` after the previous one.
  *
- * Design position: the clock is per connection and stateless (PLAN.md D5). Nothing here is shared
+ * The clock is per connection and stateless (PLAN.md D5). Nothing here is shared
  * between subscribers, and unsubscribing is the only way a timer is ever left to the process, so
  * the teardown clears it. Pause, scrub and speed changes are done by the client closing and
  * reopening the stream, so this file never needs a "paused" state to get wrong.

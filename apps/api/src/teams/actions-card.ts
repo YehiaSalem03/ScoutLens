@@ -1,7 +1,7 @@
 /**
  * The actions card: rule detectors run over the other team cards.
  *
- * Design position: the card gets its inputs by building the same cards the page shows (through
+ * The card gets its inputs by building the same cards the page shows (through
  * the request's memo, so nothing is computed twice), then hands only those cards to the rule
  * detectors in `ai/actions`. An input card that failed or is empty is reported in `meta` and a
  * caveat, so "no action fired" is never confused with "the rules could not run".

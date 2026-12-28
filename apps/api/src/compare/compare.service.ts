@@ -1,7 +1,7 @@
 /**
  * Compare: loads 2-3 player-seasons once and builds the compare dashboard from them.
  *
- * Design position: the same isolation as every dashboard (a failing card is named in
+ * The same isolation as every dashboard (a failing card is named in
  * `failed_charts`, the others render), and the same "echo what was used" rule as the profile:
  * each player is read from the requested competition-season, else the one with most minutes,
  * and the chosen season is in every card's `meta.players`.

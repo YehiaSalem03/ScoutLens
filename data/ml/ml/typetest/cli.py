@@ -4,7 +4,7 @@
     python -m ml type-test score --frozen DIR --full DIR --check
     python -m ml type-test illustrate --frozen ../frozen --build ../build
 
-Design position: every database is opened read-only. The frozen build supplies everything a pick is made from; the
+Every database is opened read-only. The frozen build supplies everything a pick is made from; the
 full-season one supplies only matches on or after the freeze date. The rules are constants (rules.py), so there is no
 option that changes a result. --check runs everything and shows sizes only.
 """

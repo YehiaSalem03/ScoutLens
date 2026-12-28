@@ -1,7 +1,7 @@
 /**
  * Where the season board's words go: each player's name and stamp beside the finished magnet.
  *
- * Design position: pure, in the board's own units, so the page, the Home band and the preview image
+ * Pure, in the board's own units, so the page, the Home band and the preview image
  * can draw the same words. Flat, a label goes above a hit and below anyone else; upright, beside.
  * A label never crosses the board's edge. It moves a step further out, or to another side, rather
  * than cover a magnet or another label, and it prefers places that cross neither the hit line nor

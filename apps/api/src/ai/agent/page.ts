@@ -2,7 +2,7 @@
  * Who "this player", "this team", "this match" and "these players" are on the page the panel is
  * open on.
  *
- * Design position: the tools take names, so the page's ids are turned into names here, through the
+ * The tools take names, so the page's ids are turned into names here, through the
  * services the page itself reads. A page whose id cannot be read still gives the model the id; it
  * never fails the turn.
  */

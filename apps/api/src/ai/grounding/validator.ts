@@ -1,7 +1,7 @@
 /**
  * Placeholder-output validator: the PRIMARY gate on model text (PLAN §10).
  *
- * Design position: a model never produces a figure or a name. It may only
+ * A model never produces a figure or a name. It may only
  * write prose around `{fN}` placeholders, so each rule below closes one way
  * prose can smuggle in something nobody computed or nobody should assert:
  *

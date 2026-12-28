@@ -1,7 +1,7 @@
 /**
  * Team reads: the league table, the team header and the team dashboard.
  *
- * Design position: one connection per request. The unit is (team, competition-season), as for
+ * One connection per request. The unit is (team, competition-season), as for
  * players; a team in several seasons gets the one with most matches unless `comp` says
  * otherwise, and the chosen season is echoed in the header. The context loads each table once,
  * lazily, so a card that is not built never pays for its query, and one that fails does not

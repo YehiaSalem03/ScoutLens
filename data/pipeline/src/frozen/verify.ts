@@ -2,7 +2,7 @@
  * Proves that no match on or after the freeze date reaches the frozen build: it is run again over a copy of the
  * raw cache in which every such match is damaged, and both results are compared.
  *
- * Design position: the later matches get wrong scores and files that cannot be parsed, so a build that read them
+ * The later matches get wrong scores and files that cannot be parsed, so a build that read them
  * would either stop or come out different. The copy is made of real files, never links, so damaging it cannot
  * reach the raw cache. It is kept when anything fails and deleted when the two builds match.
  */

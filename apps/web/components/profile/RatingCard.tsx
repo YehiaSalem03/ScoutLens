@@ -1,7 +1,7 @@
 /**
  * The position rating of a centre-back or a midfielder, inside the profile's card frame.
  *
- * Design position: the card reads top down as score, rank, who it is compared with, then the stats
+ * The card reads top down as score, rank, who it is compared with, then the stats
  * in the order of their weight. The score is out of 100 and is never worded as a percentile; only
  * the single stats are percentiles, against the pool named above them. A player between midfield
  * roles gets both ranks side by side. The limits are the card's caveats, sent by the API.

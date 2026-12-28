@@ -1,7 +1,7 @@
 /**
  * XGBoost xG scorer over onnxruntime-node.
  *
- * Design position: onnxruntime-node is imported lazily and only here, so the logistic path
+ * onnxruntime-node is imported lazily and only here, so the logistic path
  * and every API image never load the native binary (xG is precomputed into DuckDB; plan D8).
  * Inputs are cast to float32 exactly as the Python reference casts them.
  */

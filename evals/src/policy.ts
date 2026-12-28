@@ -1,7 +1,7 @@
 /**
  * The offline recorder's model: follows a question's `script` instead of reasoning.
  *
- * Design position: it never types a figure or a name. Tool calls come from the script, and the
+ * It never types a figure or a name. Tool calls come from the script, and the
  * answer's `{eN}` / `{nN}` tokens are replaced by the names and cited figures the writer was
  * actually given, so a cassette it records passes the same check a live answer must. When a token
  * cannot be resolved (a tool returned an error on the fixture data) it answers with the plain

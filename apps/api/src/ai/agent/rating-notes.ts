@@ -1,7 +1,7 @@
 /**
  * The notes code adds to an answer that shows position ratings.
  *
- * Design position: a 6 and an 8 do different jobs, and the weights behind a rating are judgement,
+ * A 6 and an 8 do different jobs, and the weights behind a rating are judgement,
  * whatever the model chose to write. So both notes are built from what was looked up and shown,
  * never from the model's words. A player between roles counts as neither a 6 nor an 8.
  */

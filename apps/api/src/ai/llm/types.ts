@@ -1,7 +1,7 @@
 /**
  * Vocabulary shared by the LLM layer.
  *
- * Design position: callers see these types, never the `openai` SDK's. That keeps the SDK
+ * Callers see these types, never the `openai` SDK's. That keeps the SDK
  * importable from exactly one file (llm-client.ts, enforced by ESLint) and lets every test
  * swap the network for a plain object implementing `LlmTransport`.
  */

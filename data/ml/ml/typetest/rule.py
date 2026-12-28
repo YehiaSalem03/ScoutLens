@@ -1,6 +1,6 @@
 """The shortlist rule: a copy of packages/shared/src/type-shortlist.ts.
 
-Design position: the one difference is that a type score is rounded to 6 decimals before ordering (PROTOCOL.md
+The one difference is that a type score is rounded to 6 decimals before ordering (PROTOCOL.md
 section 6). Both copies are tested against the same invented players.
 """
 

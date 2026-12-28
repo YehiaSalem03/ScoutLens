@@ -1,7 +1,7 @@
 /**
  * One error shape for every failure: `{statusCode, error, message, requestId}`.
  *
- * Design position: a client (and the generated api-client) needs a single parseable error
+ * A client (and the generated api-client) needs a single parseable error
  * type, and a stack trace or driver message must never leave the process (it leaks file paths
  * and SQL). Unknown errors become a generic 500 and the detail goes to the log, tied to the
  * request by `requestId`.

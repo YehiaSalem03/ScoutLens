@@ -3,7 +3,7 @@
  * database. Every expected name and figure is read from the API, so the specs hold whatever the
  * study says.
  *
- * Design position: the reveal is driven by real scrolling and awaited through
+ * The reveal is driven by real scrolling and awaited through
  * `data-reveal-state`, never by fixed waits or the seek event. Looks are inside `#content`.
  */
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';

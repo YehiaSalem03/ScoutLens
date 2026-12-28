@@ -12,7 +12,7 @@
  * To record or screenshot a moment, dispatch `new CustomEvent('case-study:seek', { detail: ms })`
  * on the stage: the reveal is built if need be, paused and held at `ms`.
  *
- * Design position: nothing here writes a style or moves an element. Every change is a WAAPI
+ * Nothing here writes a style or moves an element. Every change is a WAAPI
  * animation that `cancel()` removes; the running date is the one text it rewrites and restores.
  * The rewind happens only while the board is wholly below the viewport, so it is never seen.
  */

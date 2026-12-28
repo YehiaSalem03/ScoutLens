@@ -2,7 +2,7 @@
  * What `player_vector.z` means: dimension names per position group, and the SQL that reads
  * one row per (competition-season, player).
  *
- * Design position: the vector has no column names in the database, so the dimension list is
+ * The vector has no column names in the database, so the dimension list is
  * rebuilt from the shared catalog under the same model availability the pipeline used. The
  * pipeline records which models it applied in `meta` (an id of 'none' = not applied), which
  * is read here, so a database built without xG yields shorter vectors AND the matching names.

@@ -1,7 +1,7 @@
 /**
  * Parses and checks the scored-search criteria: `weights`, `min` and the `sort=score` rule.
  *
- * Design position: one pure function owns every rule, so the request schema (which turns each
+ * One pure function owns every rule, so the request schema (which turns each
  * problem into a 400 issue) and the service (which reads the parsed lists) can never disagree.
  * Metric ids are checked against the catalog here, which is what keeps client text out of SQL.
  */

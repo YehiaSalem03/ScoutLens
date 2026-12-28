@@ -3,7 +3,7 @@
  * a shortlist that passes, one named player found and two not. Nothing here is a real result.
  * `additions: false` gives results scored before the view and the list that were added later.
  *
- * Design position: deliberately unlike the real one (other pick count, other verdict), so code that
+ * Deliberately unlike the real one (other pick count, other verdict), so code that
  * assumes either fails. Node also runs this file as it is, to seed the database, so it imports
  * types only.
  */

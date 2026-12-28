@@ -1,7 +1,7 @@
 /**
  * StatsBomb Open Data probe (docs/statsbomb-findings.md is derived from its output).
  *
- * Design position: the probe records COUNTS AND FIELD SUMMARIES ONLY. StatsBomb's
+ * The probe records COUNTS AND FIELD SUMMARIES ONLY. StatsBomb's
  * licence (docs/DATA_LICENCES.md, sections 1.2.1 and 7) forbids redistributing the
  * data, so nothing the probe writes to discovery/samples/ may contain an event, a
  * lineup row, a player name or a coordinate. Every sample file is a number or a

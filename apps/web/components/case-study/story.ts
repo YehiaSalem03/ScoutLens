@@ -3,7 +3,7 @@
  * the few figures the results do not hold (standing at the freeze, overlap between lists, the gap
  * to the last pick, the biggest fall).
  *
- * Design position: pure functions over one study, shared by the page, the Home band and the preview
+ * Pure functions over one study, shared by the page, the Home band and the preview
  * image so they cannot disagree. No result is assumed: any verdict, any number of picks, any
  * number of players found, and lists or values that are missing. Ties are settled by rank and
  * then player id, so the same data always reads the same way.

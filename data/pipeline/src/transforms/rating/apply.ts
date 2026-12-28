@@ -1,7 +1,7 @@
 /**
  * Fills midfield_style, player_rating and player_rating_metric from the player metric tables and events.
  *
- * Design position: a pure function of the loaded tables (idempotent: it clears its tables first). It must
+ * A pure function of the loaded tables (idempotent: it clears its tables first). It must
  * run AFTER applyPlayerMetrics, whose figures it rates, and BEFORE applyTeamMetrics, because
  * position_strength reads the ratings of centre-backs and midfielders.
  */

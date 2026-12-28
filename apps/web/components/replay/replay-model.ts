@@ -1,7 +1,7 @@
 /**
  * Pure derivations from the frames a replay has received.
  *
- * Design position: the stream sends running state, not a finished match, and the browser keeps
+ * The stream sends running state, not a finished match, and the browser keeps
  * every frame it has seen. Each panel is a function of "the frames up to the cursor", so
  * scrubbing back is just slicing the list; nothing is recomputed on the server and no panel keeps
  * its own copy of the match. None of these functions read a clock or the DOM, so each is checked

@@ -1,6 +1,6 @@
 """Optuna search for the tuned XGBoost, scored by grouped cross-validation.
 
-Design position: the hand-set XGBoost in the v1 comparison was never tuned, so "logistic regression
+The hand-set XGBoost in the v1 comparison was never tuned, so "logistic regression
 beats XGBoost" could just mean "XGBoost was left at defaults". This search gives it a fair chance.
 It sees TRAIN + VALID matches only; the held-out test matches are never touched, so the test
 comparison stays unbiased. The CV score of the winning trial is optimistic (it was selected on

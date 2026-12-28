@@ -20,7 +20,7 @@ const PLACEHOLDER = /\{(f\d+)\}/g;
 /**
  * AI text with each placeholder drawn as a hoverable, focusable evidence link.
  *
- * Design position: the model never typed these figures, so the UI shows where each came from:
+ * The model never typed these figures, so the UI shows where each came from:
  * the value is underlined, its tooltip names the card and field, and it links to that card on the
  * page. A player or team name links to its page, solid-underlined so it reads as a link and not
  * as a figure. The text is in `chalk-2` unless the caller gives a `className`, and line breaks in

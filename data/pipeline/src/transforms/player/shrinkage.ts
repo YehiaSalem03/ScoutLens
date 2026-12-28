@@ -2,7 +2,7 @@
  * player_season_shrunk: an empirical-Bayes estimate and 80% interval for every player with enough
  * minutes to say anything, including those under the 900-minute per-90 bar.
  *
- * Design position: the priors are fitted in Python (data/ml/ml/shrinkage) and committed as small
+ * The priors are fitted in Python (data/ml/ml/shrinkage) and committed as small
  * JSON; this file only applies them, so `data:build` needs no Python. The raw per-90 and percentile
  * columns are untouched: a shrunk value is a second, labelled estimate, never a silent replacement.
  * The percentile of the shrunk value (and of the interval ends) is read against the SAME pool of

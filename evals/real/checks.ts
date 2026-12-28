@@ -1,7 +1,7 @@
 /**
  * What a right answer to each of the real-data questions must say.
  *
- * Design position: no expected figure or name from the data is written here, only the SQL that
+ * No expected figure or name from the data is written here, only the SQL that
  * finds it in the local database at run time, so nothing derived from StatsBomb is in git. A check
  * is deliberately loose (one or two of the leading names, the direction of a gap): the server has
  * already checked every figure in an answer, so this asks whether the answer is about the right

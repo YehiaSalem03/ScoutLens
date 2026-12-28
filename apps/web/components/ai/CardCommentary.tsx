@@ -118,7 +118,7 @@ export function staticCommentary(card: Card): Commentary {
  * computed insight. The AI badge shows only when a model actually wrote the text; "Ask why" and
  * the computed/AI source note live in the card's header menu.
  *
- * Design position: the computed insight is shown the instant the card renders and is only
+ * The computed insight is shown the instant the card renders and is only
  * replaced if the narration arrives as AI text. A slow or absent model therefore never delays or
  * blanks the card (non-negotiable 2: degradation is the normal path). Narration is requested only
  * once the card is near the viewport.

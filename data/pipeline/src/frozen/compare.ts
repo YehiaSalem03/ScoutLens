@@ -1,7 +1,7 @@
 /**
  * Says whether two frozen builds came out the same.
  *
- * Design position: numbers are compared with a tolerance because a refit may move the last bits of a float, and a
+ * Numbers are compared with a tolerance because a refit may move the last bits of a float, and a
  * model id hashes those bits, so differing ids are reported apart from differing values. Only file names, keys,
  * counts and sizes of differences leave this module: database comparisons carry player ids and values, which are
  * dropped before anything is printed.

@@ -1,7 +1,7 @@
 /**
  * USD price table and cost estimator.
  *
- * Design position: the budget gate and the ledger read prices only from here (no live
+ * The budget gate and the ledger read prices only from here (no live
  * scrape), so a price change is one reviewed line. The models in use are free-tier, so their
  * rates are 0 with `freeTier: true`: a USD budget never trips on them, which is why the
  * gate also counts requests and tokens (PLAN D13). The ledger line stays identical to the

@@ -2,7 +2,7 @@
  * The season as a pitch: standing before the freeze on one half, after it on the other. Server
  * drawn in its finished state, flat from `md` and upright below it (SeasonDrawing.tsx).
  *
- * Design position: the board, its date labels, the closing sentence and "Play again" are what the
+ * The board, its date labels, the closing sentence and "Play again" are what the
  * page pins and the reveal (reveal.ts) plays on. The results after the board are real text, so
  * nothing is told by colour or position alone.
  */
