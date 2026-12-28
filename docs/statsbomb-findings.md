@@ -23,7 +23,7 @@ Licence note: the samples contain **no StatsBomb rows**. See `docs/DATA_LICENCES
 | Question | Answer | Why |
 |---|---|---|
 | Can we build a credible scout for one historical season? | **Yes** | Four full league seasons exist for 2015/16: Premier League 380 of 380 matches, La Liga 380, Serie A 380, Ligue 1 377 of 380. |
-| Can we build it for the current season? | **No** | Nothing after the published seasons; Understat is a possible source but its terms are unverified (D17, off by default). |
+| Can we build it for the current season? | **No** | Nothing after the published seasons; Understat is a possible source but its terms are unverified, so its adapter is off by default. |
 | Can we use 360 tracking data? | **Only for tournaments**, and v1 does not need it | 12 of 80 competition-seasons have `match_available_360`; none is a full league season. Shot freeze frames cover the xG features. |
 | Can we show player age? | **Not from StatsBomb** | Lineups carry no birth date (0 of 36 players in the one-match sample; the key list proves it). Enrich from Wikidata (CC0) and show a coverage %. |
 
@@ -90,7 +90,7 @@ Field-presence rules (these are spec semantics, not nullability):
 | `matches/<cid>/<sid>.json` | All matches of one competition-season | `match_status_360` is unreliable (trap 2); a few matches have null `data_version` |
 | `lineups/<match_id>.json` | Two teams, players, positions, cards | No birth date |
 | `events/<match_id>.json` | The full event stream | About 3.1 MB per match; no paging, no filters (static files) |
-| `three-sixty/<match_id>.json` | Freeze frames for tournaments | **Not ingested in v1** (D10) |
+| `three-sixty/<match_id>.json` | Freeze frames for tournaments | **Not ingested in v1** |
 
 Static files on GitHub's raw host: no authentication, no paging and no server-side filters,
 so the Q3/Q5 failure modes (lying `TotalCount`, ignored filters) do not apply. What does
@@ -132,7 +132,7 @@ not re-measure the fidelity versions.
 ## 7. Analytics the data supports
 
 All computed in the pipeline into DuckDB, each with a hand-computed fixture test
-(`docs/METRICS.md`, written in Phase 2).
+([METRICS.md](METRICS.md)).
 
 - **Player:** per-90 rates, percentiles within competition and position group (pool below
   the minimum size gives NULL), xG and xA, progressive passes and carries (Wyscout rule,
@@ -155,8 +155,9 @@ for p in weak:
     show: top 3 shared traits, biggest difference, minutes, data window, age if known
 ```
 
-The test data cannot show whether a flagged player later moved up; that backtest is a README
-item (`docs/PLAN.md` section 11). Shipping steps are the schedule in `docs/PLAN.md` section 12.
+This data cannot show whether a flagged player later moved up. The
+[case study](case-study/WRITEUP.md) tests something narrower: how the picks did in the second half
+of the season.
 
 ## 9. Other patterns the same data supports
 
@@ -180,7 +181,7 @@ substitution impact with equal windows; weak-position pre-filtered search.
 ## 11. Open questions
 
 None blocking. StatsBomb confirmation of the public-demo posture was declined by the owner;
-the risk is recorded in `docs/DATA_LICENCES.md` and `docs/PLAN.md` section 11.
+the risk is recorded in `docs/DATA_LICENCES.md` and [ADR 0007](adr/0007-licence-posture-public-demo.md).
 
 ## 12. Wikidata age coverage
 
@@ -207,7 +208,7 @@ again; a blank row stays unknown.
 
 ## Corrections to earlier assumptions
 
-| Earlier claim (planning brief or first guess) | Verified result |
+| Earlier assumption | Verified result |
 |---|---|
 | Full league seasons exist across many seasons | Only **2015/16** has full seasons for four leagues; other league seasons hold one club's matches (trap 6) |
 | 360 data is available for league matches | Only tournaments and single-club releases (12 of 80 competition-seasons); `match_status_360` on PL matches is misleading |

@@ -24,6 +24,3 @@ findings document can be re-derived by re-running the probe.
 | `competitions-summary.json` | Number of competition-seasons, how many have `match_available_360`                    |
 | `matches-<cid>-<sid>.json`  | Match and team counts, null `data_version`, status counts, the two-thirds-of-max rule |
 | `census-match-<id>.json`    | Field-presence counts for one match's events and lineups                              |
-
-The comparable probe for Understat (`probe_understat.ts`) is added with the optional
-adapter in Phase 6e.

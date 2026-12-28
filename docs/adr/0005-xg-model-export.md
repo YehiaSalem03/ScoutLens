@@ -1,6 +1,6 @@
 # ADR 0005: Own xG model, exported two ways, run only in the pipeline
 
-Status: accepted (2026-12-07). Decisions D8, D10.
+Status: accepted (2026-12-07).
 
 ## Context
 StatsBomb supplies `statsbomb_xg`, but the project must show a model we trained and

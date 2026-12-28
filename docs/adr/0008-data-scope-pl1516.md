@@ -1,6 +1,6 @@
 # ADR 0008: Develop on Premier League 2015/16, expand by configuration
 
-Status: accepted (2026-12-07). Planning decision 1; D10.
+Status: accepted (2026-12-07).
 
 ## Context
 Full league seasons exist only for 2015/16 (PL 380, La Liga 380, Serie A 380, Ligue 1 377).

@@ -1,7 +1,7 @@
 /**
  * Data checks over a built DuckDB. They run on every scope (fixtures included) and fail
  * loudly: a build that passes `data:check` is internally consistent, which is what the
- * later metric phases rely on.
+ * metric steps rely on.
  *
  * Severity: `fail` stops the run (exit code 1); `warn` is reported but does not.
  * A score mismatch is a warn because upstream data has rare genuine inconsistencies;

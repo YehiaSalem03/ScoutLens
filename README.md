@@ -4,15 +4,9 @@
 2015/16, see what each one is good at and how sure the numbers are, replay any match, and
 print a one-page scouting report.
 
-<!-- CLIP:START (Phase 11b puts the hosted clip here; never commit the file) -->
-
 _Demo clip: coming soon._
-<!-- CLIP:END -->
-
-<!-- LIVE:START (Phase 12b puts the link here) -->
 
 **Live demo:** _coming soon_
-<!-- LIVE:END -->
 
 **Does it work?** Frozen at 1 January 2016, ScoutLens found 12 players with a strong second half
 that counting goals plus assists did not pick, and putting the two lists together finds 15 of 25
@@ -137,16 +131,20 @@ so AI stays off under Docker. Without a key every AI panel says so and the rest 
 
 ```sh
 pnpm turbo lint typecheck test                 # lint, typecheck and unit tests
+pnpm format:check                              # formatting, as CI checks it
 pnpm --filter @scoutlens/api test:e2e          # API against the fixture database
 pnpm --filter @scoutlens/web exec playwright install chromium   # once, before the next line
 pnpm --filter @scoutlens/web e2e               # Playwright against built API + web (fixture data)
-pnpm --filter evals eval --fixtures             # the offline eval suite
+pnpm --filter evals eval --fixtures            # the offline eval suite
 pnpm gen:client                                # regenerate the typed API client after a schema change
 ```
 
 CI runs on the synthetic `fixture` scope only.
 
 ## How it fits together
+
+The full picture, with the request, AI and replay paths, is in
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ```mermaid
 flowchart LR
@@ -156,7 +154,7 @@ flowchart LR
   M --> D[(DuckDB, read-only)]
   D --> A[NestJS API: cards and dashboards]
   A --> W[Next.js web]
-  A --> G[grounding: fact registry, validator, corpus check]
+  A --> G[grounding: every figure checked by code]
   G --> L[LLM client: Groq and Gemini, budget, ledger]
   L --> G
   G --> A
@@ -171,7 +169,7 @@ flowchart LR
 - `apps/api` answers with typed **cards** (a chart, its caveats and a plain insight); a failing card is
   reported by name and never takes down its neighbours.
 - `apps/web` renders cards with per-card loading, empty (with a reason) and error states.
-- `packages/shared` holds the card contract and every threshold with its provenance.
+- `packages/shared` holds the card contract and the analysis thresholds, each with its provenance.
 - The API and its typed client are generated from one zod schema set (OpenAPI), and CI fails on drift.
 
 ## Results
@@ -201,7 +199,7 @@ tests hold each to within 1e-5 of Python on 500 synthetic shots. The other model
 `pnpm --filter evals eval --fixtures` replays 72 questions (66 answered, 6 adversarial ones refused before
 any model call). **These cassettes are scripted, not recordings of a live model**, so the validator and
 tool-selection figures below test the grounding pipeline and the tool policy, not model quality. A live
-run (`--live`) takes a Gemini or a Groq key from the environment. The separate GitHub workflow
+run (`eval --live`) takes a Gemini or a Groq key from the environment. The separate GitHub workflow
 ([`.github/workflows/evals-live.yml`](.github/workflows/evals-live.yml)) needs `GROQ_API_KEY`.
 
 | Metric                       | Result          | Gate                                                              |
@@ -211,7 +209,7 @@ run (`--live`) takes a Gemini or a Groq key from the environment. The separate G
 | Questions that could not run | 0               | must be 0 (CI fails)                                              |
 | Validator pass, first try    | 100% (scripted) | reported                                                          |
 | Tool-selection F1            | 1.00 (scripted) | target 0.8                                                        |
-| Answer coverage              | 55.8%           | reported; low by design on fixture data, which has no percentiles |
+| Answer coverage              | 58.3%           | reported; low by design on fixture data, which has no percentiles |
 
 ### Performance and accessibility
 
@@ -223,6 +221,8 @@ with accessibility 100 on every run. Method, every run and the fixes made:
 [`docs/perf.md`](docs/perf.md).
 
 ## The AI layer, and how it is checked
+
+Card summaries and "Ask why" fill in a template ([ADR 0006](docs/adr/0006-placeholder-grounding.md)):
 
 1. The API builds the card and a **fact registry** from the card payload. The model sees facts with
    ids, never raw figures it could restate loosely.
@@ -261,7 +261,7 @@ wired into the CLI; its tests use synthetic pages.
 ## Documentation
 
 [`docs/case-study/WRITEUP.md`](docs/case-study/WRITEUP.md) (the halfway-point test),
-[`docs/PLAN.md`](docs/PLAN.md) (design and schedule), [`docs/METRICS.md`](docs/METRICS.md) (every metric:
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (how the system is built), [`docs/METRICS.md`](docs/METRICS.md) (every metric:
 formula, inputs, edge cases), [`docs/statsbomb-findings.md`](docs/statsbomb-findings.md) (what the data
 is and the traps in it), [`docs/adr/`](docs/adr) (decisions), [`docs/DEPLOY.md`](docs/DEPLOY.md),
 [`docs/DATA_EXPANSION.md`](docs/DATA_EXPANSION.md), [`docs/DATA_LICENCES.md`](docs/DATA_LICENCES.md),

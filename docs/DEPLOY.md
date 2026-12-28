@@ -1,6 +1,6 @@
 # Deploying ScoutLens
 
-Nothing here has been put online yet. These are the steps for the launch (Phase 12b), and you run them, because they need your accounts.
+Nothing here has been put online yet. These are the launch steps. They need accounts with the host and, optionally, the AI providers.
 
 **The short version:** one small free server at Oracle, running three containers. If Oracle has no server to give you, use Google Cloud Run instead.
 
@@ -12,7 +12,7 @@ The app shows statistics made from StatsBomb Open Data. **The database, and any 
 |---|---|---|
 | `web` | No | Anywhere |
 | `api`, target `runtime` | No. It reads a folder on the server | Anywhere |
-| `api`, target `api-with-data` | **Yes** | Your PC or a private registry only |
+| `api`, target `api-with-data` | **Yes** | The build machine or a private registry only |
 
 ## Which host
 
@@ -41,14 +41,14 @@ Oracle's risks:
    ```
 
    It must end with "No problem found". It also lists files that name real players, for you to judge. Three are known: `docs/roles-validation.md` (old versions only), `docs/case-study/WRITEUP.md` and `packages/shared/src/names.test.ts`.
-2. **Push `main` only.** The other local branches stay on your PC.
+2. **Push `main` only.** Other local branches are not meant for the public repository.
 3. **Wait for CI to pass** on GitHub.
 4. **Choose the AI setting** ([below](#the-ai-chat)).
 5. **Choose the address.** A free name from DuckDNS works, or a subdomain of a domain you own.
 
 ## The database
 
-The server never downloads or builds data. You build one file on your PC and copy it over.
+The server never downloads or builds data. One file is built on another machine (the "local machine" below) and copied over.
 
 Build it as [case-study/RUN.md](case-study/RUN.md) describes, so the case study results are inside. Then check it:
 
@@ -87,7 +87,7 @@ nano deploy/.env
 
 ### 3. Copy the database
 
-On your PC:
+On the local machine:
 
 ```sh
 cd data/build
@@ -132,7 +132,7 @@ If the web build runs out of memory, give the server 8 GB for the build and redu
 
 ## Option B: Cloud Run
 
-**The steps in this section have not been run.** Only the design was tested on a PC: both containers sharing one `localhost`, with the database inside the image.
+**The steps in this section have not been run.** Only the design was tested locally: both containers sharing one `localhost`, with the database inside the image.
 
 Web and API run as two containers in **one** service. Only the web container is public, and the rate limits work as they do on a server.
 
@@ -197,11 +197,11 @@ To keep it awake, have a free uptime monitor or Cloud Scheduler open the home pa
 
 ## The AI chat
 
-**Google's terms allow only the paid tier for apps offered to people in the EU, UK and Switzerland.** Text sent on free keys may also be used to improve Google's products, and people may read it. So free keys are fine on your PC, but not behind a public link. ([Terms](https://aistudio.google.com/docs/terms), read 23 December 2026.)
+**Google's terms allow only the paid tier for apps offered to people in the EU, UK and Switzerland.** Text sent on free keys may also be used to improve Google's products, and people may read it. So free keys are fine for local use, but not behind a public link. ([Terms](https://aistudio.google.com/docs/terms), read 23 December 2026.)
 
 | Choice | Settings | What it means |
 |---|---|---|
-| **A paid key with a cap** | `AI_ENABLED=true`, `LLM_GEMINI_PAID=true`, `LLM_DAILY_BUDGET_USD=0.50`, and only the paid project's key | At most about $15 a month. Also set a $10 monthly cap at Google |
+| **A paid key with a cap** | `AI_ENABLED=true`, `LLM_GEMINI_PAID=true`, `LLM_DAILY_BUDGET_USD=0.50`, all three `LLM_*_MODELS` lists on priced Gemini models, and only the paid project's key | At most about $15 a month. Also set a $10 monthly cap at Google |
 | **AI off** | `AI_ENABLED=false` | Costs nothing. Charts, written summaries and rule-based search still work |
 | Free keys | `AI_ENABLED=true` | Breaks the term above for visitors from those countries |
 
@@ -221,8 +221,7 @@ pnpm --filter evals eval --live --only h2h --rpm 10
 | Requests from our own web server | 3,000 a minute | `RATE_LIMIT_SSR_PER_MIN` |
 | AI questions per visitor | 30 in 24 hours, over chat, Investigate, Ask why and describe a player | `AI_QUESTIONS_PER_DAY_PER_IP` |
 | Chat | 6 a minute per visitor | Fixed |
-| Gemini requests | Stops at 80% of 500 a day per key | `LLM_GEMINI_RPD` |
-| Groq requests | Stops at 80% of 100 a day, as `deploy/.env.example` sets it (the code's default is 1,000) | `LLM_GROQ_RPD` |
+| Model requests | Counted per key and model, from the table in [`limits.ts`](../apps/api/src/ai/limits.ts). A billed key stops at 80% | `LLM_MODEL_LIMITS` |
 
 Visitor limits are kept in memory, so a restart clears them. The AI's daily count and spending are kept in the `ledger` volume.
 
@@ -253,9 +252,9 @@ Taking the site offline took 11 seconds in testing. On Cloud Run, change the val
 - `PUBLIC_DEMO=false` takes the site offline. Then turn it back on.
 - A free uptime monitor checks `/api/health` every 5 minutes and emails you.
 
-## Trying it on your PC
+## Trying it locally
 
-Put this in `deploy/.env`. The ports then open to your PC only:
+Put this in `deploy/.env`. The ports then open to the local machine only:
 
 ```sh
 SITE_URL=http://localhost

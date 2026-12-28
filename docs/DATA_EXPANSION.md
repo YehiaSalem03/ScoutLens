@@ -106,9 +106,9 @@ The mapping file lives in `data/` (gitignored). Back it up.
 From `data/ml`:
 
 ```bash
-python -m ml.xg.train --scope big4_1516
-python -m ml.xt.train --scope big4_1516
-python -m ml.roles.cluster --scope big4_1516
+python -m ml xg all --scope big4_1516
+python -m ml xt --parquet ../build/parquet --scope big4_1516
+python -m ml roles --parquet ../build/parquet --scope big4_1516
 ```
 
 - **xG:** compare the new eval report with the PL-only one (log loss, Brier,

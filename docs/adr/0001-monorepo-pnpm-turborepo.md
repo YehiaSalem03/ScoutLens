@@ -1,6 +1,6 @@
 # ADR 0001: Monorepo with pnpm workspaces and Turborepo
 
-Status: accepted (2026-12-07). Decision D7.
+Status: accepted (2026-12-07).
 
 ## Context
 Four TypeScript packages share one set of zod contracts (`packages/shared`), plus a Python

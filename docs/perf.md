@@ -2,8 +2,7 @@
 
 Measured on 2026-12-08 against the real `pl1516` database (644 players in the lineups,
 561 player-seasons, 20 teams, 380 matches). Nothing here is a free-tier number: it is a local run, so treat it as the cost of the
-code, not of a hosting plan. Re-run it on the deploy target before quoting a figure for that target
-(PLAN section 13 asks for the free-tier p95).
+code, not of a hosting plan. Re-run it on the deploy target before quoting a figure for that target.
 
 ## API latency (autocannon)
 
@@ -65,7 +64,7 @@ The 96s were a single audit, `errors-in-console`: the browser asked for `/favico
 404. Adding `apps/web/app/icon.svg` cleared it (profile, squad lab and team re-measured at 100; the other
 pages share the same layout and were not re-run).
 
-Fixed in this phase:
+Fixed after this run:
 
 - **Profile form trend** and the generic bar/line card: Recharts' keyboard layer put a focusable
   element inside an `aria-hidden` chart wrapper (`aria-hidden-focus`). The charts already expose
@@ -84,16 +83,16 @@ Known and left alone:
   Fixed later: it was 0.003 on 23 December.
 - Lighthouse performance (as opposed to the audits above) was not scored; the tool used here
   excludes it.
-- The doubled apostrophe in some names ("N''Golo Kante") is a source-data trap recorded in the
-  phase 4a notes; it is visible in the UI until the pipeline normalises names.
+- The doubled apostrophe in some names ("N''Golo Kante") is a source-data trap; it is visible in the UI until the pipeline normalises names.
   Fixed later for players who have a known name, which the screens show with one apostrophe
   ("N'Golo Kanté"). Two players in the lineups have no known name and still have the doubled one.
 
 ## Lighthouse performance, main against the redesign (2026-12-22)
 
 Lighthouse 13.8, mobile preset (simulated throttling), production build (`next build`, `next start`)
-against the real `pl1516` database with `AI_ENABLED=0`, on the same laptop. "main" is `2c4cb20`;
-"redesign" is `redesign/phase-6-polish`. Home shows three runs, the other pages one.
+against the real `pl1516` database with `AI_ENABLED=0`, on the same laptop. "main" is `main` on
+17 December 2026, the last commit before the redesign; "redesign" is the finished redesign. Home
+shows three runs, the other pages one.
 
 | Page | Perf main | Perf redesign | LCP redesign | TBT redesign | CLS redesign |
 |---|---|---|---|---|---|
@@ -112,7 +111,7 @@ against the real `pl1516` database with `AI_ENABLED=0`, on the same laptop. "mai
 Accessibility and best practices are 100 on every page above. SEO is 100 except the profile and
 team pages (91, no meta description; the same on main).
 
-Against the targets in the redesign plan (section 6), on Home: accessibility 100 and CLS met; TBT
+Against the targets set for the redesign, on Home: accessibility 100 and CLS met; TBT
 met on the median run (178 ms); performance (82 against 90) and LCP (3.05 s against 2.5 s) missed.
 Main met both, so the redesign caused that. Compare's slow LCP is as old as main.
 
@@ -121,8 +120,8 @@ Treat single runs as rough. On a busy machine the same build scored 51 to 85 on 
 ## First-load JavaScript, main against the redesign (2026-12-18)
 
 `next build` first-load chunks per route (`.next/diagnostics/route-bundle-stats.json`), each chunk
-gzipped at level 9. "main" is `2c4cb20`, the last commit before the redesign; "branch" is
-`redesign/phase-3-player`. Both built with the same Next, Node and lockfile resolution.
+gzipped at level 9. "main" is `main` on 17 December 2026, the last commit before the redesign;
+"branch" is the redesign partway through. Both built with the same Next, Node and lockfile resolution.
 
 | Route | main (gzip) | branch (gzip) | Change |
 |---|---|---|---|
@@ -132,18 +131,18 @@ gzipped at level 9. "main" is `2c4cb20`, the last commit before the redesign; "b
 | `/matches` | 319.0 KB | 390.4 KB | +71.4 KB |
 | `/teams` | 318.5 KB | 390.0 KB | +71.5 KB |
 
-Measured the same way on `redesign/phase-6-polish` (2026-12-22): `/` 413.6 KB (+81.4 on main),
+Measured the same way on the finished redesign (2026-12-22): `/` 413.6 KB (+81.4 on main),
 `/players/[id]` 410.0 KB (+78.7), `/compare` 408.6 KB (+79.4), `/matches` 396.6 KB (+77.6),
-`/teams` 396.5 KB (+78.0). The polish phase itself added 1 to 3 KB per route.
+`/teams` 396.5 KB (+78.0). The last polishing pass added 1 to 3 KB per route.
 
-The plan (section 6) budgets about 40 KB gzipped for the redesign on Home, so this is over it by
+The budget for the redesign on Home was about 40 KB gzipped, so this is over it by
 roughly 36 KB, and the growth is almost the same on every route, so it is shared code in the root
 layout, not one page. Where it comes from, measured by bundling each library on its own:
 
 | Piece | gzip |
 |---|---|
-| `motion` with `domAnimation` (what Phase 0 added) | about 33 KB |
-| `domMax` instead of `domAnimation` (Phase 2, for the sliding bar and row slide) | about +16 KB |
+| `motion` with `domAnimation` (added at the start of the redesign) | about 33 KB |
+| `domMax` instead of `domAnimation` (added later, for the sliding bar and row slide) | about +16 KB |
 | `animate()`, `useInView` and the motion values the splash, hero, tickers and radar use | about +6 KB |
 | `@number-flow/react` | about 6 KB (its chunk is 11.6 KB with its glue) |
 
@@ -179,7 +178,7 @@ slow connection may be cut short by its 2 s safety net.
 ## Speed work: compression, first paint, less script (2026-12-23)
 
 Lighthouse 13.8, mobile preset, production build, real `pl1516` data, `AI_ENABLED=0`, one page at a
-time through the queue on the same laptop. Every run is listed, in order. The median machine-speed
+time on the same laptop. Every run is listed, in order. The median machine-speed
 index was 2546 to 2892 before and 2884 to 2996 after, so the machine was at normal speed for both.
 
 | Page | Runs | Performance before | Performance after | LCP before | LCP after |
@@ -277,8 +276,8 @@ The player, team and compare pages gained least because they draw the same chart
 
 ## Final check (2026-12-24)
 
-Lighthouse 13.8, production build, real `pl1516` data, `AI_ENABLED=0`, one page at a time through the
-queue on the same laptop. The machine-speed index was 2748 to 3033, so the machine was at normal speed.
+Lighthouse 13.8, production build, real `pl1516` data, `AI_ENABLED=0`, one page at a time on the same
+laptop. The machine-speed index was 2748 to 3033, so the machine was at normal speed.
 
 Mobile preset, 5 runs each, every run listed. Accessibility is 100 on every run.
 

@@ -1,6 +1,6 @@
 # ADR 0004: SSE for replay, NDJSON for Investigate
 
-Status: accepted (2026-12-07). Decisions D5, D6, D15.
+Status: accepted (2026-12-07).
 
 ## Context
 Match replay is a one-way clock. Investigate streams steps of an agent run but needs a
@@ -14,6 +14,8 @@ question in a request body.
 - Investigate: `POST /ai/investigate` returns NDJSON over a fetch stream, because
   `EventSource` cannot POST.
 - The browser calls the API base URL directly (CORS allow-list); Next rewrites can buffer SSE.
+  This changed later: the browser now calls `/api/*` on the web app, which rewrites to the API, and
+  the streams are kept out of the web app's compression so the rewrite does not hold them back.
 
 ## Consequences
 - No polling at 20x (about 20 events per second would need sub-second polling).

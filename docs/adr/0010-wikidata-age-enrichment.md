@@ -1,6 +1,6 @@
 # ADR 0010: Player age from Wikidata, unknown stays unknown
 
-Status: accepted (2026-12-07). Planning decision 4.
+Status: accepted (2026-12-07).
 
 ## Context
 StatsBomb lineups have no birth date (0 of 36 players in the one-match sample), but age
