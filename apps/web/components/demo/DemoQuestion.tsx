@@ -126,14 +126,15 @@ export function DemoQuestion({ quiet, onClose }: { quiet: boolean; onClose: () =
       className="demo-question max-h-[calc(100dvh-14vh)] overflow-y-auto"
     >
       <div className="grid gap-5 p-5 sm:p-6 md:grid-cols-2 md:gap-8">
-        <div className="space-y-4 md:self-center">
+        {/* On a phone the jobs come before the season, so all three are near the top. */}
+        <div className="contents md:block md:space-y-4 md:self-center">
           <div className="space-y-2">
             <DialogTitle className="type-display text-2xl leading-tight sm:text-3xl">
               {Q.title}
             </DialogTitle>
             <DialogDescription className="text-base text-chalk">{Q.intro}</DialogDescription>
           </div>
-          <div className="space-y-1 border-t-2 border-line pt-3">
+          <div className="order-last space-y-1 border-t-2 border-line pt-3">
             <h3 className="type-display text-base">{Q.why}</h3>
             <p className="text-base text-chalk-2">{Q.season(scripts[0]!.season)}</p>
           </div>
@@ -200,8 +201,10 @@ export function DemoQuestion({ quiet, onClose }: { quiet: boolean; onClose: () =
             ) : (
               <VolumeX aria-hidden="true" className="size-5" />
             )}
-            <span className="font-bold">{S.sound}</span>
-            <span className="text-chalk-2">{Q.bestWithSound}</span>
+            <span className="flex flex-col text-left whitespace-nowrap sm:flex-row sm:gap-3">
+              <span className="font-bold">{S.sound}</span>
+              <span className="text-chalk-2">{Q.bestWithSound}</span>
+            </span>
             <span
               aria-hidden="true"
               className={`flex h-6 w-11 items-center rounded-full border-2 p-0.5 ${sound ? 'justify-end border-(--handle) bg-magnet-yellow' : 'justify-start border-line-strong bg-slate-2'}`}
