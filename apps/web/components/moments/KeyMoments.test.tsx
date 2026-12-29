@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MatchMoments } from '@/lib/api';
 import { KeyMoments } from './KeyMoments';
-import { action, LOSER, MATCH, moment, RUNNER, step, STRIKER } from './test-moments';
+import { playPlan } from './moments-playback';
+import { action, KEEPER, LOSER, MATCH, moment, RUNNER, step, STRIKER } from './test-moments';
 
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
@@ -39,7 +40,7 @@ function show(data: MatchMoments | null = MATCH, search = '', onUrlUpdate?: OnUr
 
 const list = () => within(screen.getByRole('list', { name: 'Moments' }));
 const selected = () => list().getByRole('button', { pressed: true });
-const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const position = () => screen.getByTestId('moment-position').textContent;
 
 afterEach(() => vi.useRealTimers());
@@ -85,7 +86,7 @@ describe('KeyMoments', () => {
       'true',
     );
     expect(screen.queryAllByTestId('moment-positions')).toHaveLength(0);
-    press('Show step 3');
+    press(/^Show step 3,/);
     // One drawing for phones, one for wider screens.
     expect(screen.getAllByTestId('moment-positions')).toHaveLength(2);
     expect(screen.getByText("Players' positions are known only at the shot.")).toBeInTheDocument();
@@ -100,7 +101,7 @@ describe('KeyMoments', () => {
     expect(later()).toBeInTheDocument();
     press('Next');
     expect(later()).toBeInTheDocument();
-    press('Show step 3');
+    press(/^Show step 3,/);
     expect(later()).toBeNull();
     fireEvent.click(list().getByRole('button', { name: /45:02/ }));
     expect(later()).toBeNull();
@@ -118,20 +119,62 @@ describe('KeyMoments', () => {
   it('plays to the shot without announcing, and another moment stops it', () => {
     vi.useFakeTimers();
     show();
+    const plan = playPlan(MATCH.moments[0]!);
+    const after = (ms: number) => act(() => vi.advanceTimersByTime(ms));
     expect(position()).toBe('Whole move, 3 steps');
     press('Play the move');
     expect(position()).toBe('Step 1 of 3');
-    act(() => vi.advanceTimersByTime(900));
+    after(plan[0]!.ms);
     expect(position()).toBe('Step 2 of 3');
     expect(screen.getByTestId('moment-announcement')).toBeEmptyDOMElement();
-    act(() => vi.advanceTimersByTime(900));
+    after(plan[1]!.ms);
     expect(position()).toBe('Step 3 of 3');
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+    after(plan[2]!.ms);
     expect(screen.getByRole('button', { name: 'Play the move' })).toBeInTheDocument();
 
     press('Play the move');
     fireEvent.click(list().getByRole('button', { name: /45:02/ }));
-    act(() => vi.advanceTimersByTime(2_000));
+    after(10_000);
     expect(position()).toBe('Whole move, 2 steps');
+  });
+
+  it('marks its beats: the run-up, each strike and the ball going in', () => {
+    vi.useFakeTimers();
+    show();
+    const plan = playPlan(MATCH.moments[0]!);
+    const story = screen.getByTestId('moment-story');
+    const after = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+    press('Play the move');
+    expect(Number(story.getAttribute('data-demo-playing'))).toBeGreaterThan(plan[0]!.ms);
+    expect(story).not.toHaveAttribute('data-demo-kick');
+    after(plan[0]!.legs[0]!.at);
+    expect(story).toHaveAttribute('data-demo-kick', '1');
+    after(plan[0]!.ms - plan[0]!.legs[0]!.at);
+    after(plan[1]!.ms);
+    expect(screen.queryByTestId('moment-goal')).toBeNull();
+    after(plan[2]!.ms - 1);
+    expect(story).toHaveAttribute('data-demo-goal');
+    expect(screen.getAllByTestId('moment-goal')[0]).toHaveTextContent('GOAL');
+    after(1);
+    expect(story).not.toHaveAttribute('data-demo-playing');
+    expect(story).toHaveAttribute('data-demo-done');
+    // In the net: past the line of the upright pitch, and past it on the wide one.
+    const [upright, wide] = screen.getAllByTestId('moment-ball');
+    expect(Number(upright!.getAttribute('data-y'))).toBeLessThan(0);
+    expect(Number(wide!.getAttribute('data-x'))).toBeGreaterThan(120);
+  });
+
+  it('names the first player, the scorer and whoever lost the ball, never more than three', () => {
+    show();
+    const tags = () =>
+      within(screen.getAllByRole('img', { name: /ending in/ })[0]!)
+        .getAllByTestId('moment-tag')
+        .map((t) => t.textContent);
+    expect(tags()).toEqual(['Gloves', 'Striker', 'Loser loses it']);
+    press(/^Show step 2,/);
+    expect(tags()).toEqual(['Gloves', 'Striker', 'Runner']);
+    expect(screen.getByRole('button', { name: /^Show step 2,/ })).toHaveTextContent('BR');
   });
 
   it('stops playing when the tab is hidden', () => {
@@ -143,6 +186,16 @@ describe('KeyMoments', () => {
     act(() => vi.advanceTimersByTime(2_000));
     expect(position()).toBe('Step 1 of 3');
     hidden.mockRestore();
+  });
+
+  it('keeps the first player’s name on his own disc in a long move', () => {
+    const steps = Array.from({ length: 11 }, (_, i) =>
+      step(i + 1, i === 0 ? KEEPER : RUNNER, [action(i === 10 ? 30 : i)]),
+    );
+    show({ match_id: 9, moments: [moment({ steps })] });
+    const pitch = within(screen.getAllByRole('img', { name: /ending in/ })[0]!);
+    const discs = pitch.getAllByTestId('moment-disc').map((d) => d.textContent);
+    expect(discs[0]).toBe('AG');
   });
 
   it('folds the early steps of a long move until asked', () => {
@@ -166,8 +219,8 @@ describe('KeyMoments', () => {
 
   it("colours an own goal's scorer as the other team", () => {
     show(OWN_GOAL);
-    expect(screen.getByRole('button', { name: 'Show step 1' })).toHaveClass('bg-magnet-red');
-    expect(screen.getByRole('button', { name: 'Show step 2' })).toHaveClass('bg-magnet-blue');
+    expect(screen.getByRole('button', { name: /^Show step 1,/ })).toHaveClass('bg-magnet-red');
+    expect(screen.getByRole('button', { name: /^Show step 2,/ })).toHaveClass('bg-magnet-blue');
     const disc = screen.getAllByTestId('moment-disc')[1]!;
     expect(disc.querySelector('circle[fill="var(--magnet-blue)"]')).not.toBeNull();
   });

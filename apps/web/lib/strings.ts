@@ -1900,6 +1900,10 @@ export const strings = {
       bigChance: 'Big chance',
       goal: 'GOAL',
       ownGoal: 'Own goal',
+      /** On the pitch, as the ball goes in and beside whoever lost it. */
+      goalWord: 'GOAL',
+      ownGoalWord: 'OWN GOAL',
+      lostTag: (name: string) => `${name} loses it`,
       /** The team line of an own goal's row: the name above it plays for the other side. */
       forTeam: (team: string) => `For ${team}`,
       unknownPlayer: 'A player',
@@ -2009,7 +2013,8 @@ export const strings = {
           : `Step ${n} of ${total}`,
       announce: (n: number, total: number, text: string) => `Step ${n} of ${total}: ${text}`,
       stepsLabel: 'Steps of the move',
-      showStep: (n: number) => `Show step ${n}`,
+      /** The button shows the player's initials, so its name has to hold them too. */
+      showStep: (n: number, who: string) => `Show step ${n}, ${who}`,
       showEarlier: (n: number) => (n === 1 ? 'Show 1 earlier step' : `Show ${n} earlier steps`),
       hideEarlier: 'Hide earlier steps',
       summary: (label: string, team: string, clock: string, steps: number, end: string) =>

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { formatClock } from '@/components/replay/replay-model';
 import { playerHref } from '@/components/replay/follow-model';
 import { Button } from '@/components/ui/Button';
@@ -9,6 +9,7 @@ import { cn } from '@/components/ui/cn';
 import { Term } from '@/components/ui/Term';
 import type { Moment } from '@/lib/api';
 import { strings } from '@/lib/strings';
+import { useReducedMotion } from '@/lib/use-reduced-motion';
 import { MomentPitch, SHOT_COLOR, SIDE_COLOR } from './MomentPitch';
 import {
   bestPassXt,
@@ -22,11 +23,12 @@ import {
   stepSide,
   type Part,
 } from './moments-model';
+import { finalShot, initials, playPlan, untilShot } from './moments-playback';
 
 const M = strings.replay.moments;
 
-/** Time on each step while the move plays: long enough to read one short sentence's lead. */
-const STEP_MS = 900;
+/** Time on each step when nothing travels (reduced motion): long enough to read a name. */
+export const STEP_MS = 900;
 
 function Words({ parts, comp }: { parts: readonly Part[]; comp: string }) {
   return (
@@ -106,6 +108,10 @@ function PositionList({ moment, comp }: { moment: Moment; comp: string }) {
  * One moment told step by step. `step` is the single source for the drawing, the list and the
  * counter; null is the whole move at rest. The screen mounts a new story for each moment, so
  * choosing another one stops the play timer and starts from the whole move.
+ *
+ * The beats of a played move are marked on the root for whoever wants to follow it with sound:
+ * `data-demo-playing` (ms until the shot is struck), `data-demo-kick` (a count of passes and shots
+ * struck) and `data-demo-goal` (the ball is in).
  */
 export function MomentStory({
   moment,
@@ -127,24 +133,54 @@ export function MomentStory({
   const hidden = hiddenSteps(total);
   const expanded = showEarlier || (step !== null && step <= hidden);
 
+  const reduced = useReducedMotion();
+  const plan = useMemo(() => playPlan(moment), [moment]);
+  const [kicks, setKicks] = useState(0);
+  /** From the press of Play to the strike of the shot, while the move plays. */
+  const [toShot, setToShot] = useState(0);
+  /** The step whose last shot has arrived. */
+  const [arrived, setArrived] = useState<number | null>(null);
+
   useEffect(() => {
-    if (!playing) return;
+    if (step !== total || !moment.goal) {
+      setArrived(null);
+      return;
+    }
+    if (reduced) {
+      setArrived(step);
+      return;
+    }
+    const timer = setTimeout(() => setArrived(step), finalShot(plan).in);
+    return () => clearTimeout(timer);
+  }, [step, total, moment.goal, plan, reduced]);
+  const scored = step === total && arrived === step;
+
+  useEffect(() => {
+    if (!playing || step === null) return;
     const stop = () => {
       if (document.visibilityState === 'hidden') setPlaying(false);
     };
     document.addEventListener('visibilitychange', stop);
-    const timer = setTimeout(() => {
-      const next = Math.min(total, (step ?? 0) + 1);
-      setStep(next);
-      if (next < total) return;
-      setPlaying(false);
-      setPlayed(true);
-    }, STEP_MS);
+    const now = plan[step - 1]!;
+    // With nothing travelling there is nothing to kick.
+    const timers = (reduced ? [] : now.legs.filter((l) => l.kind !== 'carry')).map((leg) =>
+      setTimeout(() => setKicks((n) => n + 1), leg.at),
+    );
+    timers.push(
+      setTimeout(
+        () => {
+          if (step < total) return setStep(step + 1);
+          setPlaying(false);
+          setPlayed(true);
+        },
+        reduced ? STEP_MS : now.ms,
+      ),
+    );
     return () => {
       document.removeEventListener('visibilitychange', stop);
-      clearTimeout(timer);
+      timers.forEach(clearTimeout);
     };
-  }, [playing, step, total]);
+  }, [playing, step, total, plan, reduced]);
 
   const show = (n: number) => {
     setPlaying(false);
@@ -164,11 +200,10 @@ export function MomentStory({
       setPlaying(false);
       return;
     }
-    if (step === null || step >= total) {
-      if (hidden > 0) setShowEarlier(true);
-      setStep(1);
-      if (total === 1) return setPlayed(true);
-    }
+    const from = step === null || step >= total ? 1 : step;
+    if (from === 1 && hidden > 0) setShowEarlier(true);
+    setStep(from);
+    setToShot(reduced ? (total - from) * STEP_MS : untilShot(plan, from));
     setPlaying(true);
   };
 
@@ -183,7 +218,15 @@ export function MomentStory({
     (moment.own_goal ? M.endOwnGoal : moment.goal ? M.endGoal : M.endShot)(who),
   );
   const facts = momentFacts(moment);
-  const pitch = { moment, current: step, expanded, label: summary };
+  const pitch = {
+    moment,
+    plan,
+    current: step,
+    expanded,
+    travel: !reduced,
+    scored,
+    label: summary,
+  };
   const atShot = step === total;
 
   return (
@@ -191,6 +234,9 @@ export function MomentStory({
       data-testid="moment-story"
       data-demo="moment"
       data-demo-done={played ? '' : undefined}
+      data-demo-playing={playing ? Math.round(toShot) : undefined}
+      data-demo-kick={kicks || undefined}
+      data-demo-goal={scored && (playing || played) ? '' : undefined}
       className="min-w-0 space-y-3"
     >
       <div className="space-y-1">
@@ -230,8 +276,8 @@ export function MomentStory({
       </div>
 
       <div data-demo="moment-pitch" className="max-w-sm sm:max-w-3xl">
-        <MomentPitch {...pitch} orientation="vertical" className="sm:hidden" />
-        <MomentPitch {...pitch} orientation="horizontal" className="hidden sm:block" />
+        <MomentPitch {...pitch} orientation="vertical" className="pt-4 sm:hidden" />
+        <MomentPitch {...pitch} orientation="horizontal" className="hidden pr-6 sm:block" />
       </div>
 
       <div role="group" aria-label={M.controlsLabel} className="flex flex-wrap items-center gap-2">
@@ -311,14 +357,14 @@ export function MomentStory({
             >
               <button
                 type="button"
-                aria-label={M.showStep(s.n)}
+                aria-label={M.showStep(s.n, initials(s.player))}
                 onClick={() => show(s.n)}
                 className={cn(
-                  'num flex size-7 shrink-0 items-center justify-center rounded-token text-sm font-bold text-magnet-ink shadow-magnet',
+                  'flex size-8 shrink-0 items-center justify-center rounded-token text-xs font-bold text-magnet-ink shadow-magnet',
                   stepSide(moment, s) === 'home' ? 'bg-magnet-red' : 'bg-magnet-blue',
                 )}
               >
-                {s.n}
+                {initials(s.player)}
               </button>
               <div className="min-w-0 pt-0.5">
                 <p data-testid="moment-sentence">
