@@ -191,7 +191,7 @@ describe('buildScript', () => {
       facts: { date: '5 September 2015', home: 'Town', away: 'City', homeScore: 2, awayScore: 1 },
       duel: {
         pick: {
-          name: 'Cal Cole',
+          name: 'Cole',
           team: 'City',
           minutes: 63,
           figures: {
