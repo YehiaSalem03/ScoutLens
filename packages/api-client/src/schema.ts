@@ -1266,12 +1266,23 @@ export interface components {
       available: boolean;
       reason: string | null;
       /**
-       * @description How the score is computed: the cosine of noise-whitened z vectors (the benchmarked default), or the key-metric weighted cosine of z when the build carries no whitening.
+       * @description How the score is computed: the cosine of noise-whitened z vectors (the benchmarked default), with speed on the ball appended for outfield players where `speed_counted` is true, or the key-metric weighted cosine of z when the build carries no whitening.
        * @enum {string}
        */
       method: 'noise_whitened_cosine' | 'weighted_cosine';
-      /** @description Width of the compared profile. */
+      /** @description Width of the compared profile, speed on the ball included. */
       dimensions: number;
+      /** @description Speed on the ball; null for a goalkeeper or a player with too few runs. */
+      speed_on_ball?: {
+        /** @description Within the position group and competition-season, 0 to 100. */
+        percentile: number;
+        /** @description Runs with the ball the figure rests on. */
+        runs: number;
+        /** @description Players it is ranked among. */
+        pool_size: number;
+      } | null;
+      /** @description Whether speed on the ball is part of the score. */
+      speed_counted?: boolean;
       /** @description Candidates compared after the filters. */
       pool_size: number;
       filters: {
@@ -1311,6 +1322,10 @@ export interface components {
           z_target: number;
           /** @description z-score of the neighbour. */
           z_other: number;
+          /** @description Speed on the ball only: the percentile of the player the request is about. */
+          pct_target?: number;
+          /** @description Speed on the ball only: the percentile of the neighbour. */
+          pct_other?: number;
         }[];
         biggest_difference: {
           metric_id: string;
@@ -1319,8 +1334,21 @@ export interface components {
           z_target: number;
           /** @description z-score of the neighbour. */
           z_other: number;
+          /** @description Speed on the ball only: the percentile of the player the request is about. */
+          pct_target?: number;
+          /** @description Speed on the ball only: the percentile of the neighbour. */
+          pct_other?: number;
           /** @enum {string} */
           higher: 'target' | 'other';
+        } | null;
+        /** @description Speed on the ball; null for a goalkeeper or a player with too few runs. */
+        speed_on_ball?: {
+          /** @description Within the position group and competition-season, 0 to 100. */
+          percentile: number;
+          /** @description Runs with the ball the figure rests on. */
+          runs: number;
+          /** @description Players it is ranked among. */
+          pool_size: number;
         } | null;
       }[];
       caveats: string[];

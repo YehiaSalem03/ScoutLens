@@ -86,6 +86,17 @@ describe('similar preview card', () => {
     expect(card.empty_reason).toBeNull();
   });
 
+  it('counts speed on the ball apart from the per-90 metrics', async () => {
+    const card = (
+      await buildSimilarPreview(
+        ctxWith({ results: [row(2, 0.9)], dimensions: 13, speed_counted: true }),
+      )
+    ).toCard();
+    expect(card.caveats).toEqual([
+      'Compared against 80 players on 12 per-90 metrics and speed on the ball.',
+    ]);
+  });
+
   it('states the engine reason when the player has no similarity profile', async () => {
     const card = (
       await buildSimilarPreview(ctxWith({ available: false, reason: 'Too few minutes.' }))

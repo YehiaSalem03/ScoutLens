@@ -1,5 +1,6 @@
 /**
- * Player similarity: nearest neighbours in the z-scored per-90 space of one position group.
+ * Player similarity: nearest neighbours in the z-scored per-90 space of one position group, with
+ * speed on the ball beside it for outfield players.
  *
  * All scoring happens here over precomputed `player_vector` rows (the API
  * never clusters or fits anything); the position group is a hard boundary, because a
@@ -10,13 +11,16 @@
  * state the screen must explain, not a client error.
  */
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { TUNABLES, type PositionGroupId } from '@scoutlens/shared';
+import { BALL_SPEED, TUNABLES, type PositionGroupId } from '@scoutlens/shared';
+import type { PlayerSpeed } from '../ball-speed/ball-speed.math';
+import { BallSpeedService } from '../ball-speed/ball-speed.service';
 import { DuckDbService, type Db } from '../data/duckdb.service';
 import type { SimilarQuery, SimilarResult } from './similarity.schemas';
 import {
   dimensionWeights,
   explainPair,
   flatWeights,
+  type DimensionFigure,
   roundScore,
   weightedCosine,
 } from './similarity.math';
@@ -24,9 +28,35 @@ import { readDims, VECTOR_SELECT, type VectorRow } from './vector-layout';
 
 const MIN_MINUTES_NOTE = `${TUNABLES.metrics.minMinutesLeague.value} minutes in a league season or ${TUNABLES.metrics.minMinutesTournament.value} in a tournament`;
 
+/**
+ * Why a pair is alike. Speed takes part as one more z where both have a figure, and carries the two
+ * percentiles with it, which are what a reader is shown.
+ */
+function explain(
+  dims: readonly string[],
+  target: VectorRow,
+  other: VectorRow,
+  speed: [PlayerSpeed, PlayerSpeed] | null,
+) {
+  const [a, b] = speed ?? [];
+  if (!a?.figure || !b?.figure || a.z === null || b.z === null)
+    return explainPair(dims, target.z, other.z);
+  const e = explainPair([...dims, BALL_SPEED.id], [...target.z, a.z], [...other.z, b.z]);
+  const percentiles = { pct_target: a.figure.percentile, pct_other: b.figure.percentile };
+  const withPercentiles = <T extends DimensionFigure>(d: T) =>
+    d.metric_id === BALL_SPEED.id ? { ...d, ...percentiles } : d;
+  return {
+    shared_strengths: e.shared_strengths.map(withPercentiles),
+    biggest_difference: e.biggest_difference && withPercentiles(e.biggest_difference),
+  };
+}
+
 @Injectable()
 export class SimilarityService {
-  constructor(@Inject(DuckDbService) private readonly duck: DuckDbService) {}
+  constructor(
+    @Inject(DuckDbService) private readonly duck: DuckDbService,
+    @Inject(BallSpeedService) private readonly ballSpeed: BallSpeedService,
+  ) {}
 
   similar(playerId: number, query: SimilarQuery): Promise<SimilarResult> {
     return this.duck.withConnection((db) => this.run(db, playerId, query));
@@ -116,10 +146,19 @@ export class SimilarityService {
     // The whitened vector when the build applied the exported whitening to this group, else the weighted z.
     const whitened = target.zw !== null && target.zw.length === dims.length;
     const method = whitened ? ('noise_whitened_cosine' as const) : ('weighted_cosine' as const);
-    const weights = whitened
-      ? flatWeights(dims.length)
-      : dimensionWeights(target.position_group, dims);
-    const vectorOf = (r: VectorRow): number[] | null => (whitened ? r.zw : r.z);
+    // Speed on the ball is one more dimension after the whitening. Goalkeepers have no figure, and a
+    // group that was not whitened is scored as before.
+    const speeds = await this.ballSpeed.get();
+    const speedCounted = whitened && speeds.counts(target.position_group);
+    const speedOf = (r: VectorRow) => speeds.of(r.comp_season, r.player_id);
+    const width = dims.length + (speedCounted ? 1 : 0);
+    const weights = whitened ? flatWeights(width) : dimensionWeights(target.position_group, dims);
+    const profileOf = (r: VectorRow): number[] | null => (whitened ? r.zw : r.z);
+    // A player without a figure sits at the group's mean, 0.
+    const vectorOf = (r: VectorRow): number[] => {
+      const profile = profileOf(r) as number[];
+      return speedCounted ? [...profile, speedOf(r).scaled ?? 0] : profile;
+    };
     const group = await db.all<VectorRow>(
       `${VECTOR_SELECT} WHERE v.position_group = ? AND v.player_id <> ?`,
       [target.position_group, playerId],
@@ -127,7 +166,7 @@ export class SimilarityService {
     const caveats: string[] = [];
 
     let pool = group.filter(
-      (c) => c.z.length === dims.length && vectorOf(c)?.length === dims.length,
+      (c) => c.z.length === dims.length && profileOf(c)?.length === dims.length,
     );
     if (otherComps.applied) pool = pool.filter((c) => c.comp_season !== target.comp_season);
     if (q.maxMinutes !== undefined) pool = pool.filter((c) => c.minutes <= q.maxMinutes!);
@@ -148,7 +187,7 @@ export class SimilarityService {
     // One row per player: the best-scoring season, so a player who appears twice is not listed twice.
     const best = new Map<number, { row: VectorRow; score: number }>();
     for (const c of pool) {
-      const score = weightedCosine(vectorOf(target) as number[], vectorOf(c) as number[], weights);
+      const score = weightedCosine(vectorOf(target), vectorOf(c), weights);
       const seen = best.get(c.player_id);
       if (!seen || score > seen.score) best.set(c.player_id, { row: c, score });
     }
@@ -159,7 +198,7 @@ export class SimilarityService {
         a.row.player_id - b.row.player_id,
     );
     const results = ranked.slice(0, q.limit).map(({ row, score }) => {
-      const e = explainPair(dims, target.z, row.z);
+      const e = explain(dims, target, row, speedCounted ? [speedOf(target), speedOf(row)] : null);
       return {
         player_id: row.player_id,
         name: row.name,
@@ -176,6 +215,7 @@ export class SimilarityService {
         score: roundScore(score),
         shared_strengths: e.shared_strengths,
         biggest_difference: e.biggest_difference,
+        speed_on_ball: speedOf(row).figure,
       };
     });
     if (results.length === 0) caveats.push('No neighbours match these filters.');
@@ -188,7 +228,9 @@ export class SimilarityService {
       available: true,
       reason: null,
       method,
-      dimensions: dims.length,
+      dimensions: width,
+      speed_on_ball: speedOf(target).figure,
+      speed_counted: speedCounted,
       pool_size: ranked.length,
       results,
       caveats,

@@ -1,5 +1,6 @@
 /** Public surface of @scoutlens/shared: zod schemas are the single source of truth. */
 export * from './archetypes';
+export * from './ball-speed';
 export * from './bands';
 export * from './card';
 export * from './chat-starters';

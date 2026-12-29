@@ -41,5 +41,9 @@ export async function buildSimilarPreview(ctx: PlayerCtx): Promise<CardBuilder> 
     ...base,
     rows,
     meta: { columns: COLUMNS, position_group: result.position_group, pool_size: result.pool_size },
-  }).note(`Compared against ${result.pool_size} players on ${result.dimensions} per-90 metrics.`);
+  }).note(
+    result.speed_counted
+      ? `Compared against ${result.pool_size} players on ${result.dimensions - 1} per-90 metrics and speed on the ball.`
+      : `Compared against ${result.pool_size} players on ${result.dimensions} per-90 metrics.`,
+  );
 }

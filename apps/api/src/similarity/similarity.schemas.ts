@@ -49,7 +49,26 @@ const dimensionSchema = z.object({
   label: z.string(),
   z_target: z.number().describe('z-score of the player the request is about.'),
   z_other: z.number().describe('z-score of the neighbour.'),
+  pct_target: z
+    .number()
+    .optional()
+    .describe('Speed on the ball only: the percentile of the player the request is about.'),
+  pct_other: z
+    .number()
+    .optional()
+    .describe('Speed on the ball only: the percentile of the neighbour.'),
 });
+
+/** A percentile and what it rests on. A speed itself is never sent. */
+const speedSchema = z
+  .object({
+    percentile: z.number().describe('Within the position group and competition-season, 0 to 100.'),
+    runs: z.number().int().describe('Runs with the ball the figure rests on.'),
+    pool_size: z.number().int().describe('Players it is ranked among.'),
+  })
+  .nullable()
+  .optional()
+  .describe('Speed on the ball; null for a goalkeeper or a player with too few runs.');
 
 export const similarRowSchema = z.object({
   player_id: z.number().int(),
@@ -71,6 +90,7 @@ export const similarRowSchema = z.object({
     .array(dimensionSchema)
     .describe('Up to three metrics where both players are well above the position group.'),
   biggest_difference: dimensionSchema.extend({ higher: z.enum(['target', 'other']) }).nullable(),
+  speed_on_ball: speedSchema,
 });
 
 const otherCompsSchema = z.object({
@@ -99,9 +119,14 @@ export const similarResultSchema = z.object({
   method: z
     .enum(['noise_whitened_cosine', 'weighted_cosine'])
     .describe(
-      'How the score is computed: the cosine of noise-whitened z vectors (the benchmarked default), or the key-metric weighted cosine of z when the build carries no whitening.',
+      'How the score is computed: the cosine of noise-whitened z vectors (the benchmarked default), with speed on the ball appended for outfield players where `speed_counted` is true, or the key-metric weighted cosine of z when the build carries no whitening.',
     ),
-  dimensions: z.number().int().describe('Width of the compared profile.'),
+  dimensions: z
+    .number()
+    .int()
+    .describe('Width of the compared profile, speed on the ball included.'),
+  speed_on_ball: speedSchema,
+  speed_counted: z.boolean().optional().describe('Whether speed on the ball is part of the score.'),
   pool_size: z.number().int().describe('Candidates compared after the filters.'),
   filters: z.object({
     max_age: z.number().nullable(),

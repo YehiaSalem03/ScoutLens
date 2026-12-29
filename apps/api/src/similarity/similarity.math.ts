@@ -14,7 +14,13 @@
  * moves the angle more. The explanation uses the unweighted z so the numbers shown are the
  * numbers in the profile.
  */
-import { keyMetricIds, metricById, TUNABLES, type PositionGroupId } from '@scoutlens/shared';
+import {
+  BALL_SPEED,
+  keyMetricIds,
+  metricById,
+  TUNABLES,
+  type PositionGroupId,
+} from '@scoutlens/shared';
 
 /** Weight per dimension: key metrics of the group weigh more (tunables.similarity.keyMetricWeight). */
 export function dimensionWeights(group: PositionGroupId, dims: readonly string[]): number[] {
@@ -70,6 +76,10 @@ export interface Explanation {
   biggest_difference: (DimensionFigure & { higher: 'target' | 'other' }) | null;
 }
 
+/** Speed on the ball joins a profile outside the metric catalog (see BALL_SPEED). */
+const labelOf = (id: string): string =>
+  metricById(id)?.label ?? (id === BALL_SPEED.id ? BALL_SPEED.label : id);
+
 const figure = (
   dims: readonly string[],
   i: number,
@@ -77,7 +87,7 @@ const figure = (
   b: readonly number[],
 ): DimensionFigure => ({
   metric_id: dims[i] as string,
-  label: metricById(dims[i] as string)?.label ?? (dims[i] as string),
+  label: labelOf(dims[i] as string),
   z_target: a[i] as number,
   z_other: b[i] as number,
 });

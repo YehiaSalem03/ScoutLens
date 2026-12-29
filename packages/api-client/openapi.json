@@ -3814,13 +3814,42 @@
           "method": {
             "type": "string",
             "enum": ["noise_whitened_cosine", "weighted_cosine"],
-            "description": "How the score is computed: the cosine of noise-whitened z vectors (the benchmarked default), or the key-metric weighted cosine of z when the build carries no whitening."
+            "description": "How the score is computed: the cosine of noise-whitened z vectors (the benchmarked default), with speed on the ball appended for outfield players where `speed_counted` is true, or the key-metric weighted cosine of z when the build carries no whitening."
           },
           "dimensions": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Width of the compared profile."
+            "description": "Width of the compared profile, speed on the ball included."
+          },
+          "speed_on_ball": {
+            "type": "object",
+            "properties": {
+              "percentile": {
+                "type": "number",
+                "description": "Within the position group and competition-season, 0 to 100."
+              },
+              "runs": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Runs with the ball the figure rests on."
+              },
+              "pool_size": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Players it is ranked among."
+              }
+            },
+            "required": ["percentile", "runs", "pool_size"],
+            "additionalProperties": false,
+            "description": "Speed on the ball; null for a goalkeeper or a player with too few runs.",
+            "nullable": true
+          },
+          "speed_counted": {
+            "type": "boolean",
+            "description": "Whether speed on the ball is part of the score."
           },
           "pool_size": {
             "type": "integer",
@@ -3947,6 +3976,14 @@
                       "z_other": {
                         "type": "number",
                         "description": "z-score of the neighbour."
+                      },
+                      "pct_target": {
+                        "description": "Speed on the ball only: the percentile of the player the request is about.",
+                        "type": "number"
+                      },
+                      "pct_other": {
+                        "description": "Speed on the ball only: the percentile of the neighbour.",
+                        "type": "number"
                       }
                     },
                     "required": ["metric_id", "label", "z_target", "z_other"],
@@ -3971,6 +4008,14 @@
                       "type": "number",
                       "description": "z-score of the neighbour."
                     },
+                    "pct_target": {
+                      "description": "Speed on the ball only: the percentile of the player the request is about.",
+                      "type": "number"
+                    },
+                    "pct_other": {
+                      "description": "Speed on the ball only: the percentile of the neighbour.",
+                      "type": "number"
+                    },
                     "higher": {
                       "type": "string",
                       "enum": ["target", "other"]
@@ -3978,6 +4023,31 @@
                   },
                   "required": ["metric_id", "label", "z_target", "z_other", "higher"],
                   "additionalProperties": false,
+                  "nullable": true
+                },
+                "speed_on_ball": {
+                  "type": "object",
+                  "properties": {
+                    "percentile": {
+                      "type": "number",
+                      "description": "Within the position group and competition-season, 0 to 100."
+                    },
+                    "runs": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Runs with the ball the figure rests on."
+                    },
+                    "pool_size": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Players it is ranked among."
+                    }
+                  },
+                  "required": ["percentile", "runs", "pool_size"],
+                  "additionalProperties": false,
+                  "description": "Speed on the ball; null for a goalkeeper or a player with too few runs.",
                   "nullable": true
                 }
               },
