@@ -551,10 +551,25 @@ export const strings = {
       axis: string,
       percentile: number | null,
       readout: string | null,
-    ) =>
-      percentile === null
-        ? `${series}, ${axis}: not available`
-        : `${series}, ${axis}: ${readout ? `${readout} · ` : ''}${ordinal(Math.round(percentile))} percentile`,
+      standing: string | null = null,
+    ) => {
+      if (percentile === null) return `${series}, ${axis}: not available`;
+      const words = standing
+        ? [readout, standing].filter(Boolean).join(', ')
+        : `${readout ? `${readout} · ` : ''}${ordinal(Math.round(percentile))} percentile`;
+      return `${series}, ${axis}: ${words}`;
+    },
+    /** Where a figure stands among its pool: "3rd highest of 67 midfielders". */
+    standing: {
+      ends: { low: 'lowest', high: 'highest' },
+      speedEnds: { low: 'slowest', high: 'quickest' },
+      better: 'better',
+      higher: 'higher',
+      quicker: 'quicker',
+      place: (word: string, place: number, joint: boolean, pool: string) =>
+        `${joint ? 'joint ' : ''}${place === 1 ? '' : `${ordinal(place)} `}${word} of ${pool}`,
+      than: (verb: string, share: number, pool: string) => `${verb} than ${share}% of ${pool}`,
+    },
     timelineTooltip: (p: {
       series: string;
       minute: number;

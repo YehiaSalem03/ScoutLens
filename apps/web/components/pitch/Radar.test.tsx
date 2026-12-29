@@ -85,6 +85,37 @@ describe('Radar', () => {
   });
 });
 
+describe('Radar standing', () => {
+  it('says where the figure stands, and rings a point at the centre', () => {
+    const { container } = render(
+      <Radar
+        title="Season radar"
+        axes={['Pass completion', 'Pressures', 'Dribbles']}
+        series={[
+          {
+            name: 'Kirchhoff',
+            values: [0.75, 70, null],
+            readouts: ['68.4%', null, null],
+            standings: ['lowest of 67 midfielders', 'better than 69% of 67 midfielders', null],
+          },
+        ]}
+      />,
+    );
+    const marks = container.querySelectorAll('[data-mark]');
+    expect(marks[0]).toHaveAttribute(
+      'aria-label',
+      'Kirchhoff, Pass completion: 68.4%, lowest of 67 midfielders',
+    );
+    expect(marks[1]).toHaveAttribute(
+      'aria-label',
+      'Kirchhoff, Pressures: better than 69% of 67 midfielders',
+    );
+    expect(marks[2]).toHaveAttribute('aria-label', 'Kirchhoff, Dribbles: not available');
+    // The first and the unpublished point are both at the centre.
+    expect(screen.getAllByTestId('radar-centre-ring')).toHaveLength(2);
+  });
+});
+
 describe('Radar motion', () => {
   const series = [
     { name: 'Ozil', values: [97, 50, 40] },

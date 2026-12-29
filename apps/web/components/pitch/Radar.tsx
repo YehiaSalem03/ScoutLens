@@ -6,7 +6,7 @@ import {
   polar as polarIn,
   wrapAxisLabel,
 } from '@/lib/charts/radar-geometry';
-import type { RefObject } from 'react';
+import { Fragment, type RefObject } from 'react';
 import { useAnimatedValues } from '@/components/motion/use-animated-values';
 import { strings } from '@/lib/strings';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
@@ -22,6 +22,8 @@ export interface RadarSeries {
    * like "0.35 per 90". Absent or null = the tooltip shows the percentile alone.
    */
   readouts?: (string | null)[];
+  /** Where the figure stands, in words; absent or null = the tooltip gives the percentile. */
+  standings?: (string | null)[];
 }
 
 /** Overlays are capped at three: more polygons stop being comparable. */
@@ -36,6 +38,8 @@ const FRAME = { cx: CX, cy: CY, radius: RADIUS } as const;
 const LABEL_RADIUS = RADIUS + 14;
 const RINGS = [25, 50, 75, 100];
 const NUMBER_RADIUS = RADIUS + 12;
+/** A point nearer the centre than this sits under the other overlays' dots and the spokes. */
+const CENTRE = 5;
 /** One dash pattern per overlay so polygons differ by more than colour. */
 const DASH = [undefined, '5 3', '1.5 3'] as const;
 
@@ -112,26 +116,42 @@ function SeriesDots({
       {axes.map((axis, i) => {
         const p = polar(i, n, values[i] ?? 0);
         return (
-          <circle
-            key={axis}
-            cx={p.x}
-            cy={p.y}
-            r={5}
-            fill={seriesColor(si)}
-            stroke={CHART_NEUTRAL.surface}
-            strokeWidth={1}
-            className="cursor-pointer outline-none focus-visible:stroke-[var(--chalk)] focus-visible:stroke-2"
-            {...markProps(
-              markBase + i,
-              p,
-              strings.pitch.radarTooltip(
-                s.name,
-                axis,
-                s.values[i] ?? null,
-                s.readouts?.[i] ?? null,
-              ),
+          <Fragment key={axis}>
+            {(s.values[i] ?? 0) < CENTRE && (
+              // A ring round a point at the centre, one size per overlay, so it is still seen.
+              <circle
+                data-testid="radar-centre-ring"
+                cx={p.x}
+                cy={p.y}
+                r={9 + 3 * si}
+                fill="none"
+                stroke={seriesColor(si)}
+                strokeWidth={1.5}
+                pointerEvents="none"
+                aria-hidden="true"
+              />
             )}
-          />
+            <circle
+              cx={p.x}
+              cy={p.y}
+              r={5}
+              fill={seriesColor(si)}
+              stroke={CHART_NEUTRAL.surface}
+              strokeWidth={1}
+              className="cursor-pointer outline-none focus-visible:stroke-[var(--chalk)] focus-visible:stroke-2"
+              {...markProps(
+                markBase + i,
+                p,
+                strings.pitch.radarTooltip(
+                  s.name,
+                  axis,
+                  s.values[i] ?? null,
+                  s.readouts?.[i] ?? null,
+                  s.standings?.[i] ?? null,
+                ),
+              )}
+            />
+          </Fragment>
         );
       })}
     </g>
