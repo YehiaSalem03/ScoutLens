@@ -705,7 +705,20 @@ table {
     left: 50%;
     z-index: 35;
     translate: -50% 0;
+    /* The primary button's yellow and ink on both themes, so it is not lost on either board. */
+    background: #f2c94c;
+    color: #1a1400;
     box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+  }
+  .demo-pill button:hover {
+    background: #e0b93b;
+  }
+  .demo-pill button:focus-visible {
+    outline: 2px solid #1a1400;
+    outline-offset: -3px;
+  }
+  .demo-pill-close {
+    border-left: 2px solid rgb(26 20 0 / 0.35);
   }
   /* The opening question has room for its introduction beside the jobs. */
   .sl-center.demo-question {

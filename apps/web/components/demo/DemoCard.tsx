@@ -65,21 +65,28 @@ function DemoPill({ demo }: { demo: DemoState }) {
       data-demo-pill
       role="region"
       aria-label={S.pill.name}
-      className="demo-pill flex items-center gap-1 rounded-full border-2 border-(--handle) bg-slate p-1 print:hidden"
+      className="demo-pill flex items-center rounded-full p-1 print:hidden"
     >
       <button
         type="button"
         onClick={() => updateDemo({ folded: false })}
-        className="flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap text-chalk hover:bg-slate-2"
+        className="flex min-h-11 items-center gap-2 rounded-l-full px-4 text-sm font-bold whitespace-nowrap"
       >
         {S.pill.back}
-        <span className="num font-normal text-chalk-2">
+        <span className="num font-medium">
           {S.progress(demo.index + 1, demo.script.stops.length)}
         </span>
       </button>
-      <IconButton label={S.close} onClick={closeDemo} className="size-11">
+      {/* Not an IconButton, whose own ink would fight the pill's. */}
+      <button
+        type="button"
+        aria-label={S.close}
+        title={S.close}
+        onClick={closeDemo}
+        className="demo-pill-close flex size-11 items-center justify-center rounded-r-full"
+      >
         <X aria-hidden="true" className="size-5" />
-      </IconButton>
+      </button>
     </div>
   );
 }
