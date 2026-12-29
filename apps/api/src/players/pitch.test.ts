@@ -22,6 +22,7 @@ function ctxWith(rows: Record<string, unknown>[], seen: string[] = []): PlayerCt
     estimates: async () => [],
     ratings: async () => [],
     teamMatches: async () => [],
+    ballSpeed: async () => ({ runs: 0, profiled: false, figure: null, z: null, scaled: null }),
     similar: async () => {
       throw new Error('not used');
     },

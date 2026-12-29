@@ -6,17 +6,11 @@
  * card is where it is seen. Rows are only the metrics ranked for the player's position group: a
  * metric outside the group has no percentile to draw, and showing it bare would read as a gap.
  */
-import {
-  metricById,
-  panelMetricIds,
-  TUNABLES,
-  type MetricPanel,
-  type PositionGroupId,
-} from '@scoutlens/shared';
+import { metricById, panelMetricIds, TUNABLES, type MetricPanel } from '@scoutlens/shared';
 import { CardBuilder } from '../cards/card';
 import type { PlayerCtx, PlayerMetricRow } from './context';
 import { estimateNote, metricTableRow, type MetricTableRow } from './key-metrics-table';
-import { widerPoolNote } from './rating-card';
+import { GROUP_PLURALS, widerPoolNote } from './rating-card';
 
 interface PanelCopy {
   title: string;
@@ -117,16 +111,6 @@ const PANELS: Record<MetricPanel, PanelCopy> = {
       return `Completed ${completed} of ${crosses} open-play cross${crosses === 1 ? '' : 'es'} (${pct.toFixed(1)}%). ${entries}`;
     },
   },
-};
-
-/** Each position group as the plural a sentence uses. */
-const GROUP_PLURALS: Record<PositionGroupId, string> = {
-  GK: 'goalkeepers',
-  CB: 'centre-backs',
-  FB: 'full-backs',
-  DM_CM: 'midfielders',
-  AM_W: 'attacking midfielders and wingers',
-  ST: 'strikers',
 };
 
 /** The card for one panel. `id` is the panel id, so the web can place it like any other card. */

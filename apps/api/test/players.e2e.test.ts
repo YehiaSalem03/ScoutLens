@@ -74,7 +74,7 @@ describe('GET /players/:id', () => {
 });
 
 describe('GET /players/:id/dashboard', () => {
-  it('builds all fourteen cards, none failed, with the scope declared on each', async () => {
+  it('builds all fifteen cards, none failed, with the scope declared on each', async () => {
     const dash = (await http().get(`/players/${ST}/dashboard`).expect(200)).body as Dashboard;
     expect(dash.charts.map((c) => c.id)).toEqual([
       'highlights',
@@ -82,6 +82,7 @@ describe('GET /players/:id/dashboard', () => {
       'radar',
       'form_trend',
       'key_metrics_table',
+      'speed_on_ball',
       'aerials',
       'possession_adjusted',
       'chance_creation',
@@ -102,6 +103,7 @@ describe('GET /players/:id/dashboard', () => {
       radar: 'snapshot',
       form_trend: 'filtered',
       key_metrics_table: 'snapshot',
+      speed_on_ball: 'snapshot',
       aerials: 'snapshot',
       possession_adjusted: 'snapshot',
       chance_creation: 'snapshot',

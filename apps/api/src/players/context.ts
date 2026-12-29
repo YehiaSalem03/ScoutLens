@@ -1,4 +1,5 @@
 import type { PositionGroupId } from '@scoutlens/shared';
+import type { PlayerSpeed } from '../ball-speed/ball-speed.math';
 import type { Db } from '../data/duckdb.service';
 import type { SimilarResult } from '../similarity/similarity.schemas';
 import type { PlayerRating } from './rating-card';
@@ -54,4 +55,6 @@ export interface PlayerCtx {
   teamMatches(): Promise<TeamMatch[]>;
   /** The player's nearest neighbours in `compSeason` (the similarity engine's answer, `limit` rows). */
   similar(limit: number): Promise<SimilarResult>;
+  /** The player's speed on the ball in `compSeason`, ranked; see the speed card. */
+  ballSpeed(): Promise<PlayerSpeed>;
 }

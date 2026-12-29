@@ -9,6 +9,7 @@ import { buildMetricPanel } from './metric-panel';
 import { buildRadar } from './radar';
 import { buildRatingCard } from './rating-card';
 import { buildSimilarPreview } from './similar-preview';
+import { buildSpeedOnBall } from './speed-card';
 import { buildTopActions, buildVaep } from './vaep-card';
 
 export const PLAYER_BUILDERS: readonly BuilderDescriptor<PlayerCtx>[] = [
@@ -17,6 +18,7 @@ export const PLAYER_BUILDERS: readonly BuilderDescriptor<PlayerCtx>[] = [
   { id: 'radar', scope: 'snapshot', build: buildRadar },
   { id: 'form_trend', scope: 'window', build: buildFormTrend },
   { id: 'key_metrics_table', scope: 'snapshot', build: buildKeyMetricsTable },
+  { id: 'speed_on_ball', scope: 'snapshot', build: buildSpeedOnBall },
   { id: 'aerials', scope: 'snapshot', build: (ctx) => buildMetricPanel('aerials', ctx) },
   {
     id: 'possession_adjusted',

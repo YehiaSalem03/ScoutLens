@@ -16,6 +16,7 @@ import {
   type Dashboard,
   type PositionGroupId,
 } from '@scoutlens/shared';
+import { BallSpeedService } from '../ball-speed/ball-speed.service';
 import { DuckDbService, type Db } from '../data/duckdb.service';
 import { buildDashboard } from '../cards/build-dashboard';
 import { SimilarityService } from '../similarity/similarity.service';
@@ -115,6 +116,7 @@ export class PlayersService {
   constructor(
     @Inject(DuckDbService) private readonly duck: DuckDbService,
     @Inject(SimilarityService) private readonly similarity: SimilarityService,
+    @Inject(BallSpeedService) private readonly speeds: BallSpeedService,
   ) {}
 
   header(playerId: number, comp?: string): Promise<PlayerHeader> {
@@ -274,6 +276,7 @@ export class PlayersService {
         )),
       ratings: () => (ratings ??= readRatings(db, playerId, season.comp_season)),
       similar: (limit) => this.similarity.similar(playerId, { comp: season.comp_season, limit }),
+      ballSpeed: async () => (await this.speeds.get()).of(season.comp_season, playerId),
       teamMatches: () =>
         (teamMatches ??= db
           .all<{ match_id: string; match_date: string }>(

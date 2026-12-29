@@ -8,6 +8,8 @@
  */
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { displayName, shortName, type Dashboard, type PositionGroupId } from '@scoutlens/shared';
+import type { BallSpeed } from '../ball-speed/ball-speed.math';
+import { BallSpeedService } from '../ball-speed/ball-speed.service';
 import { buildDashboard, type BuilderDescriptor } from '../cards/build-dashboard';
 import { DuckDbService, type Db } from '../data/duckdb.service';
 import {
@@ -34,15 +36,19 @@ export const COMPARE_BUILDERS: readonly BuilderDescriptor<CompareCtx>[] = [
 export class CompareService {
   private readonly logger = new Logger(CompareService.name);
 
-  constructor(@Inject(DuckDbService) private readonly duck: DuckDbService) {}
+  constructor(
+    @Inject(DuckDbService) private readonly duck: DuckDbService,
+    @Inject(BallSpeedService) private readonly ballSpeed: BallSpeedService,
+  ) {}
 
-  compare(idsParam: string, comp?: string): Promise<Dashboard> {
+  async compare(idsParam: string, comp?: string): Promise<Dashboard> {
     const ids = parseIds(idsParam);
     if (new Set(ids).size !== ids.length)
       throw new BadRequestException('ids must all be different players.');
+    const speeds = await this.ballSpeed.get();
     return this.duck.withConnection(async (db) => {
       const players: ComparedPlayer[] = [];
-      for (const id of ids) players.push(await this.load(db, id, comp));
+      for (const id of ids) players.push(await this.load(db, speeds, id, comp));
       return buildDashboard(
         COMPARE_BUILDERS,
         { db, players },
@@ -55,7 +61,12 @@ export class CompareService {
     });
   }
 
-  private async load(db: Db, playerId: number, comp?: string): Promise<ComparedPlayer> {
+  private async load(
+    db: Db,
+    speeds: BallSpeed,
+    playerId: number,
+    comp?: string,
+  ): Promise<ComparedPlayer> {
     const [player] = await db.all<{ name: string; nickname: string | null }>(
       'SELECT name, nickname FROM players WHERE player_id = ?',
       [playerId],
@@ -104,6 +115,7 @@ export class CompareService {
       roleLabel: season.role_label,
       minutes: season.minutes,
       metrics: new Map(metrics.map((m) => [m.metric_id, m])),
+      speed: speeds.of(season.comp_season, playerId).figure,
     };
   }
 

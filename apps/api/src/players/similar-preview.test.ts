@@ -62,6 +62,7 @@ function ctxWith(result: Partial<SimilarResult>, asked: number[] = []): PlayerCt
     estimates: async () => [],
     ratings: async () => [],
     teamMatches: async () => [],
+    ballSpeed: async () => ({ runs: 0, profiled: false, figure: null, z: null, scaled: null }),
     similar: async (limit) => {
       asked.push(limit);
       return full;

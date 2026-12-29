@@ -57,32 +57,33 @@ describe('commonMetrics', () => {
   });
 });
 
+const metric = (per90: number, percentile: number) => ({
+  metric_id: 'np_goals',
+  total: per90 * 20,
+  per90,
+  percentile,
+  pool_size: 40,
+});
+const withMetrics = (
+  id: number,
+  name: string,
+  role: string | null,
+  per90: number,
+  percentile: number,
+): ComparedPlayer => ({
+  ...player('ST'),
+  playerId: id,
+  name,
+  roleLabel: role,
+  metrics: new Map(
+    ['np_goals', 'np_shots', 'npxg', 'xa', 'key_passes'].map((m) => [
+      m,
+      { ...metric(per90, percentile), metric_id: m },
+    ]),
+  ),
+});
+
 describe('compare cards for narration', () => {
-  const metric = (per90: number, percentile: number) => ({
-    metric_id: 'np_goals',
-    total: per90 * 20,
-    per90,
-    percentile,
-    pool_size: 40,
-  });
-  const withMetrics = (
-    id: number,
-    name: string,
-    role: string | null,
-    per90: number,
-    percentile: number,
-  ): ComparedPlayer => ({
-    ...player('ST'),
-    playerId: id,
-    name,
-    roleLabel: role,
-    metrics: new Map(
-      ['np_goals', 'np_shots', 'npxg', 'xa', 'key_passes'].map((m) => [
-        m,
-        { ...metric(per90, percentile), metric_id: m },
-      ]),
-    ),
-  });
   const ctx = {
     db: {} as Db,
     players: [
@@ -122,6 +123,57 @@ describe('compare cards for narration', () => {
     expect((await buildRadarOverlay(ctx)).toCard().insight).toContain(
       'Ana Silva at the 90th percentile against Bo Lee at the 60th',
     );
+  });
+});
+
+describe('speed on the ball', () => {
+  const figure = (percentile: number) => ({ percentile, runs: 40, pool_size: 64 });
+  const pair = (
+    a: number,
+    b: number,
+    second: ComparedPlayer['positionGroup'] = 'ST',
+  ): { db: Db; players: ComparedPlayer[] } => ({
+    db: { all: async () => [] } as unknown as Db,
+    players: [
+      { ...withMetrics(1, 'Ana Silva', null, 0.6, 90), speed: figure(a) },
+      { ...withMetrics(2, 'Bo Lee', null, 0.4, 60), positionGroup: second, speed: figure(b) },
+    ],
+  });
+  const speedRow = async (ctx: ReturnType<typeof pair>) =>
+    (await buildMetricTable(ctx)).toCard().rows.find((r) => r['metric_id'] === 'speed_on_ball');
+
+  it('adds one row and one spoke, percentiles only, with what they are read against', async () => {
+    const row = await speedRow(pair(97, 40));
+    expect(row).toMatchObject({
+      unit: 'percentile',
+      kind: 'percentile',
+      leader_player_id: 1,
+      'Ana Silva': 97,
+    });
+    expect((row!['values'] as unknown[])[0]).toEqual({
+      player_id: 1,
+      value: 97,
+      total: null,
+      runs: 40,
+      percentile: 97,
+      pool_size: 64,
+      pool_label: '64 strikers',
+    });
+    const radar = (await buildRadarOverlay(pair(97, 40))).toCard();
+    expect(radar.labels.at(-1)).toBe('Speed on the ball');
+    expect(radar.series.map((s) => (s['values'] as number[]).at(-1))).toEqual([97, 40]);
+  });
+
+  it('names no leader across position groups or on a tie', async () => {
+    expect((await speedRow(pair(97, 40, 'CB')))!['leader_player_id']).toBeNull();
+    expect((await speedRow(pair(50, 50)))!['leader_player_id']).toBeNull();
+  });
+
+  it('is left out when any player has no figure', async () => {
+    const ctx = pair(97, 40);
+    const without = { db: ctx.db, players: [ctx.players[0]!, { ...player('ST'), speed: null }] };
+    expect(await speedRow(without)).toBeUndefined();
+    expect((await buildRadarOverlay(without)).toCard().labels).not.toContain('Speed on the ball');
   });
 });
 

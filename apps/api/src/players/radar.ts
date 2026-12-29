@@ -16,7 +16,7 @@ import {
 } from '@scoutlens/shared';
 import { CardBuilder } from '../cards/card';
 import type { PlayerCtx, PlayerMetricRow } from './context';
-import { poolLabel, primaryRating, type PlayerRating } from './rating-card';
+import { groupPoolLabel, poolLabel, primaryRating, type PlayerRating } from './rating-card';
 
 export interface RadarAxis {
   metric_id: string;
@@ -25,6 +25,9 @@ export interface RadarAxis {
   per90: number | null;
   total: number | null;
   unit: string;
+  /** Players the percentile is read against, and their name: "67 midfielders". */
+  pool_size: number;
+  pool_label: string;
 }
 
 export function radarAxes(group: PositionGroupId, rows: readonly PlayerMetricRow[]): RadarAxis[] {
@@ -48,6 +51,8 @@ export function radarAxes(group: PositionGroupId, rows: readonly PlayerMetricRow
       per90: r.per90,
       total: r.total,
       unit: m.unit,
+      pool_size: r.pool_size,
+      pool_label: groupPoolLabel(group, r.pool_size),
     });
     if (axes.length === TUNABLES.player.radarMaxAxes.value) break;
   }
@@ -69,6 +74,8 @@ export function ratingAxes(rating: PlayerRating, rows: readonly PlayerMetricRow[
         per90: byId.get(id)?.per90 ?? null,
         total: byId.get(id)?.total ?? null,
         unit: def.unit,
+        pool_size: rating.pool_size,
+        pool_label: poolLabel(rating.rating_group, rating.pool_size),
       },
     ];
   });
@@ -107,7 +114,7 @@ export async function buildRadar(ctx: PlayerCtx): Promise<CardBuilder> {
       : base.subtitle,
     labels: axes.map((a) => a.label),
     series: [{ name: ctx.name, values: axes.map((a) => a.percentile) }],
-    rows: axes.map((a) => ({ ...a, ...pool })),
+    rows: axes.map((a) => ({ ...a })),
     meta: {
       position_group: ctx.positionGroup,
       comp_season: ctx.compSeason,

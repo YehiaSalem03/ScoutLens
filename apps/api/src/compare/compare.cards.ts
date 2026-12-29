@@ -8,8 +8,13 @@
  * backs, a striker's against strikers, so on mixed groups the overlay reads "best of his own
  * position" rather than a head-to-head. The metric table names the leader of each row from the
  * raw figure and the metric's polarity (never from the percentile, which is group-relative).
+ *
+ * Speed on the ball is the exception: only its percentile is ever shown, so it has a leader only
+ * between players of one position group, and it takes a spoke and a row of its own when every
+ * player has a figure.
  */
 import {
+  BALL_SPEED,
   keyMetricIds,
   METRICS_CATALOG,
   ordinal,
@@ -17,8 +22,10 @@ import {
   type MetricDef,
   type PositionGroupId,
 } from '@scoutlens/shared';
+import type { SpeedFigure } from '../ball-speed/ball-speed.math';
 import type { Db } from '../data/duckdb.service';
 import { CardBuilder } from '../cards/card';
+import { groupPoolLabel } from '../players/rating-card';
 import type { PlayerFacts } from './compare.context';
 
 export interface MetricRow {
@@ -44,6 +51,8 @@ export interface ComparedPlayer {
   metrics: Map<string, MetricRow>;
   /** Age at the start of the competition-season; null when the birth date is unknown. */
   ageAtStart: number | null;
+  /** Speed on the ball, ranked; absent or null for a goalkeeper and a player with too few runs. */
+  speed?: SpeedFigure | null;
   /** Availability and team context; set by the service, absent in unit tests. */
   facts?: PlayerFacts;
 }
@@ -124,8 +133,28 @@ function mixedCompCaveat(ctx: CompareCtx): string | null {
     : null;
 }
 
+/** What a row or a spoke needs of a metric; speed on the ball is not in the catalog. */
+type Axis = Pick<MetricDef, 'id' | 'label' | 'unit'>;
+
+const SPEED_AXIS: Axis = { id: BALL_SPEED.id, label: BALL_SPEED.label, unit: 'percentile' };
+
+const everyoneHasSpeed = (players: readonly ComparedPlayer[]): boolean =>
+  players.every((p) => p.speed);
+
+/** A player's percentile on an axis and the players it is read against. */
+function standing(p: ComparedPlayer, id: string) {
+  const r = id === BALL_SPEED.id ? p.speed : p.metrics.get(id);
+  const size = r?.pool_size ?? null;
+  return {
+    percentile: r?.percentile ?? null,
+    pool_size: size,
+    pool_label:
+      size === null || p.positionGroup === null ? null : groupPoolLabel(p.positionGroup, size),
+  };
+}
+
 /** The axis where the players are furthest apart, in words: the one place a reader should look first. */
-function radarInsight(players: readonly ComparedPlayer[], axes: readonly MetricDef[]): string {
+function radarInsight(players: readonly ComparedPlayer[], axes: readonly Axis[]): string {
   let widest: {
     label: string;
     hi: ComparedPlayer;
@@ -135,7 +164,7 @@ function radarInsight(players: readonly ComparedPlayer[], axes: readonly MetricD
   } | null = null;
   for (const axis of axes) {
     const ranked = players
-      .map((p) => ({ p, pct: p.metrics.get(axis.id)?.percentile ?? null }))
+      .map((p) => ({ p, pct: standing(p, axis.id).percentile }))
       .filter((r): r is { p: ComparedPlayer; pct: number } => r.pct !== null)
       .sort((a, b) => b.pct - a.pct);
     const hi = ranked[0];
@@ -201,7 +230,11 @@ export async function buildRadarOverlay(ctx: CompareCtx): Promise<CardBuilder> {
     (m) =>
       m.polarity !== 'neutral' && ctx.players.every((p) => p.metrics.get(m.id)?.percentile != null),
   );
-  const axes = metrics.slice(0, TUNABLES.player.radarMaxAxes.value);
+  // Speed is added after the cap, so it never pushes another spoke out.
+  const axes: Axis[] = [
+    ...metrics.slice(0, TUNABLES.player.radarMaxAxes.value),
+    ...(everyoneHasSpeed(ctx.players) ? [SPEED_AXIS] : []),
+  ];
   if (axes.length < TUNABLES.player.radarMinAxes.value) {
     return new CardBuilder({
       ...base,
@@ -215,7 +248,7 @@ export async function buildRadarOverlay(ctx: CompareCtx): Promise<CardBuilder> {
     series: ctx.players.map((p) => ({
       name: p.name,
       player_id: p.playerId,
-      values: axes.map((a) => p.metrics.get(a.id)?.percentile as number),
+      values: axes.map((a) => standing(p, a.id).percentile as number),
     })),
     rows: axes.map((a) => ({
       metric_id: a.id,
@@ -223,7 +256,7 @@ export async function buildRadarOverlay(ctx: CompareCtx): Promise<CardBuilder> {
       unit: a.unit,
       values: ctx.players.map((p) => ({
         player_id: p.playerId,
-        percentile: p.metrics.get(a.id)?.percentile ?? null,
+        ...standing(p, a.id),
         per90: p.metrics.get(a.id)?.per90 ?? null,
         total: p.metrics.get(a.id)?.total ?? null,
       })),
@@ -234,7 +267,7 @@ export async function buildRadarOverlay(ctx: CompareCtx): Promise<CardBuilder> {
 
 /** The leader of a metric row from the raw figures, or null (neutral metric, a missing value, or a tie). */
 export function leaderOf(
-  def: MetricDef,
+  def: Pick<MetricDef, 'polarity'>,
   values: readonly { player_id: number; value: number | null }[],
 ): number | null {
   if (def.polarity === 'neutral') return null;
@@ -248,6 +281,29 @@ export function leaderOf(
     : (sorted[0] as { player_id: number }).player_id;
 }
 
+/** The speed row: a percentile is the figure, and only one position group can be led. */
+function speedRow(players: readonly ComparedPlayer[]) {
+  const values = players.map((p) => ({
+    player_id: p.playerId,
+    value: p.speed?.percentile ?? null,
+    total: null,
+    runs: p.speed?.runs ?? null,
+    ...standing(p, BALL_SPEED.id),
+  }));
+  const oneGroup = new Set(players.map((p) => p.positionGroup)).size === 1;
+  return {
+    metric_id: BALL_SPEED.id,
+    label: BALL_SPEED.label,
+    unit: 'percentile',
+    kind: 'percentile',
+    polarity: 'higher_better',
+    key: false,
+    leader_player_id: oneGroup ? leaderOf({ polarity: 'higher_better' }, values) : null,
+    values,
+    ...figuresByName(players, values),
+  };
+}
+
 export async function buildMetricTable(ctx: CompareCtx): Promise<CardBuilder> {
   const notice = await roleNotice(ctx);
   const base = {
@@ -259,7 +315,7 @@ export async function buildMetricTable(ctx: CompareCtx): Promise<CardBuilder> {
     meta: { players: playersMeta(ctx), role_notice: notice },
   };
   const metrics = commonMetrics(ctx.players);
-  const rows = metrics.flatMap((m) => {
+  const catalogRows = metrics.flatMap((m) => {
     const values = ctx.players.map((p) => {
       const r = p.metrics.get(m.id);
       // A rate's figure is its `total` (a percentage); per-90 metrics use per90.
@@ -289,6 +345,7 @@ export async function buildMetricTable(ctx: CompareCtx): Promise<CardBuilder> {
       },
     ];
   });
+  const rows = [...catalogRows, ...(everyoneHasSpeed(ctx.players) ? [speedRow(ctx.players)] : [])];
   if (rows.length === 0) {
     return new CardBuilder({
       ...base,

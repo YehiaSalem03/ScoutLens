@@ -375,3 +375,75 @@ export async function createAnalystDb(): Promise<string> {
   }
   return path;
 }
+
+/** Extra strikers in the speed database: enough, with Target and Twin, to clear the pool bar. */
+export const SPEED_EXTRAS = 20;
+/** Metres of every seeded run: 20 data units along a 120-unit, 105 m pitch. */
+export const RUN_METRES = 17.5;
+
+/**
+ * The one-competition database with runs with the ball: Target is the quickest and Twin next, the
+ * extra strikers follow, players 3 to 5 never carry, player 99 is Target's double who carries too
+ * rarely and the keeper carries but is never ranked. Every player runs a touch slower in the second match.
+ */
+export async function createSpeedDb(): Promise<string> {
+  const path = await createSeededDb(1);
+  const instance = await DuckDBInstance.create(path);
+  const conn = await instance.connect();
+  const comp = q('9001_1');
+  try {
+    await conn.run(
+      `INSERT INTO matches VALUES (5, ${comp}, '2015-09-12', 'Regular Season', 11, 10, 0, 0, NULL, 2)`,
+    );
+    const vector = (values: Record<string, number>) =>
+      `[${vec(ST_DIMS, values).join(',')}]::DOUBLE[]`;
+    const extras = Array.from({ length: SPEED_EXTRAS }, (_, k) => 100 + k);
+    for (const [k, id] of [...extras, 99].entries()) {
+      await conn.run(`INSERT INTO players (player_id, name) VALUES (${id}, ${q(`Runner ${id}`)})`);
+      await conn.run(
+        `INSERT INTO player_season VALUES (${comp}, ${id}, 10, 1500, 20, 'ST', 25, NULL, NULL)`,
+      );
+      await conn.run(
+        `INSERT INTO player_vector (comp_season, player_id, position_group, z)
+         VALUES (${comp}, ${id}, 'ST', ${vector(id === 99 ? { np_goals: 2, np_shots: 1 } : { np_goals: (k % 5) - 2, xa: (k % 3) - 1 })})`,
+      );
+    }
+    await conn.run("UPDATE player_vector SET zw = z WHERE position_group <> 'GK'");
+
+    // [player, milliseconds a run takes, runs per match]
+    const runners: [number, number, number][] = [
+      [1, 2300, 15],
+      [2, 2700, 15],
+      ...extras.map((id, k): [number, number, number] => [id, 3000 + k * 200, 15]),
+      [99, 2500, 5],
+      [6, 2500, 15],
+    ];
+    const events: string[] = [];
+    for (const match of [1, 5]) {
+      let idx = 0;
+      for (const [player, ms, count] of runners) {
+        await conn.run(
+          `INSERT INTO player_match (match_id, player_id, team_id, minutes, started, position_group)
+           VALUES (${match}, ${player}, 10, 90, TRUE, ${player === 6 ? "'GK'" : "'ST'"})`,
+        );
+        for (let n = 0; n < count; n += 1) {
+          const start = idx * 10_000;
+          const end = start + ms + (match === 5 ? 100 : 0);
+          const event = (i: number, t: number, type: string) =>
+            `(gen_random_uuid(), ${match}, ${i}, 1, 1, 10, ${player}, '${type}', ${t}, 10, 40, 30, 40, FALSE, FALSE)`;
+          events.push(event(idx * 2, start, 'Carry'), event(idx * 2 + 1, end, 'Pass'));
+          idx += 1;
+        }
+      }
+    }
+    await conn.run(
+      `INSERT INTO events (event_id, match_id, idx, period, minute, team_id, player_id, type, t_ms, x, y, end_x, end_y, under_pressure, counterpress)
+       VALUES ${events.join(',')}`,
+    );
+    await conn.run('CHECKPOINT');
+  } finally {
+    conn.closeSync();
+    instance.closeSync();
+  }
+  return path;
+}

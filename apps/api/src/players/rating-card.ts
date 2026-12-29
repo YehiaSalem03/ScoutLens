@@ -32,6 +32,20 @@ export const RATING_PLURALS: Readonly<Record<RatingGroupId, string>> = {
 export const poolLabel = (group: RatingGroupId, size: number): string =>
   `${size} ${RATING_PLURALS[group]}`;
 
+/** Each position group as the plural a sentence uses. */
+export const GROUP_PLURALS: Readonly<Record<PositionGroupId, string>> = {
+  GK: 'goalkeepers',
+  CB: 'centre-backs',
+  FB: 'full-backs',
+  DM_CM: 'midfielders',
+  AM_W: 'attacking midfielders and wingers',
+  ST: 'strikers',
+};
+
+/** "67 midfielders": who a percentile within the position group is read against. */
+export const groupPoolLabel = (group: PositionGroupId, size: number): string =>
+  `${size} ${GROUP_PLURALS[group]}`;
+
 /** The rating groups of a position: one for centre-backs, two for midfielders, none elsewhere. */
 export const ratingGroupsOf = (position: PositionGroupId | null): RatingGroupId[] =>
   RATING_GROUPS.filter((g) => RATINGS[g].positionGroup === position);
