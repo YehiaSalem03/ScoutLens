@@ -60,3 +60,31 @@ describe('the demo’s sounds', () => {
     expect(again.soundOn()).toBe(false);
   });
 });
+
+describe('the recordings', () => {
+  const fetched = () => {
+    const fetch = vi.fn(() => Promise.reject(new Error('offline')));
+    vi.stubGlobal('fetch', fetch);
+    return fetch;
+  };
+
+  it('are fetched only once sound is on', async () => {
+    const fetch = fetched();
+    const sound = await import('./sound');
+    sound.unlockSound();
+    expect(fetch).not.toHaveBeenCalled();
+    sound.setSound(true);
+    expect(fetch.mock.calls).toEqual([['/sounds/build.mp3'], ['/sounds/goal.mp3']]);
+  });
+
+  it('leave a made crowd when they cannot load', async () => {
+    fetched();
+    const sound = await import('./sound');
+    sound.setSound(true);
+    await Promise.resolve();
+    expect(() => {
+      sound.playRunUp(5000)();
+      sound.roar();
+    }).not.toThrow();
+  });
+});

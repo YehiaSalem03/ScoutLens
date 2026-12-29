@@ -85,6 +85,19 @@ report, the card image downloads and the link previews all use. The red mark has
 contrast on both the dark board and the light whiteboard, so there is one file and no variant
 per theme.
 
+## Crowd sounds
+
+The demo plays two excerpts of field recordings by blaukreuz on freesound.org, both published
+under Creative Commons 0 (no conditions, credit not required):
+
+| File in `apps/web/public/sounds` | Recording | Use |
+|---|---|---|
+| `goal.mp3` | "Goal!" (https://freesound.org/s/189821) | The roar as a goal goes in |
+| `build.mp3` | "Chance" (https://freesound.org/s/189823) | The crowd rising under a move |
+
+Both are cut from the part of the recording before 28.0 s: the stadium music that starts there is
+not covered by the recording's licence. The other sounds are made in the browser.
+
 ## Other sources
 
 | Source | Licence | Use | Safeguard |

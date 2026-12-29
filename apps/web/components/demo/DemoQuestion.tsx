@@ -4,12 +4,13 @@
  * The opening card: what the site is, why this season, and which job to try. Only routes the server
  * can build are offered, so it appears once that is known, and not at all when there are none.
  */
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { playSeason, onSeasonLanded } from '@/components/home/hero/playback-store';
 import { notifyInfo } from '@/components/layout/toasts';
 import { MagnetDrop } from '@/components/motion/MagnetDrop';
 import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/Dialog';
+import { playSound, setSound, soundOn } from '@/lib/demo/sound';
 import { strings } from '@/lib/strings';
 import { demoStrings as S } from '@/lib/strings-demo';
 import { getDemo, isScript, startDemo } from './demo-store';
@@ -90,6 +91,7 @@ export async function startRoute(route: DemoRoute): Promise<void> {
 export function DemoQuestion({ quiet, onClose }: { quiet: boolean; onClose: () => void }) {
   const [scripts, setScripts] = useState<readonly DemoScript[] | null>(null);
   const first = useRef<HTMLButtonElement>(null);
+  const [sound, setSoundState] = useState(soundOn);
 
   useEffect(() => {
     let wanted = true;
@@ -182,6 +184,33 @@ export function DemoQuestion({ quiet, onClose }: { quiet: boolean; onClose: () =
               );
             })}
           </ul>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={sound}
+            onClick={() => {
+              setSound(!sound);
+              setSoundState(!sound);
+              if (!sound) playSound('kick');
+            }}
+            className="flex min-h-11 w-full items-center justify-center gap-3 rounded-ctl px-3 text-sm text-chalk hover:bg-slate-2"
+          >
+            {sound ? (
+              <Volume2 aria-hidden="true" className="size-5" />
+            ) : (
+              <VolumeX aria-hidden="true" className="size-5" />
+            )}
+            <span className="font-bold">{S.sound}</span>
+            <span className="text-chalk-2">{Q.bestWithSound}</span>
+            <span
+              aria-hidden="true"
+              className={`flex h-6 w-11 items-center rounded-full border-2 p-0.5 ${sound ? 'justify-end border-(--handle) bg-magnet-yellow' : 'justify-start border-line-strong bg-slate-2'}`}
+            >
+              <span
+                className={`size-4 rounded-full ${sound ? 'bg-magnet-yellow-ink' : 'bg-chalk-2'}`}
+              />
+            </span>
+          </button>
           <button
             type="button"
             onClick={dismiss}

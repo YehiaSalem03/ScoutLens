@@ -1,11 +1,38 @@
 /**
- * The demo's stadium sounds, made in the browser from arithmetic: nothing is downloaded, so there is
- * no licence to keep. Off until the visitor turns it on, and the audio starts only from a click.
+ * The demo's stadium sounds. The crowd under a move and the roar of its goal are two recordings in
+ * public/sounds (credited in docs/DATA_LICENCES.md); the kick, the card turn and a stand-in crowd are
+ * made in the browser from arithmetic. Off until the visitor turns it on, the audio starts only from
+ * a click, and the recordings are fetched only once it is on.
  */
 export const SOUND_KEY = 'scoutlens-demo-sound';
 export type DemoSound = 'kick' | 'crowd' | 'turn';
 
 let context: AudioContext | null = null;
+
+export const RECORDINGS = { build: '/sounds/build.mp3', goal: '/sounds/goal.mp3' } as const;
+type Recording = keyof typeof RECORDINGS;
+const loaded: Partial<Record<Recording, AudioBuffer>> = {};
+const asked = new Set<Recording>();
+
+/** How far into the run-up recording its shout peaks, in seconds. */
+const SHOUT_AT = 8.4;
+/** The quiet start of it, repeated under a move longer than the run-up. */
+const MURMUR = 4;
+
+/** Ahead of the move, so the roar is never late. One that cannot load leaves the made crowd. */
+function fetchRecordings(ctx: AudioContext): void {
+  for (const name of Object.keys(RECORDINGS) as Recording[]) {
+    if (asked.has(name)) continue;
+    asked.add(name);
+    void fetch(RECORDINGS[name])
+      .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject()))
+      .then((bytes) => ctx.decodeAudioData(bytes))
+      .then((buffer) => {
+        loaded[name] = buffer;
+      })
+      .catch(() => asked.delete(name));
+  }
+}
 
 export function soundOn(): boolean {
   try {
@@ -29,6 +56,7 @@ export function unlockSound(): void {
   if (!soundOn() || typeof window.AudioContext === 'undefined') return;
   context ??= new window.AudioContext();
   if (context.state === 'suspended') void context.resume();
+  fetchRecordings(context);
 }
 
 function noise(ctx: AudioContext, seconds: number): AudioBufferSourceNode {
@@ -93,7 +121,61 @@ const SOUNDS: Record<DemoSound, (ctx: AudioContext) => void> = {
   turn: (ctx) => air(ctx, { seconds: 0.28, from: 1800, to: 3400, q: 1.5, gain: 0.14, peak: 0.5 }),
 };
 
+const ready = () => (soundOn() && context && context.state !== 'closed' ? context : null);
+
 export function playSound(name: DemoSound): void {
-  if (!soundOn() || !context || context.state === 'closed') return;
-  SOUNDS[name](context);
+  const ctx = ready();
+  if (ctx) SOUNDS[name](ctx);
+}
+
+/** A recording through its own volume, from `when`. */
+function recording(ctx: AudioContext, buffer: AudioBuffer, when: number, offset = 0) {
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  const level = ctx.createGain();
+  level.gain.value = 0.8;
+  source.connect(level).connect(ctx.destination);
+  source.start(when, offset);
+  return { source, level };
+}
+
+/**
+ * The crowd under a move whose shot is struck in `ms`: the run-up is entered part-way, so that its
+ * shout meets the shot. Returns how to stop it, over the given seconds.
+ */
+export function playRunUp(ms: number): (fade?: number) => void {
+  const ctx = ready();
+  if (!ctx) return () => {};
+  const at = ctx.currentTime;
+  const seconds = ms / 1000;
+  const parts: ReturnType<typeof recording>[] = [];
+  if (loaded.build) {
+    const early = seconds - SHOUT_AT;
+    if (early > 0) {
+      const murmur = recording(ctx, loaded.build, at);
+      murmur.source.loop = true;
+      murmur.source.loopEnd = MURMUR;
+      murmur.source.stop(at + early);
+      parts.push(murmur);
+    }
+    parts.push(recording(ctx, loaded.build, at + Math.max(0, early), Math.max(0, -early)));
+  } else {
+    air(ctx, { seconds: seconds + 0.5, from: 400, to: 1000, q: 0.8, gain: 0.16, peak: 0.9 });
+  }
+  return (fade = 0.3) => {
+    const now = ctx.currentTime;
+    for (const { source, level } of parts) {
+      level.gain.setValueAtTime(level.gain.value, now);
+      level.gain.linearRampToValueAtTime(0.0001, now + fade);
+      source.stop(now + fade);
+    }
+  };
+}
+
+/** The roar of a goal. */
+export function roar(): void {
+  const ctx = ready();
+  if (!ctx) return;
+  if (loaded.goal) recording(ctx, loaded.goal, ctx.currentTime);
+  else SOUNDS.crowd(ctx);
 }

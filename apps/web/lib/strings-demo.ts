@@ -79,6 +79,7 @@ export const demoStrings = {
     job: 'What’s your job today?',
     hands: 'A hands-on demo on the real product.',
     minutes: (seconds: number) => `About ${Math.round(seconds / 60)} min`,
+    bestWithSound: 'Best with sound',
     dismiss: 'No thanks, I’ll look around myself',
   },
   routes: {

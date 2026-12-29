@@ -21,7 +21,7 @@ import { Button, IconButton } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/Dialog';
 import type { RealLifeId } from '@/lib/demo/real-life';
-import { playSound, setSound, soundOn, unlockSound } from '@/lib/demo/sound';
+import { playSound, roar, setSound, soundOn, unlockSound } from '@/lib/demo/sound';
 import { demoStrings as S } from '@/lib/strings-demo';
 import {
   closeDemo,
@@ -42,6 +42,7 @@ import { bringIntoView, focusHeading, marked, resetCard } from './page-elements'
 import { PickPanel } from './PickPanel';
 import { RealLife } from './RealLife';
 import { pathOf, stopPaths } from './types';
+import { useMoveSound } from './useMoveSound';
 import { useIdle, useStopView } from './useStop';
 
 /** How long a stop waits for its page before saying it has not loaded. */
@@ -253,20 +254,16 @@ function OpenCard({ demo }: { demo: DemoState }) {
     return () => document.documentElement.removeAttribute('data-demo-hide-xg');
   }, [guessing]);
 
-  // Sounds: the kick as the move starts and the crowd as it ends.
+  // A move is followed with sound, and full time gets its roar. Any click may be the one that lets
+  // sound start, and the page's own Play is one of them.
+  useMoveSound(stop.act === 'guess' ? target : null);
   useEffect(() => {
-    if (playing) playSound('kick');
-  }, [playing]);
-  const scored = useRef(done.includes(stop.id));
-  useEffect(() => {
-    if (stop.act === 'guess' && isDone && !scored.current) {
-      scored.current = true;
-      playSound('crowd');
-    }
-  }, [stop.act, isDone]);
-  useEffect(() => {
-    if (stop.act === 'finish') playSound('crowd');
+    if (stop.act === 'finish') roar();
   }, [stop.act]);
+  useEffect(() => {
+    document.addEventListener('click', unlockSound, true);
+    return () => document.removeEventListener('click', unlockSound, true);
+  }, []);
   const [sound, setSoundState] = useState(soundOn);
 
   useEffect(() => {
