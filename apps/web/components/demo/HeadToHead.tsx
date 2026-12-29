@@ -202,7 +202,7 @@ function Side({
       <span
         aria-hidden="true"
         className={cn(
-          'type-display flex size-8 shrink-0 items-center justify-center rounded-full text-sm text-magnet-ink shadow-magnet sm:size-10 sm:text-base',
+          'type-display flex size-8 shrink-0 items-center justify-center rounded-full text-sm text-magnet-ink shadow-magnet max-[23.99rem]:size-6 sm:size-10 sm:text-base',
           left ? 'bg-magnet-red' : 'bg-magnet-blue',
         )}
       >

@@ -474,11 +474,11 @@ describe('WeakPositions', () => {
 
   it('links each group to the player search pre-filtered to it', () => {
     render(<WeakPositions card={wcard} comp="2_27" />);
-    expect(screen.getByRole('link', { name: /Centre-back players/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /centre-back players/ })).toHaveAttribute(
       'href',
       '/?pos=CB&comp=2_27',
     );
-    expect(screen.getByRole('link', { name: /Striker players/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /striker players/ })).toHaveAttribute(
       'href',
       '/?pos=ST&comp=2_27',
     );

@@ -211,7 +211,7 @@ test.describe('Teams', () => {
       .getAttribute('href');
     // A fresh page load: the Overview tab seeds the dashboard from the server, which a browser mock cannot reach.
     await page.goto(`${teamHref}${teamHref?.includes('?') ? '&' : '?'}tab=insights`);
-    await page.getByRole('link', { name: /Search for Centre-back players/ }).click();
+    await page.getByRole('link', { name: /Find centre-back players/ }).click();
     await expect(page).toHaveURL(/pos=CB/);
     await expect(
       page.getByRole('group', { name: 'Position' }).getByRole('button', { name: 'Centre-back' }),

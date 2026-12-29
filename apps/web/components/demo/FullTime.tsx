@@ -145,7 +145,9 @@ function Loud({ figures }: { figures: readonly { value: string; label: string }[
       {figures.map((f) => (
         <div key={f.label} className="flex flex-col-reverse justify-end">
           <dt className="text-sm text-chalk-2">{f.label}</dt>
-          <dd className="type-display num text-2xl whitespace-nowrap text-chalk">{f.value}</dd>
+          <dd className="type-display num text-2xl whitespace-nowrap text-chalk max-[23.99rem]:text-lg">
+            {f.value}
+          </dd>
         </div>
       ))}
     </dl>

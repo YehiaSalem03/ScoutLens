@@ -1242,7 +1242,8 @@ export const strings = {
       percentile: (p: number) => `${ordinal(Math.round(p))} percentile`,
       minutes: (m: number) => `${Math.round(m)} min`,
       find: (label: string) => `Find ${label.toLowerCase()} players`,
-      findAria: (label: string) => `Search for ${label} players, pre-filtered to this position`,
+      findAria: (label: string) =>
+        `Find ${label.toLowerCase()} players: a search already filtered to this position`,
       targetsTitle: 'Suggested targets',
       targetsNote:
         'From other teams in this competition, ranked by the same key-metric percentiles as the group.',
