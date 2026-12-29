@@ -48,8 +48,9 @@ function Player({
       className={cn(
         'flex min-h-11 min-w-0 items-center gap-2 rounded-board border-2 bg-slate-2 p-2 sm:gap-3 sm:px-3',
         left ? 'text-left' : 'flex-row-reverse text-right',
-        called === side ? 'border-(--handle)' : 'border-line-strong',
-        called === undefined && 'hover:border-(--handle)',
+        // Until one is pressed both are lit, as what there is to press.
+        called === undefined || called === side ? 'border-(--handle)' : 'border-line-strong',
+        called === undefined && 'hover:bg-slate',
       )}
     >
       <span
@@ -70,7 +71,9 @@ function Player({
           <span className="max-sm:hidden"> · </span>
           <span className="whitespace-nowrap max-sm:block">{M.minutes(dueller.minutes)}</span>
         </span>
-        {called === side && <span className="block text-sm font-bold text-chalk">{M.call}</span>}
+        {(called === undefined || called === side) && (
+          <span className="block text-sm font-bold text-chalk">{called ? M.call : M.choose}</span>
+        )}
       </span>
     </button>
   );

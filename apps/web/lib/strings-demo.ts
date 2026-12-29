@@ -142,6 +142,7 @@ export const demoStrings = {
   met: {
     group: 'Who had the better game?',
     call: 'Your call',
+    choose: 'Pick him',
     minutes: (n: number) => `${n} minutes`,
     figures: 'Their figures in this match',
     rows: {
