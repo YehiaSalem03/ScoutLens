@@ -221,8 +221,9 @@ describe('speed on the ball in the table', () => {
     const progression = screen.getByRole('region', { name: 'Progression and possession' });
     expect(progression).toHaveTextContent('91st');
     expect(progression).toHaveTextContent('57th');
-    expect(progression).toHaveTextContent('(percentile)');
-    expect(screen.getAllByText('of 64 midfielders')).toHaveLength(2);
+    expect(progression).toHaveTextContent('91stpercentile');
+    // "91st of 64 midfielders" would read as a place past the end.
+    expect(progression).not.toHaveTextContent('of 64');
   });
 });
 

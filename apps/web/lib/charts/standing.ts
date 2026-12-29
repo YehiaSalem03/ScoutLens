@@ -88,13 +88,13 @@ export function radarStanding({
 }
 
 /**
- * Speed on the ball as a sentence's end, "quicker than 97% of 31 strikers". Only the slowest reads
- * as a place, because "quicker than 0%" says nothing.
+ * Speed on the ball as a sentence's end, "quicker than 87% of 31 strikers". The very first and last
+ * read as a place: "quicker than 97%" undersells the quickest, and "than 0%" says nothing.
  */
 export function quicknessWords(percentile: number, pool: number, poolLabel: string): string {
   const s = standing(percentile, pool);
   const S = strings.pitch.standing;
-  return s.end === 'low' && s.place === 1
-    ? S.place(S.speedEnds.low, 1, s.joint, poolLabel)
-    : S.than(S.quicker, s.behind, poolLabel);
+  if (!s.end || s.place > 1) return S.than(S.quicker, s.behind, poolLabel);
+  const word = S.speedEnds[s.end];
+  return S.place(s.joint ? word : `the ${word}`, 1, s.joint, poolLabel);
 }

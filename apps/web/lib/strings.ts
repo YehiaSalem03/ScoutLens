@@ -870,8 +870,8 @@ export const strings = {
     leader: 'Best of these players on this metric',
     leaderMark: 'best',
     percentileShort: (p: number) => `${ordinal(Math.round(p))} pct`,
-    percentileRow: 'percentile',
-    ofPool: (pool: string) => `of ${pool}`,
+    /** After a figure that is itself a place: "91st percentile". */
+    percentileUnit: 'percentile',
     takeawayPrompt: 'Pick two or three players to see who leads on each metric.',
     verdictFootnote: 'Read from percentiles within each position group.',
     takeawayLeaders: (parts: { name: string; leads: number }[], total: number) =>

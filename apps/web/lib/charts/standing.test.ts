@@ -61,9 +61,9 @@ describe('standing', () => {
       'quicker than 45% of 67 midfielders',
     );
     expect(quicknessWords(midRank(30, 1, 31), 31, '31 strikers')).toBe(
-      'quicker than 97% of 31 strikers',
+      'the quickest of 31 strikers',
     );
-    expect(quicknessWords(midRank(0, 1, 31), 31, '31 strikers')).toBe('slowest of 31 strikers');
+    expect(quicknessWords(midRank(0, 1, 31), 31, '31 strikers')).toBe('the slowest of 31 strikers');
   });
 
   it('holds in a pool too small for two ends', () => {

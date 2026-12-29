@@ -28,8 +28,6 @@ export interface MetricCell {
   playerId: number;
   value: number | null;
   percentile: number | null;
-  /** Who the percentile is read against, when the API names them (speed on the ball). */
-  poolLabel?: string | null;
 }
 
 export interface MetricTableRow {
@@ -95,7 +93,6 @@ export function readMetricTable(
             playerId: p.playerId,
             value: num(v?.value),
             percentile: num(v?.percentile),
-            poolLabel: typeof v?.pool_label === 'string' ? v.pool_label : null,
           };
         }),
       },
@@ -203,11 +200,6 @@ export function MetricTable({ card }: { card: Card }) {
               <div key={row.id} data-testid="metric-row" className="border-t border-line py-3">
                 <p className={`text-base ${row.key ? 'font-semibold text-chalk' : 'text-chalk-2'}`}>
                   <TermLabel label={row.label} />
-                  {row.kind === 'percentile' && (
-                    <span className="ml-2 text-sm font-normal text-chalk-2">
-                      ({strings.compare.percentileRow})
-                    </span>
-                  )}
                   {row.polarity === 'lower_better' && (
                     <span className="ml-2 text-sm font-normal text-chalk-2">
                       ({strings.compare.lowerBetter})
@@ -253,13 +245,11 @@ export function MetricTable({ card }: { card: Card }) {
                         </span>
                         {showMeta && (
                           <span className="col-span-2 col-start-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm whitespace-nowrap text-chalk-2 sm:col-span-1 sm:col-start-auto">
-                            {row.kind === 'percentile' && c.poolLabel ? (
-                              <span>{strings.compare.ofPool(c.poolLabel)}</span>
-                            ) : (
-                              c.percentile !== null && (
-                                <span>{strings.compare.percentileShort(c.percentile)}</span>
-                              )
-                            )}
+                            {row.kind === 'percentile'
+                              ? c.value !== null && <span>{strings.compare.percentileUnit}</span>
+                              : c.percentile !== null && (
+                                  <span>{strings.compare.percentileShort(c.percentile)}</span>
+                                )}
                             {leader && <LeaderBadge />}
                           </span>
                         )}

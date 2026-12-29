@@ -26,7 +26,7 @@ const card = (over: Partial<Card>): Card => ({
 });
 
 describe('SpeedCard', () => {
-  it('says how many of his position he is quicker than, and on how many runs', () => {
+  it('says where he stands in his position, and on how many runs', () => {
     render(
       <SpeedCard
         card={card({
@@ -39,7 +39,7 @@ describe('SpeedCard', () => {
     );
     expect(screen.getByRole('meter')).toHaveAttribute(
       'aria-valuetext',
-      'Quicker than 97% of 31 strikers',
+      'The quickest of 31 strikers',
     );
     expect(screen.getByText('From 87 runs with the ball.')).toBeInTheDocument();
     expect(screen.getByText(/nothing about top speed/)).toBeInTheDocument();

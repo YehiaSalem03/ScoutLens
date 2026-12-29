@@ -207,7 +207,7 @@ describe('SimilarList and RoleBadge', () => {
     expect(within(item).getByText('Both are quick on the ball.')).toBeInTheDocument();
     expect(within(item).getByText('Ada Striker is much quicker on the ball')).toBeInTheDocument();
     expect(
-      within(item).getByText('Speed on the ball: quicker than 97% of those in his position'),
+      within(item).getByText('Speed on the ball: the quickest of those in his position'),
     ).toBeInTheDocument();
     expect(within(item).queryByRole('listitem')).toBeNull();
     expect(within(item).queryByText(/No metric where both/)).toBeNull();
