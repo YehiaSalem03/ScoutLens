@@ -21,7 +21,7 @@ function Front({ plan, onChoose }: { plan: DemoPlan; onChoose: (key: ChoiceKey) 
         type="button"
         data-plan={plan.key}
         data-answer
-        aria-label={P.choose(words.title)}
+        aria-label={P.choose(words.short, words.title)}
         onClick={() => onChoose(plan.key)}
         className={buttonClass('primary', 'md', 'min-h-11 w-full justify-center')}
       >

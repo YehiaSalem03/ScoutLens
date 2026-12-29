@@ -467,7 +467,7 @@ export const demoStrings = {
   plans,
   plan: {
     strongest: 'Strongest evidence',
-    choose: (title: string) => `Choose: ${title}`,
+    choose: (short: string, title: string) => `${short}: ${title}`,
     yours: 'Your plan',
     likes: 'The data likes',
     warns: 'It warns',
@@ -503,7 +503,7 @@ export const demoStrings = {
     choose: 'Pick him',
     yours: 'Your pick',
     hidden: 'face down',
-    row: (name: string, place: string) => `${name}: ${place} percentile`,
+    percentile: 'percentile',
     verdict: (right: boolean, name: string, standing: string, runs: number) =>
       `${right ? 'You got it' : 'Not him'}. ${name} was ${standing}, from ${runs} runs with the ball.`,
     scale:

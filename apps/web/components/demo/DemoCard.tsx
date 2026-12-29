@@ -289,11 +289,15 @@ function OpenCard({ demo }: { demo: DemoState }) {
 
   // The cursor, which presses for the visitor.
   const [ghost, setGhost] = useState<{ key: string; to: HTMLElement } | null>(null);
+  /** Focus was in the card when the cursor was sent, so it goes back there. */
+  const held = useRef(false);
   /** The stop whose opener the cursor pressed, so it goes on to the button. */
   const onward = useRef<string | null>(null);
   const flying = ghost?.key === key;
   function help(): void {
-    if (toPress) setGhost({ key, to: toPress });
+    if (!toPress) return;
+    held.current = !!cardElement()?.contains(document.activeElement);
+    setGhost({ key, to: toPress });
   }
   useEffect(() => {
     if (onward.current === key && press && waiting) {
@@ -496,12 +500,24 @@ function OpenCard({ demo }: { demo: DemoState }) {
     return () => clearTimeout(timer);
   }, [spoken]);
 
-  // A question has no Next: focus that was in the card goes to its first answer.
+  /** Moves focus to what has just appeared in the card, unless it is out in the page. */
+  function hand(selector: string): void {
+    const at = document.activeElement;
+    if (at === document.body || cardElement()?.contains(at))
+      inside.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+  }
+  // A question has no Next: focus goes to its first answer.
   useEffect(() => {
-    if (!unanswered) return;
-    if (document.activeElement === document.body || cardElement()?.contains(document.activeElement))
-      inside.current?.querySelector<HTMLElement>('[data-answer]')?.focus();
+    if (unanswered) hand('[data-answer]');
   }, [unanswered]);
+  // The slider comes in above the button, where Tab alone would not find it.
+  useEffect(() => {
+    if (lockIn) hand('input[type="range"]');
+  }, [lockIn]);
+  // At full time the button last pressed is now the way out: the three to choose from come first.
+  useEffect(() => {
+    if (over) hand('[role="tab"][aria-selected="true"]');
+  }, [over]);
 
   /** A ring on the page's heading is for a keyboard; `quiet` when a pointer closed the demo. */
   function finish(quiet = false): void {
@@ -787,6 +803,8 @@ function OpenCard({ demo }: { demo: DemoState }) {
             if (clicked && ghost.to === opener) onward.current = key;
             setGhost(null);
           }}
+            // A tab the cursor pressed takes focus into the page, and a link pressed there drops it.
+            if (clicked && held.current) nextRef.current?.focus({ preventScroll: true });
         />
       )}
     </>

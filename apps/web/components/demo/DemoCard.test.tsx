@@ -615,7 +615,7 @@ describe('the analyst’s choices', () => {
     act(() => startDemo({ ...analysing, stops: analysing.stops.slice(1) }));
     render(<Page />);
     expect(card()).not.toHaveTextContent(S.plan.strongest);
-    await user.click(button(S.plan.choose(S.plans.press.title)));
+    await user.click(button(S.plan.choose(S.plans.press.short, S.plans.press.title)));
     expect(getDemo()?.plan).toBe('A');
     expect(within(card()).getByTestId('plan-C')).toHaveTextContent(S.plan.strongest);
     expect(within(card()).getByTestId('plan-A')).toHaveTextContent(S.plan.yours);

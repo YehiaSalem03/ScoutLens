@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import type { DemoScript, DemoStop } from '../components/demo/types';
 import { strings } from '../lib/strings';
@@ -233,6 +234,28 @@ async function open(page: Page) {
   await atStop(page, 1);
 }
 
+/** What a screen reader and a low-vision visitor need of the page as it is now. */
+async function noViolations(page: Page) {
+  // Axe reads the blended colour of anything still fading in.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(
+    results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`),
+  ).toEqual([]);
+}
+
+type Check = (page: Page) => Promise<void>;
+const unchecked: Check = async () => {};
+
 /** Asks the card to press the stop's button, once the page is able to answer it. */
 async function doIt(page: Page, target: string) {
   await hydrated(page.locator(`#content [data-demo="${target}"]:visible`).first());
@@ -240,13 +263,14 @@ async function doIt(page: Page, target: string) {
 }
 
 /** Plays the move, then locks in a guess: the page keeps the xG to itself until then. */
-async function guess(page: Page) {
+async function guess(page: Page, check: Check) {
   const xg = page.locator('#content [data-demo-xg]').first();
   await expect(xg).toBeHidden();
   await doIt(page, 'play-move');
   const slider = card(page).getByRole('slider');
   await expect(slider).toBeVisible({ timeout: 20_000 });
   await expect(xg).toBeHidden();
+  await check(page);
   await slider.fill('30');
   await button(page, S.guess.lock).click();
   await expect(card(page).getByTestId('guess-result')).toBeVisible();
@@ -294,9 +318,10 @@ async function call(page: Page) {
   await expect(card(page)).toContainText(words(7).explore!);
 }
 
-async function walk(page: Page) {
+async function walk(page: Page, check = unchecked) {
   await open(page);
   await expect(lit(page)).toHaveAttribute('data-demo', 'player');
+  await check(page);
   await button(page, S.next).click();
 
   await atStop(page, 2);
@@ -306,13 +331,14 @@ async function walk(page: Page) {
 
   await atStop(page, 3);
   await expect(page.locator('.demo-label')).toHaveText(S.press);
-  await guess(page);
+  await guess(page, check);
   await button(page, S.next).click();
 
   await atStop(page, 4);
   await sift(page);
 
   await atStop(page, 5);
+  await check(page);
   await pick(page);
 
   await atStop(page, 6);
@@ -350,6 +376,7 @@ async function walk(page: Page) {
     'target',
     '_blank',
   );
+  await check(page);
   await card(page)
     .getByRole('tab', { name: /Newcomer B|^B/ })
     .click();
@@ -450,9 +477,86 @@ test.describe('the stops', () => {
     expect(errors).toEqual([]);
   });
 
-  test('walk the same way with reduced motion', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await walk(page);
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`walk with reduced motion, with nothing for axe to report in the ${scheme} theme`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+      await page.addInitScript((s) => localStorage.setItem('scoutlens-theme', s), scheme);
+      // The guess, the blind pick and full time are among them.
+      await walk(page, noViolations);
+    });
+  }
+
+  test('can be walked by keyboard alone, with focus on what comes next', async ({ page }) => {
+    const press = (key = 'Enter') => page.keyboard.press(key);
+    const next = button(page, S.next);
+    const onward = async () => {
+      await expect(next).toBeFocused({ timeout: 20_000 });
+      await press();
+    };
+    const doItByKey = async (target: string) => {
+      await hydrated(page.locator(`#content [data-demo="${target}"]:visible`).first());
+      await expect(button(page, S.doIt)).toBeFocused({ timeout: 20_000 });
+      await press();
+    };
+    await open(page);
+    await onward();
+
+    await atStop(page, 2);
+    await doItByKey('pitch-tab');
+    await onward();
+
+    await atStop(page, 3);
+    await doItByKey('play-move');
+    const slider = card(page).getByRole('slider');
+    await expect(slider).toBeFocused({ timeout: 20_000 });
+    await press('ArrowRight');
+    await expect(card(page)).toContainText(S.progress(3, script.stops.length));
+    const lock = button(page, S.guess.lock);
+    for (let i = 0; i < 4 && !(await lock.evaluate((el) => el === document.activeElement)); i++)
+      await press('Tab');
+    await expect(lock).toBeFocused();
+    await press();
+    await onward();
+
+    await atStop(page, 4);
+    await expect(button(page, S.doIt)).toBeFocused();
+    for (let i = 0; i < 3; i++) await press();
+    await onward();
+
+    await atStop(page, 5);
+    await expect(button(page, S.pick.choose('A'))).toBeFocused();
+    await press();
+    await onward();
+
+    await atStop(page, 6);
+    await doItByKey(COMPARE);
+    await onward();
+
+    await atStop(page, 7);
+    await expect(card(page).locator('[data-call="pick"]')).toBeFocused();
+    await press();
+    await onward();
+
+    await atStop(page, 8);
+    await doItByKey('ask-weakest');
+    await expect(page.locator('#content [data-demo="ask"][data-demo-done]')).toBeVisible({
+      timeout: 20_000,
+    });
+    await onward();
+
+    await atStop(page, 9);
+    await doItByKey('report-tab');
+    await expect.poll(() => path(page), { timeout: 15_000 }).toMatch(/\/report$/);
+    await onward();
+
+    await atStop(page, 10);
+    const tabs = card(page).getByRole('tab');
+    await expect(tabs.first()).toBeFocused();
+    await press('ArrowRight');
+    await expect(tabs.nth(1)).toBeFocused();
+    await expect(card(page)).toContainText(S.progress(10, script.stops.length));
   });
 
   test('come back to a tab and to the board as they were left', async ({ page }) => {
@@ -708,8 +812,10 @@ test.describe('the analyst’s stops', () => {
     await button(page, S.next).click();
 
     await at(4);
+    await noViolations(page);
     await card(page).locator('[data-plan="A"]').click();
     await expect(card(page).getByTestId('plan-C')).toContainText(S.plan.strongest);
+    await noViolations(page);
     await button(page, S.next).click();
 
     await at(5);
@@ -729,6 +835,7 @@ test.describe('the analyst’s stops', () => {
       .getByRole('tab', { name: /Corners/ })
       .click();
     await expect(card(page).getByRole('img')).toHaveAttribute('src', /route=analyst&pick=C&mark=B/);
+    await noViolations(page);
   });
 });
 
@@ -803,8 +910,10 @@ test.describe('the fan’s stops', () => {
 
     await expect(card(page).locator('[data-quick]')).toHaveCount(4);
     await expect(button(page, S.next)).toHaveCount(0);
+    await noViolations(page);
     await card(page).locator('[data-quick="A"]').press('Enter');
     await expect(card(page).getByRole('status').filter({ hasText: 'Striker C' })).toBeVisible();
+    await noViolations(page);
     await button(page, S.next).click();
 
     await expect(card(page).getByTestId('spell-row')).toHaveCount(0);
@@ -821,6 +930,7 @@ test.describe('the fan’s stops', () => {
     await expect(card(page).getByRole('tabpanel')).toContainText(S.sides.skill.verdict);
     // The card carries the vote, whichever side is being read.
     await expect(card(page).getByRole('img')).toHaveAttribute('src', /route=fan&pick=B&quick=A$/);
+    await noViolations(page);
   });
 });
 
@@ -883,42 +993,42 @@ test.describe('on a phone (375 px, touch)', () => {
       .toBeGreaterThanOrEqual(0);
   }
 
-  test('the card never covers the button to press', async ({ page }) => {
-    const arrow = async () => {
-      await button(page, S.doIt).or(button(page, S.next)).focus();
-      await page.keyboard.press('ArrowRight');
-    };
-    await open(page);
-    await fits(page);
-    await button(page, S.next).tap();
-    await atStop(page, 2);
-    await fits(page, 'pitch-tab');
-    await arrow();
-    await atStop(page, 3);
-    await fits(page, 'play-move');
-    await arrow();
-    await atStop(page, 4);
-    await fits(page);
-    await sift(page);
-    await atStop(page, 5);
-    await fits(page);
-    await pick(page);
-    for (const [n, press] of [
-      [6, COMPARE],
-      [7, undefined],
-      [8, 'ask-weakest'],
-      [9, 'report-tab'],
-    ] as const) {
-      if (n > 6) await arrow();
-      await atStop(page, n);
-      await fits(page, press);
-      if (n === 7) {
-        await call(page);
-        await fits(page);
+    test('the card never covers the button to press', async ({ page }) => {
+      const arrow = async () => {
+        await button(page, S.doIt).or(button(page, S.next)).focus();
+        await page.keyboard.press('ArrowRight');
+      };
+      await open(page);
+      await fits(page);
+      await button(page, S.next).tap();
+      await atStop(page, 2);
+      await fits(page, 'pitch-tab');
+      await arrow();
+      await atStop(page, 3);
+      await fits(page, 'play-move');
+      await arrow();
+      await atStop(page, 4);
+      await fits(page);
+      await sift(page);
+      await atStop(page, 5);
+      await fits(page);
+      await pick(page);
+      for (const [n, press] of [
+        [6, COMPARE],
+        [7, undefined],
+        [8, 'ask-weakest'],
+        [9, 'report-tab'],
+      ] as const) {
+        if (n > 6) await arrow();
+        await atStop(page, n);
+        await fits(page, press);
+        if (n === 7) {
+          await call(page);
+          await fits(page);
+        }
       }
-    }
+    });
   });
-});
 
 test.describe('a shared result', () => {
   test('takes only a known route, pick and guess', async ({ request }) => {

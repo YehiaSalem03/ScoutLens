@@ -36,6 +36,7 @@ export function QuickPanel({
         {strikers.map((s, i) => {
           const mine = s.playerId === picked;
           const place = ordinal(Math.round(s.percentile));
+          const said = mine ? Q.yours : turned ? '' : Q.choose;
           return (
             <li key={s.key}>
               <button
@@ -45,7 +46,6 @@ export function QuickPanel({
                 aria-pressed={mine}
                 // The first answer stands.
                 aria-disabled={turned}
-                aria-label={turned ? Q.row(s.name, place) : s.name}
                 onClick={() => onPick(s.playerId)}
                 className={cn(
                   'grid min-h-12 w-full grid-cols-[2rem_6rem_minmax(0,1fr)_3.5rem] items-center gap-2 rounded-board border-2 bg-slate-2 px-2 py-1 text-left sm:grid-cols-[2.5rem_9rem_minmax(0,1fr)_4rem] sm:gap-3 sm:px-3',
@@ -68,9 +68,7 @@ export function QuickPanel({
                   <span className="type-display block text-base leading-tight text-chalk">
                     {s.name}
                   </span>
-                  <span className="block text-sm text-chalk-2">
-                    {mine ? Q.yours : turned ? '' : Q.choose}
-                  </span>
+                  <span className="block text-sm text-chalk-2">{said}</span>
                 </span>
                 <span aria-hidden="true" className="flex h-3 rounded-token bg-slate">
                   {turned && (
@@ -84,7 +82,8 @@ export function QuickPanel({
                   )}
                 </span>
                 <span
-                  aria-hidden="true"
+                  // Read as part of the button's name, once there is a figure to read.
+                  aria-hidden={!turned}
                   style={took(s)}
                   className={cn(
                     'num text-right text-base',
@@ -93,6 +92,7 @@ export function QuickPanel({
                   )}
                 >
                   {turned ? place : '?'}
+                  {turned && <span className="sr-only"> {Q.percentile}</span>}
                 </span>
               </button>
             </li>

@@ -763,9 +763,7 @@ async function fanWalk(kit) {
   await page.waitForTimeout(1800);
   console.log(
     `${name}: ${(
-      await card
-        .locator('[data-quick]')
-        .evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')))
+      await card.locator('[data-quick]').evaluateAll((all) => all.map((b) => b.textContent))
     ).join('; ')}`,
   );
   console.log(`${name}: ${await card.getByRole('status').filter({ hasText: 'runs' }).innerText()}`);
