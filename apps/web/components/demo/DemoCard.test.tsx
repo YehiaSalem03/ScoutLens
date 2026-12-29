@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PLAYERS } from '@/lib/demo/cast';
-import { REAL_LIFE } from '@/lib/demo/real-life';
+import { AFTERWARDS } from '@/lib/demo/real-life';
 import { demoStrings as S } from '@/lib/strings-demo';
 import { DemoCard, STALL_MS } from './DemoCard';
 import {
@@ -415,14 +415,24 @@ describe('the blind pick and full time', () => {
     expect(getDemo()?.index).toBe(1);
   });
 
+  const gueye = AFTERWARDS[PLAYERS.gueye]!;
+  const kirchhoff = AFTERWARDS[PLAYERS.kirchhoff]!;
+  /** The story in front; the others only keep its place. */
+  const panel = () => within(card()).getByRole('tabpanel');
+  const story = (key: 'A' | 'B') => within(panel()).getByTestId(`story-${key}`);
+  const tab = (name: RegExp) => within(card()).getByRole('tab', { name });
+
   it('ends on what happened, the result card and the ways out', () => {
     act(() => startDemo(picking));
     act(() => pickPlayer('A'));
     act(() => setGuess(12));
     act(() => goTo(1));
     render(<Page />);
-    expect(card()).toHaveTextContent(REAL_LIFE.gueyeToEverton.text);
-    expect(card()).toHaveTextContent(S.full.notOurs);
+    expect(story('A')).toHaveTextContent(gueye.verdict);
+    expect(story('A')).toHaveTextContent(gueye.text);
+    expect(story('A')).toHaveTextContent(S.full.notOurs);
+    for (const { url } of gueye.sources)
+      expect(story('A').querySelector(`a[href="${url}"]`)).not.toBeNull();
     expect(within(card()).getByRole('img')).toHaveAttribute(
       'src',
       '/demo/card?route=scout&pick=A&guess=12',
@@ -431,6 +441,8 @@ describe('the blind pick and full time', () => {
     expect(within(card()).getByRole('link', { name: S.full.portfolio })).toBeInTheDocument();
     // No public address, so nothing to post.
     expect(within(card()).queryByRole('link', { name: S.full.linkedIn })).not.toBeInTheDocument();
+    expect(card()).toHaveTextContent(S.full.builtBy);
+    expect(card()).not.toHaveTextContent(S.timeLeft(35));
     fireEvent.click(button(S.full.explore));
     expect(getDemo()).toBeNull();
   });
@@ -441,22 +453,42 @@ describe('the blind pick and full time', () => {
     act(() => pickPlayer('A'));
     act(() => goTo(1));
     render(<Page />);
-    expect(card()).toHaveTextContent(S.full.youAgreed);
-    expect(card()).toHaveTextContent('Ann sure.');
-    expect(card()).toHaveTextContent(REAL_LIFE.kirchhoffKnee.text);
-    expect(card()).not.toHaveTextContent(S.full.noInjuries);
+    expect(tab(/Ann/)).toHaveAccessibleName(new RegExp(`^Ann ?, ?${S.full.yourPickTag}$`));
+    expect(tab(/Ann/)).toHaveAttribute('aria-selected', 'true');
+    expect(story('A')).toHaveTextContent(S.full.youAgreed);
+    expect(story('A')).toHaveTextContent('Ann sure.');
+    expect(story('A')).not.toHaveTextContent(S.full.noInjuries);
 
-    await user.click(button(S.full.whatIf('Bea')));
-    expect(card()).toHaveTextContent('If you had signed Bea.');
-    expect(card()).toHaveTextContent('Bea warns.');
-    expect(card()).toHaveTextContent(S.full.noInjuries);
-    expect(card()).not.toHaveTextContent(S.full.youAgreed);
+    await user.click(tab(/Bea/));
+    expect(tab(/Bea/)).toHaveAttribute('aria-selected', 'true');
+    expect(card()).toHaveAccessibleDescription('If you had signed Bea.');
+    expect(story('B')).toHaveTextContent(kirchhoff.verdict);
+    expect(story('B')).toHaveTextContent('Bea warns.');
+    expect(story('B')).toHaveTextContent(S.full.noInjuries);
     expect(within(card()).getByRole('img')).toHaveAttribute('src', '/demo/card?route=scout&pick=B');
     const write = within(card()).getByRole('link', { name: S.full.whatsapp });
     expect(write.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=.*Scout/);
 
-    await user.click(button(S.full.yourPick('Ann')));
-    expect(card()).toHaveTextContent('You signed Ann.');
+    // The arrows turn the switch and leave the stop where it is.
+    await user.keyboard('{ArrowRight}');
+    expect(tab(/Ann/)).toHaveFocus();
+    expect(tab(/Ann/)).toHaveAttribute('aria-selected', 'true');
+    expect(card()).toHaveAccessibleDescription('You signed Ann.');
+    expect(getDemo()?.index).toBe(1);
+  });
+
+  it('draws no ring on the page’s heading when a pointer closed it', async () => {
+    const user = userEvent.setup();
+    open();
+    await user.click(button(S.close));
+    const heading = screen.getByRole('heading', { name: 'Page' });
+    expect(heading).toHaveFocus();
+    expect(heading).toHaveAttribute('data-demo-quiet');
+    act(() => heading.blur());
+
+    open();
+    await user.keyboard('{Escape}');
+    expect(heading).not.toHaveAttribute('data-demo-quiet');
   });
 
   it('goes back to the question for another job', () => {

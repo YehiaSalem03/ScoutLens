@@ -16,6 +16,7 @@ import {
   useState,
   useTransition,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { Button, IconButton } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
@@ -116,6 +117,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
   const { stops } = script;
   const stop = stops[index]!;
   const last = index === stops.length - 1;
+  const over = stop.act === 'finish';
   const router = useRouter();
   const pathname = usePathname() ?? '';
   const here = stopPaths(stop).includes(pathname);
@@ -399,14 +401,16 @@ function OpenCard({ demo }: { demo: DemoState }) {
     );
   }
 
-  function onAction(): void {
+  function onAction({ detail }: ReactMouseEvent): void {
+    // A click made by Enter or Space counts no presses.
+    const byKeyboard = detail === 0;
     unlockSound();
     if (unsifted) {
       playSound('turn');
       sift();
     } else if (helping) help();
     else if (lockIn) setGuess(slider);
-    else if (last) finish();
+    else if (last) finish(!byKeyboard);
     else move(index + 1);
   }
 
@@ -435,8 +439,9 @@ function OpenCard({ demo }: { demo: DemoState }) {
       inside.current?.querySelector<HTMLElement>('[data-answer]')?.focus();
   }, [unanswered]);
 
-  function finish(): void {
-    focusHeading();
+  /** A ring on the page's heading is for a keyboard; `quiet` when a pointer closed the demo. */
+  function finish(quiet = false): void {
+    focusHeading(quiet);
     closeDemo();
   }
 
@@ -479,7 +484,12 @@ function OpenCard({ demo }: { demo: DemoState }) {
               <p className={cn('text-sm text-chalk-2', compact && 'max-sm:hidden')}>
                 {route.name}: {route.title}
               </p>
-              <DialogTitle className="type-display text-lg leading-tight">{title}</DialogTitle>
+              <DialogTitle
+                // Full time has its loud words below: the title keeps to the headings' size.
+                className={cn('type-display leading-tight', over ? 'text-base' : 'text-lg')}
+              >
+                {title}
+              </DialogTitle>
             </div>
             <div className="flex shrink-0">
               <IconButton
@@ -498,12 +508,15 @@ function OpenCard({ demo }: { demo: DemoState }) {
                   <VolumeX aria-hidden="true" className="size-5" />
                 )}
               </IconButton>
-              <IconButton label={S.close} onClick={finish} className="size-11">
+              <IconButton label={S.close} onClick={(e) => finish(e.detail > 0)} className="size-11">
                 <X aria-hidden="true" className="size-5" />
               </IconButton>
             </div>
           </div>
-          <DialogDescription className={cn('text-base text-chalk', compact && 'max-sm:sr-only')}>
+          {/* At full time the switch says who was signed, so these words are only read out. */}
+          <DialogDescription
+            className={cn('text-base text-chalk', compact && 'max-sm:sr-only', over && 'sr-only')}
+          >
             {body}
           </DialogDescription>
           {phase === 'ready' && real && <RealLife id={real} />}
@@ -546,14 +559,18 @@ function OpenCard({ demo }: { demo: DemoState }) {
           {explores && stop.act === 'met' && words.explore && (
             <p className="text-sm text-chalk-2">{words.explore}</p>
           )}
-          {stop.act === 'finish' && <FullTime demo={demo} onAnother={another} />}
+          {over && <FullTime demo={demo} />}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className={cn('space-y-1 text-sm text-chalk-2', compact && 'max-sm:hidden')}>
               <p className="flex items-center gap-3">
                 {/* The dots give their room to "Look around", so the card stays as short. */}
                 <span
                   aria-hidden="true"
-                  className={cn('relative flex items-center gap-1.5', canLook && 'sm:hidden')}
+                  className={cn(
+                    'relative flex items-center gap-1.5',
+                    canLook && 'sm:hidden',
+                    over && 'hidden',
+                  )}
                 >
                   <span className="absolute inset-x-0 h-0.5 bg-line-strong" />
                   {stops.map((s, i) => (
@@ -567,13 +584,27 @@ function OpenCard({ demo }: { demo: DemoState }) {
                   ))}
                 </span>
                 <span className="num">{progress}</span>
+                {over && <span>{S.full.builtBy}</span>}
               </p>
-              <p>{S.timeLeft(stops.slice(index).reduce((sum, s) => sum + s.seconds, 0))}</p>
+              {!over && (
+                <p>{S.timeLeft(stops.slice(index).reduce((sum, s) => sum + s.seconds, 0))}</p>
+              )}
             </div>
-            <div className="ml-auto flex flex-wrap justify-end gap-2">
+            {/* Full time has three ways on, which share a phone's width. */}
+            <div
+              className={cn(
+                'ml-auto flex flex-wrap justify-end gap-2',
+                over && 'max-sm:w-full max-sm:*:flex-auto max-sm:*:px-2',
+              )}
+            >
               {index > 0 && (
                 <Button ref={backRef} onClick={() => move(index - 1)} className="min-h-11">
                   {S.back}
+                </Button>
+              )}
+              {over && (
+                <Button onClick={another} className="min-h-11">
+                  {S.full.another}
                 </Button>
               )}
               {canLook && (

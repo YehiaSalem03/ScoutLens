@@ -803,6 +803,10 @@ table {
   .demo-duel-late {
     animation-delay: calc(var(--row) * 250ms);
   }
+  /* The heading focus lands on when a pointer closes the demo. */
+  [data-demo-quiet]:focus-visible {
+    outline: none;
+  }
   html[data-demo-hide-xg] [data-demo-xg] {
     visibility: hidden;
   }

@@ -342,14 +342,19 @@ async function walk(page: Page) {
 
   await atStop(page, 10);
   await expect(card(page)).toContainText('You signed Newman.');
-  await expect(card(page)).toContainText(S.full.notOurs);
+  // The made-up three have no story outside the data: the switch and what was said of them stand.
+  await expect(card(page).getByRole('tab')).toHaveCount(3);
+  await expect(card(page).getByRole('tabpanel')).toContainText(S.full.told);
   await expect(card(page).getByRole('link', { name: S.full.save })).toBeVisible();
   await expect(card(page).getByRole('link', { name: S.full.whatsapp })).toHaveAttribute(
     'target',
     '_blank',
   );
-  await button(page, S.full.whatIf('B')).click();
-  await expect(card(page)).toContainText('If you had signed Newcomer B.');
+  await card(page)
+    .getByRole('tab', { name: /Newcomer B|^B/ })
+    .click();
+  await expect(card(page)).toHaveAccessibleDescription('If you had signed Newcomer B.');
+  await expect(card(page).getByRole('img')).toHaveAttribute('src', /pick=B/);
   await button(page, S.full.explore).click();
   await expect(card(page)).toHaveCount(0);
   await expect(page.locator('.demo-dim')).toHaveCount(0);

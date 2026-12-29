@@ -1,58 +1,91 @@
 /**
- * What happened outside the data. Each line was read at its source on the day given, and is always
- * shown with its link under "Not from ScoutLens data".
+ * What happened outside the data. Each line and figure was read at its source on the day given, and
+ * is always shown with its link under "Not from ScoutLens data".
  */
 import { PLAYERS } from './cast';
 
-export interface RealLifeFact {
-  text: string;
-  sourceName: string;
-  sourceUrl: string;
+export interface Source {
+  name: string;
+  url: string;
   checkedOn: string;
 }
+
+export interface RealLifeFact {
+  text: string;
+  source: Source;
+}
+
+/** What became of one of the three. The verdict is our own word; the figures are the sources'. */
+export interface Afterwards {
+  verdict: string;
+  figures: readonly { value: string; label: string }[];
+  text: string;
+  sources: readonly Source[];
+}
+
+const read = (name: string, url: string): Source => ({ name, url, checkedOn: '2026-12-29' });
 
 export const REAL_LIFE = {
   kanteToChelsea: {
     text: 'On 16 July 2016 Chelsea signed N’Golo Kanté for a reported £32m.',
-    sourceName: 'Sky Sports',
-    sourceUrl:
+    source: read(
+      'Sky Sports',
       'https://www.skysports.com/football/news/11668/10503502/ngolo-kante-seals-32m-transfer-from-leicester-to-chelsea-sky-sources',
-    checkedOn: '2026-12-29',
-  },
-  gueyeToEverton: {
-    text: 'On 2 August 2016 Everton signed Idrissa Gueye for a reported £7.1m.',
-    sourceName: 'TNT Sports',
-    sourceUrl:
-      'https://www.tntsports.co.uk/football/premier-league/2016-2017/everton-sign-idrissa-gueye-from-aston-villa-in-7.1m-deal_sto5705839/story.shtml',
-    checkedOn: '2026-12-29',
-  },
-  gueyeTackles: {
-    text: 'In 2016/17 Gueye won the most tackles of any Premier League player.',
-    sourceName: 'premierleague.com',
-    sourceUrl: 'https://www.premierleague.com/en/news/405783',
-    checkedOn: '2026-12-29',
-  },
-  coquelinToValencia: {
-    text: 'In January 2018 Valencia signed Francis Coquelin for a reported £12m.',
-    sourceName: 'Sky Sports',
-    sourceUrl:
-      'https://www.skysports.com/football/news/11065/11203677/valencia-announce-signing-of-francis-coquelin-from-arsenal-on-contract-until-2022',
-    checkedOn: '2026-12-29',
-  },
-  kirchhoffKnee: {
-    text: 'In December 2016 Jan Kirchhoff was ruled out for 12 weeks after knee surgery.',
-    sourceName: 'Sky Sports',
-    sourceUrl:
-      'https://www.skysports.com/football/news/11695/10706156/sunderland-midfielder-jan-kirchhoff-out-for-12-weeks',
-    checkedOn: '2026-12-29',
+    ),
   },
 } as const satisfies Record<string, RealLifeFact>;
 
 export type RealLifeId = keyof typeof REAL_LIFE;
 
-/** What became of each of the blind pick's three; the first line is the one told of a player passed on. */
-export const AFTERWARDS: Readonly<Record<number, readonly RealLifeId[]>> = {
-  [PLAYERS.gueye]: ['gueyeToEverton', 'gueyeTackles'],
-  [PLAYERS.coquelin]: ['coquelinToValencia'],
-  [PLAYERS.kirchhoff]: ['kirchhoffKnee'],
+export const AFTERWARDS: Readonly<Record<number, Afterwards>> = {
+  [PLAYERS.gueye]: {
+    verdict: 'A big success',
+    figures: [
+      { value: '99', label: 'tackles won in 2016/17, the most in the league' },
+      { value: '108', label: 'games for Everton' },
+      { value: '£29m', label: 'paid by PSG in 2019, reported' },
+    ],
+    text: 'Everton signed him in August 2016 for a reported £7.1m. Three years later PSG paid about four times that.',
+    sources: [
+      read('premierleague.com', 'https://www.premierleague.com/en/news/405783'),
+      read(
+        'Sky Sports',
+        'https://www.skysports.com/football/news/11671/11773224/idrissa-gueye-completes-move-from-everton-to-paris-saint-germain',
+      ),
+      read(
+        'TNT Sports',
+        'https://www.tntsports.co.uk/football/premier-league/2016-2017/everton-sign-idrissa-gueye-from-aston-villa-in-7.1m-deal_sto5705839/story.shtml',
+      ),
+    ],
+  },
+  [PLAYERS.coquelin]: {
+    verdict: 'A success, in Spain',
+    figures: [
+      { value: '89', label: 'games for Valencia' },
+      { value: '£12m', label: 'paid by Valencia, reported' },
+      { value: '1', label: 'Copa del Rey, 2019' },
+    ],
+    text: 'He stayed at Arsenal until January 2018, then moved to Valencia. In 2018/19 he played 42 games and started the cup final, a 2-1 win over Barcelona.',
+    sources: [
+      read('Wikipedia', 'https://en.wikipedia.org/wiki/Francis_Coquelin'),
+      read(
+        'Sky Sports',
+        'https://www.skysports.com/football/news/11065/11203677/valencia-announce-signing-of-francis-coquelin-from-arsenal-on-contract-until-2022',
+      ),
+      read('Wikipedia, the final', 'https://en.wikipedia.org/wiki/2019_Copa_del_Rey_final'),
+    ],
+  },
+  [PLAYERS.kirchhoff]: {
+    verdict: 'It did not work out',
+    figures: [
+      { value: '7', label: 'league games in 2016/17' },
+      { value: '433', label: 'minutes in them' },
+      { value: 'Dec 2016', label: 'his last game for Sunderland' },
+    ],
+    text: 'A knee injury against Chelsea ended his season on 17 December 2016. He left when his contract ran out in the summer.',
+    sources: [
+      read('StatsCrew', 'https://www.statscrew.com/worldfootball/stats/p-kirchjan003'),
+      read('Wikipedia', 'https://en.wikipedia.org/wiki/Jan_Kirchhoff'),
+    ],
+  },
 };

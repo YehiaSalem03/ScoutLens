@@ -163,26 +163,36 @@ async function headToHead({ page, card, button, name, phone, fail, marked }) {
 
 /** What each of the three became, as full time tells it. */
 const AFTER = {
-  A: { short: 'Gueye', fact: 'Everton signed Idrissa Gueye' },
-  B: { short: 'Coquelin', fact: 'Valencia signed Francis Coquelin' },
-  C: { short: 'Kirchhoff', fact: 'ruled out for 12 weeks' },
+  A: { short: 'Gueye', verdict: 'A big success', figures: ['99', '108', '£29m'] },
+  B: { short: 'Coquelin', verdict: 'A success, in Spain', figures: ['89', '£12m', '1'] },
+  C: { short: 'Kirchhoff', verdict: 'It did not work out', figures: ['7', '433', 'Dec 2016'] },
 };
 
-/** Full time about one of the three: his story, what was said of him and the two passed on. */
+/** Full time turned to one of the three: the switch, his story and the result card must agree. */
 async function about(card, key, pick, name, fail) {
-  const text = await card.innerText();
-  const lead = key === pick ? 'You signed' : 'If you had signed';
-  if (!new RegExp(`${lead} [^\\n]*${AFTER[key].short}`).test(text))
-    fail(`${name}: full time does not lead with ${lead} ${AFTER[key].short}`);
-  for (const other of Object.keys(AFTER))
-    if (!text.includes(AFTER[other].fact)) fail(`${name}: full time lacks ${AFTER[other].fact}`);
-  const told = await card.getByTestId('told').innerText();
+  const { short, verdict, figures } = AFTER[key];
+  const tab = await card.getByRole('tab', { selected: true }).innerText();
+  if (!tab.includes(short)) fail(`${name}: the switch is on ${tab}, not ${short}`);
+  if (tab.includes('your pick') !== (key === pick))
+    fail(`${name}: "your pick" is on the wrong man`);
+  const story = card.getByRole('tabpanel').getByTestId(`story-${key}`);
+  const text = await story.innerText();
+  for (const part of [verdict, ...figures, 'Not from ScoutLens data'])
+    if (!text.includes(part)) fail(`${name}: ${short}'s story lacks ${part}`);
+  const told = await story.getByTestId('told').innerText();
   for (const label of ['It likes', 'It warns', 'How sure'])
     if (!told.includes(label)) fail(`${name}: full time lacks "${label}"`);
-  if ((await card.getByTestId('passed').locator('li').count()) !== 2)
-    fail(`${name}: two players were passed on`);
+  if (text.includes('Everton saw what you saw') !== (key === 'A' && pick === 'A'))
+    fail(`${name}: "Everton saw what you saw" belongs to Gueye as the pick`);
   if (text.includes('ScoutLens cannot see injuries') !== (key === 'C'))
     fail(`${name}: the injury line belongs to Kirchhoff alone`);
+  const lead = `${key === pick ? 'You signed' : 'If you had signed'} [^.]*${short}`;
+  const said = await card.locator('[id^="radix"]').allTextContents();
+  if (!new RegExp(lead).test(said.join(' '))) fail(`${name}: full time does not say "${lead}"`);
+  const image = card.getByRole('img');
+  const [src, alt] = [await image.getAttribute('src'), await image.getAttribute('alt')];
+  if (!src.includes(`pick=${key}`) || !alt.includes(short))
+    fail(`${name}: the result card is not ${short}'s (${src})`);
   const write = card.getByRole('link', { name: 'Message me on WhatsApp' });
   const href = await write.getAttribute('href');
   if (!href?.startsWith('https://wa.me/') || !decodeURIComponent(href).includes('Scout demo'))
@@ -196,35 +206,35 @@ async function loaded(page) {
   });
 }
 
-async function fullTime({ page, card, button, name, pick, size, phone, shoot, fail }) {
-  const image = card.getByRole('img');
-  await image.scrollIntoViewIfNeeded();
-  await loaded(page);
-  await card.evaluate((el) => el.scrollTo(0, 0));
-  await still(page);
-  await about(card, pick, pick, name, fail);
-  if (!phone) {
-    const hidden = await card.evaluate((el) => el.scrollHeight - el.clientHeight);
-    console.log(`${name}: full time scrolls by ${hidden}px`);
-    if (size.width === 1366 && hidden > 160) fail(`${name}: full time scrolls by ${hidden}px`);
+async function fullTime({ page, card, name, pick, phone, shoot, fail }) {
+  const heights = new Set();
+  // The pick's last, so what is left is what was picked.
+  for (const key of [...Object.keys(AFTER).filter((k) => k !== pick), pick]) {
+    await card.getByRole('tab', { name: new RegExp(AFTER[key].short) }).click();
+    await card.getByRole('img').scrollIntoViewIfNeeded();
+    await loaded(page);
+    await card.evaluate((el) => el.scrollTo(0, 0));
+    await still(page);
+    await about(card, key, pick, name, fail);
+    const [hidden, height] = await card.evaluate((el) => [
+      el.scrollHeight - el.clientHeight,
+      el.scrollHeight,
+    ]);
+    heights.add(height);
+    if (!phone) {
+      console.log(`${name}: full time about ${AFTER[key].short} scrolls by ${hidden}px`);
+      if (hidden > 0) fail(`${name}: full time about ${AFTER[key].short} scrolls by ${hidden}px`);
+    }
+    if (shoot) {
+      await page.screenshot({ path: join(shots, `${name}-7-full-${key}.png`) });
+      if (phone) {
+        await card.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+        await page.screenshot({ path: join(shots, `${name}-7-full-${key}-end.png`) });
+      }
+    }
   }
-  if (shoot) {
-    await page.screenshot({ path: join(shots, `${name}-7-full-time.png`) });
-    await card.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-    await page.screenshot({ path: join(shots, `${name}-7-full-time-end.png`) });
-  }
-  const other = pick === 'C' ? 'A' : 'C';
-  await button(`What if you had picked ${AFTER[other].short}?`).click();
-  await card.getByText(/If you had signed/).waitFor();
-  await loaded(page);
-  await still(page);
-  await about(card, other, pick, name, fail);
-  if (!(await image.getAttribute('src')).includes(`pick=${other}`))
-    fail(`${name}: what if does not turn the result card`);
-  if (shoot) await page.screenshot({ path: join(shots, `${name}-7-what-if.png`) });
-  await button(`Back to your pick, ${AFTER[pick].short}`).click();
-  await card.getByText(/You signed/).waitFor();
-  await loaded(page);
+  if (!phone && heights.size !== 1)
+    fail(`${name}: turning the switch moves the card (${[...heights].join(', ')})`);
 }
 
 /** Folds the demo, goes to another page, and comes back to the stop. */
@@ -426,9 +436,8 @@ async function walk(browser, web, { pick, size, theme, shoot }, fail) {
     await button('Next').click();
 
     await at('finish');
-    const image = card.getByRole('img');
-    await fullTime({ page, card, button, name, pick, size, phone, shoot, fail });
-    const src = await image.getAttribute('src');
+    await fullTime({ page, card, name, pick, phone, shoot, fail });
+    const src = await card.getByRole('img').getAttribute('src');
     await page.goto(`${web}${src.replace('/card?', '/result?')}`);
     await page.getByRole('link', { name: 'Try it yourself' }).waitFor();
     await page.waitForFunction(() => document.querySelector('#content img')?.naturalWidth === 1200);

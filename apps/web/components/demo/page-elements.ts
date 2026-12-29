@@ -26,10 +26,18 @@ export function tap(el: HTMLElement): void {
   el.click();
 }
 
-export function focusHeading(): void {
+/** Puts focus on the page's heading; `quiet` draws no ring, for one who did not get there by key. */
+export function focusHeading(quiet = false): void {
   const heading = visible('#content h1') ?? document.getElementById('content');
-  heading?.setAttribute('tabindex', '-1');
-  heading?.focus({ preventScroll: true });
+  if (!heading) return;
+  heading.setAttribute('tabindex', '-1');
+  if (quiet) {
+    heading.setAttribute('data-demo-quiet', '');
+    heading.addEventListener('blur', () => heading.removeAttribute('data-demo-quiet'), {
+      once: true,
+    });
+  }
+  heading.focus({ preventScroll: true });
 }
 
 export function prefersReducedMotion(): boolean {
