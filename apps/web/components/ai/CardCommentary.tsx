@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Card } from '@scoutlens/shared';
+import { useDemo } from '@/components/demo/demo-store';
 import type { CardMenuItem } from '@/components/ui/CardMenu';
 import { useAskWhy, useNarration } from '@/hooks/useCard';
 import { useSeen } from '@/hooks/useSeen';
@@ -121,15 +122,18 @@ export function staticCommentary(card: Card): Commentary {
  * The computed insight is shown the instant the card renders and is only
  * replaced if the narration arrives as AI text. A slow or absent model therefore never delays or
  * blanks the card (degradation is the normal path). Narration is requested only
- * once the card is near the viewport.
+ * once the card is near the viewport, and never during the demo: a slow model's requests would hold
+ * up the answer the visitor asks for, and spend the day's free calls on cards nobody stops to read.
  */
 export function useCommentary(card: Card, scope: NarrationScope): Commentary {
   const { dataVersion, ...cardScope } = scope;
+  const seen = useSeen(`card-${card.id}`);
+  const demo = useDemo() !== null;
   const narration = useNarration({
     scope: cardScope,
     dataVersion,
     cardId: card.id,
-    enabled: useSeen(`card-${card.id}`),
+    enabled: seen && !demo,
   });
   const why = useAskWhy({ scope: cardScope, cardId: card.id });
   const result = narration.data;

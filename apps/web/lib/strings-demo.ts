@@ -9,6 +9,8 @@ import type { DemoFacts, DemoRoute, DemoStop } from '@/components/demo/types';
 export interface StopWords {
   title: string;
   body: string;
+  /** In place of the body once the button has done its work. */
+  after?: string;
   /** Shown while the stop's page is on its way. */
   opening: string;
 }
@@ -34,21 +36,26 @@ const stops: Record<string, (f: DemoFacts) => StopWords> = {
   compare: (f) => ({
     title: 'Head to head',
     body: `${f.pick} is ${f.similarity}% like ${f.name} in this data. Press Compare to put them on one radar, each ranked against players in his position.`,
+    after: 'Both on one radar, each ranked against players in his position. Further out is better.',
     opening: 'Opening the similar players',
   }),
   desk: (f) => ({
     title: 'Ask for the weakness',
     body: `Ask Scout Desk where ${f.pick} is weakest. Every figure in the answer is checked against the data.`,
+    after: 'Every figure in this answer was checked against the data before you saw it.',
     opening: 'Opening the profile',
   }),
   report: (f) => ({
     title: 'One page for the manager',
     body: `Open the report on ${f.pick}: what stands out, what to worry about and how sure the data is. It prints on one A4 page.`,
+    after: 'What stands out, what to worry about and how sure the data is, on one A4 page.',
     opening: 'Opening the profile',
   }),
   finish: (f) => ({
     title: 'Full time',
-    body: `You signed ${f.pick}. Here is what happened next.`,
+    body: f.closest
+      ? `You signed ${f.pick}. The closest match to ${f.name} was ${f.closest}, and here is what happened to him.`
+      : `You signed ${f.pick}. Here is what happened next.`,
     opening: 'Opening the result',
   }),
 };

@@ -122,6 +122,12 @@ describe('buildScript', () => {
     });
   });
 
+  it('names the closest match at full time when someone else was picked', async () => {
+    const script = await buildScript('scout');
+    const closest = script!.candidates!.map((c) => c.stops.at(-1)!.facts['closest']);
+    expect(closest).toEqual([undefined, 'Ned Newman', 'Ned Newman']);
+  });
+
   it('drops the move when the match has no replay, and picks on the profile', async () => {
     api.fetchMatchMoments.mockResolvedValue(null);
     const script = await buildScript('scout');

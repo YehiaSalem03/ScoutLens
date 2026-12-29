@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Dashboard } from '@scoutlens/shared';
 import { NuqsTestingAdapter, type OnUrlUpdateFunction } from 'nuqs/adapters/testing';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { closeDemo, startDemo } from '@/components/demo/demo-store';
 import * as api from '@/lib/api';
 import { makeCard, makePage, makeRow } from '@/test/factories';
 import { CompareView } from './CompareView';
@@ -427,6 +428,20 @@ describe('CompareView', () => {
       ),
     );
     expect(narrate.mock.calls.map((c) => c[1])).not.toContain('shot_maps');
+  });
+
+  it('asks for no commentary while the demo runs', async () => {
+    const narrate = vi.spyOn(api, 'fetchNarration').mockRejectedValue(new Error('off'));
+    const stop = { id: 'compare', href: '/compare', target: 'compare', seconds: 1, facts: {} };
+    startDemo({ route: 'scout', stops: [{ ...stop, act: 'press' }] });
+    wrap(<CompareView dataVersion="v1" initialNames={{}} initialDashboard={dashboard()} />, {
+      searchParams: '?ids=1,2',
+    });
+    await screen.findAllByTestId('compare-chip');
+    expect(narrate).not.toHaveBeenCalled();
+    // Closing the demo gives the cards their commentary back.
+    act(() => closeDemo());
+    await waitFor(() => expect(narrate).toHaveBeenCalled());
   });
 
   it('keeps working cards when one fails and retries only through the shared request', async () => {

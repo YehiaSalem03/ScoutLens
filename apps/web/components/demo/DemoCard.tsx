@@ -271,7 +271,13 @@ export function DemoCard({ demo }: { demo: DemoState }) {
   const progress = S.progress(index + 1, stops.length);
   const title = phase === 'ready' ? words.title : words.opening;
   const body =
-    phase === 'ready' ? words.body : phase === 'stalled' ? (last ? S.stalledLast : S.stalled) : '';
+    phase === 'ready'
+      ? (isDone && words.after) || words.body
+      : phase === 'stalled'
+        ? last
+          ? S.stalledLast
+          : S.stalled
+        : '';
   const helping = phase === 'ready' && waiting && (toPress !== null || flying);
   const lockIn = phase === 'ready' && asking;
   const action = helping

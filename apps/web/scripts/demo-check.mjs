@@ -4,10 +4,8 @@
  *
  * Every pick, on a desktop and a phone, plus the first pick at other desktop widths. It fails on a
  * stop that does not come, on the card lying over what a stop is about, on a console error and on any
- * call to an AI provider: both providers are pointed at a trap here, with dummy keys. A profile asks
- * for its card summaries by itself on any visit; the browser is answered for those, so what reaches
- * the trap is the demo's own asking. Screenshots go to .plan/shots, which is not committed. It builds
- * the web app first.
+ * call to an AI provider: both providers are pointed at a trap here, with dummy keys. Screenshots go
+ * to .plan/shots, which is not committed. It builds the web app first.
  */
 import { chromium } from '@playwright/test';
 import { execSync } from 'node:child_process';
@@ -114,19 +112,6 @@ function covered(page, value, share = 1) {
   );
 }
 
-/** A card summary that adds nothing: the card keeps its computed line. */
-const NO_SUMMARY = {
-  insight_source: 'deterministic',
-  insight_basis: '',
-  available: true,
-  confidence: 'ok',
-  text: '',
-  template: '',
-  facts: [],
-  sentences: [],
-  caveats: [],
-};
-
 async function walk(browser, web, { pick, size, theme, shoot }, fail) {
   const phone = size.width < 640;
   const name = `${phone ? 'phone' : size.width}-${theme}-${pick}`;
@@ -139,9 +124,9 @@ async function walk(browser, web, { pick, size, theme, shoot }, fail) {
   await context.addInitScript((value) => {
     window.localStorage.setItem('scoutlens-theme', value);
   }, theme);
-  await context.route('**/api/ai/narrate', (request) => request.fulfill({ json: NO_SUMMARY }));
   const page = await context.newPage();
   page.on('console', (m) => m.type() === 'error' && fail(`${name}: console: ${m.text()}`));
+  page.on('request', (r) => r.url().endsWith('/api/ai/narrate') && fail(`${name}: a card summary`));
   page.on('pageerror', (e) => fail(`${name}: page error: ${e.message}`));
 
   const card = page.locator('[data-variant="corner"]');
@@ -213,8 +198,16 @@ async function walk(browser, web, { pick, size, theme, shoot }, fail) {
     await clear(row.replace('similar-', 'compare-'), 'before Compare');
     await button('Do it for me').click();
     await page.waitForURL(/\/compare/);
-    await marked('compare').locator('svg').first().waitFor();
+    await marked('compare')
+      .getByText(/Progressive\s*passes/)
+      .filter({ visible: true })
+      .first()
+      .waitFor();
+    // The page scrolls to the radar once it has grown to its size.
+    await page.waitForTimeout(1000);
     await clear('compare', 'after Compare', 0.4);
+    const radar = await covered(page, 'compare');
+    if (radar.top > size.height / 2) fail(`${name}: the radar is below the screen (${radar.top})`);
     await shot('4-compare');
     await button('Next').click();
 
@@ -291,7 +284,9 @@ try {
           for (const theme of ['dark', 'light']) await question(browser, web, size, theme);
         const only = process.env.DEMO_WALKS;
         const walks = only ? WALKS.slice(0, Number(only)) : WALKS;
-        for (const w of walks) await walk(browser, web, w, fail);
+        // Three at a time: the walks share nothing but the servers.
+        for (let i = 0; i < walks.length; i += 3)
+          await Promise.all(walks.slice(i, i + 3).map((w) => walk(browser, web, w, fail)));
       } finally {
         await browser.close();
       }

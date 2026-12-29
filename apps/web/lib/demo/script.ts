@@ -94,6 +94,7 @@ async function candidate(
   key: DemoCandidate['key'],
   row: SimilarRow,
   target: string,
+  closest: SimilarRow,
 ): Promise<DemoCandidate | null> {
   const id = row.player_id;
   const [header, dashboard, report] = await Promise.all([
@@ -153,7 +154,15 @@ async function candidate(
       seconds: 25,
       facts,
     },
-    { id: 'finish', href: profile(id), target: 'player', act: 'finish', seconds: 35, facts },
+    {
+      id: 'finish',
+      href: profile(id),
+      target: 'player',
+      act: 'finish',
+      seconds: 35,
+      // Full time tells what happened to the closest match, whoever was picked.
+      facts: id === closest.player_id ? facts : { ...facts, closest: displayName(closest) },
+    },
   ];
   return {
     key,
@@ -178,8 +187,9 @@ async function scout(): Promise<DemoScript | null> {
   const name = shortName(header);
   const rows = CANDIDATES.map((c) => similar.results.find((r) => r.player_id === c.playerId));
   if (rows.some((row) => !row)) return null;
+  const closest = rows.reduce((best, row) => (row!.score > best!.score ? row : best))!;
   const candidates = (
-    await Promise.all(CANDIDATES.map((c, i) => candidate(c.key, rows[i]!, name)))
+    await Promise.all(CANDIDATES.map((c, i) => candidate(c.key, rows[i]!, name, closest)))
   ).filter((c): c is DemoCandidate => c !== null);
   if (candidates.length !== CANDIDATES.length) return null;
 
