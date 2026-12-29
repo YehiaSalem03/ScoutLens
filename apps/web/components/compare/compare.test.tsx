@@ -193,6 +193,39 @@ describe('MetricTable', () => {
   });
 });
 
+describe('speed on the ball in the table', () => {
+  it('shows percentiles only, each with its own pool, among the progression rows', () => {
+    const value = (player_id: number, percentile: number) => ({
+      player_id,
+      value: percentile,
+      percentile,
+      pool_label: '64 midfielders',
+    });
+    const card = metricCard({
+      rows: [
+        {
+          metric_id: 'speed_on_ball',
+          label: 'Speed on the ball',
+          unit: 'percentile',
+          kind: 'percentile',
+          polarity: 'higher_better',
+          key: false,
+          leader_player_id: 1,
+          values: [value(1, 91.4), value(2, 57)],
+        },
+      ],
+    });
+    const [row] = readMetricTable(card, readComparedPlayers(card));
+    expect(row!.cells.map((c) => barWidth(row!, c.value, c.percentile))).toEqual([91.4, 57]);
+    render(<MetricTable card={card} />);
+    const progression = screen.getByRole('region', { name: 'Progression and possession' });
+    expect(progression).toHaveTextContent('91st');
+    expect(progression).toHaveTextContent('57th');
+    expect(progression).toHaveTextContent('(percentile)');
+    expect(screen.getAllByText('of 64 midfielders')).toHaveLength(2);
+  });
+});
+
 describe('metric categories and leaders', () => {
   it('puts every catalog metric in a named category', () => {
     for (const m of METRICS_CATALOG) expect(categoryOf(m.id), m.id).not.toBe('other');

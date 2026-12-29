@@ -651,6 +651,11 @@ export const strings = {
     strengths: 'Strengths',
     weaknesses: 'Weaknesses',
     seeEvidence: 'See evidence',
+    speed: {
+      line: 'Running with the ball only: it says nothing about top speed, or runs without the ball.',
+      sentence: (words: string) => `${words.charAt(0).toUpperCase()}${words.slice(1)}`,
+      runs: (n: number) => `From ${n} runs with the ball.`,
+    },
     percentile: (n: number) => `${ordinal(Math.round(n))} percentile`,
     percentileRange: (p: number, lo: number, hi: number) =>
       `${ordinal(Math.round(p))} percentile, 80% range ${ordinal(Math.round(lo))} to ${ordinal(Math.round(hi))}`,
@@ -676,6 +681,7 @@ export const strings = {
     },
     cardTitles: {
       radar: 'Season radar',
+      speed_on_ball: 'Speed on the ball',
       form_trend: 'Form trend',
       key_metrics_table: 'Key metrics',
       aerials: 'Aerial duels',
@@ -864,6 +870,8 @@ export const strings = {
     leader: 'Best of these players on this metric',
     leaderMark: 'best',
     percentileShort: (p: number) => `${ordinal(Math.round(p))} pct`,
+    percentileRow: 'percentile',
+    ofPool: (pool: string) => `of ${pool}`,
     takeawayPrompt: 'Pick two or three players to see who leads on each metric.',
     verdictFootnote: 'Read from percentiles within each position group.',
     takeawayLeaders: (parts: { name: string; leads: number }[], total: number) =>
@@ -930,6 +938,15 @@ export const strings = {
     difference: 'Biggest difference',
     differenceText: (label: string, higher: 'target' | 'other', target: string, other: string) =>
       `${higher === 'target' ? target : other} is much higher on ${label}`,
+    quickerDifference: (name: string) => `${name} is much quicker on the ball`,
+    bothQuick: 'Both are quick on the ball.',
+    paceCounts:
+      'Speed on the ball counts in the score: how quickly a player runs with it, not his top speed or his runs without it.',
+    paceTarget: (name: string, words: string) => `${name} is ${words}.`,
+    paceTargetUnknown: (name: string) => `${name} has too few runs with the ball to say.`,
+    paceRow: (words: string) => `Speed on the ball: ${words}`,
+    /** The pool of a neighbour's percentile, which the list does not count out. */
+    pacePool: 'those in his position',
     meta: (team: string | null, age: number | null, minutes: number) =>
       [team, age === null ? 'age unknown' : `age ${Math.floor(age)}`, `${Math.round(minutes)} min`]
         .filter(Boolean)

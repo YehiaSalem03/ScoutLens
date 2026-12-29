@@ -194,6 +194,25 @@ describe('SimilarList and RoleBadge', () => {
     );
   });
 
+  it('says speed on the ball in words, as a strength, a difference and a percentile', () => {
+    const speed = { ...dim('speed_on_ball', 'Speed on the ball', 1.5, 1.2) };
+    const quick = row({
+      shared_strengths: [speed],
+      biggest_difference: { ...speed, higher: 'target' },
+      // 30 of the 31 ranked are slower than him.
+      speed_on_ball: { percentile: (30.5 / 31) * 100, runs: 87, pool_size: 31 },
+    });
+    render(<SimilarList result={result({ results: [quick] })} />);
+    const item = screen.getByTestId('similar-row');
+    expect(within(item).getByText('Both are quick on the ball.')).toBeInTheDocument();
+    expect(within(item).getByText('Ada Striker is much quicker on the ball')).toBeInTheDocument();
+    expect(
+      within(item).getByText('Speed on the ball: quicker than 97% of those in his position'),
+    ).toBeInTheDocument();
+    expect(within(item).queryByRole('listitem')).toBeNull();
+    expect(within(item).queryByText(/No metric where both/)).toBeNull();
+  });
+
   it('a missing role is a labelled muted badge, not a blank', () => {
     render(<RoleBadge label={null} />);
     expect(screen.getByText('No role')).toHaveAttribute(

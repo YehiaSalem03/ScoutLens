@@ -1,6 +1,6 @@
 'use client';
 
-import { shortName, type Card } from '@scoutlens/shared';
+import { ordinal, shortName, type Card } from '@scoutlens/shared';
 import type { CSSProperties } from 'react';
 import { m } from 'motion/react';
 import { Fill } from '@/components/motion/Fill';
@@ -28,6 +28,8 @@ export interface MetricCell {
   playerId: number;
   value: number | null;
   percentile: number | null;
+  /** Who the percentile is read against, when the API names them (speed on the ball). */
+  poolLabel?: string | null;
 }
 
 export interface MetricTableRow {
@@ -89,7 +91,12 @@ export function readMetricTable(
         leaderPlayerId: num(r.leader_player_id),
         cells: players.map((p) => {
           const v = values.find((x) => x.player_id === p.playerId);
-          return { playerId: p.playerId, value: num(v?.value), percentile: num(v?.percentile) };
+          return {
+            playerId: p.playerId,
+            value: num(v?.value),
+            percentile: num(v?.percentile),
+            poolLabel: typeof v?.pool_label === 'string' ? v.pool_label : null,
+          };
         }),
       },
     ];
@@ -98,6 +105,8 @@ export function readMetricTable(
 
 function figure(row: MetricTableRow, value: number | null): string {
   if (value === null) return strings.profile.notAvailable;
+  // Speed on the ball has no figure of its own: its percentile is all that is shown.
+  if (row.kind === 'percentile') return ordinal(Math.round(value));
   return row.kind === 'rate' ? `${fixed(value, 1)}${row.unit || '%'}` : fixed(value, 2);
 }
 
@@ -141,7 +150,7 @@ export function barWidth(
     return positives.length > 0 ? (Math.min(...positives) / value) * 100 : 0;
   }
   if (value <= 0) return 0;
-  if (row.kind === 'rate') return Math.min(100, value);
+  if (row.kind === 'rate' || row.kind === 'percentile') return Math.min(100, value);
   const max = Math.max(...row.cells.map((c) => c.value ?? 0));
   return max > 0 ? (value / max) * 100 : 0;
 }
@@ -194,6 +203,11 @@ export function MetricTable({ card }: { card: Card }) {
               <div key={row.id} data-testid="metric-row" className="border-t border-line py-3">
                 <p className={`text-base ${row.key ? 'font-semibold text-chalk' : 'text-chalk-2'}`}>
                   <TermLabel label={row.label} />
+                  {row.kind === 'percentile' && (
+                    <span className="ml-2 text-sm font-normal text-chalk-2">
+                      ({strings.compare.percentileRow})
+                    </span>
+                  )}
                   {row.polarity === 'lower_better' && (
                     <span className="ml-2 text-sm font-normal text-chalk-2">
                       ({strings.compare.lowerBetter})
@@ -238,9 +252,13 @@ export function MetricTable({ card }: { card: Card }) {
                           {figure(row, c.value)}
                         </span>
                         {showMeta && (
-                          <span className="col-span-2 col-start-2 flex items-center gap-2 text-sm text-chalk-2 sm:col-span-1 sm:col-start-auto">
-                            {c.percentile !== null && (
-                              <span>{strings.compare.percentileShort(c.percentile)}</span>
+                          <span className="col-span-2 col-start-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm whitespace-nowrap text-chalk-2 sm:col-span-1 sm:col-start-auto">
+                            {row.kind === 'percentile' && c.poolLabel ? (
+                              <span>{strings.compare.ofPool(c.poolLabel)}</span>
+                            ) : (
+                              c.percentile !== null && (
+                                <span>{strings.compare.percentileShort(c.percentile)}</span>
+                              )
                             )}
                             {leader && <LeaderBadge />}
                           </span>

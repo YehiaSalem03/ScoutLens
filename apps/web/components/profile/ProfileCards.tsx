@@ -17,6 +17,7 @@ import { AskBlock } from './AskBlock';
 import { PitchTabs } from './PitchTabs';
 import { profileSlotCopy, profileVisual } from './profile-slot';
 import { RatingVisual } from './RatingCard';
+import { SpeedCard } from './SpeedCard';
 
 /** The dashboard cards this screen shows (highlights are rendered by the server shell). */
 export const PROFILE_CARD_IDS = [
@@ -24,6 +25,7 @@ export const PROFILE_CARD_IDS = [
   'radar',
   'form_trend',
   'key_metrics_table',
+  'speed_on_ball',
   'aerials',
   'possession_adjusted',
   'chance_creation',
@@ -37,7 +39,7 @@ export const PROFILE_CARD_IDS = [
 
 /**
  * Client part of the profile: four tabs instead of one long scroll. Overview holds the position
- * rating, the highlights (rendered on the server and passed in), radar, form trend, key metrics, aerial duels, possession-adjusted defending, chance creation, crosses and entry passes, pressing and game state; Pitch
+ * rating, the highlights (rendered on the server and passed in), radar, form trend, key metrics, speed on the ball, aerial duels, possession-adjusted defending, chance creation, crosses and entry passes, pressing and game state; Pitch
  * maps holds the lazily fetched pitch views; Similar the preview with a link to the full page;
  * Report the way to the print view. The server passes the dashboard it already fetched so first
  * paint has the cards; if that fetch failed it passes null and the cards fetch it themselves,
@@ -81,6 +83,7 @@ export function ProfileCards({
   // A score leads the page. A player without one reads why below the key stats instead.
   const rating = stateOf('rating');
   const unrated = rating.state === 'ready' && !rating.card.has_data;
+  const speed = stateOf('speed_on_ball');
   const T = strings.profile.tabs;
   const q = `?comp=${encodeURIComponent(comp)}`;
   return (
@@ -107,6 +110,7 @@ export function ProfileCards({
             {slot('form_trend')}
           </div>
           {slot('key_metrics_table')}
+          {speed.state === 'ready' ? <SpeedCard card={speed.card} /> : slot('speed_on_ball')}
           {unrated && slot('rating')}
           <div className="grid gap-4 lg:grid-cols-2">
             {slot('aerials')}

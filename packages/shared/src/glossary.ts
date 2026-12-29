@@ -164,6 +164,12 @@ const TERMS: Record<string, GlossaryEntry> = {
     short:
       'How quickly a team moves the ball towards goal: the share of its passing distance that goes forward.',
   },
+  speed_on_ball: {
+    term: 'speed on the ball',
+    aliases: ['pace on the ball', 'ball carrying speed'],
+    short:
+      'How quickly a player runs when he carries the ball over a longer stretch, ranked against players of his position. It says nothing about his top speed or his runs without the ball.',
+  },
   progressive_pass: {
     term: 'progressive pass',
     short:

@@ -1,5 +1,7 @@
+import { BALL_SPEED } from '@scoutlens/shared';
 import Link from 'next/link';
 import type { SimilarResult, SimilarRow } from '@/lib/api';
+import { quicknessWords } from '@/lib/charts/standing';
 import { displayName } from '@/lib/format';
 import { strings } from '@/lib/strings';
 import { MagnetToken } from '@/components/ui/MagnetToken';
@@ -28,7 +30,11 @@ export function rankShared(dimensions: readonly Dimension[]): Dimension[] {
 /** One sentence for the biggest difference, naming who is higher. */
 export function explainDifference(row: SimilarRow, targetName: string): string | null {
   const d = row.biggest_difference;
-  return d ? strings.similar.differenceText(d.label, d.higher, targetName, displayName(row)) : null;
+  if (!d) return null;
+  if (d.metric_id === BALL_SPEED.id) {
+    return strings.similar.quickerDifference(d.higher === 'target' ? targetName : displayName(row));
+  }
+  return strings.similar.differenceText(d.label, d.higher, targetName, displayName(row));
 }
 
 /** The filters that are actually shaping the list, in words, for the "no matches" message. */
@@ -58,7 +64,11 @@ export function SimilarList({ result }: { result: SimilarResult }) {
     <ol className="grid gap-2" aria-label={strings.similar.title(displayName(result))}>
       {result.results.map((row) => {
         const difference = explainDifference(row, displayName(result));
-        const shared = rankShared(row.shared_strengths);
+        const strengths = rankShared(row.shared_strengths);
+        // Speed reads as a sentence of its own: it is not one of the stats in the list.
+        const bothQuick = strengths.some((d) => d.metric_id === BALL_SPEED.id);
+        const shared = strengths.filter((d) => d.metric_id !== BALL_SPEED.id);
+        const speed = row.speed_on_ball;
         return (
           <li
             key={`${row.player_id}-${row.comp_season}`}
@@ -70,7 +80,7 @@ export function SimilarList({ result }: { result: SimilarResult }) {
             <div className="min-w-0 space-y-1">
               <Link
                 href={`/players/${row.player_id}?comp=${encodeURIComponent(row.comp_season)}`}
-                className="block truncate text-lg font-bold after:absolute after:inset-0 after:content-['']"
+                className="block text-lg font-bold after:absolute after:inset-0 after:content-[''] sm:truncate"
               >
                 {displayName(row)}
               </Link>
@@ -79,7 +89,7 @@ export function SimilarList({ result }: { result: SimilarResult }) {
               </p>
               <RoleBadge label={row.role_label} />
               {shared.length === 0 ? (
-                <p className="text-base text-chalk-2">{strings.similar.noShared}</p>
+                !bothQuick && <p className="text-base text-chalk-2">{strings.similar.noShared}</p>
               ) : (
                 <div className="flex flex-wrap items-baseline gap-x-2 text-base">
                   <span className="text-chalk-2">{strings.similar.shared}:</span>
@@ -90,10 +100,18 @@ export function SimilarList({ result }: { result: SimilarResult }) {
                   </ul>
                 </div>
               )}
+              {bothQuick && <p className="text-base">{strings.similar.bothQuick}</p>}
               {difference && (
                 <p className="text-sm text-chalk-2">
                   <span>{strings.similar.difference}: </span>
                   <span>{difference}</span>
+                </p>
+              )}
+              {speed && (
+                <p className="num text-sm text-chalk-2">
+                  {strings.similar.paceRow(
+                    quicknessWords(speed.percentile, speed.pool_size, strings.similar.pacePool),
+                  )}
                 </p>
               )}
               <p className="text-sm">

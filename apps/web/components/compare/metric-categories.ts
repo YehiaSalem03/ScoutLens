@@ -34,6 +34,7 @@ const BY_ID: Record<string, MetricCategory> = {
   vaep_dribble: 'creation',
   vaep_shot: 'shooting',
   vaep_defend: 'defending',
+  speed_on_ball: 'progression',
   dispossessed: 'progression',
   miscontrols: 'progression',
   tackles_won: 'defending',

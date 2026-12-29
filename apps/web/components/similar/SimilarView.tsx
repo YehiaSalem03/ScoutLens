@@ -8,12 +8,26 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { fetchSimilar, type SimilarResult } from '@/lib/api';
+import { quicknessWords } from '@/lib/charts/standing';
+import { displayName } from '@/lib/format';
 import { similarKey, similarParsers, toSimilarFilters } from '@/lib/similar-params';
 import { strings } from '@/lib/strings';
 import { RoleExplorer } from './RoleExplorer';
 import { describeActiveFilters, SimilarList } from './SimilarList';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { toNumber } from '@/lib/number-input';
+
+/** Where the player asked about stands for speed on the ball, or that nobody can say. */
+function paceOfTarget(result: SimilarResult): string {
+  const name = displayName(result);
+  const speed = result.speed_on_ball;
+  return speed
+    ? strings.similar.paceTarget(
+        name,
+        quicknessWords(speed.percentile, speed.pool_size, strings.similar.pacePool),
+      )
+    : strings.similar.paceTargetUnknown(name);
+}
 
 /**
  * Similar-players body. Filters live in the URL; the list refetches on change and keeps the
@@ -138,6 +152,11 @@ export function SimilarView({
                   result.dimensions,
                 )}
               </p>
+              {result.speed_counted && (
+                <p className="max-w-prose text-base text-chalk-2" data-testid="pace-note">
+                  {strings.similar.paceCounts} {paceOfTarget(result)}
+                </p>
+              )}
               <SimilarList result={result} />
             </>
           )}
