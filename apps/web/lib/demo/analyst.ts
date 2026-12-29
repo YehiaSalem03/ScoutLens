@@ -4,7 +4,7 @@
  */
 import { shortName } from '@scoutlens/shared';
 import type { Card, Dashboard } from '@scoutlens/shared';
-import type { DemoMark, DemoPlan, DemoScript, DemoStop, DuelTeam } from '@/components/demo/types';
+import type { DemoMark, DemoPlan, DemoScript, DemoStop } from '@/components/demo/types';
 import {
   fetchCompare,
   fetchMatch,
@@ -14,11 +14,10 @@ import {
   fetchPlayerSearch,
   fetchTeamDashboard,
   fetchTeamHeader,
-  type MatchStats,
   type TeamHeader,
 } from '@/lib/api';
 import { COMP, LEICESTER, MARKS, MOMENTS, PLAN_KEYS } from './cast';
-import { matchDay, publicSite, seasonSize } from './common';
+import { matchDay, publicSite, seasonSize, side } from './common';
 
 const team = (tab: 'overview' | 'insights') => `/teams/${LEICESTER}?comp=${COMP}&tab=${tab}`;
 
@@ -210,23 +209,6 @@ async function goalStop(id: 'weapon' | 'proof', seconds: number): Promise<DemoSt
   };
 }
 
-function side(name: string, stats: MatchStats['teams']['home']): DuelTeam | null {
-  const { possession_pct: possession, shots, xg, corners, pass_pct: passPct } = stats;
-  if (possession === null || xg === null || passPct === null) return null;
-  return {
-    name,
-    reds: stats.red_cards,
-    figures: {
-      possession: Math.round(possession),
-      shots,
-      xg,
-      corners,
-      passPct: Math.round(passPct),
-      defensive: stats.tackles_interceptions,
-    },
-  };
-}
-
 /** The match of the proof, team against team; null when it was drawn or lacks a figure. */
 async function howStop(proof: DemoStop | null): Promise<DemoStop | null> {
   if (!proof) return null;
@@ -283,6 +265,7 @@ export async function analyst(): Promise<DemoScript | null> {
       target: 'team-season',
       act: 'guess',
       slider: { min: 20, max: 99, start: Math.min(figures.points, 99), answer: figures.xpts },
+      reveals: 'team-headline',
       seconds: 30,
       facts,
     },

@@ -30,6 +30,12 @@ export interface DemoState {
   plan?: ChoiceKey;
   /** Who the visitor said had the better game, the day the two met. */
   better?: DuelSide;
+  /** Skill or luck: the fan's vote, which can be changed. */
+  vote?: ChoiceKey;
+  /** The striker the fan said was quickest; the first answer stands. */
+  quick?: number;
+  /** The spell the fan said turned the season, by its first match; the first answer stands. */
+  spell?: number;
   /** How many of the shortlist's filters are on. */
   sifted?: number;
   /** Put away while the visitor looks around: only the pill that brings it back is shown. */
@@ -80,7 +86,9 @@ export function isScript(value: unknown): value is DemoScript {
     (s.candidates === undefined ||
       (Array.isArray(s.candidates) && s.candidates.every((c) => isStops(c?.stops)))) &&
     (s.marks === undefined || Array.isArray(s.marks)) &&
-    (s.plans === undefined || Array.isArray(s.plans))
+    (s.plans === undefined || Array.isArray(s.plans)) &&
+    (s.strikers === undefined || Array.isArray(s.strikers)) &&
+    (s.run === undefined || (Array.isArray(s.run.spells) && Array.isArray(s.run.choices)))
   );
 }
 
@@ -143,9 +151,19 @@ export function choosePlan(plan: ChoiceKey): void {
   if (state && !state.plan) publish({ ...state, plan });
 }
 
+/** The quickest striker, said before the figures show. */
+export function pickQuickest(quick: number): void {
+  if (state && state.quick === undefined) publish({ ...state, quick });
+}
+
+/** The spell that turned the season, said before the season shows. */
+export function pickSpell(spell: number): void {
+  if (state && state.spell === undefined) publish({ ...state, spell });
+}
+
 /** The rest of what a running demo remembers. */
 export function updateDemo(
-  patch: Pick<Partial<DemoState>, 'folded' | 'back' | 'viewing' | 'sifted' | 'mark'>,
+  patch: Pick<Partial<DemoState>, 'folded' | 'back' | 'viewing' | 'sifted' | 'mark' | 'vote'>,
 ): void {
   if (state) publish({ ...state, ...patch });
 }

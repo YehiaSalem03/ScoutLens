@@ -12,8 +12,10 @@ import type {
   DuelFigure,
   MarkFigure,
   PlanId,
+  SideId,
   TeamFigure,
 } from '@/components/demo/types';
+import { NEXT_SEASON } from '@/lib/demo/real-life';
 import { strings } from '@/lib/strings';
 
 export interface StopWords {
@@ -28,6 +30,11 @@ export interface StopWords {
 }
 
 const rank = (n: string | number | undefined) => ordinal(Number(n));
+
+const anotherMoment =
+  'Pick another goal or chance from this match’s list, or watch the full match.';
+const passWord = (n: string | number | undefined) =>
+  Number(n) === 1 ? 'one pass' : `${['no', 'one', 'two', 'three'][Number(n)] ?? n} passes`;
 
 const stops: Record<string, (f: DemoFacts) => StopWords> = {
   target: (f) => ({
@@ -152,6 +159,72 @@ const stops: Record<string, (f: DemoFacts) => StopWords> = {
     explore: 'The speech bubble at the top of the page opens Scout Desk for your own questions.',
     opening: 'Opening their page',
   }),
+  vote: (f) => ({
+    title: 'Skill or luck?',
+    body: `${f.team} won the title with ${f.points} points, from chances worth ${f.xpts}: what a side would usually take from them, called expected points. Was it skill, or luck?`,
+    after: 'Noted. Nothing is settled yet: at full time you hear both sides.',
+    opening: 'Opening the champions',
+  }),
+  record: (f) => ({
+    title: 'Eleven games running',
+    body: `${f.first} to ${f.scorer}: ${f.metres} m in ${f.seconds} seconds, with ${passWord(f.passes)}. Play the move.`,
+    after: `${f.metres} m in ${f.seconds} seconds after a ${f.opponent} corner: ${f.first} caught it, and they were away.`,
+    explore: anotherMoment,
+    opening: 'Opening the match',
+  }),
+  fastest: () => ({
+    title: 'Who was quickest?',
+    body: 'Four famous strikers: who was quickest when running with the ball? Pick one, then watch all four race.',
+    opening: 'Opening the race',
+  }),
+  volley: (f) => ({
+    title: 'The volley',
+    body: `${f.scorer} against ${f.opponent}, from ${f.passer}’s pass. Play it, then guess the xG: how often a chance like that is scored.`,
+    explore: anotherMoment,
+    opening: 'Opening the match',
+  }),
+  mahrez: (f) => ({
+    title: `${f.name} beat his chances`,
+    body: `${f.name} scored ${f.goals} goals without penalties, from chances worth ${f.npxg}. Press Pitch maps to see where he shot from.`,
+    after:
+      'His shot map: a bigger mark is a better chance. Look how small some of the ones that went in are.',
+    explore:
+      'Try the other maps: his passes, the chances he created and where he touched the ball.',
+    opening: 'Opening his profile',
+  }),
+  night: (f) => ({
+    title: `${f.scorer} at ${f.opponent}`,
+    body: f.place
+      ? `${f.date}: Leicester were ${rank(f.place)} that morning, ${f.opponent} ${rank(f.theirs)}. Play the move.`
+      : `${f.date}, away at ${f.opponent}. Play the move.`,
+    after: `It finished ${f.home} ${f.homeScore}-${f.awayScore} ${f.away}. Next, the whole match.`,
+    explore: anotherMoment,
+    opening: 'Opening the match',
+  }),
+  city: (f) => ({
+    title: 'How did they do that?',
+    body: `${f.loser} had ${f.share}% of the passes. Who had the better chances?`,
+    explore:
+      'The match is behind this card: watch another moment, or scroll to what else it holds.',
+    opening: 'Opening the match',
+  }),
+  run: () => ({
+    title: 'When did it turn?',
+    body: 'One of these five-match spells turned a good season into a title. Pick it, then the whole season shows.',
+    opening: 'Opening the season',
+  }),
+  'season-ask': () => ({
+    title: 'Ask about the season',
+    body: 'Scout Desk answers questions about the page you are on. Ask it this one, and every figure comes checked against the data.',
+    after: 'Every figure in this answer was checked against the data before you saw it.',
+    explore: 'The speech bubble at the top of the page opens Scout Desk for your own questions.',
+    opening: 'Opening their page',
+  }),
+  champions: (f) => ({
+    title: 'Full time',
+    body: f.whatIf ? `The case for ${f.side}.` : `You voted ${f.side}.`,
+    opening: 'Opening both sides',
+  }),
   gameplan: (f) => ({
     title: 'Full time',
     body: f.whatIf ? `If you had chosen: ${f.plan}.` : `Your plan: ${f.plan}.`,
@@ -223,6 +296,45 @@ const plans: Record<PlanId, PlanWords> = {
     advice:
       'Force corners and send your tall players up. Leave enough back, because they break fast from anywhere.',
     sure: (f) => `From ${f.faced} corners in one season, so read it as a lean, not a promise.`,
+  },
+};
+
+interface SideWords {
+  name: string;
+  verdict: string;
+  numbers: (f: DemoFacts) => { value: string; label: string }[];
+  text: (f: DemoFacts) => string;
+  /** What this side does not answer. */
+  open: (f: DemoFacts) => string;
+}
+
+const sides: Record<SideId, SideWords> = {
+  skill: {
+    name: 'Skill',
+    verdict: 'The case for skill',
+    numbers: (f) => [
+      { value: rank(f.xgRank), label: 'for chances created (xG)' },
+      { value: rank(f.qualityRank), label: 'for chance quality (xG a shot)' },
+      { value: rank(f.directRank), label: 'for going straight at goal' },
+    ],
+    text: (f) =>
+      `They made plenty of good chances while ${rank(f.tilt)} of ${f.of} for their share of the passing near goal. Win it, break fast, finish: that is a way of playing.`,
+    open: (f) => `It does not explain all ${f.over} points above what their chances were worth.`,
+  },
+  luck: {
+    name: 'Luck',
+    verdict: 'The case for luck',
+    numbers: (f) => [
+      { value: `+${f.over}`, label: 'points more than their chances were worth' },
+      { value: rank(f.xptsRank), label: 'on expected points' },
+      {
+        value: String(NEXT_SEASON.points),
+        label: `points the next season, ${ordinal(NEXT_SEASON.place)}. Not from ScoutLens data`,
+      },
+    ],
+    text: (f) =>
+      `They let in about ${f.saved} goals fewer than the chances against them were worth. Good goalkeeping is part of that, but so are opponents’ misses, and those are hard to count on twice.`,
+    open: (f) => `They still made the chances: ${rank(f.xgRank)} of ${f.of} for creating them.`,
   },
 };
 
@@ -363,13 +475,15 @@ export const demoStrings = {
   },
   how: {
     group: 'Who had the better chances?',
-    choose: 'Them',
+    choose: 'Pick them',
     call: 'Your call',
     figures: 'Both teams’ figures in this match',
     rows: {
       possession: strings.replay.fullTime.rows.possession,
+      passes: strings.replay.fullTime.rows.passes,
       shots: strings.replay.fullTime.rows.shots,
       xg: strings.replay.fullTime.rows.xg,
+      big: strings.replay.fullTime.rows.bigChances,
       corners: strings.replay.fullTime.rows.corners,
       passPct: strings.replay.fullTime.rows.passPct,
       defensive: strings.replay.fullTime.rows.defensive,
@@ -380,6 +494,36 @@ export const demoStrings = {
       `${right ? 'You called it' : 'Not so'}. ${better} had the better chances: ${a} expected goals to ${b}, the goals a side would usually score from its shots.`,
     tenMen: (name: string) => `${name} had a player sent off.`,
   },
+  vote: {
+    group: 'Skill or luck?',
+    yours: 'Your vote',
+  },
+  quick: {
+    group: 'Who was quickest with the ball?',
+    choose: 'Pick him',
+    yours: 'Your pick',
+    hidden: 'face down',
+    row: (name: string, place: string) => `${name}: ${place} percentile`,
+    verdict: (right: boolean, name: string, standing: string, runs: number) =>
+      `${right ? 'You got it' : 'Not him'}. ${name} was ${standing}, from ${runs} runs with the ball.`,
+    scale:
+      'Percentile: the share of strikers he was quicker than. Running with the ball only, not top speed or runs without it.',
+  },
+  spell: {
+    group: 'Which spell turned it?',
+    choice: (from: number) => `Matches ${from}-${from + 4}`,
+    season: 'The season, five matches at a time',
+    matches: (from: number, to: number) => `${from}-${to}`,
+    points: (n: number) => `${n} points`,
+    conceded: (n: number) => `${n} let in`,
+    row: (from: number, to: number, points: number, conceded: number) =>
+      `Matches ${from} to ${to}: ${points} points, ${conceded} goals conceded`,
+    verdict: (right: boolean, f: DemoFacts) =>
+      `${right ? 'You got it' : 'Not that one'}. Matches ${f.from}-${f.to} brought ${f.points} points and only ${f.conceded} goals conceded${f.flat ? ', straight after a flat spell' : ''}.${f.sameFrom ? ` Matches ${f.sameFrom}-${f.sameTo} did the same again.` : ''}`,
+  },
+  sides,
+  /** The odds of a chance, under the answer of the guess. */
+  odds: (n: number) => `1 in ${n}`,
   ask: {
     answer: 'Scout Desk’s answer',
     pending: 'Scout Desk is looking',
@@ -428,6 +572,11 @@ export const demoStrings = {
     otherPlans: 'See the other plans',
     yourPlanTag: 'your plan',
     marked: (name: string) => `Your man to mark: ${name}.`,
+    bothSides: 'Hear both sides',
+    yourVoteTag: 'your vote',
+    against: 'Still open',
+    quickest: (name: string) => `Your quickest striker: ${name}.`,
+    volley: (guess: number, xg: number) => `Your volley guess: ${guess}%. The xG was ${xg}%.`,
     youAgreed: 'Everton saw what you saw.',
     told: 'What ScoutLens told you',
     likes: 'It likes',
@@ -459,6 +608,16 @@ export const demoStrings = {
     alt: (name: string, team: string, guess?: number) =>
       `Result card: picked ${name} of ${team}${guess === undefined ? '' : `, guessed an xG of ${guess}%`}.`,
     tryIt: 'Try it yourself',
+    fan: {
+      heading: 'Skill or luck? My vote',
+      quickest: (name: string) => `Quickest striker: I said ${name}`,
+      guess: (xg: number) => `My guess on the volley (xG ${xg}%)`,
+      shared: (job: string, vote: string) => `${job}’s vote: ${vote}`,
+      description: (team: string) =>
+        `Was ${team}’s title skill or luck? A vote with real Premier League data from 2015/16.`,
+      alt: (vote: string, quickest?: string, guess?: number) =>
+        `Result card: voted ${vote}${quickest ? `, quickest striker ${quickest}` : ''}${guess === undefined ? '' : `, guessed an xG of ${guess}%`}.`,
+    },
     plan: {
       heading: (team: string) => `My plan to beat ${team}`,
       marked: (name: string) => `Man to mark: ${name}`,

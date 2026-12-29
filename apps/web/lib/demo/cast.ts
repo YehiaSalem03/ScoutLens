@@ -55,6 +55,17 @@ export const PLAN_KEYS = [
   { key: 'C', id: 'corners' },
 ] as const;
 
+/** Vardy and three more well-known strikers, for the fan to say who was quickest with the ball. */
+export const STRIKERS = [
+  { key: 'A', playerId: 3237, called: 'Agüero' },
+  { key: 'B', playerId: 10955, called: 'Kane' },
+  { key: 'C', playerId: PLAYERS.vardy, called: 'Vardy' },
+  { key: 'D', playerId: 3538, called: 'Rooney' },
+] as const;
+
+/** The five-match spells the fan chooses between, by their first match. */
+export const SPELLS = [16, 21, 26] as const;
+
 /** Moments of a match, as `/matches/<match>/replay?moment=<moment>` shows them. */
 export const MOMENTS = {
   /** Kanté intercepts van Dijk and Vardy scores. */

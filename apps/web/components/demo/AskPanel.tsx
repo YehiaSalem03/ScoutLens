@@ -13,14 +13,15 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { postChat, type ChatResponse } from '@/lib/api';
 import { demoStrings as S } from '@/lib/strings-demo';
 
-const QUESTION = CHAT_PAGE_STARTERS.team[1];
-
 export function AskPanel({
   teamId,
+  question = CHAT_PAGE_STARTERS.team[1],
   asked,
   onAsk,
 }: {
   teamId: number;
+  /** Which of a team page's suggested questions; each has its saved answer. */
+  question?: string;
   /** Once asked it stays asked, so coming back to the stop asks again by itself. */
   asked: boolean;
   onAsk: () => void;
@@ -31,13 +32,13 @@ export function AskPanel({
   useEffect(() => {
     if (!asked) return;
     let wanted = true;
-    postChat([{ role: 'user', content: QUESTION }], { view: 'team', id: teamId }, 'opposition')
+    postChat([{ role: 'user', content: question }], { view: 'team', id: teamId }, 'opposition')
       .then((response) => wanted && setAnswer(response))
       .catch((e: unknown) => wanted && setFailure(limitMessage(e) ?? S.ask.failed));
     return () => {
       wanted = false;
     };
-  }, [asked, teamId]);
+  }, [asked, teamId, question]);
 
   if (!asked)
     return (
@@ -48,7 +49,7 @@ export function AskPanel({
         onClick={onAsk}
         className={buttonClass('primary', 'md', 'min-h-11 w-full justify-center')}
       >
-        {QUESTION}
+        {question}
       </button>
     );
   return (
@@ -58,7 +59,7 @@ export function AskPanel({
       aria-label={S.ask.answer}
       className="space-y-2 rounded-board border-2 border-line-strong bg-slate-2 p-3"
     >
-      <p className="text-sm font-bold text-chalk-2">{QUESTION}</p>
+      <p className="text-sm font-bold text-chalk-2">{question}</p>
       {!answer && !failure && (
         <div role="status" aria-label={S.ask.pending} className="space-y-2">
           <Skeleton className="h-4 w-full" />

@@ -599,7 +599,16 @@ function analystScript(): DemoScript {
   const match = (xg: number) => ({
     name: xg > 1 ? 'Town' : 'City',
     reds: 0,
-    figures: { possession: 50, shots: 10, xg, corners: 4, passPct: 70, defensive: 21 },
+    figures: {
+      possession: 50,
+      passes: 400,
+      shots: 10,
+      xg,
+      big: 2,
+      corners: 4,
+      passPct: 70,
+      defensive: 21,
+    },
   });
   const figures = { goals: 9, chances: 30, threat: 4.2, balls: 80, speed: 70, share: 40 };
   return {
@@ -723,6 +732,98 @@ test.describe('the analyst’s stops', () => {
   });
 });
 
+/** The fan's stops in the card over the fixture's own team, with made-up figures. */
+function fanScript(): DemoScript {
+  const facts = {
+    team: 'Town',
+    points: 70,
+    xpts: 55,
+    over: 15,
+    xptsRank: 6,
+    of: 20,
+    xgRank: 2,
+    qualityRank: 3,
+    directRank: 1,
+    tilt: 17,
+    saved: 9,
+    xg: 8,
+  };
+  const href = '/teams/901?tab=overview';
+  const at = (id: string, act: DemoScript['stops'][number]['act'], target = id) => ({
+    id,
+    href,
+    target,
+    act,
+    seconds: 30,
+    facts,
+  });
+  return {
+    route: 'fan',
+    stops: [
+      at('vote', 'vote'),
+      at('fastest', 'quick', 'quickest'),
+      {
+        ...at('run', 'spell'),
+        facts: { from: 11, to: 15, points: 13, conceded: 2, flat: 1 },
+      },
+      at('champions', 'finish', 'team-season'),
+    ],
+    strikers: (['A', 'B', 'C', 'D'] as const).map((key, i) => ({
+      key,
+      playerId: i + 1,
+      name: `Striker ${key}`,
+      percentile: [40, 30, 98, 10][i]!,
+      runs: 50,
+    })),
+    run: {
+      best: 11,
+      spells: [1, 6, 11].map((from, i) => ({
+        from,
+        to: from + 4,
+        points: [8, 10, 13][i]!,
+        conceded: [7, 4, 2][i]!,
+      })),
+      choices: [1, 6, 11].map((from) => ({ from, months: 'August' })),
+    },
+  };
+}
+
+test.describe('the fan’s stops', () => {
+  test('walk from the vote to both sides', async ({ page }) => {
+    const fan = fanScript();
+    await serve(page, [fan]);
+    await page.goto('/?demo=fan');
+
+    await expect(card(page)).toHaveAccessibleName(S.stop(fan.stops[0]!).title, {
+      timeout: 15_000,
+    });
+    await expect(button(page, S.next)).toHaveCount(0);
+    await card(page).locator('[data-vote="luck"]').click();
+    await button(page, S.next).click();
+
+    await expect(card(page).locator('[data-quick]')).toHaveCount(4);
+    await expect(button(page, S.next)).toHaveCount(0);
+    await card(page).locator('[data-quick="A"]').press('Enter');
+    await expect(card(page).getByRole('status').filter({ hasText: 'Striker C' })).toBeVisible();
+    await button(page, S.next).click();
+
+    await expect(card(page).getByTestId('spell-row')).toHaveCount(0);
+    await card(page).locator('[data-spell="6"]').click();
+    await expect(card(page).getByTestId('spell-row')).toHaveCount(3);
+    await button(page, S.next).click();
+
+    await expect(card(page).getByRole('tab')).toHaveCount(2);
+    await expect(card(page).getByRole('tab', { selected: true })).toContainText(S.sides.luck.name);
+    await expect(card(page).getByRole('tabpanel')).toContainText(S.full.quickest('Striker A'));
+    await card(page)
+      .getByRole('tab', { name: new RegExp(S.sides.skill.name) })
+      .click();
+    await expect(card(page).getByRole('tabpanel')).toContainText(S.sides.skill.verdict);
+    // The card carries the vote, whichever side is being read.
+    await expect(card(page).getByRole('img')).toHaveAttribute('src', /route=fan&pick=B&quick=A$/);
+  });
+});
+
 test.describe('looking around', () => {
   const pill = (page: Page) => page.getByRole('region', { name: S.pill.name });
 
@@ -823,7 +924,7 @@ test.describe('a shared result', () => {
   test('takes only a known route, pick and guess', async ({ request }) => {
     for (const query of [
       '',
-      'route=fan&pick=A',
+      'route=fan&pick=C',
       'route=scout&pick=Z',
       'route=scout&pick=A&guess=1.5',
     ])

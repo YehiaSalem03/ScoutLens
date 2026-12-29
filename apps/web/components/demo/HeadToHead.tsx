@@ -9,7 +9,6 @@ import { initialsOf } from '@/components/ui/MagnetToken';
 import { demoStrings as S } from '@/lib/strings-demo';
 import {
   DUEL_FIGURES,
-  TEAM_FIGURES,
   type DemoStop,
   type DuelFigure,
   type DuelSide,
@@ -118,6 +117,16 @@ export function menDuel(duel: Both<Dueller>): DuelView {
 
 const H = S.how;
 
+/** The rows of a match unless a stop asks for others. */
+const MATCH_ROWS: readonly TeamFigure[] = [
+  'possession',
+  'shots',
+  'xg',
+  'corners',
+  'passPct',
+  'defensive',
+];
+
 const TEAM: Partial<Record<TeamFigure, { write: (v: number) => string; top?: number }>> = {
   possession: { write: percent, top: 100 },
   xg: { write: rating },
@@ -140,14 +149,14 @@ function chancesVerdict(duel: Both<DuelTeam>, called: DuelSide): string {
 }
 
 /** One match, team against team: expected goals settle who had the better chances. */
-export function teamDuel(duel: Both<DuelTeam>): DuelView {
+export function teamDuel(duel: Both<DuelTeam>, rows = MATCH_ROWS): DuelView {
   return {
     group: H.group,
     figures: H.figures,
     choose: H.choose,
     call: H.call,
     sides: { pick: { name: duel.pick.name }, target: { name: duel.target.name } },
-    rows: TEAM_FIGURES.map((figure) =>
+    rows: rows.map((figure) =>
       row(
         figure,
         H.rows[figure],
@@ -200,7 +209,15 @@ function Side({
         {initialsOf(name)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="type-display block text-base leading-tight text-chalk">{name}</span>
+        {/* A team's name has a word too long for half a phone at the full size. */}
+        <span
+          className={cn(
+            'type-display block text-base leading-tight text-chalk',
+            !lines && 'max-sm:text-sm',
+          )}
+        >
+          {name}
+        </span>
         {lines && (
           <span className="block text-sm text-chalk-2">
             {lines[0]}

@@ -33,7 +33,28 @@ export const REAL_LIFE = {
       'https://www.skysports.com/football/news/11668/10503502/ngolo-kante-seals-32m-transfer-from-leicester-to-chelsea-sky-sources',
     ),
   },
+  longShot: {
+    text: 'Bookmakers had Leicester at 5,000-1 at the start of the season. They were champions on 2 May 2016.',
+    source: read(
+      'SI',
+      'https://www.si.com/soccer/2016/05/02/leicester-wins-premier-league-tottenham-chelsea-draw',
+    ),
+  },
+  vardyRecord: {
+    text: 'On 28 November 2015 Vardy scored for an 11th league match in a row, breaking Ruud van Nistelrooy’s record of 10.',
+    source: read(
+      'Sky Sports',
+      'https://www.skysports.com/football/news/30385/10083015/jamie-vardy-scores-for-an-11th-consecutive-premier-league-game',
+    ),
+  },
 } as const satisfies Record<string, RealLifeFact>;
+
+/** The season after the title. */
+export const NEXT_SEASON = {
+  place: 12,
+  points: 44,
+  source: read('Wikipedia', 'https://en.wikipedia.org/wiki/2016%E2%80%9317_Premier_League'),
+} as const;
 
 export type RealLifeId = keyof typeof REAL_LIFE;
 

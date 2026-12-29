@@ -10,7 +10,19 @@ export interface DemoStop {
   /** The `data-demo` value of what the stop is about. */
   target: string;
   act:
-    'read' | 'press' | 'guess' | 'shortlist' | 'pick' | 'mark' | 'plan' | 'met' | 'ask' | 'finish';
+    | 'read'
+    | 'press'
+    | 'guess'
+    | 'shortlist'
+    | 'pick'
+    | 'mark'
+    | 'plan'
+    | 'met'
+    | 'vote'
+    | 'quick'
+    | 'spell'
+    | 'ask'
+    | 'finish';
   /** The `data-demo` value of the button to press. */
   press?: string;
   /** What to press first while the target is not on screen, such as a tab. */
@@ -29,6 +41,10 @@ export interface DemoStop {
   duel?: Record<DuelSide, Dueller>;
   /** The two teams of one match, the home side standing where the pick does. */
   teams?: Record<DuelSide, DuelTeam>;
+  /** The rows of the two teams' figures, when not the usual ones. */
+  rows?: readonly TeamFigure[];
+  /** What to light once the guess is in: where the page then shows the answer. */
+  reveals?: string;
   /** A guess asked for outright; a stop without one asks for the move's xG once it has played. */
   slider?: GuessRange;
   optional?: boolean;
@@ -46,8 +62,10 @@ export interface GuessRange {
 /** One team's figures over a match, in the order they are shown. */
 export const TEAM_FIGURES = [
   'possession',
+  'passes',
   'shots',
   'xg',
+  'big',
   'corners',
   'passPct',
   'defensive',
@@ -89,6 +107,39 @@ export interface DemoPlan {
   strongest?: boolean;
 }
 
+/** One of the four strikers, face down until the visitor has said who was quickest. */
+export interface DemoStriker {
+  key: ChoiceKey | 'D';
+  playerId: number;
+  name: string;
+  percentile: number;
+  /** How many runs with the ball the figure rests on. */
+  runs: number;
+}
+
+/** Five matches of a season, or the few left at its end. */
+export interface DemoSpell {
+  from: number;
+  to: number;
+  points: number;
+  conceded: number;
+}
+
+export interface DemoRun {
+  spells: DemoSpell[];
+  /** The spells on offer, by their first match, with the months each was played in. */
+  choices: { from: number; months: string }[];
+  /** The one that turned the season, by its first match. */
+  best: number;
+}
+
+/** The two sides of the fan's argument; a result's link names them by these letters. */
+export const SIDES = [
+  { key: 'A', id: 'skill' },
+  { key: 'B', id: 'luck' },
+] as const;
+export type SideId = (typeof SIDES)[number]['id'];
+
 /** The one picked, and the man he is to replace. */
 export type DuelSide = 'pick' | 'target';
 
@@ -127,6 +178,8 @@ export interface DemoScript {
   candidates?: DemoCandidate[];
   marks?: DemoMark[];
   plans?: DemoPlan[];
+  strikers?: DemoStriker[];
+  run?: DemoRun;
   /** How much the data holds, for the opening card. */
   season?: { matches: number; players: number };
   /** The site's public address; without one nothing can be posted to another site. */

@@ -803,6 +803,13 @@ table {
   .demo-duel-late {
     animation-delay: calc(var(--row) * 250ms);
   }
+  /* The strikers' race: every bar grows at one pace, and its figure shows as it gets there. */
+  .demo-race-bar {
+    animation: demo-grow var(--took) linear both;
+  }
+  .demo-race-end {
+    animation: demo-appear 250ms ease-in var(--took) both;
+  }
   /* The heading focus lands on when a pointer closes the demo. */
   [data-demo-quiet]:focus-visible {
     outline: none;
@@ -830,7 +837,9 @@ table {
 @media screen and (prefers-reduced-motion: reduce) {
   .demo-ring,
   .demo-duel-bar,
-  .demo-duel-late {
+  .demo-duel-late,
+  .demo-race-bar,
+  .demo-race-end {
     animation: none;
   }
   .demo-flip-inner,

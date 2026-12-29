@@ -19,7 +19,7 @@ import { withServers } from './lib/serve.mjs';
 
 const webDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const shots = resolve(webDir, '..', '..', '.plan', 'shots');
-const ROUTES = ['scout', 'analyst'];
+const ROUTES = ['scout', 'analyst', 'fan'];
 const asked = process.argv[2];
 if (asked && !ROUTES.includes(asked))
   throw new Error(`No walk for "${asked}": ${ROUTES.join(' or ')}.`);
@@ -46,10 +46,23 @@ const TITLES = {
   how: 'Arsenal beat them. How?',
   ask: 'Ask for the weak spot',
   gameplan: 'Full time',
+  vote: 'Skill or luck?',
+  record: 'Eleven games running',
+  fastest: 'Who was quickest?',
+  volley: 'The volley',
+  mahrez: 'Mahrez beat his chances',
+  night: 'Mahrez at Manchester City',
+  city: 'How did they do that?',
+  run: 'When did it turn?',
+  'season-ask': 'Ask about the season',
+  champions: 'Full time',
 };
 const PHONE = { width: 390, height: 844 };
 const desktop = (width) => ({ width, height: width === 1920 ? 1080 : width === 1440 ? 900 : 768 });
-/** A scout picks a player; an analyst marks the man and takes the plan of the same letter. */
+/**
+ * A scout picks a player; an analyst marks the man and takes the plan of the same letter; a fan
+ * votes, names a striker and picks a spell by the same letter.
+ */
 const WALKS = [
   ...['A', 'B', 'C'].flatMap((pick) => [
     { pick, size: desktop(1366), theme: 'dark', shoot: pick === 'A' },
@@ -314,9 +327,9 @@ async function open(browser, web, route, { pick, size, theme, shoot }, fail) {
     await still(page);
   };
   // A phone has room for only the top of a tall thing above the card: that part is what counts.
-  const clear = async (value, when, onPhone = 1) => {
+  const clear = async (value, when, onPhone = 1, onDesktop = 1) => {
     await still(page);
-    const { area } = await covered(page, value, phone ? onPhone : 1);
+    const { area } = await covered(page, value, phone ? onPhone : onDesktop);
     if (area !== 0) fail(`${name}: ${when}: the card covers ${value} (${area})`);
   };
 
@@ -533,6 +546,8 @@ async function analystWalk(kit) {
   await button('Lock it in').click();
   await card.getByTestId('guess-result').waitFor();
   await answer().waitFor();
+  await page.locator('[data-demo-here][data-demo="team-headline"]').waitFor();
+  await clear('team-headline', 'the points answer', 0.6);
   console.log(`${name}: ${await card.getByTestId('guess-result').innerText()}`);
   await shot('1-answer');
   await button('Next').click();
@@ -668,6 +683,207 @@ async function analystWalk(kit) {
   await shot('11-shared');
 }
 
+/** What each pick is for a fan: the vote, the striker and the spell. */
+const FAN = {
+  A: { vote: 'skill', quick: 'A', spell: 16 },
+  B: { vote: 'luck', quick: 'C', spell: 21 },
+  C: { vote: 'skill', quick: 'D', spell: 26 },
+};
+const SIDES = {
+  skill: { label: 'Skill', verdict: 'The case for skill', key: 'A' },
+  luck: { label: 'Luck', verdict: 'The case for luck', key: 'B' },
+};
+
+/** Full time turned to one side: switch and story agree, and the card keeps the vote. */
+async function aboutSide(card, id, choice, name, fail) {
+  const { label, verdict } = SIDES[id];
+  const tab = await card.getByRole('tab', { selected: true }).innerText();
+  if (!tab.includes(label)) fail(`${name}: the switch is on ${tab}, not ${label}`);
+  if (tab.includes('your vote') !== (id === choice.vote))
+    fail(`${name}: "your vote" is on the wrong side`);
+  const story = card.getByRole('tabpanel').getByTestId(`story-${SIDES[id].key}`);
+  const text = await story.innerText();
+  const parts = [verdict, 'Still open', 'Your quickest striker', 'Your volley guess'];
+  if (id === 'luck') parts.push('Not from ScoutLens data', '44');
+  for (const part of parts)
+    if (!text.includes(part)) fail(`${name}: ${label}'s story lacks "${part}"`);
+  if (/undefined|NaN|null/.test(text)) fail(`${name}: ${label}'s story lacks figures`);
+  const src = await card.getByRole('img').getAttribute('src');
+  const vote = SIDES[choice.vote].key;
+  if (!src.includes(`route=fan&pick=${vote}&quick=${choice.quick}&guess=30`))
+    fail(`${name}: the result card does not carry the vote (${src})`);
+  const href = await card
+    .getByRole('link', { name: 'Message me on WhatsApp' })
+    .getAttribute('href');
+  if (!href?.startsWith('https://wa.me/') || !decodeURIComponent(href).includes('Fan demo'))
+    fail(`${name}: the WhatsApp link does not name the route`);
+}
+
+async function fanWalk(kit) {
+  const { page, card, button, marked, shot, at, clear, playMove, sounds } = kit;
+  const { name, phone, pick, shoot, web, fail } = kit;
+  const choice = FAN[pick];
+  const unskippable = async (what) => {
+    if (await button('Next').count()) fail(`${name}: ${what} can be skipped unanswered`);
+  };
+  const stageShot = async (step) => {
+    if (!phone) await whole(card, step, name, fail);
+    await shot(step);
+    if (phone && shoot) {
+      await card.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      await page.screenshot({ path: join(shots, `${name}-${step}-end.png`) });
+    }
+  };
+
+  await page.goto(`${web}/?demo=fan`);
+  await at('vote');
+  await unskippable('the vote');
+  // One walk a screen size has the sound on: it must load and play without a complaint.
+  if (shoot) await button('Stadium sound').click();
+  await stageShot('1-vote');
+  await card.locator(`[data-vote="${choice.vote}"]`).click();
+  await stageShot('1-voted');
+  await button('Next').click();
+
+  await at('record');
+  await playMove('2-record');
+  await clear('moment-pitch', 'after the move', 0.5);
+  await shot('2-record-played');
+  if (shoot && sounds.size !== 2) fail(`${name}: ${sounds.size} of 2 sounds loaded`);
+  await wander(page, web, 'record', { card, button, name, phone, fail, shot });
+  await at('record');
+  await button('Next').click();
+
+  await at('fastest');
+  await unskippable('the race');
+  await stageShot('3-race-before');
+  await card.locator(`[data-quick="${choice.quick}"]`).press('Enter');
+  await page.waitForTimeout(700);
+  if (shoot) await page.screenshot({ path: join(shots, `${name}-3-racing.png`) });
+  await page.waitForTimeout(1800);
+  console.log(
+    `${name}: ${(
+      await card
+        .locator('[data-quick]')
+        .evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')))
+    ).join('; ')}`,
+  );
+  console.log(`${name}: ${await card.getByRole('status').filter({ hasText: 'runs' }).innerText()}`);
+  await stageShot('3-race-after');
+  await button('Next').click();
+
+  await at('volley');
+  await playMove('4-volley');
+  const slider = card.getByRole('slider');
+  await slider.waitFor();
+  if (await page.locator('#content [data-demo-xg]').first().isVisible())
+    fail(`${name}: the xG shows before the guess`);
+  await clear('moment-pitch', 'after the move', 0.5);
+  await shot('4-volley-played');
+  await slider.fill('30');
+  await button('Lock it in').click();
+  await card.getByTestId('odds').waitFor();
+  console.log(`${name}: ${await card.getByTestId('odds').innerText()}`);
+  await shot('4-volley-answer');
+  await button('Next').click();
+
+  await at('mahrez');
+  await page.locator('.demo-label').waitFor();
+  await clear('pitch-tab', 'before Pitch maps');
+  await shot('5-mahrez');
+  await button('Do it for me').click();
+  await marked('pitch-maps').locator('[role="img"]').first().waitFor();
+  await page.waitForTimeout(1500);
+  // The map is as wide as the page and taller than the room over the card: every goal is in its
+  // upper half, which is what must be clear.
+  await clear('pitch-maps [role="img"]', 'the shot map', 0.9, 0.5);
+  await shot('5-shot-map');
+  await button('Next').click();
+
+  await at('night');
+  console.log(`${name}: ${await card.locator('p').nth(1).innerText()}`);
+  await playMove('6-night');
+  await clear('moment-pitch', 'after the move', 0.5);
+  await shot('6-night-played');
+  await button('Next').click();
+
+  await at('city');
+  await card.locator('[data-call]').first().waitFor();
+  await unskippable('the night at City');
+  await stageShot('7-city-before');
+  await card.locator('[data-call="target"]').press('Enter');
+  const verdict = card.getByRole('status').locator('span');
+  await verdict.waitFor();
+  await page.waitForTimeout(2200);
+  console.log(`${name}: ${await verdict.innerText()}`);
+  const figures = await card
+    .getByTestId('duel-row')
+    .evaluateAll((all) => all.map((row) => row.getAttribute('aria-label')));
+  console.log(`${name}: ${figures.join('; ')}`);
+  if (figures.length !== 6 || figures.some((row) => /undefined|NaN|null/.test(row)))
+    fail(`${name}: the match lacks figures`);
+  await stageShot('7-city-after');
+  await button('Next').click();
+
+  await at('run');
+  await unskippable('the season');
+  await stageShot('8-run-before');
+  await card.locator(`[data-spell="${choice.spell}"]`).click();
+  await page.waitForTimeout(2600);
+  const spells = await card
+    .getByTestId('spell-row')
+    .evaluateAll((all) => all.map((row) => row.getAttribute('aria-label')));
+  console.log(`${name}: ${spells.join('; ')}`);
+  if (spells.length !== 8) fail(`${name}: the season is not all there`);
+  console.log(
+    `${name}: ${await card.getByRole('status').filter({ hasText: 'brought' }).innerText()}`,
+  );
+  await stageShot('8-run-after');
+  await button('Next').click();
+
+  await at('season-ask');
+  await shot('9-ask');
+  await card.locator('[data-ask]').click();
+  await card.getByTestId('demo-answer').waitFor({ timeout: 30_000 });
+  await still(page);
+  console.log(`${name}: ${(await card.getByTestId('demo-answer').innerText()).split('\n')[0]}`);
+  await shot('9-answer');
+  await button('Next').click();
+
+  await at('champions');
+  const heights = new Set();
+  const other = choice.vote === 'skill' ? 'luck' : 'skill';
+  // The voted side last, so what is left is what was voted.
+  for (const id of [other, choice.vote]) {
+    await card.getByRole('tab', { name: new RegExp(SIDES[id].label) }).click();
+    await card.getByRole('img').scrollIntoViewIfNeeded();
+    await loaded(page);
+    await card.evaluate((el) => el.scrollTo(0, 0));
+    await still(page);
+    await aboutSide(card, id, choice, name, fail);
+    const [hidden, height] = await card.evaluate((el) => [
+      el.scrollHeight - el.clientHeight,
+      el.scrollHeight,
+    ]);
+    heights.add(height);
+    if (!phone && hidden > 0) fail(`${name}: full time about ${id} scrolls by ${hidden}px`);
+    if (shoot) {
+      await page.screenshot({ path: join(shots, `${name}-10-full-${id}.png`) });
+      if (phone) {
+        await card.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+        await page.screenshot({ path: join(shots, `${name}-10-full-${id}-end.png`) });
+      }
+    }
+  }
+  if (!phone && heights.size !== 1)
+    fail(`${name}: turning the switch moves the card (${[...heights].join(', ')})`);
+  const src = await card.getByRole('img').getAttribute('src');
+  await page.goto(`${web}${src.replace('/card?', '/result?')}`);
+  await page.getByRole('link', { name: 'Try it yourself' }).waitFor();
+  await page.waitForFunction(() => document.querySelector('#content img')?.naturalWidth === 1200);
+  await shot('11-shared');
+}
+
 /** The opening card, which an automated browser is only shown when the address asks. */
 async function question(browser, web, size, theme, fail) {
   const context = await browser.newContext({ viewport: size });
@@ -728,7 +944,7 @@ try {
         const only = process.env.DEMO_WALKS;
         const walks = only ? WALKS.slice(0, Number(only)) : WALKS;
         for (const route of routes) {
-          const steps = route === 'scout' ? scoutWalk : analystWalk;
+          const steps = { scout: scoutWalk, analyst: analystWalk, fan: fanWalk }[route];
           const one = async (walk) => attempt(await open(browser, web, route, walk, fail), steps);
           // Three at a time: the walks share nothing but the servers.
           for (let i = 0; i < walks.length; i += 3)

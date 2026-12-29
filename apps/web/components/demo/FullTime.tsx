@@ -10,13 +10,13 @@ import { Button, buttonClass } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { PORTFOLIO, whatsappLink } from '@/lib/contact';
 import { PLAYERS } from '@/lib/demo/cast';
-import { AFTERWARDS } from '@/lib/demo/real-life';
+import { AFTERWARDS, NEXT_SEASON } from '@/lib/demo/real-life';
 import { resultQuery } from '@/lib/demo/result-link';
 import { copyLink } from '@/lib/share';
 import { demoStrings as S } from '@/lib/strings-demo';
 import { updateDemo, type DemoState } from './demo-store';
 import { SourceLink } from './RealLife';
-import type { ChoiceKey, DemoCandidate, DemoMark, DemoPlan } from './types';
+import { SIDES, type ChoiceKey, type DemoCandidate, type DemoMark, type DemoPlan } from './types';
 
 const F = S.full;
 const action = 'min-h-11 justify-center';
@@ -36,15 +36,22 @@ export function shownPlan({ script, plan, viewing }: DemoState): DemoPlan | unde
   return of(viewing) ?? of(plan) ?? script.plans?.[0];
 }
 
+/** The side of the fan's argument full time is about: the vote, unless the switch is turned. */
+export function shownSide({ vote, viewing }: DemoState): (typeof SIDES)[number] {
+  return SIDES.find((s) => s.key === (viewing ?? vote)) ?? SIDES[0];
+}
+
 interface Option {
   key: ChoiceKey;
   label: string;
   /** Left off on a phone, where a long name needs the room. */
   tight?: boolean;
+  /** No letter: the sides of an argument were never offered as A and B. */
+  bare?: boolean;
   story: ReactNode;
 }
 
-/** The three as tabs: arrows move between them, and the one in front is the one in the tab order. */
+/** The three, or two, as tabs: arrows move between them, and the one in front is the one in the tab order. */
 function Switch({
   options,
   shown,
@@ -84,7 +91,10 @@ function Switch({
         role="tablist"
         aria-labelledby="demo-full-switch"
         onKeyDown={onKeyDown}
-        className="grid flex-1 grid-cols-3 gap-1 rounded-board bg-slate-2 p-1"
+        className={cn(
+          'grid flex-1 gap-1 rounded-board bg-slate-2 p-1',
+          options.length === 2 ? 'grid-cols-2' : 'grid-cols-3',
+        )}
       >
         {options.map((o) => {
           const on = o.key === shown;
@@ -105,9 +115,14 @@ function Switch({
               )}
             >
               <span className="flex items-baseline gap-1.5">
-                <span aria-hidden="true" className={cn('num text-sm', o.tight && 'max-sm:hidden')}>
-                  {o.key}
-                </span>
+                {!o.bare && (
+                  <span
+                    aria-hidden="true"
+                    className={cn('num text-sm', o.tight && 'max-sm:hidden')}
+                  >
+                    {o.key}
+                  </span>
+                )}
                 <span>
                   {o.label}
                   {o.key === chosen && <span className="max-sm:sr-only">,</span>}
@@ -169,6 +184,37 @@ function PlanStory({ plan, man }: { plan: DemoPlan; man: DemoMark | undefined })
   );
 }
 
+/** One side of the argument: its evidence, and what it leaves open. */
+function SideStory({ side, demo }: { side: (typeof SIDES)[number]; demo: DemoState }) {
+  const { script, quick, guess } = demo;
+  const stop = script.stops[script.stops.length - 1]!;
+  const words = S.sides[side.id];
+  const quickest = script.strikers?.find((s) => s.playerId === quick);
+  const xg = stop.facts['xg'];
+  return (
+    <div className="space-y-3">
+      <h3 className="type-display text-2xl">{words.verdict}</h3>
+      <Loud figures={words.numbers(stop.facts)} />
+      <p className="text-base text-chalk">{words.text(stop.facts)}</p>
+      <Told lines={[[F.against, words.open(stop.facts)]]} />
+      {side.id === 'luck' && (
+        <p className="text-sm text-chalk-2">
+          {F.notOurs}. {F.source(NEXT_SEASON.source.name).split(':')[0]}:{' '}
+          <SourceLink source={NEXT_SEASON.source}>{NEXT_SEASON.source.name}</SourceLink>
+        </p>
+      )}
+      <p className="text-base font-semibold text-chalk">
+        {[
+          quickest && F.quickest(quickest.name),
+          guess !== undefined && typeof xg === 'number' && F.volley(guess, xg),
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      </p>
+    </div>
+  );
+}
+
 /** What became of one of them, and what ScoutLens had said of him. */
 function Story({ candidate, picked }: { candidate: DemoCandidate; picked: boolean }) {
   const after = AFTERWARDS[candidate.playerId];
@@ -212,6 +258,31 @@ function Story({ candidate, picked }: { candidate: DemoCandidate; picked: boolea
 function about(demo: DemoState) {
   const { script, pick, guess } = demo;
   const guessed = guess === undefined ? {} : { guess };
+  if (script.route === 'fan') {
+    const vote = SIDES.find((s) => s.key === demo.vote) ?? SIDES[0];
+    const quickest = script.strikers?.find((s) => s.playerId === demo.quick);
+    return {
+      route: 'fan' as const,
+      shown: shownSide(demo).key,
+      chosen: demo.vote,
+      intro: F.bothSides,
+      tag: F.yourVoteTag,
+      options: SIDES.map((side) => ({
+        key: side.key,
+        label: S.sides[side.id].name,
+        bare: true,
+        story: <SideStory side={side} demo={demo} />,
+      })),
+      // The card carries their own vote, whichever side the switch is on.
+      query: resultQuery({
+        route: 'fan',
+        pick: vote.key,
+        ...(quickest ? { quick: quickest.key } : {}),
+        ...guessed,
+      }),
+      alt: S.result.fan.alt(S.sides[vote.id].name, quickest?.name, guess),
+    };
+  }
   if (script.route === 'analyst') {
     const shown = shownPlan(demo);
     if (!shown) return null;

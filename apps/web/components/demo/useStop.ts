@@ -18,6 +18,8 @@ export interface View {
   press: HTMLElement | null;
   /** What the card must stay off. */
   keep: HTMLElement | null;
+  /** Where the page shows the answer to the stop's guess. */
+  answer: HTMLElement | null;
   /** The target says its button has done its work. */
   finished: boolean;
 }
@@ -27,6 +29,7 @@ const NOTHING: Omit<View, 'key'> = {
   opener: null,
   press: null,
   keep: null,
+  answer: null,
   finished: false,
 };
 
@@ -37,12 +40,15 @@ function lookFor(stop: DemoStop, landed: boolean): Omit<View, 'key'> {
   }
   const target = visible(marked(stop.target));
   const kept = stop.keep ? visible(marked(stop.keep)) : null;
+  // A button that only opens what the stop is about has done its work once that shows.
+  const opens = stop.open !== undefined && stop.open === stop.press;
   return {
     target,
     opener: !target && stop.open ? visible(marked(stop.open)) : null,
     press: target && stop.press ? visible(marked(stop.press)) : null,
     keep: kept ?? target,
-    finished: target?.hasAttribute('data-demo-done') ?? false,
+    answer: stop.reveals ? visible(marked(stop.reveals)) : null,
+    finished: opens ? target !== null : (target?.hasAttribute('data-demo-done') ?? false),
   };
 }
 

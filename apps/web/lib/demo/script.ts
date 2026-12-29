@@ -26,6 +26,7 @@ import {
 } from '@/lib/api';
 import { DEFAULT_SORT } from '@/lib/home-params';
 import { analyst } from './analyst';
+import { fan } from './fan';
 import { CANDIDATES, COMP, HOLDING, MEETINGS, MOMENTS, PLAYERS, RUN_UP, SHORTLIST } from './cast';
 import { matchDay, publicSite, seasonSize } from './common';
 
@@ -360,6 +361,6 @@ async function scout(): Promise<DemoScript | null> {
 
 /** Null when the route cannot be built from this data, or the API does not answer. */
 export async function buildScript(route: DemoRoute): Promise<DemoScript | null> {
-  const build = { scout, analyst, fan: null }[route];
-  return build ? build().catch(() => null) : null;
+  const build = { scout, analyst, fan }[route];
+  return build().catch(() => null);
 }

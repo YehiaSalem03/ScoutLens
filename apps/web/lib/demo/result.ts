@@ -1,6 +1,6 @@
 /** A shared result read back: every figure on the card comes from the data again. */
 import { shortName } from '@scoutlens/shared';
-import type { DemoScript } from '@/components/demo/types';
+import { SIDES, type DemoScript } from '@/components/demo/types';
 import { demoStrings as S } from '@/lib/strings-demo';
 import type { ResultQuery } from './result-link';
 import { buildScript } from './script';
@@ -71,10 +71,32 @@ function analyst(script: DemoScript, { pick, mark, guess }: ResultQuery): Said |
   };
 }
 
+function fan(script: DemoScript, { pick, quick, guess }: ResultQuery): Said | null {
+  const side = SIDES.find((s) => s.key === pick);
+  const facts = script.stops.find((s) => s.id === 'champions')?.facts;
+  if (!side || !facts) return null;
+  const R = S.result.fan;
+  const words = S.sides[side.id];
+  const striker = script.strikers?.find((s) => s.key === quick);
+  const xg = facts['xg'];
+  return {
+    heading: R.heading,
+    name: words.name,
+    sub: striker ? R.quickest(striker.name) : '',
+    figures: words.numbers(facts),
+    ...(guess !== undefined && typeof xg === 'number'
+      ? { guess: { label: R.guess(xg), value: `${guess}%` } }
+      : {}),
+    shared: R.shared(S.routes.fan.name, words.name),
+    description: R.description(String(facts['team'])),
+    alt: R.alt(words.name, striker?.name, guess),
+  };
+}
+
 /** Null when the data cannot build the route. */
 export async function loadResult(query: ResultQuery): Promise<Result | null> {
   const script = await buildScript(query.route);
-  const said = script && { scout, analyst }[query.route](script, query);
+  const said = script && { scout, analyst, fan }[query.route](script, query);
   if (!said) return null;
   const route = S.routes[query.route];
   return { query, job: route.name, title: route.title, ...said };

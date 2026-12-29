@@ -5,6 +5,9 @@ import { nameSize, renderPreview } from './images';
 import { OG_COLORS } from './theme';
 import { demoStrings as S } from '@/lib/strings-demo';
 
+/** Each job's magnet, as on the opening card. */
+const MAGNET = { scout: OG_COLORS.red, analyst: OG_COLORS.blue, fan: OG_COLORS.yellow };
+
 function Figure({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', width: 250, gap: 2 }}>
@@ -37,7 +40,7 @@ export function ResultImage({ r, logo }: { r: Result; logo: string }) {
                 width: 40,
                 height: 40,
                 borderRadius: 20,
-                background: r.query.route === 'analyst' ? OG_COLORS.blue : OG_COLORS.red,
+                background: MAGNET[r.query.route],
               }}
             />
             <div style={{ display: 'flex', fontSize: nameSize(r.name, 76), fontWeight: 800 }}>

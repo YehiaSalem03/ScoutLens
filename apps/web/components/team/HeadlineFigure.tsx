@@ -19,6 +19,7 @@ export function HeadlineFigure({ card }: { card: Card }) {
   return (
     <div
       data-testid="headline-figure"
+      data-demo="team-headline"
       data-demo-xpts=""
       className="relative space-y-2 border-y-2 border-line py-4"
     >
