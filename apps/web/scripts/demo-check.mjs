@@ -184,8 +184,6 @@ async function about(card, key, pick, name, fail) {
     if (!told.includes(label)) fail(`${name}: full time lacks "${label}"`);
   if (text.includes('Everton saw what you saw') !== (key === 'A' && pick === 'A'))
     fail(`${name}: "Everton saw what you saw" belongs to Gueye as the pick`);
-  if (text.includes('ScoutLens cannot see injuries') !== (key === 'C'))
-    fail(`${name}: the injury line belongs to Kirchhoff alone`);
   const lead = `${key === pick ? 'You signed' : 'If you had signed'} [^.]*${short}`;
   const said = await card.locator('[id^="radix"]').allTextContents();
   if (!new RegExp(lead).test(said.join(' '))) fail(`${name}: full time does not say "${lead}"`);

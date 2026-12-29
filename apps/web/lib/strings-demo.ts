@@ -206,7 +206,6 @@ export const demoStrings = {
     likes: 'It likes',
     warns: 'It warns',
     sure: 'How sure',
-    noInjuries: 'ScoutLens cannot see injuries.',
     save: 'Save card',
     copy: 'Copy link',
     share: 'Share',

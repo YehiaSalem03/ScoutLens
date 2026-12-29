@@ -457,14 +457,12 @@ describe('the blind pick and full time', () => {
     expect(tab(/Ann/)).toHaveAttribute('aria-selected', 'true');
     expect(story('A')).toHaveTextContent(S.full.youAgreed);
     expect(story('A')).toHaveTextContent('Ann sure.');
-    expect(story('A')).not.toHaveTextContent(S.full.noInjuries);
 
     await user.click(tab(/Bea/));
     expect(tab(/Bea/)).toHaveAttribute('aria-selected', 'true');
     expect(card()).toHaveAccessibleDescription('If you had signed Bea.');
     expect(story('B')).toHaveTextContent(kirchhoff.verdict);
     expect(story('B')).toHaveTextContent('Bea warns.');
-    expect(story('B')).toHaveTextContent(S.full.noInjuries);
     expect(within(card()).getByRole('img')).toHaveAttribute('src', '/demo/card?route=scout&pick=B');
     const write = within(card()).getByRole('link', { name: S.full.whatsapp });
     expect(write.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=.*Scout/);

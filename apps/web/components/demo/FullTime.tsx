@@ -124,12 +124,7 @@ function Story({ candidate, picked }: { candidate: DemoCandidate; picked: boolea
               </div>
             ))}
           </dl>
-          <p className="text-base text-chalk">
-            {after.text}
-            {candidate.playerId === PLAYERS.kirchhoff && (
-              <strong className="font-semibold"> {F.noInjuries}</strong>
-            )}
-          </p>
+          <p className="text-base text-chalk">{after.text}</p>
           <p className="text-sm text-chalk-2">
             {F.notOurs}. {F.sources}{' '}
             {after.sources.map((source, i) => (
