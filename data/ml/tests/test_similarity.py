@@ -1,11 +1,13 @@
 """Retrieval benchmark tests on synthetic vectors only (no StatsBomb rows)."""
 
 import json
+import re
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from ml.similarity import benchmark, data, export
+from ml.similarity import benchmark, data, export, speed
 from ml.similarity.card import build_card
 from ml.similarity.scorers import CANDIDATES, Training, noise_root
 
@@ -189,3 +191,56 @@ def test_card_renders_every_candidate():
     }
     card = build_card(summary)
     assert "# Model card" in card and "Noise-whitened cosine" in card and "recall@5" in card
+
+
+def test_speed_constants_are_the_ones_the_api_uses():
+    ts = (Path(__file__).parents[3] / "packages" / "shared" / "src" / "ball-speed.ts").read_text(encoding="utf-8")
+    declared = dict(re.findall(r"(minCarryMetres|minCarrySeconds|quantile|minCarries|minHalfCarries): ([\d.]+)", ts))
+    assert {k: float(v) for k, v in declared.items()} == {
+        "minCarryMetres": speed.MIN_CARRY_METRES,
+        "minCarrySeconds": speed.MIN_CARRY_SECONDS,
+        "quantile": speed.QUANTILE,
+        "minCarries": speed.MIN_CARRIES,
+        "minHalfCarries": speed.MIN_HALF_CARRIES,
+    }
+
+
+def test_carry_figures_time_a_run_to_the_next_event(tmp_path):
+    rows = []
+    for match in (1, 2):
+        for n in range(10):
+            # 20 units of the 120-unit pitch is 17.5 m, over 2.5 s; the next one is too short to count.
+            start = n * 10_000
+            rows += [
+                (match, 1, 4 * n, 7, "Carry", start, 10, 40, 30, 40),
+                (match, 1, 4 * n + 1, 7, "Pass", start + 2500, 30, 40, 50, 40),
+                (match, 1, 4 * n + 2, 7, "Carry", start + 3000, 10, 40, 15, 40),
+                (match, 1, 4 * n + 3, 7, "Pass", start + 6000, 15, 40, 20, 40),
+            ]
+    cols = ["match_id", "period", "idx", "player_id", "type", "t_ms", "x", "y", "end_x", "end_y"]
+    pd.DataFrame(rows, columns=cols).to_parquet(tmp_path / "events.parquet")
+    halves = pd.DataFrame({"player_id": [7, 7], "match_id": [1, 2], "half": [0, 1]})
+    season, by_half = speed.carry_figures((tmp_path / "*.parquet").as_posix(), halves)
+    assert season.loc[7] == 7.0
+    assert by_half.loc[7].tolist() == [7.0, 7.0]
+
+
+def test_speed_helps_find_a_player_it_tells_apart():
+    g = _group(noise=3.0, d=3)
+    rng = np.random.default_rng(5)
+    truth = rng.normal(6, 1, size=len(g.player_ids))
+    halves = pd.DataFrame({0: truth + rng.normal(0, 0.05, len(truth)), 1: truth + rng.normal(0, 0.05, len(truth))})
+    ranks, noise = speed.speed_ranks(g, pd.Series(truth), halves, seed=3, folds=5)
+    assert (ranks[speed.SHIPPED] <= 1).mean() > (ranks[0.0] <= 1).mean()
+    assert noise < 0.2
+
+
+def test_speed_report_says_when_it_neither_helps_nor_hurts():
+    figure = pd.Series(np.arange(40.0))
+    figure.loc[0] = np.nan
+    halves = pd.DataFrame({0: figure, 1: figure + np.random.default_rng(2).normal(0, 4, 40)})
+    result = speed.evaluate([_group(), _group(name="GK")], figure, halves, seed=1, folds=5, n_boot=50)
+    assert result["n_players"] == 40
+    assert result["per_group"]["ST"]["without_figure"] == 1
+    assert "GK" not in result["per_group"]
+    assert "| recall@5 |" in speed.render(result)

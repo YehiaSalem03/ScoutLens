@@ -1,4 +1,4 @@
-"""`python -m ml similarity evaluate|export|card|all`."""
+"""`python -m ml similarity evaluate|export|card|speed|all`."""
 
 from __future__ import annotations
 
@@ -14,11 +14,11 @@ from ml.common.config import ML_ROOT, add_data_arguments, config_from_args
 from ml.common.tracking import track_run
 from ml.shrinkage import data as sdata
 
-from . import benchmark, data, export
+from . import benchmark, data, export, speed
 from .card import build_card, plot_curve, plot_recall
 from .scorers import CANDIDATES
 
-COMMANDS = ("evaluate", "export", "card", "all")
+COMMANDS = ("evaluate", "export", "card", "speed", "all")
 RULE_TEXT = (
     "a candidate qualifies when its paired difference to the baseline excludes zero at recall@1 and recall@5 in the right direction; "
     "the qualifier with the best recall@5 ships, unless a candidate that keeps the page's cosine score is not distinguishable from it; "
@@ -116,6 +116,15 @@ def summarise(cfg: dict[str, Any], ship: str | None = None) -> tuple[dict[str, A
     return summary, groups
 
 
+def speed_report(cfg: dict[str, Any], reports: Path) -> dict[str, Any]:
+    matches, _ = sdata.load_duckdb((ML_ROOT / cfg["data"]["duckdb"]).resolve(), cfg["data"]["comp_season"])
+    halves = sdata.add_halves(matches)[["player_id", "match_id", "half"]]
+    events = (ML_ROOT / cfg["data"]["parquet"]).resolve() / "events"
+    groups = load_groups(cfg, cfg["evaluate"]["min_half_minutes"])
+    result = speed.run(groups, events, halves, cfg["evaluate"], reports)
+    return {"report": str(reports / "speed.md"), "recall": result["recall"]}
+
+
 def run(args: argparse.Namespace) -> dict[str, Any]:
     cfg = config_from_args("similarity", args)
     reports, exports = Path(args.reports), Path(args.exports)
@@ -123,6 +132,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         summary = json.loads((reports / "metrics.json").read_text(encoding="utf-8"))
         (reports / "model_card.md").write_text(build_card(summary), encoding="utf-8")
         return {"card": str(reports / "model_card.md")}
+    if args.command == "speed":
+        return speed_report(cfg, reports)
     summary, groups = summarise(cfg, getattr(args, "ship", None))
     out: dict[str, Any] = {"decision": summary["evaluation"]["decision"]}
     if args.command in ("evaluate", "all"):

@@ -122,6 +122,11 @@ Each trap is a pipeline rule, a `DOMAIN_NOTES` entry for the AI agent and a test
    Classify by the share of teams holding at least two thirds of the busiest team's
    matches: all four target leagues score 20 of 20; Euro 2024 scores 8 of 24 and World Cup
    2022 8 of 32, which is the tournament signature.
+7. **A carry's time runs to the next event.** `events` keeps a start time only, so how long a
+   carry lasted is the gap to the next event of the same match and period. That is good enough
+   over a run of 10 m and 2 s or more and useless for short ones, and it gives no top speed.
+   There is no tracking data, so nothing is known about runs without the ball (speed on the
+   ball, `docs/METRICS.md`).
 
 Other quirks: `last_updated` is set on all 380 PL matches (the idempotency key);
 `metadata.data_version` is `null` on 1 Serie A and 1 Ligue 1 match (keep the match, store

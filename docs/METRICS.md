@@ -365,6 +365,18 @@ location: `Pass`, `Shot`, `Dribble`, `Miscontrol`, `Dispossessed`, `Clearance`, 
 receive-carry-pass sequence is one touch and would otherwise be counted three times.
 Test: `metrics.test.ts` (player_season and heatmap_bins).
 
+## Speed on the ball
+
+How quickly a player runs when he carries the ball. It is shown **only as a percentile**, with the number of runs it rests on and the size of the pool, never as a speed. It is not in the catalog: the API works it out from `events` the first time it is asked (`apps/api/src/ball-speed`, definition in `packages/shared/src/ball-speed.ts`), so adding it rebuilt nothing and changed no data version.
+
+- **A run counted** is a `Carry` of at least 10 m (on a 105 x 68 m pitch) lasting at least 2 s. A carry has no duration of its own, so it lasts until the next event of the same match and period (by `idx`).
+- **A player's figure** is the 75th percentile of the speeds of those runs, needing at least 20 of them. Split-half r is 0.64, 0.78 over a season.
+- **Percentile**: the same mid-rank formula as above, within comp_season x position group, among players with a similarity profile and a figure; NULL under 20 of them. No goalkeepers.
+- **Similar players**: one more dimension beside the noise-whitened vector: the figure's distance from the group's mean in units of its own noise (the half-to-half difference over the square root of two, halves by the player's own match number), so it counts for no more than it can be trusted. A player with no figure sits at 0. Goalkeepers, and a group that was not whitened, are scored as before.
+- **Compare**: a row and a radar spoke when every player has a figure; a leader only between players of one position group.
+- **What it cannot see**: runs without the ball, top speed, and how quick a player is when a defender never lets him carry it that far.
+- **Whether it helps find a player again**: not clearly either way. Without goalkeepers recall@1 goes from 0.393 to 0.401 and recall@5 from 0.699 to 0.706, and both intervals include zero (`data/ml/reports/similarity/speed.md`, `python -m ml similarity speed`). It is in the score because pace is part of how a player plays, and the page says that it counts.
+
 ## Shrinkage and intervals
 
 A raw per-90 over few minutes is mostly noise. `player_season_shrunk` holds, for every player with at least 300 minutes (the per-90 bar is 900), an empirical-Bayes estimate and an 80% interval for the per-90 and rate metrics that have a prior:
