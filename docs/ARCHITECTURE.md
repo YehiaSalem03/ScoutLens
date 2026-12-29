@@ -125,6 +125,27 @@ connection `EventSource` sends `Last-Event-ID` and the stream resumes there. Run
 momentum and substitution effects are computed from the events seen so far. A client disconnect or a
 process shutdown clears the timer.
 
+## The demo
+
+Home offers three jobs (Scout, Analyst, Fan), each a list of stops over the real screens.
+
+- **The script** is built on the web server, at request time, by `/demo/script?route=`
+  (`apps/web/lib/demo`). It asks the API for every figure, so none is written in the code or the
+  tests. The players, team, matches and moments are named by id in `cast.ts`, the words are in
+  `lib/strings-demo.ts`, and facts from outside the data are in `real-life.ts`, each with its source
+  and the day it was read. A route that cannot be built from the data is not offered.
+- **The card** (`components/demo`) sits in the app shell, so it stays up from page to page. Every
+  page loads only a small store, mirrored to `sessionStorage` so a reload carries on; the card and
+  its words arrive when a demo starts.
+- **The pages do not know about it.** They mark elements with `data-demo` and say a button's work
+  is done with `data-demo-done`. The card looks for those, lights them, keeps itself off them and
+  can press them for the visitor.
+- **A result link** carries only the job, the choices and the guess. `/demo/card` draws the image
+  from the data again, and `/demo/result` is the page a shared link opens.
+
+The browser tests walk each job with a made-up script, by pointer and by keyboard. The real stops
+are walked by `node apps/web/scripts/demo-check.mjs`, which needs the real data and is run by hand.
+
 ## Caching
 
 | What                 | Where                  | Key                                                              |

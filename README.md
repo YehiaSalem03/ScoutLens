@@ -40,10 +40,28 @@ Data: [StatsBomb Open Data](https://github.com/statsbomb/open-data)
 **If you build for the web**
 
 - One zod schema set generates the API contract and the typed client. CI fails if they drift.
-- Home scored 99 for mobile performance, live pitch included, and the case study page 100
+- Home scored 97 for mobile performance, live pitch and demo included, and the case study page 100
   (medians of 5 local runs, [how](docs/perf.md)).
 - About players, teams and figures, the AI may only phrase facts the code computed. A number it
   cannot trace is rejected ([how](#the-ai-layer-and-how-it-is-checked)).
+
+## Try a job
+
+On a fresh visit Home plays its season on the live pitch, then asks "What's your job today?". Each
+answer is a hands-on demo on the real product: ten steps, about five and a half minutes, with
+guesses and blind choices along the way.
+
+| Job     | The task                                                                | Starts it directly |
+| ------- | ----------------------------------------------------------------------- | ------------------ |
+| Scout   | Find the next Kanté: watch him win the ball, then pick from three blind | `/?demo=scout`     |
+| Analyst | Beat the champions: choose who to mark and where to hurt Leicester      | `/?demo=analyst`   |
+| Fan     | Relive the title: its best goals, and whether it was skill or luck      | `/?demo=fan`       |
+
+Every step can be left to look around the site and picked up again. Stadium sound is off until
+switched on, and each demo ends with a result card to save or share. It needs the real season: on
+the made-up data it is not offered. Its questions to Scout Desk are served from saved answers,
+which are not in git; a fresh clone has none, so those steps ask the AI, as the chat does anywhere
+else on the site.
 
 ## Run it
 
@@ -114,7 +132,7 @@ so AI stays off under Docker. Without a key every AI panel says so and the rest 
 
 | Screen       | Route                                           | What it shows                                                                                               |
 | ------------ | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Home         | `/`                                             | The season's headline, a live shot map, player search and filters                                           |
+| Home         | `/`                                             | The season's headline, a live shot map, player search and filters, and the way into the demo                |
 | Profile      | `/players/[id]`                                 | Radar, form, key metrics with ranges, action values, pitch maps                                             |
 | Similar      | `/players/[id]/similar`                         | Closest players with shared strengths and the biggest difference, roles                                     |
 | Report       | `/players/[id]/report`                          | One A4 page to save as PDF: stands out, worry about, how sure                                               |
@@ -216,7 +234,7 @@ run (`eval --live`) takes a Gemini or a Groq key from the environment. The separ
 Measured locally on the real 2015/16 data on 24 December 2026. First requests (nothing cached) to the
 player dashboard, team dashboard, shot map and similar players answer in under 200 ms at p99, and
 repeat requests in about 3 ms at the median. On Lighthouse's mobile preset the median scores were 99 for
-Home, 99 for a player, 98 for a team, 98 for compare, 99 for a replay and 100 for the case study page,
+Home (97 on 29 December, with the demo), 99 for a player, 98 for a team, 98 for compare, 99 for a replay and 100 for the case study page,
 with accessibility 100 on every run. Method, every run and the fixes made:
 [`docs/perf.md`](docs/perf.md).
 

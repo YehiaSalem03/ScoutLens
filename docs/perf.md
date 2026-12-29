@@ -342,3 +342,33 @@ First requests are slower than on 8 December (dashboard p50 25 then, 106 now). T
 The shot map had a p50 of 118 ms (p99 214) earlier in this check, because it looked for each shot among
 all events. It now looks among the shots only, with the same rows for all 550 players and 47
 goalkeepers.
+
+## The demo (2026-12-29)
+
+Home with the demo against `main` from before it. Lighthouse 13.8, mobile preset, production builds,
+real `pl1516` data, `AI_ENABLED=0`, the two builds turn about in the same hour against one API.
+The machine-speed index was 2438 to 2803. Every run, in order:
+
+| Home `/` | Performance | LCP | TBT (ms) | CLS |
+|---|---|---|---|---|
+| `main` | **99** (98, 99, 99, 99, 99) | 1.00 s, worst 1.40 | **113** (139, 113, 111, 125, 71) | worst 0.003 |
+| With the demo | **97** (98, 97, 93, 99, 97) | 1.07 s, worst 1.07 | **178** (139, 178, 310, 147, 206) | worst 0.003 |
+
+Accessibility is 100 and the largest paint is the headline in every run. Blocking time is higher with
+the demo and two of its five runs were over 200 ms.
+
+Lighthouse drives a headless browser, which the site does not ask, so the opening question was
+checked apart: three first visits to each build at phone size with the processor four times slower,
+watched for 12 s. The question opened on the demo build only. Layout shift was 0.0026 on both, all of
+it before the question, and the largest paint was the headline on both (0.30 to 0.42 s): the card
+never became it.
+
+| Route | First-load JavaScript (gzip) `main` | With the demo | Budget |
+|---|---|---|---|
+| `/` | 328.0 KB | 329.2 KB | 330 KB |
+| `/players/[id]` | 362.4 KB | 364.4 KB | 365 KB |
+| `/compare` | 363.5 KB | 365.0 KB | 365 KB |
+| `/teams/[id]` | 363.3 KB | 364.8 KB | 365 KB |
+
+These routes have under 1 KB to spare (`/compare` none), so the next thing added to the shell or to
+them has to load on demand.

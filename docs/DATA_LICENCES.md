@@ -98,6 +98,14 @@ under Creative Commons 0 (no conditions, credit not required):
 Both are cut from the part of the recording before 28.0 s: the stadium music that starts there is
 not covered by the recording's licence. The other sounds are made in the browser.
 
+## Facts the demo takes from elsewhere
+
+The demo says what happened after the season (transfers, games played, honours) and a few facts
+from during it that the data cannot show. They are our own short sentences in
+`apps/web/lib/demo/real-life.ts`, each with a link to its source and the day it was read, and the
+screen marks them "Not from ScoutLens data". The result card it draws is made from the data and
+carries the StatsBomb logo like every other image.
+
 ## Other sources
 
 | Source | Licence | Use | Safeguard |
