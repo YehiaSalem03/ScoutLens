@@ -49,7 +49,11 @@ function SideMap({
   );
   const summary = shots.length === 0 ? T.noShots[filter] : T.mapSummary(shots.length, goals, xg);
   return (
-    <div data-testid={`set-piece-map-${side}`} className="min-w-0 space-y-2">
+    <div
+      data-testid={`set-piece-map-${side}`}
+      {...(side === 'against' ? { 'data-demo': 'set-piece-against' } : {})}
+      className="min-w-0 space-y-2"
+    >
       <div>
         <p className="text-sm font-medium text-chalk">{T.mapTitle[side]}</p>
         <p className="num text-sm text-chalk-2">{summary}</p>
@@ -89,13 +93,18 @@ export function SetPieceMaps({
     return { for: only(shots.for), against: only(shots.against) };
   }, [shots, filter]);
   return (
-    <div className="space-y-3">
+    <div
+      className="space-y-3"
+      data-demo="set-pieces-map"
+      data-demo-done={filter === 'corner' ? '' : undefined}
+    >
       <div role="group" aria-label={T.filterLabel} className="flex flex-wrap gap-2">
         {SET_PIECE_FILTERS.map((f) => (
           <button
             key={f}
             type="button"
             aria-pressed={f === filter}
+            {...(f === 'corner' ? { 'data-demo': 'corner-filter' } : {})}
             onClick={() => onFilter(f)}
             className={cn(
               'min-h-11 min-w-11 rounded-token border px-3 text-sm text-chalk transition-colors duration-(--dur-1) pointer-fine:min-h-8',

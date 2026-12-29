@@ -1,9 +1,9 @@
 /** The demo's result card: the pick and the guess inside the shared frame, with its attribution. */
 import type { Result } from '@/lib/demo/result';
-import { demoStrings as S } from '@/lib/strings-demo';
 import { OgFrame } from './frame';
 import { nameSize, renderPreview } from './images';
 import { OG_COLORS } from './theme';
+import { demoStrings as S } from '@/lib/strings-demo';
 
 function Figure({ label, value }: { label: string; value: string }) {
   return (
@@ -17,9 +17,8 @@ function Figure({ label, value }: { label: string; value: string }) {
 }
 
 export function ResultImage({ r, logo }: { r: Result; logo: string }) {
-  const R = S.result;
   return (
-    <OgFrame kicker={R.kicker(r.job, r.title)} logo={logo} night>
+    <OgFrame kicker={S.result.kicker(r.job, r.title)} logo={logo} night>
       <div
         style={{
           display: 'flex',
@@ -30,9 +29,7 @@ export function ResultImage({ r, logo }: { r: Result; logo: string }) {
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ display: 'flex', fontSize: 28, color: OG_COLORS.marker }}>
-            {R.picked(r.target)}
-          </div>
+          <div style={{ display: 'flex', fontSize: 28, color: OG_COLORS.marker }}>{r.heading}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
             <div
               style={{
@@ -40,16 +37,14 @@ export function ResultImage({ r, logo }: { r: Result; logo: string }) {
                 width: 40,
                 height: 40,
                 borderRadius: 20,
-                background: OG_COLORS.red,
+                background: r.query.route === 'analyst' ? OG_COLORS.blue : OG_COLORS.red,
               }}
             />
             <div style={{ display: 'flex', fontSize: nameSize(r.name, 76), fontWeight: 800 }}>
               {r.name}
             </div>
           </div>
-          <div style={{ display: 'flex', fontSize: 28, color: OG_COLORS.chalk2 }}>
-            {R.team(r.team)}
-          </div>
+          <div style={{ display: 'flex', fontSize: 28, color: OG_COLORS.chalk2 }}>{r.sub}</div>
         </div>
         <div
           style={{
@@ -59,12 +54,10 @@ export function ResultImage({ r, logo }: { r: Result; logo: string }) {
             paddingTop: 22,
           }}
         >
-          {r.figures.slice(0, 3).map((f) => (
+          {r.figures.map((f) => (
             <Figure key={f.label} {...f} />
           ))}
-          {r.query.guess !== undefined && r.xg !== null && (
-            <Figure label={R.guess(r.xg)} value={`${r.query.guess}%`} />
-          )}
+          {r.guess && <Figure {...r.guess} />}
         </div>
       </div>
     </OgFrame>

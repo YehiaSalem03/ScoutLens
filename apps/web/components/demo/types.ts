@@ -9,7 +9,8 @@ export interface DemoStop {
   href: string;
   /** The `data-demo` value of what the stop is about. */
   target: string;
-  act: 'read' | 'press' | 'guess' | 'shortlist' | 'pick' | 'met' | 'finish';
+  act:
+    'read' | 'press' | 'guess' | 'shortlist' | 'pick' | 'mark' | 'plan' | 'met' | 'ask' | 'finish';
   /** The `data-demo` value of the button to press. */
   press?: string;
   /** What to press first while the target is not on screen, such as a tab. */
@@ -26,7 +27,66 @@ export interface DemoStop {
   facts: DemoFacts;
   /** The two the visitor judges between, on the stop about the day they met. */
   duel?: Record<DuelSide, Dueller>;
+  /** The two teams of one match, the home side standing where the pick does. */
+  teams?: Record<DuelSide, DuelTeam>;
+  /** A guess asked for outright; a stop without one asks for the move's xG once it has played. */
+  slider?: GuessRange;
   optional?: boolean;
+  /** What the card says once it is done is the point of it, so a phone keeps the words up. */
+  tells?: boolean;
+}
+
+export interface GuessRange {
+  min: number;
+  max: number;
+  start: number;
+  answer: number;
+}
+
+/** One team's figures over a match, in the order they are shown. */
+export const TEAM_FIGURES = [
+  'possession',
+  'shots',
+  'xg',
+  'corners',
+  'passPct',
+  'defensive',
+] as const;
+export type TeamFigure = (typeof TEAM_FIGURES)[number];
+
+export interface DuelTeam {
+  name: string;
+  figures: Record<TeamFigure, number>;
+  /** Red cards: a side with ten men is part of the story. */
+  reds: number;
+}
+
+/** The three of a choice, by the letters a result's link uses. */
+export const CHOICES = ['A', 'B', 'C'] as const;
+export type ChoiceKey = (typeof CHOICES)[number];
+
+/** The figures of the man to mark, in the order they are shown. */
+export const MARK_FIGURES = ['goals', 'chances', 'threat', 'balls', 'speed', 'share'] as const;
+export type MarkFigure = (typeof MARK_FIGURES)[number];
+
+export interface DemoMark {
+  key: ChoiceKey;
+  playerId: number;
+  name: string;
+  figures: Record<MarkFigure, number>;
+  /** What only he does for his side, when the data shows it: the cost of taking him away. */
+  claim?: { kind: 'scorer' | 'creator' | 'winner'; value: number; of?: number };
+}
+
+export const PLANS = ['press', 'backs', 'corners'] as const;
+export type PlanId = (typeof PLANS)[number];
+
+export interface DemoPlan {
+  key: ChoiceKey;
+  id: PlanId;
+  facts: DemoFacts;
+  /** The one whose evidence is strongest, which is said once all three are turned over. */
+  strongest?: boolean;
 }
 
 /** The one picked, and the man he is to replace. */
@@ -65,6 +125,8 @@ export interface DemoScript {
   route: DemoRoute;
   stops: DemoStop[];
   candidates?: DemoCandidate[];
+  marks?: DemoMark[];
+  plans?: DemoPlan[];
   /** How much the data holds, for the opening card. */
   season?: { matches: number; players: number };
   /** The site's public address; without one nothing can be posted to another site. */

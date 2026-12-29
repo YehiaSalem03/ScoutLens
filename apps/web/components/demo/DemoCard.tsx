@@ -4,9 +4,10 @@
  * The demo card: a non-modal dialog in the corner that says why the thing on screen matters. It
  * takes the visitor from page to page, waits for each stop's `data-demo` element, lights it up and
  * keeps itself off it. On a stop with a button the visitor presses it, asks the card to, or waits
- * and has it pressed. The shortlist, the blind pick, the head to head and full time are all in the
- * card, which takes the middle of the screen for them. The page stays usable throughout, and "Look
- * around" folds the card into a pill so the visitor can use the whole site and come back.
+ * and has it pressed. The shortlist, the pick, the man to mark, the plans, a head to head, the
+ * question for Scout Desk and full time are all in the card, which takes the middle of the screen
+ * for them. The page stays usable throughout, and "Look around" folds the card into a pill so the
+ * visitor can use the whole site and come back.
  */
 import { Volume2, VolumeX, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -26,6 +27,7 @@ import { playSound, roar, setSound, soundOn, unlockSound } from '@/lib/demo/soun
 import { demoStrings as S } from '@/lib/strings-demo';
 import {
   callBetter,
+  choosePlan,
   closeDemo,
   getDemo,
   goTo,
@@ -36,16 +38,19 @@ import {
   updateDemo,
   type DemoState,
 } from './demo-store';
+import { AskPanel } from './AskPanel';
 import { DemoSpotlight } from './DemoSpotlight';
-import { FullTime, shownCandidate } from './FullTime';
+import { FullTime, shownCandidate, shownPlan } from './FullTime';
 import { GhostCursor } from './GhostCursor';
-import { GuessResult, GuessSlider } from './GuessPanel';
-import { HeadToHead } from './HeadToHead';
-import { bringIntoView, focusHeading, marked, resetCard, tap } from './page-elements';
+import { GuessResult, GuessSlider, XG_WORDS } from './GuessPanel';
+import { HeadToHead, menDuel, teamDuel } from './HeadToHead';
+import { MarkPanel } from './MarkPanel';
+import { bringIntoView, focusHeading, marked, onPage, resetCard, tap } from './page-elements';
 import { PickPanel } from './PickPanel';
+import { PlanPanel } from './PlanPanel';
 import { RealLife } from './RealLife';
 import { ShortlistPanel } from './ShortlistPanel';
-import { pathOf, stopPaths } from './types';
+import { pathOf, stopPaths, type DemoFacts, type DemoStop } from './types';
 import { useMoveSound } from './useMoveSound';
 import { useIdle, useStopView } from './useStop';
 
@@ -53,6 +58,16 @@ import { useIdle, useStopView } from './useStop';
 export const STALL_MS = 8000;
 /** A change shorter than this (a page that was already there) is not read out. */
 const SETTLE_MS = 100;
+/** The stops that are all in the card. */
+const STAGES: ReadonlySet<DemoStop['act']> = new Set([
+  'shortlist',
+  'pick',
+  'mark',
+  'plan',
+  'met',
+  'ask',
+  'finish',
+]);
 
 export function DemoCard({ demo }: { demo: DemoState }) {
   return demo.folded ? <DemoPill demo={demo} /> : <OpenCard demo={demo} />;
@@ -124,12 +139,18 @@ function OpenCard({ demo }: { demo: DemoState }) {
   const landed = stop.lands === pathname;
   const key = `${index}:${stop.id}`;
   /** The stop is all in the card. */
-  const stage =
-    stop.act === 'shortlist' || stop.act === 'pick' || stop.act === 'met' || stop.act === 'finish';
-  const unpicked = stop.act === 'pick' && !demo.pick;
+  const stage = STAGES.has(stop.act);
   const uncalled = stop.act === 'met' && !demo.better;
+  const asked = stop.act === 'ask' && done.includes(stop.id);
   /** The stop waits for an answer in the card, so there is no Next yet. */
-  const unanswered = unpicked || uncalled;
+  const unanswered =
+    uncalled ||
+    (stop.act === 'pick' && !demo.pick) ||
+    (stop.act === 'mark' && !demo.mark) ||
+    (stop.act === 'plan' && !demo.plan) ||
+    (stop.act === 'ask' && !asked);
+  /** A choice made in the card has been made, so what follows from it can be said. */
+  const answered = stage && !unanswered && ['mark', 'plan', 'ask'].includes(stop.act);
   const sifted = demo.sifted ?? 0;
   const unsifted = stop.act === 'shortlist' && sifted < 3;
 
@@ -161,7 +182,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
     // pick is even known until someone is picked.
     if (!next || (to > index && (unanswered || unsifted))) return;
     select(to);
-    if (pathOf(next.href) === pathname && requested.current.size === 0) return;
+    if (onPage(next.href, pathname) && requested.current.size === 0) return;
     go(next.href);
   }
 
@@ -248,8 +269,10 @@ function OpenCard({ demo }: { demo: DemoState }) {
   const again = stop.act === 'read' || (stop.tabs === true && done.includes(stop.id));
   useEffect(() => {
     if (!again) return;
+    const off = (el: HTMLElement) =>
+      el.getAttribute('aria-selected') === 'false' || el.getAttribute('aria-pressed') === 'false';
     if (opener) tap(opener);
-    else if (press && press.getAttribute('aria-selected') === 'false') tap(press);
+    else if (press && off(press)) tap(press);
   }, [again, opener, press]);
 
   // The cursor, which presses for the visitor.
@@ -268,24 +291,34 @@ function OpenCard({ demo }: { demo: DemoState }) {
   }, [key, press, waiting]);
   useIdle(toPress && !flying ? `${key}:${opener ? 'open' : 'press'}` : null, help);
 
-  // The xG guess: asked once the move has played, and the page does not give it away before.
-  const [slider, setSlider] = useState(50);
+  // A guess: a move's xG is asked once it has played, a season's points at once. Either way the
+  // page does not give the answer away before.
+  const range = stop.slider ?? { min: 1, max: 99, start: 50, answer: Number(stop.facts['xg']) };
+  const guessWords = stop.slider ? S.points : XG_WORDS;
+  const [slid, setSlider] = useState<number | null>(null);
+  const slider = slid ?? range.start;
   const guessing = stop.act === 'guess' && demo.guess === undefined;
-  const asking = guessing && isDone;
+  const asking = guessing && (isDone || !hasButton);
+  const moving = stop.press === 'play-move';
   /** The move is running. */
-  const playing = stop.act === 'guess' && wasPressed && !isDone;
-  // While the move runs, and once another stop's button has done its work, a phone gives the room
-  // to the page: the words have been read.
-  const compact = playing || (stop.act === 'press' && isDone) || (stop.act === 'met' && !uncalled);
+  const playing = moving && wasPressed && !isDone;
+  // While a move runs, and once a stop has done what it asked, a phone gives the room to the page
+  // or to the answer: the words have been read.
+  const compact =
+    playing ||
+    (stop.act === 'press' && isDone && !stop.tells) ||
+    (stop.act === 'met' && !uncalled) ||
+    answered;
+  const hidden = stop.slider ? 'data-demo-hide-xpts' : 'data-demo-hide-xg';
   useEffect(() => {
     if (!guessing) return;
-    document.documentElement.setAttribute('data-demo-hide-xg', '');
-    return () => document.documentElement.removeAttribute('data-demo-hide-xg');
-  }, [guessing]);
+    document.documentElement.setAttribute(hidden, '');
+    return () => document.documentElement.removeAttribute(hidden);
+  }, [guessing, hidden]);
 
   // A move is followed with sound, and full time gets its roar. Any click may be the one that lets
   // sound start, and the page's own Play is one of them.
-  useMoveSound(stop.act === 'guess' ? target : null);
+  useMoveSound(moving ? target : null);
   useEffect(() => {
     if (stop.act === 'finish') roar();
   }, [stop.act]);
@@ -336,18 +369,24 @@ function OpenCard({ demo }: { demo: DemoState }) {
 
   useClearance(cardElement);
 
-  const viewed = stop.act === 'finish' ? shownCandidate(demo) : undefined;
+  // Full time is about whoever, or whichever plan, its switch is on.
+  const viewed = over ? shownCandidate(demo) : undefined;
+  const plan = over ? shownPlan(demo) : undefined;
+  const about: DemoFacts = {};
+  if (plan) about['plan'] = S.plans[plan.id].title;
+  else if (viewed) about['pick'] = viewed.name;
+  if (plan ? plan.key !== demo.plan : viewed && viewed.key !== demo.pick) about['whatIf'] = 1;
+  // The scout's facts already name the pick: only another one's name takes its place.
   const words = S.stop(
-    viewed && viewed.key !== demo.pick
-      ? { id: stop.id, facts: { ...stop.facts, pick: viewed.name, whatIf: 1 } }
-      : stop,
+    about['whatIf'] || plan ? { id: stop.id, facts: { ...stop.facts, ...about } } : stop,
   );
   const route = S.routes[script.route];
   const progress = S.progress(index + 1, stops.length);
   const title = phase === 'ready' ? words.title : words.opening;
   const body =
     phase === 'ready'
-      ? ((isDone || (stop.act === 'shortlist' && !unsifted)) && words.after) || words.body
+      ? ((isDone || answered || (stop.act === 'shortlist' && !unsifted)) && words.after) ||
+        words.body
       : phase === 'stalled'
         ? last
           ? S.stalledLast
@@ -371,19 +410,21 @@ function OpenCard({ demo }: { demo: DemoState }) {
   // time, where writing to us is the one. Pressed but still at work, going on is allowed, not urged.
   const urged = !helping && stop.act !== 'finish' && (!hasButton || isDone || phase === 'stalled');
   // Once the stop has been read and done, the page is worth a look of its own.
-  const canLook =
-    stop.act === 'met'
-      ? !uncalled
-      : !stage && phase === 'ready' && (!hasButton || isDone) && !lockIn;
+  const below = stop.act === 'met' || stop.act === 'ask';
+  const canLook = below
+    ? !unanswered
+    : !stage && phase === 'ready' && (!hasButton || isDone) && !lockIn;
   const explores = canLook || (stop.act === 'shortlist' && !unsifted);
   const search = stops.find((s) => s.act === 'shortlist')?.facts['search'] as string | undefined;
   const real = stop.facts['real'] as RealLifeId | undefined;
-  const xg = Number(stop.facts['xg']);
+  const duel = stop.duel ? menDuel(stop.duel) : stop.teams ? teamDuel(stop.teams) : null;
+  /** After a choice made in the card: the button just pressed is done with, so go on to Next. */
+  const focusNext = () => requestAnimationFrame(() => nextRef.current?.focus());
 
   function sift(): void {
     setSifted(sifted + 1);
     // Once the last is on, going on is all there is to do.
-    if (sifted === 2) requestAnimationFrame(() => nextRef.current?.focus());
+    if (sifted === 2) focusNext();
   }
   const setSifted = (n: number) => updateDemo({ sifted: n });
 
@@ -520,11 +561,13 @@ function OpenCard({ demo }: { demo: DemoState }) {
             {body}
           </DialogDescription>
           {phase === 'ready' && real && <RealLife id={real} />}
-          {lockIn && <GuessSlider value={slider} onChange={setSlider} />}
-          {stop.act === 'guess' && demo.guess !== undefined && (
-            <GuessResult guess={demo.guess} xg={xg} scorer={stop.facts['scorer']!} />
+          {lockIn && (
+            <GuessSlider value={slider} onChange={setSlider} range={range} words={guessWords} />
           )}
-          {explores && stop.act !== 'met' && words.explore && (
+          {stop.act === 'guess' && demo.guess !== undefined && (
+            <GuessResult guess={demo.guess} range={range} words={guessWords} facts={stop.facts} />
+          )}
+          {explores && !below && words.explore && (
             <p className="text-sm text-chalk-2">{words.explore}</p>
           )}
           {stop.act === 'shortlist' && (
@@ -539,24 +582,58 @@ function OpenCard({ demo }: { demo: DemoState }) {
                 playSound('turn');
                 pickPlayer(key);
                 // The button just pressed is turned away: go on to the next one.
-                requestAnimationFrame(() => nextRef.current?.focus());
+                focusNext();
               }}
             />
           )}
-          {stop.act === 'met' && stop.duel && (
+          {stop.act === 'mark' && script.marks && (
+            <MarkPanel
+              marks={script.marks}
+              chosen={demo.mark}
+              onMark={(key) => {
+                playSound('turn');
+                const first = !demo.mark;
+                updateDemo({ mark: key });
+                if (first) focusNext();
+              }}
+            />
+          )}
+          {stop.act === 'plan' && script.plans && (
+            <PlanPanel
+              plans={script.plans}
+              chosen={demo.plan}
+              onChoose={(key) => {
+                playSound('turn');
+                choosePlan(key);
+                focusNext();
+              }}
+            />
+          )}
+          {stop.act === 'met' && duel && (
             <HeadToHead
               facts={stop.facts}
-              duel={stop.duel}
+              view={duel}
               called={demo.better}
               onCall={(side) => {
                 playSound('turn');
                 callBetter(side);
                 // Next has only now been drawn.
-                requestAnimationFrame(() => nextRef.current?.focus());
+                focusNext();
               }}
             />
           )}
-          {explores && stop.act === 'met' && words.explore && (
+          {stop.act === 'ask' && (
+            <AskPanel
+              key={key}
+              teamId={Number(stop.facts['teamId'])}
+              asked={asked}
+              onAsk={() => {
+                markDone(stop.id);
+                focusNext();
+              }}
+            />
+          )}
+          {explores && below && words.explore && (
             <p className="text-sm text-chalk-2">{words.explore}</p>
           )}
           {over && <FullTime demo={demo} />}

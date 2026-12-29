@@ -1,29 +1,52 @@
 'use client';
 
-/** Guess the xG: a slider until the answer is locked in, then the guess drawn beside the truth. */
+/**
+ * A guess: a slider until the answer is locked in, then the guess drawn beside the truth. A move's
+ * xG, or the points a season's chances were worth.
+ */
 import { demoStrings as S } from '@/lib/strings-demo';
+import type { DemoFacts, GuessRange } from './types';
 
 const G = S.guess;
+
+export interface GuessWords {
+  label: string;
+  value: (n: number) => string;
+  yours: (n: number) => string;
+  real: (n: number) => string;
+  verdict: (guess: number, answer: number, facts: DemoFacts) => string;
+}
+
+export const XG_WORDS: GuessWords = {
+  ...G,
+  verdict: (guess, xg, facts) => G.verdict(guess, xg, facts['scorer']!),
+};
 
 export function GuessSlider({
   value,
   onChange,
+  range,
+  words,
 }: {
   value: number;
   onChange: (value: number) => void;
+  range: GuessRange;
+  words: GuessWords;
 }) {
   return (
     <label className="block space-y-1">
       <span className="flex items-baseline justify-between gap-3">
-        <span className="text-sm text-chalk-2">{G.label}</span>
-        <span className="type-display num text-3xl leading-none text-chalk">{G.value(value)}</span>
+        <span className="text-sm text-chalk-2">{words.label}</span>
+        <span className="type-display num text-3xl leading-none whitespace-nowrap text-chalk">
+          {words.value(value)}
+        </span>
       </span>
       <input
         type="range"
-        min={1}
-        max={99}
+        min={range.min}
+        max={range.max}
         value={value}
-        aria-valuetext={G.value(value)}
+        aria-valuetext={words.value(value)}
         onChange={(e) => onChange(Number(e.target.value))}
         className="h-11 w-full accent-(--handle)"
       />
@@ -31,7 +54,7 @@ export function GuessSlider({
   );
 }
 
-/** A magnet on the 0 to 100 line; `below` keeps the two words apart when the figures are close. */
+/** A magnet on the line, `at` per cent along; `below` keeps the two words apart when close. */
 function Mark({
   at,
   label,
@@ -57,24 +80,31 @@ function Mark({
 
 export function GuessResult({
   guess,
-  xg,
-  scorer,
+  range,
+  words,
+  facts,
 }: {
   guess: number;
-  xg: number;
-  scorer: string | number;
+  range: GuessRange;
+  words: GuessWords;
+  facts: DemoFacts;
 }) {
+  const { answer, min, max } = range;
+  // The xG's line runs from nought to a hundred; another line from end to end of its slider.
+  const floor = min === 1 ? 0 : min;
+  const ceiling = max === 99 && min === 1 ? 100 : max;
+  const at = (value: number) => ((value - floor) / (ceiling - floor)) * 100;
   return (
     <div data-testid="guess-result" className="space-y-2">
       <div aria-hidden="true" className="relative mx-2 h-16">
         <span className="absolute inset-x-0 top-1/2 h-0.5 bg-line-strong" />
-        <Mark at={guess} label={G.yours(guess)} tone="bg-magnet-blue" />
-        <Mark at={xg} label={G.real(xg)} tone="bg-magnet-red" below />
+        <Mark at={at(guess)} label={words.yours(guess)} tone="bg-magnet-blue" />
+        <Mark at={at(answer)} label={words.real(answer)} tone="bg-magnet-red" below />
       </div>
       <p className="sr-only">
-        {G.yours(guess)}. {G.real(xg)}.
+        {words.yours(guess)}. {words.real(answer)}.
       </p>
-      <p className="text-base text-chalk">{G.verdict(guess, xg, scorer)}</p>
+      <p className="text-base text-chalk">{words.verdict(guess, answer, facts)}</p>
     </div>
   );
 }

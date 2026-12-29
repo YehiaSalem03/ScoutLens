@@ -17,7 +17,11 @@ export function HeadlineFigure({ card }: { card: Card }) {
   const arrow =
     direction === 'left_on_table' ? '▼' : direction === 'ahead_of_expectation' ? '▲' : '';
   return (
-    <div data-testid="headline-figure" className="relative space-y-2 border-y-2 border-line py-4">
+    <div
+      data-testid="headline-figure"
+      data-demo-xpts=""
+      className="relative space-y-2 border-y-2 border-line py-4"
+    >
       <HeadlineRing />
       <p className="text-base text-chalk-2">{strings.teams.columns.left}</p>
       <p className="type-display num text-5xl leading-none md:text-6xl">

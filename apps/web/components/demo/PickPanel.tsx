@@ -1,12 +1,10 @@
 'use client';
 
-/**
- * The blind pick: three cards of numbers. Choosing one turns all three over to show who they were.
- * The back of a card is not in the page until then.
- */
+/** The blind pick: three cards of numbers. Choosing one turns all three over to show who they were. */
 import { cn } from '@/components/ui/cn';
 import { buttonClass } from '@/components/ui/Button';
 import { demoStrings as S } from '@/lib/strings-demo';
+import { FlipCards } from './FlipCards';
 import type { DemoCandidate } from './types';
 
 const P = S.pick;
@@ -95,36 +93,18 @@ export function PickPanel({
   onSearch?: () => void;
 }) {
   const chosen = candidates.find((c) => c.key === picked);
-  const face =
-    'demo-face flex flex-col gap-3 rounded-board border-2 bg-slate-2 p-1.5 text-center sm:p-3';
   return (
     <div className="space-y-2">
-      <ul className="grid grid-cols-3 gap-2 sm:gap-3">
-        {candidates.map((c) => (
-          <li key={c.key} data-testid={`pick-${c.key}`} className="demo-flip">
-            <div className="demo-flip-inner" data-turned={picked ? '' : undefined}>
-              <div
-                className={cn(face, 'border-line-strong')}
-                inert={!!picked}
-                aria-hidden={!!picked}
-              >
-                <Front candidate={c} onPick={onPick} />
-              </div>
-              {picked && (
-                <div
-                  className={cn(
-                    face,
-                    'demo-face-back',
-                    c.key === picked ? 'border-(--handle)' : 'border-line-strong',
-                  )}
-                >
-                  <Back candidate={c} chosen={c.key === picked} />
-                </div>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
+      <FlipCards
+        testid="pick"
+        className="grid-cols-3"
+        chosen={picked}
+        cards={candidates.map((c) => ({
+          key: c.key,
+          front: <Front candidate={c} onPick={onPick} />,
+          back: () => <Back candidate={c} chosen={c.key === picked} />,
+        }))}
+      />
       <p className="text-sm text-chalk-2">{P.scale}</p>
       {chosen && search && (
         <p className="text-sm">

@@ -10,11 +10,14 @@ const result: Result = {
   query: { route: 'scout', pick: 'A', guess: 30 },
   job: 'Scout',
   title: 'Find the next one',
-  target: 'Holder',
+  heading: S.result.picked('Holder'),
   name: 'Ned Newman',
-  team: 'Town',
+  sub: S.result.team('Town'),
   figures: [{ label: 'Rating', value: '71' }],
-  xg: 8,
+  guess: { label: S.result.guess(8), value: '30%' },
+  shared: 'Scout’s pick: Ned Newman',
+  description: 'A blind pick.',
+  alt: 'Result card.',
 };
 const draw = (r: Result) =>
   renderToStaticMarkup(<ResultImage r={r} logo="data:image/png;base64,AAAA" />);
@@ -29,8 +32,8 @@ describe('the result card', () => {
   });
 
   it('leaves the guess off when there was none', () => {
-    expect(draw({ ...result, query: { route: 'scout', pick: 'A' } })).not.toContain(
-      S.result.guess(8),
-    );
+    const unguessed = { ...result };
+    delete unguessed.guess;
+    expect(draw(unguessed)).not.toContain(S.result.guess(8));
   });
 });

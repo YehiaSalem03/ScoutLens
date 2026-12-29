@@ -31,7 +31,7 @@ export function StyleRanks({ card }: { card: Card }) {
   const sp = card.kpis.find((k) => k.id === 'set_piece_xg_share');
   const share = num(sp?.value);
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" data-demo="team-style">
       <PercentileBarsVisual
         card={card}
         rank

@@ -1,41 +1,178 @@
 /**
- * The day the two met: the visitor says who had the better game, then their figures from that match
- * fill in row by row and the match rating settles it. The same rows for every pick.
+ * Two sides facing each other over one match: the visitor makes a call, then their figures fill in
+ * row by row and one of them settles it. Two men on the day they met, or two teams. The same rows
+ * whoever they are.
  */
 import type { CSSProperties } from 'react';
 import { cn } from '@/components/ui/cn';
 import { initialsOf } from '@/components/ui/MagnetToken';
 import { demoStrings as S } from '@/lib/strings-demo';
-import { DUEL_FIGURES, type DemoStop, type DuelFigure, type DuelSide, type Dueller } from './types';
+import {
+  DUEL_FIGURES,
+  TEAM_FIGURES,
+  type DemoStop,
+  type DuelFigure,
+  type DuelSide,
+  type DuelTeam,
+  type Dueller,
+  type TeamFigure,
+} from './types';
 
 const M = S.met;
 /** Minutes apart from which the two played clearly different matches. */
 const LONGER = 15;
 
-const written = (figure: DuelFigure, value: number) =>
-  figure === 'rating' ? value.toFixed(2) : figure === 'passPct' ? `${value}%` : String(value);
+/** When a row, or what follows the last one, comes in. */
+export const turn = (row: number) => ({ '--row': row }) as CSSProperties;
 
-/** A bar's length in per cent: against the scale's top where there is one, else the higher of two. */
-function length(figure: DuelFigure, value: number, other: number): number {
-  const top = figure === 'rating' ? 10 : figure === 'passPct' ? 100 : Math.max(value, other);
-  return top > 0 ? (value / top) * 100 : 0;
+type Both<T> = Record<DuelSide, T>;
+
+interface DuelRow {
+  key: string;
+  label: string;
+  values: Both<number>;
+  written: Both<string>;
+  /** Each bar's length, in per cent. */
+  lengths: Both<number>;
 }
 
-/** When a row, or what follows the last one, comes in. */
-const turn = (row: number) => ({ '--row': row }) as CSSProperties;
+/** What a head to head shows. The side called `pick` stands on the left. */
+export interface DuelView {
+  group: string;
+  figures: string;
+  choose: string;
+  call: string;
+  sides: Both<{ name: string; lines?: readonly [string, string] }>;
+  rows: readonly DuelRow[];
+  verdict: (called: DuelSide) => string;
+}
 
-function Player({
+/** A bar against the scale's top where there is one, else against the higher of the two. */
+function row(
+  key: string,
+  label: string,
+  values: Both<number>,
+  write: (value: number) => string,
+  top = Math.max(values.pick, values.target),
+): DuelRow {
+  const length = (value: number) => (top > 0 ? (value / top) * 100 : 0);
+  return {
+    key,
+    label,
+    values,
+    written: { pick: write(values.pick), target: write(values.target) },
+    lengths: { pick: length(values.pick), target: length(values.target) },
+  };
+}
+
+const rating = (value: number) => value.toFixed(2);
+const percent = (value: number) => `${value}%`;
+
+const MAN: Partial<Record<DuelFigure, { write: (v: number) => string; top: number }>> = {
+  rating: { write: rating, top: 10 },
+  passPct: { write: percent, top: 100 },
+};
+
+function ratingVerdict(duel: Both<Dueller>, called: DuelSide): string {
+  const { pick, target } = duel;
+  const [a, b] = [rating(pick.figures.rating), rating(target.figures.rating)];
+  const better: DuelSide = pick.figures.rating > target.figures.rating ? 'pick' : 'target';
+  const settled =
+    a === b
+      ? M.level(a)
+      : M.verdict(
+          called === better,
+          duel[better].name,
+          better === 'pick' ? a : b,
+          better === 'pick' ? b : a,
+        );
+  if (Math.abs(pick.minutes - target.minutes) < LONGER) return settled;
+  const [more, fewer] = pick.minutes > target.minutes ? [pick, target] : [target, pick];
+  return `${settled} ${M.longer(more.name, more.minutes, fewer.minutes)}`;
+}
+
+/** The day two men met: the match rating settles who had the better game. */
+export function menDuel(duel: Both<Dueller>): DuelView {
+  const man = ({ name, team, minutes }: Dueller) => ({
+    name,
+    lines: [team, M.minutes(minutes)] as const,
+  });
+  return {
+    group: M.group,
+    figures: M.figures,
+    choose: M.choose,
+    call: M.call,
+    sides: { pick: man(duel.pick), target: man(duel.target) },
+    rows: DUEL_FIGURES.map((figure) =>
+      row(
+        figure,
+        M.rows[figure],
+        { pick: duel.pick.figures[figure], target: duel.target.figures[figure] },
+        MAN[figure]?.write ?? String,
+        MAN[figure]?.top,
+      ),
+    ),
+    verdict: (called) => ratingVerdict(duel, called),
+  };
+}
+
+const H = S.how;
+
+const TEAM: Partial<Record<TeamFigure, { write: (v: number) => string; top?: number }>> = {
+  possession: { write: percent, top: 100 },
+  xg: { write: rating },
+  passPct: { write: percent, top: 100 },
+};
+
+function chancesVerdict(duel: Both<DuelTeam>, called: DuelSide): string {
+  const better: DuelSide = duel.pick.figures.xg >= duel.target.figures.xg ? 'pick' : 'target';
+  const best = duel[better];
+  const other = duel[better === 'pick' ? 'target' : 'pick'];
+  const say = best.figures.xg >= 2 * other.figures.xg ? H.verdict : H.closer;
+  const settled = say(
+    called === better,
+    best.name,
+    rating(best.figures.xg),
+    rating(other.figures.xg),
+  );
+  const short = [duel.pick, duel.target].filter((side) => side.reds > 0);
+  return [settled, ...short.map((side) => H.tenMen(side.name))].join(' ');
+}
+
+/** One match, team against team: expected goals settle who had the better chances. */
+export function teamDuel(duel: Both<DuelTeam>): DuelView {
+  return {
+    group: H.group,
+    figures: H.figures,
+    choose: H.choose,
+    call: H.call,
+    sides: { pick: { name: duel.pick.name }, target: { name: duel.target.name } },
+    rows: TEAM_FIGURES.map((figure) =>
+      row(
+        figure,
+        H.rows[figure],
+        { pick: duel.pick.figures[figure], target: duel.target.figures[figure] },
+        TEAM[figure]?.write ?? String,
+        TEAM[figure]?.top,
+      ),
+    ),
+    verdict: (called) => chancesVerdict(duel, called),
+  };
+}
+
+function Side({
   side,
-  dueller,
+  view,
   called,
   onCall,
 }: {
   side: DuelSide;
-  dueller: Dueller;
+  view: DuelView;
   called: DuelSide | undefined;
   onCall: (side: DuelSide) => void;
 }) {
   const left = side === 'pick';
+  const { name, lines } = view.sides[side];
   return (
     <button
       type="button"
@@ -60,55 +197,38 @@ function Player({
           left ? 'bg-magnet-red' : 'bg-magnet-blue',
         )}
       >
-        {initialsOf(dueller.name)}
+        {initialsOf(name)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="type-display block text-base leading-tight text-chalk">
-          {dueller.name}
-        </span>
-        <span className="block text-sm text-chalk-2">
-          {dueller.team}
-          <span className="max-sm:hidden"> · </span>
-          <span className="whitespace-nowrap max-sm:block">{M.minutes(dueller.minutes)}</span>
-        </span>
+        <span className="type-display block text-base leading-tight text-chalk">{name}</span>
+        {lines && (
+          <span className="block text-sm text-chalk-2">
+            {lines[0]}
+            <span className="max-sm:hidden"> · </span>
+            <span className="whitespace-nowrap max-sm:block">{lines[1]}</span>
+          </span>
+        )}
         {(called === undefined || called === side) && (
-          <span className="block text-sm font-bold text-chalk">{called ? M.call : M.choose}</span>
+          <span className="block text-sm font-bold text-chalk">
+            {called ? view.call : view.choose}
+          </span>
         )}
       </span>
     </button>
   );
 }
 
-function verdict(duel: Record<DuelSide, Dueller>, called: DuelSide): string {
-  const { pick, target } = duel;
-  const [a, b] = [pick.figures.rating.toFixed(2), target.figures.rating.toFixed(2)];
-  const better: DuelSide = pick.figures.rating > target.figures.rating ? 'pick' : 'target';
-  const settled =
-    a === b
-      ? M.level(a)
-      : M.verdict(
-          called === better,
-          duel[better].name,
-          better === 'pick' ? a : b,
-          better === 'pick' ? b : a,
-        );
-  if (Math.abs(pick.minutes - target.minutes) < LONGER) return settled;
-  const [more, fewer] = pick.minutes > target.minutes ? [pick, target] : [target, pick];
-  return `${settled} ${M.longer(more.name, more.minutes, fewer.minutes)}`;
-}
-
 export function HeadToHead({
   facts,
-  duel,
+  view,
   called,
   onCall,
 }: {
   facts: DemoStop['facts'];
-  duel: Record<DuelSide, Dueller>;
+  view: DuelView;
   called: DuelSide | undefined;
   onCall: (side: DuelSide) => void;
 }) {
-  const { pick, target } = duel;
   return (
     <div className="space-y-2 sm:space-y-3">
       <div className="text-center">
@@ -121,20 +241,20 @@ export function HeadToHead({
           <span className="text-left">{facts['away']}</span>
         </p>
       </div>
-      <div role="group" aria-label={M.group} className="grid grid-cols-2 gap-2 sm:gap-3">
-        <Player side="pick" dueller={pick} called={called} onCall={onCall} />
-        <Player side="target" dueller={target} called={called} onCall={onCall} />
+      <div role="group" aria-label={view.group} className="grid grid-cols-2 gap-2 sm:gap-3">
+        <Side side="pick" view={view} called={called} onCall={onCall} />
+        <Side side="target" view={view} called={called} onCall={onCall} />
       </div>
-      <ul aria-label={M.figures} className="space-y-1 sm:space-y-2">
-        {DUEL_FIGURES.map((figure, row) => (
-          <Row key={figure} figure={figure} row={row} duel={duel} shown={called !== undefined} />
+      <ul aria-label={view.figures} className="space-y-1 sm:space-y-2">
+        {view.rows.map((r, i) => (
+          <Row key={r.key} row={r} at={i} view={view} shown={called !== undefined} />
         ))}
       </ul>
       {/* Read out once, when the call is made; on screen it follows the last row. */}
       <p role="status" className="min-h-12 text-center text-sm text-chalk sm:min-h-10">
         {called && (
-          <span className="demo-duel-late block" style={turn(DUEL_FIGURES.length)}>
-            {verdict(duel, called)}
+          <span className="demo-duel-late block" style={turn(view.rows.length)}>
+            {view.verdict(called)}
           </span>
         )}
       </p>
@@ -144,45 +264,43 @@ export function HeadToHead({
 
 /** One figure: both numbers, and a bar for each growing out from the label between them. */
 function Row({
-  figure,
-  row,
-  duel,
+  row: { label, values, written, lengths },
+  at,
+  view,
   shown,
 }: {
-  figure: DuelFigure;
-  row: number;
-  duel: Record<DuelSide, Dueller>;
+  row: DuelRow;
+  at: number;
+  view: DuelView;
   shown: boolean;
 }) {
-  const { pick, target } = duel;
-  const [a, b] = [pick.figures[figure], target.figures[figure]];
-  const label = M.rows[figure];
-  const number = (value: number, other: number, place: string) => (
+  const { pick, target } = view.sides;
+  const number = (side: DuelSide, other: DuelSide, place: string) => (
     <span
       aria-hidden="true"
-      style={turn(row)}
+      style={turn(at)}
       className={cn(
         'demo-duel-late num row-start-1 text-base',
         place,
-        value > other ? 'font-bold text-chalk' : 'text-chalk-2',
+        values[side] > values[other] ? 'font-bold text-chalk' : 'text-chalk-2',
       )}
     >
-      {shown ? written(figure, value) : ''}
+      {shown ? written[side] : ''}
     </span>
   );
-  const bar = (value: number, other: number, colour: string, place: string) => (
+  const bar = (side: DuelSide, other: DuelSide, colour: string, place: string) => (
     <span
       aria-hidden="true"
       className={cn('row-start-2 flex h-2 rounded-token bg-slate-2 sm:row-start-1 sm:h-2.5', place)}
     >
       {shown && (
         <span
-          style={{ ...turn(row), width: `${length(figure, value, other)}%` }}
+          style={{ ...turn(at), width: `${lengths[side]}%` }}
           // The better one bright, the other quiet; its number is bold as well.
           className={cn(
             'demo-duel-bar rounded-token',
             colour,
-            value < other && 'opacity-35',
+            values[side] < values[other] && 'opacity-35',
             place.includes('origin-right') ? 'origin-right' : 'origin-left',
           )}
         />
@@ -193,14 +311,14 @@ function Row({
     <li
       data-testid="duel-row"
       aria-label={
-        shown ? M.row(label, pick.name, written(figure, a), target.name, written(figure, b)) : label
+        shown ? M.row(label, pick.name, written.pick, target.name, written.target) : label
       }
       className="grid grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)_3rem] items-center gap-x-2 sm:grid-cols-[3rem_minmax(0,1fr)_13rem_minmax(0,1fr)_3rem]"
     >
-      {number(a, b, 'col-start-1')}
+      {number('pick', 'target', 'col-start-1')}
       {bar(
-        a,
-        b,
+        'pick',
+        'target',
         'bg-magnet-red',
         'col-span-2 col-start-1 origin-right justify-end sm:col-span-1 sm:col-start-2',
       )}
@@ -211,12 +329,12 @@ function Row({
         {label}
       </span>
       {bar(
-        b,
-        a,
+        'target',
+        'pick',
         'bg-magnet-blue',
         'col-span-2 col-start-3 origin-left sm:col-span-1 sm:col-start-4',
       )}
-      {number(b, a, 'col-start-4 text-right sm:col-start-5')}
+      {number('target', 'pick', 'col-start-4 text-right sm:col-start-5')}
     </li>
   );
 }

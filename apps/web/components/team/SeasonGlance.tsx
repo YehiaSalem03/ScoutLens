@@ -73,7 +73,12 @@ export function SeasonGlance({
 }) {
   const G = strings.teams.glance;
   return (
-    <section aria-labelledby="season-glance" data-testid="season-glance" className="space-y-2">
+    <section
+      aria-labelledby="season-glance"
+      data-testid="season-glance"
+      data-demo="team-season"
+      className="space-y-2"
+    >
       <div className="flex items-center justify-between gap-2">
         <h2 id="season-glance" className="text-lg">
           {G.title}

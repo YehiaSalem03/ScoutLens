@@ -41,6 +41,20 @@ export const HOLDING = 'MID6';
 
 export const LEICESTER = 22;
 
+/** The three the analyst can mark, by the letters a result's link uses. */
+export const MARKS = [
+  { key: 'A', playerId: PLAYERS.vardy },
+  { key: 'B', playerId: PLAYERS.mahrez },
+  { key: 'C', playerId: PLAYERS.kante },
+] as const;
+
+/** The analyst's three plans, by the same letters. */
+export const PLAN_KEYS = [
+  { key: 'A', id: 'press' },
+  { key: 'B', id: 'backs' },
+  { key: 'C', id: 'corners' },
+] as const;
+
 /** Moments of a match, as `/matches/<match>/replay?moment=<moment>` shows them. */
 export const MOMENTS = {
   /** Kanté intercepts van Dijk and Vardy scores. */

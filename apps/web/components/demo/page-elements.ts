@@ -1,4 +1,6 @@
 /** Finding a stop's elements on the page, and bringing them into view beside the card. */
+import { pathOf } from './types';
+
 const TOP_BAR = 56;
 const GAP = 8;
 
@@ -18,6 +20,17 @@ export function visible(selector: string): HTMLElement | null {
 export function marked(value: string): string {
   const [name, ...inside] = value.split(' ');
   return [`#content [data-demo="${name}"]`, ...inside].join(' ');
+}
+
+/**
+ * Whether a stop's page is the one in front. A team's tabs share a path, so a link that names a tab
+ * is only there when that tab is.
+ */
+export function onPage(href: string, pathname: string): boolean {
+  if (pathOf(href) !== pathname) return false;
+  const tab = new URLSearchParams(href.split('?')[1]).get('tab');
+  if (tab === null) return true;
+  return (new URLSearchParams(window.location.search).get('tab') ?? 'overview') === tab;
 }
 
 /** A click the way a hand makes it: tabs switch on mouse down, which `click()` alone does not send. */

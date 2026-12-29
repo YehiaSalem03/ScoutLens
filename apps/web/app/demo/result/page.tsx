@@ -17,8 +17,7 @@ async function read({ searchParams }: Props) {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const result = await read(props);
   if (!result) return {};
-  const title = S.result.shared(result.job, result.name);
-  const description = S.result.description(result.target);
+  const { shared: title, description } = result;
   const images = [{ url: `/demo/card?${resultQuery(result.query)}`, width: 1200, height: 630 }];
   return {
     title,
@@ -33,12 +32,12 @@ export default async function ResultPage(props: Props) {
   if (!result) notFound();
   return (
     <section className="mx-auto max-w-3xl space-y-4">
-      <h1 className="text-3xl">{S.result.shared(result.job, result.name)}</h1>
-      <p className="text-base text-chalk-2">{S.result.description(result.target)}</p>
+      <h1 className="text-3xl">{result.shared}</h1>
+      <p className="text-base text-chalk-2">{result.description}</p>
       {/* An image the server draws: nothing for next/image to resize. */}
       <img
         src={`/demo/card?${resultQuery(result.query)}`}
-        alt={S.result.alt(result.name, result.team, result.query.guess)}
+        alt={result.alt}
         width={1200}
         height={630}
         className="h-auto w-full rounded-board border-2 border-line-strong"

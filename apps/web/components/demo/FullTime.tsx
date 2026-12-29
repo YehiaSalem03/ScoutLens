@@ -1,10 +1,11 @@
 /**
- * Full time, about one of the three at a time: a switch between them, what really happened to him
- * and what ScoutLens had said of him beside his result card, and the way to get in touch. Turning
- * the switch changes all of it together.
+ * Full time, about one of three at a time: a switch between them, its story beside its result card,
+ * and the way to get in touch. Turning the switch changes all of it together. A scout's three are
+ * the players, with what really happened to each and what ScoutLens had said of him; an analyst's
+ * are the plans, with the figures behind each and what it warns.
  */
 import { shortName } from '@scoutlens/shared';
-import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { PORTFOLIO, whatsappLink } from '@/lib/contact';
@@ -15,13 +16,13 @@ import { copyLink } from '@/lib/share';
 import { demoStrings as S } from '@/lib/strings-demo';
 import { updateDemo, type DemoState } from './demo-store';
 import { SourceLink } from './RealLife';
-import type { DemoCandidate } from './types';
+import type { ChoiceKey, DemoCandidate, DemoMark, DemoPlan } from './types';
 
 const F = S.full;
 const action = 'min-h-11 justify-center';
 const heading = 'type-display text-base';
 const PANEL = 'demo-full-panel';
-const tabId = (key: DemoCandidate['key']) => `demo-full-tab-${key}`;
+const tabId = (key: ChoiceKey) => `demo-full-tab-${key}`;
 
 /** Who full time is about: the pick, unless the switch has been turned to another. */
 export function shownCandidate({ script, pick, viewing }: DemoState): DemoCandidate | undefined {
@@ -29,36 +30,55 @@ export function shownCandidate({ script, pick, viewing }: DemoState): DemoCandid
   return of(viewing) ?? of(pick) ?? script.candidates?.[0];
 }
 
+/** The plan full time is about: the chosen one, unless the switch has been turned to another. */
+export function shownPlan({ script, plan, viewing }: DemoState): DemoPlan | undefined {
+  const of = (key: ChoiceKey | undefined) => script.plans?.find((p) => p.key === key);
+  return of(viewing) ?? of(plan) ?? script.plans?.[0];
+}
+
+interface Option {
+  key: ChoiceKey;
+  label: string;
+  /** Left off on a phone, where a long name needs the room. */
+  tight?: boolean;
+  story: ReactNode;
+}
+
 /** The three as tabs: arrows move between them, and the one in front is the one in the tab order. */
 function Switch({
-  candidates,
+  options,
   shown,
-  pick,
+  chosen,
+  intro,
+  tag,
 }: {
-  candidates: readonly DemoCandidate[];
-  shown: DemoCandidate;
-  pick: DemoState['pick'];
+  options: readonly Option[];
+  shown: ChoiceKey;
+  /** The visitor's own, marked as such. */
+  chosen: ChoiceKey | undefined;
+  intro: string;
+  tag: string;
 }) {
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>): void {
-    const at = candidates.findIndex((c) => c.key === shown.key);
+    const at = options.findIndex((o) => o.key === shown);
     const to = {
       ArrowLeft: at - 1,
       ArrowRight: at + 1,
       Home: 0,
-      End: candidates.length - 1,
+      End: options.length - 1,
     }[e.key];
     if (to === undefined) return;
     // The card's arrows move between stops; here they move between the three.
     e.preventDefault();
     e.stopPropagation();
-    const next = candidates[(to + candidates.length) % candidates.length]!;
+    const next = options[(to + options.length) % options.length]!;
     updateDemo({ viewing: next.key });
     e.currentTarget.querySelector<HTMLElement>(`#${tabId(next.key)}`)?.focus();
   }
   return (
     <div className="flex flex-col gap-1 lg:flex-row lg:items-center lg:gap-4">
       <p id="demo-full-switch" className="text-sm text-chalk-2">
-        {F.others}
+        {intro}
       </p>
       <div
         role="tablist"
@@ -66,38 +86,85 @@ function Switch({
         onKeyDown={onKeyDown}
         className="grid flex-1 grid-cols-3 gap-1 rounded-board bg-slate-2 p-1"
       >
-        {candidates.map((c) => {
-          const on = c.key === shown.key;
+        {options.map((o) => {
+          const on = o.key === shown;
           return (
             <button
-              key={c.key}
-              id={tabId(c.key)}
+              key={o.key}
+              id={tabId(o.key)}
               type="button"
               role="tab"
               aria-selected={on}
               aria-controls={PANEL}
               tabIndex={on ? 0 : -1}
-              onClick={() => updateDemo({ viewing: c.key })}
-              // On a phone "your pick" goes under the name, so no name is broken up.
+              onClick={() => updateDemo({ viewing: o.key })}
+              // On a phone the tag goes under the name, so no name is broken up.
               className={cn(
                 'flex min-h-11 min-w-0 flex-col items-center justify-center rounded-ctl px-1 py-1 text-base font-semibold sm:flex-row sm:gap-1',
                 on ? 'bg-chalk text-slate' : 'text-chalk hover:bg-slate',
               )}
             >
               <span className="flex items-baseline gap-1.5">
-                <span aria-hidden="true" className="num text-sm">
-                  {c.key}
+                <span aria-hidden="true" className={cn('num text-sm', o.tight && 'max-sm:hidden')}>
+                  {o.key}
                 </span>
                 <span>
-                  {shortName({ name: c.name })}
-                  {c.key === pick && <span className="max-sm:sr-only">,</span>}
+                  {o.label}
+                  {o.key === chosen && <span className="max-sm:sr-only">,</span>}
                 </span>
               </span>
-              {c.key === pick && <span className="text-sm font-normal">{F.yourPickTag}</span>}
+              {o.key === chosen && <span className="text-sm font-normal">{tag}</span>}
             </button>
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** Three figures, loud. */
+function Loud({ figures }: { figures: readonly { value: string; label: string }[] }) {
+  return (
+    <dl className="grid grid-cols-3 gap-3">
+      {figures.map((f) => (
+        <div key={f.label} className="flex flex-col-reverse justify-end">
+          <dt className="text-sm text-chalk-2">{f.label}</dt>
+          <dd className="type-display num text-2xl whitespace-nowrap text-chalk">{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Short lines, each under its own name. */
+function Told({ lines }: { lines: readonly (readonly [string, string])[] }) {
+  return (
+    <dl data-testid="told" className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-3 text-sm">
+      {lines.map(([label, text]) => (
+        <div key={label} className="contents">
+          <dt className="text-chalk-2">{label}</dt>
+          <dd className="text-chalk">{text}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** One plan: how strong it is, the figures behind it, what to do and what could go wrong. */
+function PlanStory({ plan, man }: { plan: DemoPlan; man: DemoMark | undefined }) {
+  const words = S.plans[plan.id];
+  return (
+    <div className="space-y-3">
+      <h3 className="type-display text-2xl">{words.verdict}</h3>
+      <Loud figures={words.numbers(plan.facts)} />
+      <p className="text-base text-chalk">{words.advice}</p>
+      <Told
+        lines={[
+          [S.plan.warns, words.warns(plan.facts)],
+          [F.sure, words.sure(plan.facts)],
+        ]}
+      />
+      {man && <p className="text-base font-semibold text-chalk">{F.marked(man.name)}</p>}
     </div>
   );
 }
@@ -114,16 +181,7 @@ function Story({ candidate, picked }: { candidate: DemoCandidate; picked: boolea
           {picked && candidate.playerId === PLAYERS.gueye && (
             <p className="text-base font-semibold text-chalk">{F.youAgreed}</p>
           )}
-          <dl className="grid grid-cols-3 gap-3">
-            {after.figures.map((f) => (
-              <div key={f.label} className="flex flex-col-reverse justify-end">
-                <dt className="text-sm text-chalk-2">{f.label}</dt>
-                <dd className="type-display num text-2xl whitespace-nowrap text-chalk">
-                  {f.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <Loud figures={after.figures} />
           <p className="text-base text-chalk">{after.text}</p>
           <p className="text-sm text-chalk-2">
             {F.notOurs}. {F.sources}{' '}
@@ -138,66 +196,107 @@ function Story({ candidate, picked }: { candidate: DemoCandidate; picked: boolea
       )}
       <div className="space-y-1">
         <h3 className={heading}>{F.told}</h3>
-        <dl data-testid="told" className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-3 text-sm">
-          {(
-            [
-              [F.likes, likes],
-              [F.warns, warns],
-              [F.sure, sure],
-            ] as const
-          ).map(([label, text]) => (
-            <div key={label} className="contents">
-              <dt className="text-chalk-2">{label}</dt>
-              <dd className="text-chalk">{text}</dd>
-            </div>
-          ))}
-        </dl>
+        <Told
+          lines={[
+            [F.likes, likes],
+            [F.warns, warns],
+            [F.sure, sure],
+          ]}
+        />
       </div>
     </>
   );
 }
 
-export function FullTime({ demo }: { demo: DemoState }) {
+/** What the switch turns between, and the result card of the one in front. */
+function about(demo: DemoState) {
   const { script, pick, guess } = demo;
+  const guessed = guess === undefined ? {} : { guess };
+  if (script.route === 'analyst') {
+    const shown = shownPlan(demo);
+    if (!shown) return null;
+    const man = script.marks?.find((m) => m.key === demo.mark);
+    return {
+      route: 'analyst' as const,
+      shown: shown.key,
+      chosen: demo.plan,
+      intro: F.otherPlans,
+      tag: F.yourPlanTag,
+      options: (script.plans ?? []).map((p) => ({
+        key: p.key,
+        label: S.plans[p.id].short,
+        tight: true,
+        story: <PlanStory plan={p} man={man} />,
+      })),
+      query: resultQuery({
+        route: 'analyst',
+        pick: shown.key,
+        ...(demo.mark ? { mark: demo.mark } : {}),
+        ...guessed,
+      }),
+      alt: S.result.plan.alt(S.plans[shown.id].title, man?.name, guess),
+    };
+  }
   const shown = shownCandidate(demo);
+  if (!shown) return null;
+  return {
+    route: 'scout' as const,
+    shown: shown.key,
+    chosen: pick,
+    intro: F.others,
+    tag: F.yourPickTag,
+    options: (script.candidates ?? []).map((c) => ({
+      key: c.key,
+      label: shortName({ name: c.name }),
+      story: <Story candidate={c} picked={c.key === pick} />,
+    })),
+    query: resultQuery({ route: 'scout', pick: shown.key, ...guessed }),
+    alt: S.result.alt(shown.name, shown.team, guess),
+  };
+}
+
+export function FullTime({ demo }: { demo: DemoState }) {
+  const { script } = demo;
   // The phone's own share menu, where there is one.
   const [canShare, setCanShare] = useState(false);
   useEffect(() => setCanShare(typeof navigator.share === 'function'), []);
 
-  if (!shown) return null;
+  const told = about(demo);
+  if (!told) return null;
 
-  const candidates = script.candidates ?? [];
-  const query = resultQuery({
-    route: 'scout',
-    pick: shown.key,
-    ...(guess === undefined ? {} : { guess }),
-  });
+  const { route, shown, options, query } = told;
   const image = `/demo/card?${query}`;
   const link = () => `${script.site ?? window.location.origin}/demo/result?${query}`;
 
   return (
     <div className="space-y-4">
-      <Switch candidates={candidates} shown={shown} pick={pick} />
+      <Switch
+        options={options}
+        shown={shown}
+        chosen={told.chosen}
+        intro={told.intro}
+        tag={told.tag}
+      />
       <div
         role="tabpanel"
         id={PANEL}
-        aria-labelledby={tabId(shown.key)}
+        aria-labelledby={tabId(shown)}
         className="grid gap-4 lg:grid-cols-2 lg:gap-8"
       >
         {/* Side by side, the three stories share one place, so turning the switch moves nothing. */}
         <div className="grid min-w-0">
-          {candidates.map((c) => (
+          {options.map((o) => (
             <div
-              key={c.key}
-              data-testid={`story-${c.key}`}
-              aria-hidden={c.key !== shown.key}
-              inert={c.key !== shown.key}
+              key={o.key}
+              data-testid={`story-${o.key}`}
+              aria-hidden={o.key !== shown}
+              inert={o.key !== shown}
               className={cn(
                 'space-y-4 [grid-area:1/1]',
-                c.key !== shown.key && 'invisible max-lg:hidden',
+                o.key !== shown && 'invisible max-lg:hidden',
               )}
             >
-              <Story candidate={c} picked={c.key === pick} />
+              {o.story}
             </div>
           ))}
         </div>
@@ -206,7 +305,7 @@ export function FullTime({ demo }: { demo: DemoState }) {
           <img
             key={image}
             src={image}
-            alt={S.result.alt(shown.name, shown.team, guess)}
+            alt={told.alt}
             width={1200}
             height={630}
             className="h-auto w-full rounded-ctl"
@@ -214,7 +313,7 @@ export function FullTime({ demo }: { demo: DemoState }) {
           <div className="flex flex-wrap gap-2">
             <a
               href={image}
-              download="scoutlens-scout.png"
+              download={`scoutlens-${route}.png`}
               className={buttonClass('secondary', 'sm', action)}
             >
               {F.save}
@@ -252,7 +351,7 @@ export function FullTime({ demo }: { demo: DemoState }) {
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           <a
-            href={whatsappLink(F.message(S.routes[script.route].name))}
+            href={whatsappLink(F.message(S.routes[route].name))}
             target="_blank"
             rel="noreferrer"
             className={buttonClass('primary', 'md', action)}

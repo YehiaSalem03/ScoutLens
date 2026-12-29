@@ -16,7 +16,6 @@ import {
   fetchMatch,
   fetchMatchMoments,
   fetchMatchStats,
-  fetchMeta,
   fetchPlayerDashboard,
   fetchPlayerHeader,
   fetchPlayerReport,
@@ -26,23 +25,13 @@ import {
   type SimilarRow,
 } from '@/lib/api';
 import { DEFAULT_SORT } from '@/lib/home-params';
+import { analyst } from './analyst';
 import { CANDIDATES, COMP, HOLDING, MEETINGS, MOMENTS, PLAYERS, RUN_UP, SHORTLIST } from './cast';
+import { matchDay, publicSite, seasonSize } from './common';
+
+export { publicSite };
 
 const profile = (id: number) => `/players/${id}?comp=${COMP}`;
-
-/** The site's address when others can open it, so a link to it can be posted. */
-export function publicSite(value = process.env['SITE_URL']): string | undefined {
-  try {
-    const url = new URL(value ?? '');
-    const local =
-      /^(localhost|127\.|0\.0\.0\.0|\[::1\]|10\.|192\.168\.)|\.(local|localhost|test)$/.test(
-        url.hostname,
-      );
-    return url.protocol === 'https:' && !local ? url.origin : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 /** The holding-midfield rating on a profile: its standing and the percentiles behind it. */
 function holding(cards: readonly Card[]) {
@@ -73,13 +62,6 @@ function holding(cards: readonly Card[]) {
 function claim(text: string | undefined): string | null {
   const first = text?.split(/ \(|\. |\.$/)[0]?.trim();
   return first ? `${first}.` : null;
-}
-
-/** The matches and players of the demo's season. */
-async function seasonSize(): Promise<DemoScript['season']> {
-  const meta = await fetchMeta();
-  const matches = meta.competitions.find((c) => c.comp_season === COMP)?.matches_ingested;
-  return matches ? { matches, players: meta.age_coverage.players } : undefined;
 }
 
 /** The interception that became a goal; null when the match or its replay is not there. */
@@ -148,9 +130,6 @@ async function shortlistStop(name: string): Promise<DemoStop | null> {
     optional: true,
   };
 }
-
-const matchDay = (date: string) =>
-  new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date));
 
 /** One man's figures from the match; null when any of them is missing. */
 function dueller(
@@ -381,6 +360,6 @@ async function scout(): Promise<DemoScript | null> {
 
 /** Null when the route cannot be built from this data, or the API does not answer. */
 export async function buildScript(route: DemoRoute): Promise<DemoScript | null> {
-  if (route !== 'scout') return null;
-  return scout().catch(() => null);
+  const build = { scout, analyst, fan: null }[route];
+  return build ? build().catch(() => null) : null;
 }

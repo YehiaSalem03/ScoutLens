@@ -807,7 +807,8 @@ table {
   [data-demo-quiet]:focus-visible {
     outline: none;
   }
-  html[data-demo-hide-xg] [data-demo-xg] {
+  html[data-demo-hide-xg] [data-demo-xg],
+  html[data-demo-hide-xpts] [data-demo-xpts] {
     visibility: hidden;
   }
   /* The one-page report moves aside, so the card has the whole margin beside it. */

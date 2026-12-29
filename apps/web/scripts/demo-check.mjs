@@ -1,6 +1,7 @@
 /**
  * Walks the demo on the real data, which the browser tests do not have.
- *   node apps/web/scripts/demo-check.mjs scout
+ *   node apps/web/scripts/demo-check.mjs            every route
+ *   node apps/web/scripts/demo-check.mjs analyst    one route
  *
  * Every pick, on a desktop and a phone, plus the first pick at other desktop widths. It fails on a
  * stop that does not come, on the card lying over what a stop is about, on a console error and on any
@@ -18,8 +19,11 @@ import { withServers } from './lib/serve.mjs';
 
 const webDir = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const shots = resolve(webDir, '..', '..', '.plan', 'shots');
-const route = process.argv[2] ?? 'scout';
-if (route !== 'scout') throw new Error(`No walk for "${route}" yet: only scout.`);
+const ROUTES = ['scout', 'analyst'];
+const asked = process.argv[2];
+if (asked && !ROUTES.includes(asked))
+  throw new Error(`No walk for "${asked}": ${ROUTES.join(' or ')}.`);
+const routes = asked ? [asked] : ROUTES;
 
 const TITLES = {
   target: 'This is who you are replacing',
@@ -32,9 +36,20 @@ const TITLES = {
   desk: 'Ask for the weakness',
   report: 'One page for the manager',
   finish: 'Full time',
+  points: 'How good were they?',
+  style: 'They do not want the ball',
+  weapon: 'This is what you must stop',
+  mark: 'Who do you mark?',
+  plan: 'Where do you hurt them?',
+  corners: 'See where corners hurt them',
+  proof: 'Someone did beat them',
+  how: 'Arsenal beat them. How?',
+  ask: 'Ask for the weak spot',
+  gameplan: 'Full time',
 };
 const PHONE = { width: 390, height: 844 };
 const desktop = (width) => ({ width, height: width === 1920 ? 1080 : width === 1440 ? 900 : 768 });
+/** A scout picks a player; an analyst marks the man and takes the plan of the same letter. */
 const WALKS = [
   ...['A', 'B', 'C'].flatMap((pick) => [
     { pick, size: desktop(1366), theme: 'dark', shoot: pick === 'A' },
@@ -265,9 +280,11 @@ async function wander(page, web, stop, { card, button, name, phone, fail, shot }
   console.log(`${name}: looked around at ${stop}`);
 }
 
-async function walk(browser, web, { pick, size, theme, shoot }, fail) {
+/** A browser of one size and theme on the demo, and what both routes' walks do with it. */
+async function open(browser, web, route, { pick, size, theme, shoot }, fail) {
   const phone = size.width < 640;
-  const name = `${phone ? 'phone' : size.width}-${theme}-${pick}`;
+  const prefix = route === 'scout' ? '' : `${route}-`;
+  const name = `${prefix}${phone ? 'phone' : size.width}-${theme}-${pick}`;
   const context = await browser.newContext({
     viewport: size,
     hasTouch: phone,
@@ -303,31 +320,11 @@ async function walk(browser, web, { pick, size, theme, shoot }, fail) {
     if (area !== 0) fail(`${name}: ${when}: the card covers ${value} (${area})`);
   };
 
-  try {
-    await page.goto(`${web}/?demo=scout`);
-    await at('target');
-    await marked('rating-stats').waitFor();
-    await clear('rating-stats', 'profile', 0.4);
-    // One walk a screen size has the sound on: it must load and play without a complaint.
-    if (shoot) await button('Stadium sound').click();
-    await shot('1-profile');
-    await button('Next').click();
-
-    await at('where');
-    await page.locator('.demo-label').waitFor();
-    await shot('1b-where');
-    await button('Do it for me').click();
-    await page.locator('#content [data-demo="pitch-maps"][data-demo-done]').waitFor();
-    await still(page);
-    await page.waitForTimeout(800);
-    await clear('pitch-maps [role="img"]', 'the defensive map', 0.9);
-    await shot('1c-defending');
-    await button('Next').click();
-
-    await at('move');
+  /** Asks the card to press Play, and watches the move to its goal. */
+  const playMove = async (shots_) => {
     await page.locator('.demo-label').waitFor();
     await clear('play-move', 'before the move');
-    await shot('2-move');
+    await shot(shots_);
     await button('Do it for me').click();
     await page.getByTestId('moment-position').filter({ hasText: 'Step 1' }).waitFor();
     const started = Date.now();
@@ -339,107 +336,24 @@ async function walk(browser, web, { pick, size, theme, shoot }, fail) {
     if (shoot) {
       await page.getByTestId('moment-position').filter({ hasText: 'Step 2' }).waitFor();
       await page.waitForTimeout(1200);
-      await page.screenshot({ path: join(shots, `${name}-2-playing.png`) });
+      await page.screenshot({ path: join(shots, `${name}-${shots_}-playing.png`) });
     }
     await page.locator('#content [data-demo="moment"][data-demo-goal]').waitFor();
     const took = Date.now() - started;
     console.log(`${name}: the ball is in after ${took}ms`);
-    if (took < 4000 || took > 9000) fail(`${name}: the goal comes after ${took}ms`);
     await page.locator('#content [data-demo="moment"][data-demo-done]').waitFor();
-    const slider = card.getByRole('slider');
-    await slider.waitFor();
-    if (await page.locator('#content [data-demo-xg]').first().isVisible())
-      fail(`${name}: the xG shows before the guess`);
-    await clear('moment-pitch', 'after the move', 0.5);
-    await shot('2-played');
-    await slider.fill('30');
-    await button('Lock it in').click();
-    await card.getByTestId('guess-result').waitFor();
-    await shot('2-answer');
-    if (shoot && sounds.size !== 2) fail(`${name}: ${sounds.size} of 2 sounds loaded`);
-    await button('Next').click();
+    return took;
+  };
 
-    await at('shortlist');
-    await shot('3a-board');
-    for (const n of [1, 2, 3]) {
-      await card.locator(`[data-sift="${n}"]`).click();
-      await page.waitForTimeout(n === 1 ? 300 : 1200);
-      if (n === 1) {
-        await shot('3b-sweeping');
-        await page.waitForTimeout(900);
-      }
-    }
-    if ((await card.getByTestId('shortlist-count').innerText()) !== '4')
-      fail(`${name}: the board does not end on four`);
-    if (!phone) {
-      const hidden = await card.evaluate((el) => el.scrollHeight - el.clientHeight);
-      if (hidden > 0) fail(`${name}: the board scrolls by ${hidden}px`);
-    }
-    await shot('3c-four');
-    await button('Next').click();
+  const tools = { page, card, button, marked, shot, at, clear, playMove, sounds };
+  return { ...tools, context, name, size, phone, pick, shoot, web, fail };
+}
 
-    await at('pick');
-    await shot('3-pick');
-    await button(`Pick ${pick}`).click();
-    await card.getByText('Your pick').waitFor();
-    await page.waitForTimeout(700);
-    await shot('3-turned');
-    await button('Next').click();
-
-    await at('compare');
-    await page.locator('.demo-label').waitFor();
-    const row = await page.locator('[data-demo-here]').getAttribute('data-demo');
-    // On a phone the row is taller than the room above the card: its foot may sit under it, never
-    // its button.
-    await clear(row, 'similar list', 0.9);
-    await clear(row.replace('similar-', 'compare-'), 'before Compare');
-    await button('Do it for me').click();
-    await page.waitForURL(/\/compare/);
-    await marked('compare')
-      .getByText(/Progressive\s*passes/)
-      .filter({ visible: true })
-      .first()
-      .waitFor();
-    // The page scrolls to the radar once it has grown to its size.
-    await page.waitForTimeout(1000);
-    await clear('compare', 'after Compare', 0.4);
-    const radar = await covered(page, 'compare');
-    if (radar.top > size.height / 2) fail(`${name}: the radar is below the screen (${radar.top})`);
-    await shot('4-compare');
-    await wander(page, web, 'compare', { card, button, name, phone, fail, shot });
-    await at('compare');
-    await button('Next').click();
-
-    await at('met');
-    await headToHead({ page, card, button, name, phone, fail, marked });
-    await button('Next').click();
-
-    await at('desk');
-    await page.locator('.demo-label').waitFor();
-    await clear('ask-weakest', 'before asking');
-    await button('Do it for me').click();
-    await page.getByTestId('ask-answer').waitFor({ timeout: 30_000 });
-    await clear('ask-answer', 'after asking');
-    await shot('5-desk');
-    await button('Next').click();
-
-    await at('report');
-    await page.locator('.demo-label').waitFor();
-    await button('Do it for me').click();
-    await page.waitForURL(/\/report/, { timeout: 30_000 });
-    await page.getByTestId('report').waitFor();
-    // The sheet's head and its summary: who, what stands out and what to worry about.
-    await clear('report-sheet', 'the report', 0.2);
-    await shot('6-report');
-    await button('Next').click();
-
-    await at('finish');
-    await fullTime({ page, card, name, pick, phone, shoot, fail });
-    const src = await card.getByRole('img').getAttribute('src');
-    await page.goto(`${web}${src.replace('/card?', '/result?')}`);
-    await page.getByRole('link', { name: 'Try it yourself' }).waitFor();
-    await page.waitForFunction(() => document.querySelector('#content img')?.naturalWidth === 1200);
-    await shot('8-shared');
+/** Runs one walk, and says where it stopped when it does not get to the end. */
+async function attempt(kit, steps) {
+  const { page, name, context, fail } = kit;
+  try {
+    await steps(kit);
     console.log(`${name}: walked`);
   } catch (e) {
     fail(`${name}: ${e.message.split('\n').slice(0, 3).join(' ')}`);
@@ -447,6 +361,311 @@ async function walk(browser, web, { pick, size, theme, shoot }, fail) {
   } finally {
     await context.close();
   }
+}
+
+async function scoutWalk(kit) {
+  const { page, card, button, marked, shot, at, clear, playMove, sounds } = kit;
+  const { name, size, phone, pick, shoot, web, fail } = kit;
+  await page.goto(`${web}/?demo=scout`);
+  await at('target');
+  await marked('rating-stats').waitFor();
+  await clear('rating-stats', 'profile', 0.4);
+  // One walk a screen size has the sound on: it must load and play without a complaint.
+  if (shoot) await button('Stadium sound').click();
+  await shot('1-profile');
+  await button('Next').click();
+
+  await at('where');
+  await page.locator('.demo-label').waitFor();
+  await shot('1b-where');
+  await button('Do it for me').click();
+  await page.locator('#content [data-demo="pitch-maps"][data-demo-done]').waitFor();
+  await still(page);
+  await page.waitForTimeout(800);
+  await clear('pitch-maps [role="img"]', 'the defensive map', 0.9);
+  await shot('1c-defending');
+  await button('Next').click();
+
+  await at('move');
+  const took = await playMove('2-move');
+  if (took < 4000 || took > 9000) fail(`${name}: the goal comes after ${took}ms`);
+  const slider = card.getByRole('slider');
+  await slider.waitFor();
+  if (await page.locator('#content [data-demo-xg]').first().isVisible())
+    fail(`${name}: the xG shows before the guess`);
+  await clear('moment-pitch', 'after the move', 0.5);
+  await shot('2-played');
+  await slider.fill('30');
+  await button('Lock it in').click();
+  await card.getByTestId('guess-result').waitFor();
+  await shot('2-answer');
+  if (shoot && sounds.size !== 2) fail(`${name}: ${sounds.size} of 2 sounds loaded`);
+  await button('Next').click();
+
+  await at('shortlist');
+  await shot('3a-board');
+  for (const n of [1, 2, 3]) {
+    await card.locator(`[data-sift="${n}"]`).click();
+    await page.waitForTimeout(n === 1 ? 300 : 1200);
+    if (n === 1) {
+      await shot('3b-sweeping');
+      await page.waitForTimeout(900);
+    }
+  }
+  if ((await card.getByTestId('shortlist-count').innerText()) !== '4')
+    fail(`${name}: the board does not end on four`);
+  if (!phone) {
+    const hidden = await card.evaluate((el) => el.scrollHeight - el.clientHeight);
+    if (hidden > 0) fail(`${name}: the board scrolls by ${hidden}px`);
+  }
+  await shot('3c-four');
+  await button('Next').click();
+
+  await at('pick');
+  await shot('3-pick');
+  await button(`Pick ${pick}`).click();
+  await card.getByText('Your pick').waitFor();
+  await page.waitForTimeout(700);
+  await shot('3-turned');
+  await button('Next').click();
+
+  await at('compare');
+  await page.locator('.demo-label').waitFor();
+  const row = await page.locator('[data-demo-here]').getAttribute('data-demo');
+  // On a phone the row is taller than the room above the card: its foot may sit under it, never
+  // its button.
+  await clear(row, 'similar list', 0.9);
+  await clear(row.replace('similar-', 'compare-'), 'before Compare');
+  await button('Do it for me').click();
+  await page.waitForURL(/\/compare/);
+  await marked('compare')
+    .getByText(/Progressive\s*passes/)
+    .filter({ visible: true })
+    .first()
+    .waitFor();
+  // The page scrolls to the radar once it has grown to its size.
+  await page.waitForTimeout(1000);
+  await clear('compare', 'after Compare', 0.4);
+  const radar = await covered(page, 'compare');
+  if (radar.top > size.height / 2) fail(`${name}: the radar is below the screen (${radar.top})`);
+  await shot('4-compare');
+  await wander(page, web, 'compare', { card, button, name, phone, fail, shot });
+  await at('compare');
+  await button('Next').click();
+
+  await at('met');
+  await headToHead({ page, card, button, name, phone, fail, marked });
+  await button('Next').click();
+
+  await at('desk');
+  await page.locator('.demo-label').waitFor();
+  await clear('ask-weakest', 'before asking');
+  await button('Do it for me').click();
+  await page.getByTestId('ask-answer').waitFor({ timeout: 30_000 });
+  await clear('ask-answer', 'after asking');
+  await shot('5-desk');
+  await button('Next').click();
+
+  await at('report');
+  await page.locator('.demo-label').waitFor();
+  await button('Do it for me').click();
+  await page.waitForURL(/\/report/, { timeout: 30_000 });
+  await page.getByTestId('report').waitFor();
+  // The sheet's head and its summary: who, what stands out and what to worry about.
+  await clear('report-sheet', 'the report', 0.2);
+  await shot('6-report');
+  await button('Next').click();
+
+  await at('finish');
+  await fullTime({ page, card, name, pick, phone, shoot, fail });
+  const src = await card.getByRole('img').getAttribute('src');
+  await page.goto(`${web}${src.replace('/card?', '/result?')}`);
+  await page.getByRole('link', { name: 'Try it yourself' }).waitFor();
+  await page.waitForFunction(() => document.querySelector('#content img')?.naturalWidth === 1200);
+  await shot('8-shared');
+}
+
+/** What each plan's full time says, by its letter. */
+const PLANS = {
+  A: { short: 'Press high', verdict: 'The risky one' },
+  B: { short: 'Centre-backs', verdict: 'The thinnest case' },
+  C: { short: 'Corners', verdict: 'The strongest of the three' },
+};
+
+/** Full time turned to one of the three plans: switch, story and result card must agree. */
+async function aboutPlan(card, key, pick, name, fail) {
+  const { short, verdict } = PLANS[key];
+  const tab = await card.getByRole('tab', { selected: true }).innerText();
+  if (!tab.includes(short)) fail(`${name}: the switch is on ${tab}, not ${short}`);
+  if (tab.includes('your plan') !== (key === pick))
+    fail(`${name}: "your plan" is on the wrong one`);
+  const story = card.getByRole('tabpanel').getByTestId(`story-${key}`);
+  const text = await story.innerText();
+  for (const part of [verdict, 'It warns', 'How sure', 'Your man to mark'])
+    if (!text.includes(part)) fail(`${name}: ${short}'s story lacks "${part}"`);
+  if (/undefined|NaN|null/.test(text)) fail(`${name}: ${short}'s story lacks figures`);
+  const src = await card.getByRole('img').getAttribute('src');
+  if (!src.includes(`route=analyst&pick=${key}&mark=${pick}&guess=60`))
+    fail(`${name}: the result card is not ${short}'s (${src})`);
+  const href = await card
+    .getByRole('link', { name: 'Message me on WhatsApp' })
+    .getAttribute('href');
+  if (!href?.startsWith('https://wa.me/') || !decodeURIComponent(href).includes('Analyst demo'))
+    fail(`${name}: the WhatsApp link does not name the route`);
+}
+
+async function analystWalk(kit) {
+  const { page, card, button, marked, shot, at, clear, playMove, sounds } = kit;
+  const { name, phone, pick, shoot, web, fail } = kit;
+  const answer = () => page.locator('#content [data-demo-xpts]').first();
+
+  await page.goto(`${web}/?demo=analyst`);
+  await at('points');
+  await marked('team-season').waitFor();
+  const slider = card.getByRole('slider');
+  await slider.waitFor();
+  if (await answer().isVisible()) fail(`${name}: the points show before the guess`);
+  await clear('team-season', 'the season', 0.4);
+  // One walk a screen size has the sound on: it must load and play without a complaint.
+  if (shoot) await button('Stadium sound').click();
+  await shot('1-points');
+  await slider.fill('60');
+  await button('Lock it in').click();
+  await card.getByTestId('guess-result').waitFor();
+  await answer().waitFor();
+  console.log(`${name}: ${await card.getByTestId('guess-result').innerText()}`);
+  await shot('1-answer');
+  await button('Next').click();
+
+  await at('style');
+  await marked('team-style').waitFor();
+  await page.waitForTimeout(800);
+  await clear('team-style', 'how they play', 0.6);
+  await shot('2-style');
+  await wander(page, web, 'style', { card, button, name, phone, fail, shot });
+  await at('style');
+  await button('Next').click();
+
+  await at('weapon');
+  await playMove('3-weapon');
+  await clear('moment-pitch', 'after the move', 0.5);
+  await shot('3-played');
+  if (shoot && sounds.size !== 2) fail(`${name}: ${sounds.size} of 2 sounds loaded`);
+  await button('Next').click();
+
+  await at('mark');
+  if (await button('Next').count()) fail(`${name}: the man can be skipped unmarked`);
+  await shot('4-mark-before');
+  await card.locator(`[data-mark="${pick}"]`).click();
+  await page.waitForTimeout(2200);
+  const rows = await card
+    .getByTestId('mark-row')
+    .evaluateAll((all) => all.map((row) => row.getAttribute('aria-label')));
+  console.log(`${name}: ${rows.join('; ')}`);
+  if (rows.length !== 6 || rows.some((row) => /undefined|NaN|null/.test(row)))
+    fail(`${name}: the three lack figures`);
+  console.log(
+    `${name}: ${await card.getByRole('status').filter({ hasText: 'marking' }).innerText()}`,
+  );
+  if (!phone) await whole(card, 'the man to mark', name, fail);
+  await shot('4-mark-after');
+  await button('Next').click();
+
+  await at('plan');
+  await shot('5-plan-before');
+  await card.locator(`[data-plan="${pick}"]`).click();
+  await card.getByText('Strongest evidence', { exact: true }).waitFor();
+  await page.waitForTimeout(900);
+  if (!phone) await whole(card, 'the plans', name, fail);
+  await shot('5-plan-after');
+  if (phone && shoot) {
+    await card.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await page.screenshot({ path: join(shots, `${name}-5-plan-after-end.png`) });
+  }
+  await button('Next').click();
+
+  await at('corners');
+  await page.locator('.demo-label').waitFor({ timeout: 30_000 });
+  await still(page);
+  await clear('corner-filter', 'before Corners');
+  await shot('6-corners');
+  await button('Do it for me').click();
+  await page.locator('#content [data-demo="set-pieces-map"][data-demo-done]').waitFor();
+  await page.waitForTimeout(1200);
+  await clear('set-piece-against', 'the shots they gave up', phone ? 0.6 : 1);
+  await shot('6-corners-shown');
+  await button('Next').click();
+
+  await at('proof');
+  await playMove('7-proof');
+  await clear('moment-pitch', 'after the move', 0.5);
+  await shot('7-proof-played');
+  await button('Next').click();
+
+  await at('how');
+  await card.locator('[data-call]').first().waitFor();
+  if (await button('Next').count()) fail(`${name}: the match can be skipped uncalled`);
+  await whole(card, 'the two teams', name, fail);
+  await shot('8-how-before');
+  await card.locator('[data-call="pick"]').press('Enter');
+  const verdict = card.getByRole('status').locator('span');
+  await verdict.waitFor();
+  await page.waitForTimeout(2200);
+  console.log(`${name}: ${await verdict.innerText()}`);
+  const figures = await card
+    .getByTestId('duel-row')
+    .evaluateAll((all) => all.map((row) => row.getAttribute('aria-label')));
+  if (figures.length !== 6 || figures.some((row) => /undefined|NaN|null/.test(row)))
+    fail(`${name}: the match lacks figures`);
+  await whole(card, 'the two teams, called', name, fail);
+  await shot('8-how-after');
+  await button('Look around').click();
+  await page.locator('[data-demo-pill]').waitFor();
+  await shot('8-how-behind');
+  await page.getByRole('button', { name: /Back to the demo/ }).click();
+  await card.getByText('Your call').waitFor();
+  await button('Next').click();
+
+  await at('ask');
+  await shot('9-ask');
+  await card.locator('[data-ask]').click();
+  await card.getByTestId('demo-answer').waitFor({ timeout: 30_000 });
+  await still(page);
+  console.log(`${name}: ${(await card.getByTestId('demo-answer').innerText()).split('\n')[0]}`);
+  await shot('9-answer');
+  await button('Next').click();
+
+  await at('gameplan');
+  const heights = new Set();
+  // The chosen one last, so what is left is what was chosen.
+  for (const key of [...Object.keys(PLANS).filter((k) => k !== pick), pick]) {
+    await card.getByRole('tab', { name: new RegExp(PLANS[key].short) }).click();
+    await card.getByRole('img').scrollIntoViewIfNeeded();
+    await loaded(page);
+    await card.evaluate((el) => el.scrollTo(0, 0));
+    await still(page);
+    await aboutPlan(card, key, pick, name, fail);
+    const [hidden, height] = await card.evaluate((el) => [
+      el.scrollHeight - el.clientHeight,
+      el.scrollHeight,
+    ]);
+    heights.add(height);
+    if (!phone && hidden > 0) fail(`${name}: full time about ${key} scrolls by ${hidden}px`);
+    if (shoot) {
+      await page.screenshot({ path: join(shots, `${name}-10-full-${key}.png`) });
+      if (phone) {
+        await card.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+        await page.screenshot({ path: join(shots, `${name}-10-full-${key}-end.png`) });
+      }
+    }
+  }
+  if (!phone && heights.size !== 1)
+    fail(`${name}: turning the switch moves the card (${[...heights].join(', ')})`);
+  const src = await card.getByRole('img').getAttribute('src');
+  await page.goto(`${web}${src.replace('/card?', '/result?')}`);
+  await page.getByRole('link', { name: 'Try it yourself' }).waitFor();
+  await page.waitForFunction(() => document.querySelector('#content img')?.naturalWidth === 1200);
+  await shot('11-shared');
 }
 
 /** The opening card, which an automated browser is only shown when the address asks. */
@@ -461,7 +680,13 @@ async function question(browser, web, size, theme, fail) {
   await dialog.waitFor({ timeout: 30_000 });
   await page.waitForTimeout(2500);
   const name = size.width < 640 ? 'phone' : size.width;
+  const jobs = await dialog.getByRole('button', { name: /^(Scout|Analyst|Fan)/ }).count();
+  if (jobs !== ROUTES.length) fail(`${name}: the opening card offers ${jobs} jobs`);
   await page.screenshot({ path: join(shots, `${name}-${theme}-0-question.png`) });
+  if (size.width < 640) {
+    await dialog.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await page.screenshot({ path: join(shots, `${name}-${theme}-0-question-end.png`) });
+  }
   if (size.width >= 640) {
     const hidden = await dialog.evaluate((el) => el.scrollHeight - el.clientHeight);
     if (hidden > 0) fail(`${name}: the opening card scrolls by ${hidden}px`);
@@ -502,9 +727,13 @@ try {
         await firstVisit(browser, web, fail);
         const only = process.env.DEMO_WALKS;
         const walks = only ? WALKS.slice(0, Number(only)) : WALKS;
-        // Three at a time: the walks share nothing but the servers.
-        for (let i = 0; i < walks.length; i += 3)
-          await Promise.all(walks.slice(i, i + 3).map((w) => walk(browser, web, w, fail)));
+        for (const route of routes) {
+          const steps = route === 'scout' ? scoutWalk : analystWalk;
+          const one = async (walk) => attempt(await open(browser, web, route, walk, fail), steps);
+          // Three at a time: the walks share nothing but the servers.
+          for (let i = 0; i < walks.length; i += 3)
+            await Promise.all(walks.slice(i, i + 3).map(one));
+        }
       } finally {
         await browser.close();
       }
@@ -519,4 +748,4 @@ if (failures.length > 0) {
   console.error(failures.join('\n'));
   process.exit(1);
 }
-console.log('The demo walks through with every pick.');
+console.log(`The demo walks through with every pick: ${routes.join(', ')}.`);

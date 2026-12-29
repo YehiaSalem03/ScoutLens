@@ -12,8 +12,16 @@ describe('a result in a link', () => {
     );
   });
 
+  it('carries the analyst’s plan and the man marked', () => {
+    const query = 'route=analyst&pick=C&mark=B&guess=60';
+    expect(read(query)).toEqual({ route: 'analyst', pick: 'C', mark: 'B', guess: 60 });
+    expect(resultQuery(read(query)!)).toBe(query);
+  });
+
   it.each([
     '',
+    'route=analyst&pick=A&mark=D',
+    'route=scout&pick=A&mark=A',
     'route=scout',
     'pick=A',
     'route=fan&pick=A',

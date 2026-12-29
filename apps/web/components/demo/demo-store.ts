@@ -6,7 +6,14 @@
  * This module is in every page's first load, so it stays small.
  */
 import { useSyncExternalStore } from 'react';
-import { isRoute, stopPaths, type DemoScript, type DemoStop, type DuelSide } from './types';
+import {
+  isRoute,
+  stopPaths,
+  type ChoiceKey,
+  type DemoScript,
+  type DemoStop,
+  type DuelSide,
+} from './types';
 
 export const DEMO_KEY = 'scoutlens-demo';
 
@@ -17,7 +24,10 @@ export interface DemoState {
   done: readonly string[];
   pick?: 'A' | 'B' | 'C';
   guess?: number;
-  choice?: string;
+  /** The man the visitor chose to mark. */
+  mark?: ChoiceKey;
+  /** The plan chosen; like the pick, the first stands. */
+  plan?: ChoiceKey;
   /** Who the visitor said had the better game, the day the two met. */
   better?: DuelSide;
   /** How many of the shortlist's filters are on. */
@@ -26,8 +36,8 @@ export interface DemoState {
   folded?: boolean;
   /** Where it was put away, until the card is back and has gone there. */
   back?: string;
-  /** Whose full time is shown, when it is not the pick's: "What if you had picked". */
-  viewing?: 'A' | 'B' | 'C';
+  /** Whose full time is shown, when it is not the pick's or the plan's: "What if". */
+  viewing?: ChoiceKey;
 }
 
 let state: DemoState | null = null;
@@ -68,7 +78,9 @@ export function isScript(value: unknown): value is DemoScript {
     isStops(s.stops) &&
     s.stops!.length > 0 &&
     (s.candidates === undefined ||
-      (Array.isArray(s.candidates) && s.candidates.every((c) => isStops(c?.stops))))
+      (Array.isArray(s.candidates) && s.candidates.every((c) => isStops(c?.stops)))) &&
+    (s.marks === undefined || Array.isArray(s.marks)) &&
+    (s.plans === undefined || Array.isArray(s.plans))
   );
 }
 
@@ -126,9 +138,14 @@ export function callBetter(better: DuelSide): void {
   if (state && !state.better) publish({ ...state, better });
 }
 
+/** The plan, chosen blind: the first choice stands. */
+export function choosePlan(plan: ChoiceKey): void {
+  if (state && !state.plan) publish({ ...state, plan });
+}
+
 /** The rest of what a running demo remembers. */
 export function updateDemo(
-  patch: Pick<Partial<DemoState>, 'folded' | 'back' | 'viewing' | 'sifted'>,
+  patch: Pick<Partial<DemoState>, 'folded' | 'back' | 'viewing' | 'sifted' | 'mark'>,
 ): void {
   if (state) publish({ ...state, ...patch });
 }

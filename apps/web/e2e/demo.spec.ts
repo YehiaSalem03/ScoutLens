@@ -570,6 +570,159 @@ test.describe('the stops', () => {
   });
 });
 
+/** The analyst's stops over the fixture's own team, with made-up figures. */
+function analystScript(): DemoScript {
+  const team = 901;
+  const facts = {
+    team: 'Town',
+    teamId: team,
+    of: 20,
+    points: 70,
+    xpts: 55,
+    xptsRank: 6,
+    directness: 2,
+    tilt: 17,
+    pressing: 14,
+    winner: 'Town',
+    loser: 'City',
+    scorer: 'Scorer',
+    date: '5 September 2015',
+    home: 'Town',
+    away: 'City',
+    homeScore: 2,
+    awayScore: 1,
+    shots: 80,
+    goals: 6,
+    faced: 200,
+  };
+  const href = (tab: string) => `/teams/${team}?tab=${tab}`;
+  const match = (xg: number) => ({
+    name: xg > 1 ? 'Town' : 'City',
+    reds: 0,
+    figures: { possession: 50, shots: 10, xg, corners: 4, passPct: 70, defensive: 21 },
+  });
+  const figures = { goals: 9, chances: 30, threat: 4.2, balls: 80, speed: 70, share: 40 };
+  return {
+    route: 'analyst',
+    stops: [
+      {
+        id: 'points',
+        href: href('overview'),
+        target: 'team-season',
+        act: 'guess',
+        slider: { min: 20, max: 99, start: 70, answer: 55 },
+        seconds: 30,
+        facts,
+      },
+      {
+        id: 'corners',
+        href: href('insights'),
+        target: 'set-pieces-map',
+        act: 'press',
+        press: 'corner-filter',
+        tabs: true,
+        seconds: 30,
+        facts,
+      },
+      { id: 'mark', href: href('insights'), target: 'mark', act: 'mark', seconds: 45, facts },
+      { id: 'plan', href: href('insights'), target: 'plan', act: 'plan', seconds: 45, facts },
+      {
+        id: 'how',
+        href: href('insights'),
+        target: 'head-to-head',
+        act: 'met',
+        teams: { pick: match(2.5), target: match(0.9) },
+        seconds: 35,
+        facts,
+      },
+      { id: 'ask', href: href('overview'), target: 'ask', act: 'ask', seconds: 30, facts },
+      {
+        id: 'gameplan',
+        href: href('overview'),
+        target: 'team-season',
+        act: 'finish',
+        seconds: 35,
+        facts,
+      },
+    ],
+    marks: (['A', 'B', 'C'] as const).map((key, i) => ({
+      key,
+      playerId: i + 1,
+      name: `Marked ${key}`,
+      figures,
+    })),
+    plans: [
+      { key: 'A', id: 'press', facts },
+      { key: 'B', id: 'backs', facts: { backs: 40, ga: 30, xga: 41.2 } },
+      {
+        key: 'C',
+        id: 'corners',
+        strongest: true,
+        facts: { ...facts, rank: 19, lo: 11, hi: 20 },
+      },
+    ],
+  };
+}
+
+test.describe('the analyst’s stops', () => {
+  test('walk from the season to the game plan', async ({ page }) => {
+    const analyst = analystScript();
+    await serve(page, [analyst]);
+    // The answer itself is the chat's own business; only that it is asked and shown.
+    await page.route('**/ai/chat', (route) =>
+      route.fulfill({ json: { text: 'At the back.', insight_source: 'computed' } }),
+    );
+    const at = async (n: number) => {
+      const title = S.stop({ ...analyst.stops[n - 1]!, facts: { ...analyst.stops[n - 1]!.facts } });
+      await expect(card(page)).toHaveAccessibleName(title.title, { timeout: 15_000 });
+    };
+    await page.goto('/?demo=analyst');
+
+    await at(1);
+    const answer = page.locator('#content [data-demo-xpts]').first();
+    await expect(answer).toBeHidden();
+    await card(page).getByRole('slider').fill('60');
+    await button(page, S.guess.lock).click();
+    await expect(answer).toBeVisible();
+    await button(page, S.next).click();
+
+    await at(2);
+    await doIt(page, 'corner-filter');
+    await expect(
+      page.locator('#content [data-demo="set-pieces-map"][data-demo-done]'),
+    ).toBeVisible();
+    await button(page, S.next).click();
+
+    await at(3);
+    await expect(button(page, S.next)).toHaveCount(0);
+    await card(page).locator('[data-mark="B"]').click();
+    await button(page, S.next).click();
+
+    await at(4);
+    await card(page).locator('[data-plan="A"]').click();
+    await expect(card(page).getByTestId('plan-C')).toContainText(S.plan.strongest);
+    await button(page, S.next).click();
+
+    await at(5);
+    await card(page).locator('[data-call="pick"]').click();
+    await expect(card(page).getByTestId('duel-row')).toHaveCount(6);
+    await button(page, S.next).click();
+
+    await at(6);
+    await card(page).locator('[data-ask]').click();
+    await expect(card(page).getByTestId('demo-answer')).toContainText('At the back.');
+    await button(page, S.next).click();
+
+    await at(7);
+    await expect(card(page).getByRole('tab')).toHaveCount(3);
+    await expect(card(page).getByRole('tabpanel')).toContainText(S.full.marked('Marked B'));
+    await card(page)
+      .getByRole('tab', { name: /Corners/ })
+      .click();
+    await expect(card(page).getByRole('img')).toHaveAttribute('src', /route=analyst&pick=C&mark=B/);
+  });
+});
+
 test.describe('looking around', () => {
   const pill = (page: Page) => page.getByRole('region', { name: S.pill.name });
 

@@ -1,3 +1,4 @@
+import { CHAT_PAGE_STARTERS } from '@scoutlens/shared';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -19,6 +20,9 @@ import {
 import { FLIGHT_MS } from './GhostCursor';
 import type { DemoCandidate, DemoScript, DemoStop } from './types';
 import { IDLE_MS } from './useStop';
+
+const chat = vi.hoisted(() => ({ postChat: vi.fn() }));
+vi.mock('@/lib/api', async (original) => ({ ...(await original()), ...chat }));
 
 const nav = vi.hoisted(() => ({ path: '/', push: vi.fn(), prefetch: vi.fn() }));
 vi.mock('next/navigation', () => ({
@@ -571,6 +575,74 @@ describe('the day they met', () => {
     act(() => callBetter('target'));
     render(<Page />);
     expect(card()).toHaveTextContent(S.met.level('7.00'));
+  });
+});
+
+describe('the analyst’s choices', () => {
+  const figures = { goals: 9, chances: 30, threat: 4.2, balls: 80, speed: 70, share: 40 };
+  const analysing: DemoScript = {
+    route: 'analyst',
+    stops: [
+      { id: 'mark', href: '/', target: 'mark', act: 'mark', seconds: 45, facts: {} },
+      { id: 'plan', href: '/', target: 'plan', act: 'plan', seconds: 45, facts: {} },
+      { id: 'ask', href: '/', target: 'ask', act: 'ask', seconds: 30, facts: { teamId: 1 } },
+    ],
+    marks: [
+      { key: 'A', playerId: 1, name: 'Ann', figures, claim: { kind: 'creator', value: 7 } },
+      { key: 'B', playerId: 2, name: 'Bea', figures: { ...figures, goals: 3 } },
+    ],
+    plans: [
+      { key: 'A', id: 'press', facts: { of: 20, tilt: 17, directness: 2, pressing: 14 } },
+      {
+        key: 'C',
+        id: 'corners',
+        strongest: true,
+        facts: { of: 20, rank: 19, lo: 11, hi: 20, shots: 80, goals: 6, faced: 200 },
+      },
+    ],
+  };
+  const next = () => within(card()).queryByRole('button', { name: S.next });
+
+  it('waits for a man to be marked, then lays the two side by side', async () => {
+    const user = userEvent.setup();
+    act(() => startDemo(analysing));
+    render(<Page />);
+    expect(next()).not.toBeInTheDocument();
+    expect(card()).not.toHaveTextContent('4.2');
+    await user.click(within(card()).getByRole('button', { name: /Ann/ }));
+    expect(getDemo()?.mark).toBe('A');
+    expect(within(card()).getAllByTestId('mark-row')[0]).toHaveAccessibleName(/Ann 9, Bea 3/);
+    // There is no wrong answer, so it can be changed.
+    await user.click(within(card()).getByRole('button', { name: /Bea/ }));
+    expect(getDemo()?.mark).toBe('B');
+    await waitFor(() => expect(next()).toBeInTheDocument());
+  });
+
+  it('turns all the plans over on a choice, and names the strongest', async () => {
+    const user = userEvent.setup();
+    act(() => startDemo({ ...analysing, stops: analysing.stops.slice(1) }));
+    render(<Page />);
+    expect(card()).not.toHaveTextContent(S.plan.strongest);
+    await user.click(button(S.plan.choose(S.plans.press.title)));
+    expect(getDemo()?.plan).toBe('A');
+    expect(within(card()).getByTestId('plan-C')).toHaveTextContent(S.plan.strongest);
+    expect(within(card()).getByTestId('plan-A')).toHaveTextContent(S.plan.yours);
+    expect(next()).toBeInTheDocument();
+  });
+
+  it('asks Scout Desk only once the question is pressed', async () => {
+    const user = userEvent.setup();
+    chat.postChat.mockResolvedValue({ text: 'At the back.', insight_source: 'computed' });
+    act(() => startDemo({ ...analysing, stops: analysing.stops.slice(2) }));
+    render(<Page />);
+    expect(chat.postChat).not.toHaveBeenCalled();
+    await user.click(button(CHAT_PAGE_STARTERS.team[1]));
+    expect(await within(card()).findByTestId('demo-answer')).toHaveTextContent('At the back.');
+    expect(chat.postChat).toHaveBeenCalledWith(
+      [{ role: 'user', content: CHAT_PAGE_STARTERS.team[1] }],
+      { view: 'team', id: 1 },
+      'opposition',
+    );
   });
 });
 

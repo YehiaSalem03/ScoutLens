@@ -1,37 +1,81 @@
 /** A shared result read back: every figure on the card comes from the data again. */
 import { shortName } from '@scoutlens/shared';
+import type { DemoScript } from '@/components/demo/types';
 import { demoStrings as S } from '@/lib/strings-demo';
 import type { ResultQuery } from './result-link';
 import { buildScript } from './script';
 
-/** What a result card says. */
+interface Figure {
+  label: string;
+  value: string;
+}
+
+/** What a result card and its shared page say. */
 export interface Result {
   query: ResultQuery;
   job: string;
   title: string;
-  target: string;
+  /** The line over the name. */
+  heading: string;
+  /** The player picked, or the plan. */
   name: string;
-  team: string;
-  figures: { label: string; value: string }[];
-  /** The chance's xG in per cent, when there is a guess to set it against. */
-  xg: number | null;
+  sub: string;
+  figures: Figure[];
+  /** The visitor's guess set against the answer, when there is one. */
+  guess?: Figure;
+  shared: string;
+  description: string;
+  alt: string;
+}
+
+type Said = Omit<Result, 'query' | 'job' | 'title'>;
+
+function scout(script: DemoScript, { pick, guess }: ResultQuery): Said | null {
+  const picked = script.candidates?.find((c) => c.key === pick);
+  if (!picked) return null;
+  const xg = script.stops.find((s) => s.id === 'move')?.facts['xg'];
+  const target = shortName({ name: String(script.stops[0]!.facts['name']) });
+  return {
+    heading: S.result.picked(target),
+    name: picked.name,
+    sub: S.result.team(picked.team),
+    figures: picked.figures.slice(0, 3),
+    ...(guess !== undefined && typeof xg === 'number'
+      ? { guess: { label: S.result.guess(xg), value: `${guess}%` } }
+      : {}),
+    shared: S.result.shared(S.routes.scout.name, picked.name),
+    description: S.result.description(target),
+    alt: S.result.alt(picked.name, picked.team, guess),
+  };
+}
+
+function analyst(script: DemoScript, { pick, mark, guess }: ResultQuery): Said | null {
+  const chosen = script.plans?.find((p) => p.key === pick);
+  const facts = script.stops.find((s) => s.id === 'points')?.facts;
+  if (!chosen || !facts) return null;
+  const R = S.result.plan;
+  const words = S.plans[chosen.id];
+  const man = script.marks?.find((m) => m.key === mark);
+  const team = String(facts['team']);
+  return {
+    heading: R.heading(team),
+    name: words.title,
+    sub: man ? R.marked(man.name) : '',
+    figures: words.numbers(chosen.facts),
+    ...(guess === undefined
+      ? {}
+      : { guess: { label: R.guess(Number(facts['xpts'])), value: String(guess) } }),
+    shared: R.shared(S.routes.analyst.name, words.title),
+    description: R.description(team),
+    alt: R.alt(words.title, man?.name, guess),
+  };
 }
 
 /** Null when the data cannot build the route. */
 export async function loadResult(query: ResultQuery): Promise<Result | null> {
   const script = await buildScript(query.route);
-  const picked = script?.candidates?.find((c) => c.key === query.pick);
-  if (!script || !picked) return null;
-  const xg = script.stops.find((s) => s.id === 'move')?.facts['xg'];
+  const said = script && { scout, analyst }[query.route](script, query);
+  if (!said) return null;
   const route = S.routes[query.route];
-  return {
-    query,
-    job: route.name,
-    title: route.title,
-    target: shortName({ name: String(script.stops[0]!.facts['name']) }),
-    name: picked.name,
-    team: picked.team,
-    figures: picked.figures,
-    xg: typeof xg === 'number' ? xg : null,
-  };
+  return { query, job: route.name, title: route.title, ...said };
 }

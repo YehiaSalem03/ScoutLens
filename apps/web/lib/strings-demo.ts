@@ -4,7 +4,17 @@
  * demo is asked for is in lib/strings.ts.
  */
 import { ordinal, shortName } from '@scoutlens/shared';
-import type { DemoFacts, DemoRoute, DemoStop, DuelFigure } from '@/components/demo/types';
+import type {
+  DemoFacts,
+  DemoMark,
+  DemoRoute,
+  DemoStop,
+  DuelFigure,
+  MarkFigure,
+  PlanId,
+  TeamFigure,
+} from '@/components/demo/types';
+import { strings } from '@/lib/strings';
 
 export interface StopWords {
   title: string;
@@ -83,6 +93,137 @@ const stops: Record<string, (f: DemoFacts) => StopWords> = {
     body: f.whatIf ? `If you had signed ${f.pick}.` : `You signed ${f.pick}.`,
     opening: 'Opening the result',
   }),
+  points: (f) => ({
+    title: 'How good were they?',
+    body: `They won the title with ${f.points} points. Expected points are what a side would usually take from the chances in its matches: how many were theirs worth?`,
+    explore: 'Scroll down for their points match by match, or open Insights for how they play.',
+    opening: 'Opening the champions',
+  }),
+  style: (f) => ({
+    title: 'They do not want the ball',
+    body: `${rank(f.directness)} of ${f.of} for going straight at goal, but ${rank(f.tilt)} for field tilt, their share of the passing near either goal. And only ${rank(f.pressing)} for pressing.`,
+    explore: 'Scroll down for their pressing, their set pieces and the recommended actions.',
+    opening: 'Opening how they play',
+  }),
+  weapon: (f) => ({
+    title: 'This is what you must stop',
+    body: `${f.scorer} at ${f.opponent}: from winning the ball to the net in ${f.seconds} seconds. Play the move.`,
+    after: `${f.metres} m in ${f.seconds} seconds. Lose the ball with your defence high up and this is what comes back.`,
+    explore: 'Pick another goal from this match’s list, or watch the full match.',
+    opening: 'Opening the match',
+  }),
+  mark: () => ({
+    title: 'Who do you mark?',
+    body: 'Your best defender can take one man out of the game. Choose him.',
+    after: 'No wrong answer: whoever you mark, the other two are still on the pitch.',
+    opening: 'Opening their best three',
+  }),
+  plan: (f) => ({
+    title: 'Where do you hurt them?',
+    body: 'Three plans, with the evidence face down. Choose one, then all three turn over.',
+    after: `Corners have the strongest evidence: ${rank(f.rank)} of ${f.of} for the chances they gave up from them, likely ${rank(f.lo)} to ${rank(f.hi)}.`,
+    opening: 'Opening the plans',
+  }),
+  corners: (f) => ({
+    title: 'See where corners hurt them',
+    body: 'Under Set pieces, press Corners to see every shot they gave up from one.',
+    after: `${f.shots} shots from the ${f.faced} corners they faced, and ${f.goals} went in. Look at the pitch headed ${strings.teams.setPieces.mapTitle.against}.`,
+    explore: 'The tables under the pitches count every kind of set piece, for them and against.',
+    opening: 'Opening their set pieces',
+  }),
+  proof: (f) => ({
+    title: 'Someone did beat them',
+    body: `${f.home} ${f.homeScore}-${f.awayScore} ${f.away}: ${f.first}’s free kick, ${f.scorer}’s finish, in the ${rank(f.minute)} minute. Play the move.`,
+    after: `A set piece, in the ${rank(f.minute)} minute. Keep that in your plan.`,
+    explore: 'The list holds the other goals and big chances of that match.',
+    opening: 'Opening the match',
+  }),
+  how: (f) => ({
+    title: `${f.winner} beat them. How?`,
+    body: `${f.scorer}’s goal came very late. So who had the better chances?`,
+    explore:
+      'The match is behind this card: watch another moment, or scroll to what else it holds.',
+    opening: 'Opening the match',
+  }),
+  ask: () => ({
+    title: 'Ask for the weak spot',
+    body: 'Scout Desk answers questions about the page you are on. Ask it this one, and every figure comes checked against the data.',
+    after: 'Every figure in this answer was checked against the data before you saw it.',
+    explore: 'The speech bubble at the top of the page opens Scout Desk for your own questions.',
+    opening: 'Opening their page',
+  }),
+  gameplan: (f) => ({
+    title: 'Full time',
+    body: f.whatIf ? `If you had chosen: ${f.plan}.` : `Your plan: ${f.plan}.`,
+    opening: 'Opening your game plan',
+  }),
+};
+
+interface PlanWords {
+  title: string;
+  /** The title as short as the switch at full time needs it. */
+  short: string;
+  idea: string;
+  likes: (f: DemoFacts) => string;
+  warns: (f: DemoFacts) => string;
+  verdict: string;
+  numbers: (f: DemoFacts) => { value: string; label: string }[];
+  advice: string;
+  sure: (f: DemoFacts) => string;
+}
+
+const plans: Record<PlanId, PlanWords> = {
+  press: {
+    title: 'Press them high',
+    short: 'Press high',
+    idea: 'Win it back before they can break.',
+    likes: (f) =>
+      `They see little of the ball near goal: ${rank(f.tilt)} of ${f.of} for field tilt.`,
+    warns: (f) =>
+      `They play over a press: ${rank(f.directness)} of ${f.of} for going straight at goal.`,
+    verdict: 'The risky one',
+    numbers: (f) => [
+      { value: rank(f.tilt), label: 'for field tilt' },
+      { value: rank(f.pressing), label: 'for pressing' },
+      { value: rank(f.directness), label: 'for going straight at goal' },
+    ],
+    advice:
+      'You would have the ball, and they would not mind. One pass over your press and their runners are away.',
+    sure: (f) => `These are places among ${f.of} teams over a season, not how one match will go.`,
+  },
+  backs: {
+    title: 'Run at their centre-backs',
+    short: 'Centre-backs',
+    idea: 'Take on the two in the middle.',
+    likes: (f) => `Centre-back is their lowest rated position: ${f.backs} out of 100.`,
+    warns: (f) => `Lowest is not weak: they let in ${f.ga} goals from chances worth ${f.xga}.`,
+    verdict: 'The thinnest case',
+    numbers: (f) => [
+      { value: String(f.backs), label: 'centre-back rating, out of 100' },
+      { value: String(f.ga), label: 'goals conceded' },
+      { value: String(f.xga), label: 'xG conceded' },
+    ],
+    advice:
+      'It is the lowest mark in their team, and still a middling one. Do not build the whole week on it.',
+    sure: () =>
+      'A position’s rating is a summary of its players’ figures, not a test against yours.',
+  },
+  corners: {
+    title: 'Win corners',
+    short: 'Corners',
+    idea: 'Make them defend set pieces.',
+    likes: (f) => `They came ${rank(f.rank)} of ${f.of} at stopping chances from corners.`,
+    warns: (f) => `The place is not certain: likely ${rank(f.lo)} to ${rank(f.hi)}.`,
+    verdict: 'The strongest of the three',
+    numbers: (f) => [
+      { value: rank(f.rank), label: 'at stopping chances from corners' },
+      { value: String(f.shots), label: 'shots given up from corners' },
+      { value: String(f.goals), label: 'goals from them' },
+    ],
+    advice:
+      'Force corners and send your tall players up. Leave enough back, because they break fast from anywhere.',
+    sure: (f) => `From ${f.faced} corners in one season, so read it as a lean, not a promise.`,
+  },
 };
 
 export const demoStrings = {
@@ -161,6 +302,89 @@ export const demoStrings = {
     longer: (name: string, more: number, fewer: number) =>
       `Counts favour whoever played longer: here ${name}, ${more} minutes to ${fewer}.`,
   },
+  points: {
+    label: 'Your guess, in points',
+    value: (n: number) => `${n} points`,
+    yours: (n: number) => `You said ${n}`,
+    real: (n: number) => `Chances: ${n}`,
+    verdict: (guess: number, answer: number, f: DemoFacts) => {
+      const call =
+        Math.abs(guess - answer) <= 3
+          ? 'Spot on.'
+          : guess > answer
+            ? 'Fewer than you thought.'
+            : 'More than you thought.';
+      return `${call} Their chances were worth about ${answer} points, the ${rank(f.xptsRank)} most in the league.`;
+    },
+  },
+  mark: {
+    group: 'Who do you mark?',
+    choose: 'Mark him',
+    chosen: 'Your man',
+    figures: 'What each of them does for Leicester',
+    rows: {
+      goals: 'Goals, penalties aside',
+      chances: 'Chances created',
+      threat: 'Threat added',
+      balls: 'Loose balls won',
+      speed: 'Speed on the ball, percentile',
+      share: 'Share of chances he was in',
+    } satisfies Record<MarkFigure, string>,
+    written: (figure: MarkFigure, value: number) =>
+      figure === 'speed'
+        ? ordinal(value)
+        : figure === 'share'
+          ? `${value}%`
+          : figure === 'threat'
+            ? value.toFixed(1)
+            : String(value),
+    row: (label: string, values: readonly string[]) => `${label}: ${values.join(', ')}`,
+    scale:
+      'Threat added is how much his passes and runs raised the chance of a goal. Speed is ranked among players in his position.',
+    claim: ({ name, claim }: DemoMark) =>
+      claim?.kind === 'scorer'
+        ? `${name} scored ${claim.value} of their ${claim.of} goals.`
+        : claim?.kind === 'creator'
+          ? `${name} set up ${claim.value} goals, the most in their side.`
+          : claim?.kind === 'winner'
+            ? `${name} won more loose balls than anyone in the league.`
+            : '',
+    verdict: (name: string, claim: string) =>
+      `You are marking ${name}. ${claim} The other two are still free.`,
+  },
+  plans,
+  plan: {
+    strongest: 'Strongest evidence',
+    choose: (title: string) => `Choose: ${title}`,
+    yours: 'Your plan',
+    likes: 'The data likes',
+    warns: 'It warns',
+    chosen: (title: string) => `You chose: ${title}.`,
+  },
+  how: {
+    group: 'Who had the better chances?',
+    choose: 'Them',
+    call: 'Your call',
+    figures: 'Both teams’ figures in this match',
+    rows: {
+      possession: strings.replay.fullTime.rows.possession,
+      shots: strings.replay.fullTime.rows.shots,
+      xg: strings.replay.fullTime.rows.xg,
+      corners: strings.replay.fullTime.rows.corners,
+      passPct: strings.replay.fullTime.rows.passPct,
+      defensive: strings.replay.fullTime.rows.defensive,
+    } satisfies Record<TeamFigure, string>,
+    verdict: (right: boolean, better: string, a: string, b: string) =>
+      `${right ? 'You called it' : 'Not so'}. ${better} had far the better chances: ${a} expected goals to ${b}, the goals a side would usually score from its shots.`,
+    closer: (right: boolean, better: string, a: string, b: string) =>
+      `${right ? 'You called it' : 'Not so'}. ${better} had the better chances: ${a} expected goals to ${b}, the goals a side would usually score from its shots.`,
+    tenMen: (name: string) => `${name} had a player sent off.`,
+  },
+  ask: {
+    answer: 'Scout Desk’s answer',
+    pending: 'Scout Desk is looking',
+    failed: 'Scout Desk could not be reached. Go on to the next stop.',
+  },
   guess: {
     label: 'Your xG guess',
     value: (n: number) => `${n}%`,
@@ -201,6 +425,9 @@ export const demoStrings = {
     sources: 'Sources:',
     others: 'See how the others turned out',
     yourPickTag: 'your pick',
+    otherPlans: 'See the other plans',
+    yourPlanTag: 'your plan',
+    marked: (name: string) => `Your man to mark: ${name}.`,
     youAgreed: 'Everton saw what you saw.',
     told: 'What ScoutLens told you',
     likes: 'It likes',
@@ -232,5 +459,15 @@ export const demoStrings = {
     alt: (name: string, team: string, guess?: number) =>
       `Result card: picked ${name} of ${team}${guess === undefined ? '' : `, guessed an xG of ${guess}%`}.`,
     tryIt: 'Try it yourself',
+    plan: {
+      heading: (team: string) => `My plan to beat ${team}`,
+      marked: (name: string) => `Man to mark: ${name}`,
+      guess: (points: number) => `My points guess (chances: ${points})`,
+      shared: (job: string, plan: string) => `${job}’s plan: ${plan}`,
+      description: (team: string) =>
+        `A game plan to beat ${team}, with real Premier League data from 2015/16.`,
+      alt: (plan: string, name?: string, guess?: number) =>
+        `Result card: ${plan}${name ? `, marking ${name}` : ''}${guess === undefined ? '' : `, guessed ${guess} points`}.`,
+    },
   },
 };

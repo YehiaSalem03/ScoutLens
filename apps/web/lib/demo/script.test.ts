@@ -271,7 +271,6 @@ describe('buildScript', () => {
   });
 
   it('builds no other route yet', async () => {
-    expect(await buildScript('analyst')).toBeNull();
     expect(await buildScript('fan')).toBeNull();
   });
 });
