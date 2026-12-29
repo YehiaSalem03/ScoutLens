@@ -14,7 +14,7 @@ import { onDemand, useOnDemand } from '@/components/search/CommandPaletteLoader'
 import { Button } from '@/components/ui/Button';
 import { strings } from '@/lib/strings';
 import { getDemo, registerHomeStarter, takeFreshVisit } from './demo-store';
-import { isRoute } from './types';
+import { isRoute } from './routes';
 
 const loadModule = onDemand(() => import('./DemoQuestion'));
 const loadQuestion = () => loadModule().then((m) => m.DemoQuestion);

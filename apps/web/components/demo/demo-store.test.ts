@@ -30,7 +30,7 @@ const KEY = 'scoutlens-demo';
 async function reload(url = '/') {
   window.history.replaceState(null, '', url);
   vi.resetModules();
-  return import('./demo-store');
+  return { ...(await import('./demo-store')), ...(await import('./demo-actions')) };
 }
 const saved = () => JSON.parse(window.sessionStorage.getItem(KEY) ?? 'null') as unknown;
 

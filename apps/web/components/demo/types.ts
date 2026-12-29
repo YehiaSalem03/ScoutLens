@@ -1,6 +1,7 @@
 /** The demo's plain data: built on the server, sent to the browser and kept in the session. */
-export const DEMO_ROUTES = ['scout', 'analyst', 'fan'] as const;
-export type DemoRoute = (typeof DEMO_ROUTES)[number];
+import type { DemoRoute } from './routes';
+
+export * from './routes';
 
 export type DemoFacts = Record<string, string | number>;
 
@@ -184,18 +185,4 @@ export interface DemoScript {
   season?: { matches: number; players: number };
   /** The site's public address; without one nothing can be posted to another site. */
   site?: string;
-}
-
-export function isRoute(value: unknown): value is DemoRoute {
-  return (DEMO_ROUTES as readonly unknown[]).includes(value);
-}
-
-/** A link without its query. */
-export function pathOf(href: string): string {
-  return href.split(/[?#]/)[0]!;
-}
-
-/** The pages a stop can be on: its own, and the one its button leads to. */
-export function stopPaths(stop: Pick<DemoStop, 'href' | 'lands'>): string[] {
-  return stop.lands ? [pathOf(stop.href), stop.lands] : [pathOf(stop.href)];
 }

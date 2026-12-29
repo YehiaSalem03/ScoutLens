@@ -14,7 +14,8 @@ import { AFTERWARDS, NEXT_SEASON } from '@/lib/demo/real-life';
 import { resultQuery } from '@/lib/demo/result-link';
 import { copyLink } from '@/lib/share';
 import { demoStrings as S } from '@/lib/strings-demo';
-import { updateDemo, type DemoState } from './demo-store';
+import { updateDemo } from './demo-actions';
+import { type DemoState } from './demo-store';
 import { SourceLink } from './RealLife';
 import { SIDES, type ChoiceKey, type DemoCandidate, type DemoMark, type DemoPlan } from './types';
 

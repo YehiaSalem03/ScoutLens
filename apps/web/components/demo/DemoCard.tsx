@@ -29,18 +29,15 @@ import { demoStrings as S } from '@/lib/strings-demo';
 import {
   callBetter,
   choosePlan,
-  closeDemo,
-  getDemo,
   goTo,
   markDone,
   pickPlayer,
   pickQuickest,
   pickSpell,
   setGuess,
-  startFromHome,
   updateDemo,
-  type DemoState,
-} from './demo-store';
+} from './demo-actions';
+import { closeDemo, getDemo, startFromHome, type DemoState } from './demo-store';
 import { AskPanel } from './AskPanel';
 import { DemoSpotlight } from './DemoSpotlight';
 import { FullTime, shownCandidate, shownPlan, shownSide } from './FullTime';

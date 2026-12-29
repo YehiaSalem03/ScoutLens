@@ -3,17 +3,12 @@
  * palette and the card share it without a provider. The state is mirrored to the session, so a
  * reload carries on where it was; closing or finishing forgets it.
  *
- * This module is in every page's first load, so it stays small.
+ * This module is in every page's first load, so it stays small: what only the card does to the
+ * state is in demo-actions.ts.
  */
 import { useSyncExternalStore } from 'react';
-import {
-  isRoute,
-  stopPaths,
-  type ChoiceKey,
-  type DemoScript,
-  type DemoStop,
-  type DuelSide,
-} from './types';
+import { isRoute, stopPaths } from './routes';
+import type { ChoiceKey, DemoScript, DemoStop, DuelSide } from './types';
 
 export const DEMO_KEY = 'scoutlens-demo';
 
@@ -103,7 +98,8 @@ function read(): DemoState | null {
   }
 }
 
-function publish(next: DemoState | null): void {
+/** For demo-actions.ts too, which holds what only the card does. */
+export function publish(next: DemoState | null): void {
   state = next;
   save(next);
   listeners.forEach((l) => l());
@@ -115,57 +111,6 @@ export function getDemo(): DemoState | null {
 
 export function startDemo(script: DemoScript): void {
   if (script.stops.length > 0) publish({ script, index: 0, done: [] });
-}
-
-export function goTo(index: number): void {
-  if (!state || !state.script.stops[index] || index === state.index) return;
-  publish({ ...state, index });
-}
-
-export function markDone(id: string): void {
-  if (!state || state.done.includes(id)) return;
-  publish({ ...state, done: [...state.done, id] });
-}
-
-/** The blind pick, once: the stops after it become the ones about that player. */
-export function pickPlayer(key: NonNullable<DemoState['pick']>): void {
-  if (!state || state.pick) return;
-  const candidate = state.script.candidates?.find((c) => c.key === key);
-  if (!candidate) return;
-  const stops = [...state.script.stops.slice(0, state.index + 1), ...candidate.stops];
-  publish({ ...state, pick: key, script: { ...state.script, stops } });
-}
-
-/** The visitor's xG, in whole per cent; the first answer stands. */
-export function setGuess(guess: number): void {
-  if (state && state.guess === undefined) publish({ ...state, guess });
-}
-
-/** The visitor's call on who played better; like the guess, the first answer stands. */
-export function callBetter(better: DuelSide): void {
-  if (state && !state.better) publish({ ...state, better });
-}
-
-/** The plan, chosen blind: the first choice stands. */
-export function choosePlan(plan: ChoiceKey): void {
-  if (state && !state.plan) publish({ ...state, plan });
-}
-
-/** The quickest striker, said before the figures show. */
-export function pickQuickest(quick: number): void {
-  if (state && state.quick === undefined) publish({ ...state, quick });
-}
-
-/** The spell that turned the season, said before the season shows. */
-export function pickSpell(spell: number): void {
-  if (state && state.spell === undefined) publish({ ...state, spell });
-}
-
-/** The rest of what a running demo remembers. */
-export function updateDemo(
-  patch: Pick<Partial<DemoState>, 'folded' | 'back' | 'viewing' | 'sifted' | 'mark' | 'vote'>,
-): void {
-  if (state) publish({ ...state, ...patch });
 }
 
 export function closeDemo(): void {

@@ -7,16 +7,8 @@ import { PLAYERS } from '@/lib/demo/cast';
 import { AFTERWARDS } from '@/lib/demo/real-life';
 import { demoStrings as S } from '@/lib/strings-demo';
 import { DemoCard, STALL_MS } from './DemoCard';
-import {
-  callBetter,
-  closeDemo,
-  getDemo,
-  goTo,
-  pickPlayer,
-  setGuess,
-  startDemo,
-  useDemo,
-} from './demo-store';
+import { callBetter, goTo, pickPlayer, setGuess } from './demo-actions';
+import { closeDemo, getDemo, startDemo, useDemo } from './demo-store';
 import { FLIGHT_MS } from './GhostCursor';
 import type { DemoCandidate, DemoScript, DemoStop } from './types';
 import { IDLE_MS } from './useStop';
