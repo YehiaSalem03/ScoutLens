@@ -37,6 +37,7 @@ function Front({
       <button
         type="button"
         data-pick={candidate.key}
+        data-answer
         onClick={() => onPick(candidate.key)}
         className={buttonClass('primary', 'md', 'min-h-11 w-full justify-center')}
       >

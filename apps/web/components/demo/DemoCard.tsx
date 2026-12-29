@@ -4,9 +4,9 @@
  * The demo card: a non-modal dialog in the corner that says why the thing on screen matters. It
  * takes the visitor from page to page, waits for each stop's `data-demo` element, lights it up and
  * keeps itself off it. On a stop with a button the visitor presses it, asks the card to, or waits
- * and has it pressed. The shortlist, the blind pick and full time have nothing on the page, so the
- * card takes the middle of the screen for them. The page stays usable throughout, and "Look around" folds the card
- * into a pill so the visitor can use the whole site and come back.
+ * and has it pressed. The shortlist, the blind pick, the head to head and full time are all in the
+ * card, which takes the middle of the screen for them. The page stays usable throughout, and "Look
+ * around" folds the card into a pill so the visitor can use the whole site and come back.
  */
 import { Volume2, VolumeX, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -24,6 +24,7 @@ import type { RealLifeId } from '@/lib/demo/real-life';
 import { playSound, roar, setSound, soundOn, unlockSound } from '@/lib/demo/sound';
 import { demoStrings as S } from '@/lib/strings-demo';
 import {
+  callBetter,
   closeDemo,
   getDemo,
   goTo,
@@ -38,6 +39,7 @@ import { DemoSpotlight } from './DemoSpotlight';
 import { FullTime, shownCandidate } from './FullTime';
 import { GhostCursor } from './GhostCursor';
 import { GuessResult, GuessSlider } from './GuessPanel';
+import { HeadToHead } from './HeadToHead';
 import { bringIntoView, focusHeading, marked, resetCard, tap } from './page-elements';
 import { PickPanel } from './PickPanel';
 import { RealLife } from './RealLife';
@@ -120,8 +122,12 @@ function OpenCard({ demo }: { demo: DemoState }) {
   const landed = stop.lands === pathname;
   const key = `${index}:${stop.id}`;
   /** The stop is all in the card. */
-  const stage = stop.act === 'shortlist' || stop.act === 'pick' || stop.act === 'finish';
+  const stage =
+    stop.act === 'shortlist' || stop.act === 'pick' || stop.act === 'met' || stop.act === 'finish';
   const unpicked = stop.act === 'pick' && !demo.pick;
+  const uncalled = stop.act === 'met' && !demo.better;
+  /** The stop waits for an answer in the card, so there is no Next yet. */
+  const unanswered = unpicked || uncalled;
   const sifted = demo.sifted ?? 0;
   const unsifted = stop.act === 'shortlist' && sifted < 3;
 
@@ -149,8 +155,9 @@ function OpenCard({ demo }: { demo: DemoState }) {
 
   function move(to: number): void {
     const next = stops[to];
-    // The shortlist is worked through, and nothing after the pick is known until someone is picked.
-    if (!next || (to > index && (unpicked || unsifted))) return;
+    // The shortlist is worked through and a question answered before going on; nothing after the
+    // pick is even known until someone is picked.
+    if (!next || (to > index && (unanswered || unsifted))) return;
     select(to);
     if (pathOf(next.href) === pathname && requested.current.size === 0) return;
     go(next.href);
@@ -205,8 +212,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
   const opener = view?.opener ?? null;
   const press = view?.press ?? null;
   const keep = view?.keep ?? null;
-  const running = view?.running ?? false;
-  // The pick and full time wait for no page, so a slow one cannot hold the visitor there.
+  // What is all in the card waits for no page, so a slow one cannot hold the visitor there.
   const ready = stage || landed || target !== null || opener !== null;
   const phase = ready ? 'ready' : stalled === key ? 'stalled' : 'opening';
 
@@ -233,15 +239,8 @@ function OpenCard({ demo }: { demo: DemoState }) {
   useEffect(() => {
     if (isDone) markDone(stop.id);
   }, [isDone, stop.id]);
-  const waiting = hasButton && !isDone && !wasPressed && !running;
+  const waiting = hasButton && !isDone && !wasPressed;
   const toPress = waiting ? (opener ?? press) : null;
-
-  // What a press starts in place is left to run, then the visitor is urged on.
-  useEffect(() => {
-    if (!stop.lasts || !running) return;
-    const timer = setTimeout(() => markDone(stop.id), stop.lasts * 1000);
-    return () => clearTimeout(timer);
-  }, [stop.id, stop.lasts, running]);
 
   // A tab is only a view: a stop that reads, or was already done, opens it by itself.
   const again = stop.act === 'read' || (stop.tabs === true && done.includes(stop.id));
@@ -275,7 +274,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
   const playing = stop.act === 'guess' && wasPressed && !isDone;
   // While the move runs, and once another stop's button has done its work, a phone gives the room
   // to the page: the words have been read.
-  const compact = playing || running || (stop.act === 'press' && isDone);
+  const compact = playing || (stop.act === 'press' && isDone) || (stop.act === 'met' && !uncalled);
   useEffect(() => {
     if (!guessing) return;
     document.documentElement.setAttribute('data-demo-hide-xg', '');
@@ -346,9 +345,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
   const title = phase === 'ready' ? words.title : words.opening;
   const body =
     phase === 'ready'
-      ? ((isDone || (stop.act === 'shortlist' && !unsifted)) && words.after) ||
-        ((running || wasPressed) && words.during) ||
-        words.body
+      ? ((isDone || (stop.act === 'shortlist' && !unsifted)) && words.after) || words.body
       : phase === 'stalled'
         ? last
           ? S.stalledLast
@@ -372,7 +369,10 @@ function OpenCard({ demo }: { demo: DemoState }) {
   // time, where writing to us is the one. Pressed but still at work, going on is allowed, not urged.
   const urged = !helping && stop.act !== 'finish' && (!hasButton || isDone || phase === 'stalled');
   // Once the stop has been read and done, the page is worth a look of its own.
-  const canLook = !stage && phase === 'ready' && (!hasButton || isDone || running) && !lockIn;
+  const canLook =
+    stop.act === 'met'
+      ? !uncalled
+      : !stage && phase === 'ready' && (!hasButton || isDone) && !lockIn;
   const explores = canLook || (stop.act === 'shortlist' && !unsifted);
   const search = stops.find((s) => s.act === 'shortlist')?.facts['search'] as string | undefined;
   const real = stop.facts['real'] as RealLifeId | undefined;
@@ -428,12 +428,12 @@ function OpenCard({ demo }: { demo: DemoState }) {
     return () => clearTimeout(timer);
   }, [spoken]);
 
-  // The blind pick has no Next: focus that was in the card goes to the first of the three.
+  // A question has no Next: focus that was in the card goes to its first answer.
   useEffect(() => {
-    if (!unpicked) return;
+    if (!unanswered) return;
     if (document.activeElement === document.body || cardElement()?.contains(document.activeElement))
-      inside.current?.querySelector<HTMLElement>('[data-pick]')?.focus();
-  }, [unpicked]);
+      inside.current?.querySelector<HTMLElement>('[data-answer]')?.focus();
+  }, [unanswered]);
 
   function finish(): void {
     focusHeading();
@@ -511,10 +511,8 @@ function OpenCard({ demo }: { demo: DemoState }) {
           {stop.act === 'guess' && demo.guess !== undefined && (
             <GuessResult guess={demo.guess} xg={xg} scorer={stop.facts['scorer']!} />
           )}
-          {explores && words.explore && (
-            <p className={cn('text-sm text-chalk-2', running && 'max-sm:hidden')}>
-              {words.explore}
-            </p>
+          {explores && stop.act !== 'met' && words.explore && (
+            <p className="text-sm text-chalk-2">{words.explore}</p>
           )}
           {stop.act === 'shortlist' && (
             <ShortlistPanel facts={stop.facts} sifted={sifted} onSift={sift} />
@@ -531,6 +529,22 @@ function OpenCard({ demo }: { demo: DemoState }) {
                 requestAnimationFrame(() => nextRef.current?.focus());
               }}
             />
+          )}
+          {stop.act === 'met' && stop.duel && (
+            <HeadToHead
+              facts={stop.facts}
+              duel={stop.duel}
+              called={demo.better}
+              onCall={(side) => {
+                playSound('turn');
+                callBetter(side);
+                // Next has only now been drawn.
+                requestAnimationFrame(() => nextRef.current?.focus());
+              }}
+            />
+          )}
+          {explores && stop.act === 'met' && words.explore && (
+            <p className="text-sm text-chalk-2">{words.explore}</p>
           )}
           {stop.act === 'finish' && <FullTime demo={demo} onAnother={another} />}
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -567,7 +581,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
                   {S.lookAround}
                 </Button>
               )}
-              {!unpicked && (
+              {!unanswered && (
                 <Button
                   ref={nextRef}
                   variant={urged || lockIn ? 'primary' : 'secondary'}
@@ -585,8 +599,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
         </div>
       </Dialog>
       <DemoSpotlight
-        // Something left to run is watched with nothing dimmed.
-        target={stage || running ? null : (target ?? opener)}
+        target={stage ? null : (target ?? opener)}
         press={toPress}
         label={opener ? S.open : S.press}
         stage={stage}

@@ -792,6 +792,17 @@ table {
   .demo-magnet {
     filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.45));
   }
+  /* The head to head: each row's bars grow out from its label, one row after another. */
+  .demo-duel-bar {
+    animation: demo-grow 400ms var(--ease-out) both;
+  }
+  .demo-duel-late {
+    animation: demo-appear 300ms ease-in both;
+  }
+  .demo-duel-bar,
+  .demo-duel-late {
+    animation-delay: calc(var(--row) * 250ms);
+  }
   html[data-demo-hide-xg] [data-demo-xg] {
     visibility: hidden;
   }
@@ -812,13 +823,25 @@ table {
   }
 }
 @media screen and (prefers-reduced-motion: reduce) {
-  .demo-ring {
+  .demo-ring,
+  .demo-duel-bar,
+  .demo-duel-late {
     animation: none;
   }
   .demo-flip-inner,
   .demo-dot,
   .demo-dot circle {
     transition: none;
+  }
+}
+@keyframes demo-grow {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes demo-appear {
+  from {
+    opacity: 0;
   }
 }
 @keyframes demo-pulse {

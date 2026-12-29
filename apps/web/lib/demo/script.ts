@@ -5,16 +5,24 @@
  */
 import { displayName, ordinal, shortName } from '@scoutlens/shared';
 import type { Card } from '@scoutlens/shared';
-import type { DemoCandidate, DemoRoute, DemoScript, DemoStop } from '@/components/demo/types';
+import type {
+  DemoCandidate,
+  DemoRoute,
+  DemoScript,
+  DemoStop,
+  Dueller,
+} from '@/components/demo/types';
 import {
   fetchMatch,
   fetchMatchMoments,
+  fetchMatchStats,
   fetchMeta,
   fetchPlayerDashboard,
   fetchPlayerHeader,
   fetchPlayerReport,
   fetchPlayerSearch,
   fetchSimilar,
+  type MatchStats,
   type SimilarRow,
 } from '@/lib/api';
 import { DEFAULT_SORT } from '@/lib/home-params';
@@ -144,30 +152,64 @@ async function shortlistStop(name: string): Promise<DemoStop | null> {
 const matchDay = (date: string) =>
   new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date));
 
-/** The day one of the three played against him; null unless both started and the goal is there. */
+/** One man's figures from the match; null when any of them is missing. */
+function dueller(
+  stats: MatchStats,
+  id: number,
+  name: string | number,
+  team: string,
+): Dueller | null {
+  const row = stats.players.find((p) => p.player_id === id);
+  if (!row || row.rating === null || row.pass_pct === null) return null;
+  return {
+    name: String(name),
+    team,
+    minutes: Math.round(row.minutes),
+    figures: {
+      rating: row.rating,
+      defensive: row.tackles_interceptions,
+      headers: row.aerials_won,
+      passPct: Math.round(row.pass_pct),
+      progressive: row.progressive_passes,
+      counterpressures: row.counterpressures,
+    },
+  };
+}
+
+/**
+ * The day one of the three played against him; null unless both started, both have their figures
+ * and the goal the replay leads up to is there.
+ */
 async function metStop(id: number, facts: DemoStop['facts']): Promise<DemoStop | null> {
   const meeting = MEETINGS[id];
   if (!meeting) return null;
-  const [match, moments] = await Promise.all([
+  const [match, moments, stats] = await Promise.all([
     fetchMatch(meeting.match),
     fetchMatchMoments(meeting.match),
+    fetchMatchStats(meeting.match),
   ]);
   if (!match?.replay_enabled || !match.match_date) return null;
   const lineups = [...match.lineups.home, ...match.lineups.away];
   const started = (player: number) => lineups.some((p) => p.player_id === player && p.started);
   if (!started(id) || !started(PLAYERS.kante)) return null;
   if (!moments?.moments.some((m) => m.id === meeting.goal && m.goal)) return null;
+  const teamOf = (player: number) =>
+    match.lineups.home.some((p) => p.player_id === player) ? match.home.name : match.away.name;
+  const side = (player: number, name: string | number) =>
+    stats && dueller(stats, player, name, teamOf(player));
+  // Surnames: the two stand side by side, on a phone too.
+  const pick = side(id, shortName({ name: String(facts['pick']) }));
+  const target = side(PLAYERS.kante, facts['name']!);
+  if (!pick || !target) return null;
+  // The match itself, ready to play from just before a goal, for a visitor who looks around.
   const from = Math.max(1, meeting.goal - RUN_UP);
   return {
     id: 'met',
     href: `/matches/${meeting.match}/replay?follow=${PLAYERS.kante},${id}&speed=5&at=${from}`,
-    target: 'kickoff',
-    act: 'press',
-    press: 'watch-match',
-    shows: 'replay',
-    keep: 'replay-live [role="img"]',
-    lasts: 25,
+    target: 'head-to-head',
+    act: 'met',
     seconds: 35,
+    duel: { pick, target },
     facts: {
       ...facts,
       date: matchDay(match.match_date),

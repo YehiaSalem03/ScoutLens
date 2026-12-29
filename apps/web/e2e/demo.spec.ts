@@ -71,6 +71,14 @@ async function madeUpScript(request: APIRequestContext): Promise<DemoScript> {
     homeScore: 2,
     awayScore: 1,
   };
+  const figures = {
+    rating: 7.2,
+    defensive: 6,
+    headers: 2,
+    passPct: 81,
+    progressive: 3,
+    counterpressures: 4,
+  };
   const before: DemoStop[] = [
     {
       id: 'target',
@@ -133,15 +141,14 @@ async function madeUpScript(request: APIRequestContext): Promise<DemoScript> {
     {
       id: 'met',
       href: `/matches/${MATCH}/replay?speed=5&at=2`,
-      target: 'kickoff',
-      act: 'press',
-      press: 'watch-match',
-      shows: 'replay',
-      keep: 'replay-live [role="img"]',
-      // Short here: the real one runs for longer than a test should wait.
-      lasts: 2,
+      target: 'head-to-head',
+      act: 'met',
       seconds: 35,
       facts,
+      duel: {
+        pick: { name: 'Newcomer A', team: 'Town A', minutes: 63, figures },
+        target: { name: 'Holder', team: 'Town', minutes: 98, figures: { ...figures, rating: 6.5 } },
+      },
     },
     {
       id: 'desk',
@@ -277,13 +284,14 @@ async function showDefending(page: Page) {
   });
 }
 
-/** Presses play on the day they met, and waits for the stop to urge the visitor on. */
-async function watch(page: Page) {
-  await doIt(page, 'watch-match');
-  await expect(page.getByTestId('live-pitch')).toBeVisible();
-  // Nothing is dimmed while there is something to watch.
-  await expect(page.locator('.demo-dim')).toHaveCount(0);
-  await expect(card(page)).toContainText(words(7).after!, { timeout: 15_000 });
+/** Says who had the better game, and waits for the rows to be in. */
+async function call(page: Page) {
+  await expect(card(page).getByTestId('duel-row')).toHaveCount(6);
+  await expect(button(page, S.next)).toHaveCount(0);
+  await card(page).locator('[data-call="pick"]').click();
+  await expect(card(page)).toContainText(S.met.verdict(true, 'Newcomer A', '7.20', '6.50'));
+  await expect(button(page, S.next)).toBeFocused();
+  await expect(card(page)).toContainText(words(7).explore!);
 }
 
 async function walk(page: Page) {
@@ -316,7 +324,7 @@ async function walk(page: Page) {
   await button(page, S.next).click();
 
   await atStop(page, 7);
-  await watch(page);
+  await call(page);
   await button(page, S.next).click();
 
   await atStop(page, 8);
@@ -638,13 +646,17 @@ test.describe('on a phone (375 px, touch)', () => {
     await pick(page);
     for (const [n, press] of [
       [6, COMPARE],
-      [7, 'watch-match'],
+      [7, undefined],
       [8, 'ask-weakest'],
       [9, 'report-tab'],
     ] as const) {
       if (n > 6) await arrow();
       await atStop(page, n);
       await fits(page, press);
+      if (n === 7) {
+        await call(page);
+        await fits(page);
+      }
     }
   });
 });

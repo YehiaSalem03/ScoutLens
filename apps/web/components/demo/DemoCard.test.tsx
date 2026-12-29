@@ -6,7 +6,16 @@ import { PLAYERS } from '@/lib/demo/cast';
 import { REAL_LIFE } from '@/lib/demo/real-life';
 import { demoStrings as S } from '@/lib/strings-demo';
 import { DemoCard, STALL_MS } from './DemoCard';
-import { closeDemo, getDemo, goTo, pickPlayer, setGuess, startDemo, useDemo } from './demo-store';
+import {
+  callBetter,
+  closeDemo,
+  getDemo,
+  goTo,
+  pickPlayer,
+  setGuess,
+  startDemo,
+  useDemo,
+} from './demo-store';
 import { FLIGHT_MS } from './GhostCursor';
 import type { DemoCandidate, DemoScript, DemoStop } from './types';
 import { IDLE_MS } from './useStop';
@@ -458,6 +467,80 @@ describe('the blind pick and full time', () => {
     fireEvent.click(button(S.full.another));
     expect(getDemo()).toBeNull();
     expect(nav.push).toHaveBeenLastCalledWith('/?ask=1');
+  });
+});
+
+describe('the day they met', () => {
+  const figures = {
+    rating: 7,
+    defensive: 6,
+    headers: 2,
+    passPct: 81,
+    progressive: 3,
+    counterpressures: 4,
+  };
+  const met: DemoScript = {
+    route: 'scout',
+    stops: [
+      {
+        id: 'met',
+        href: '/players/1',
+        target: 'head-to-head',
+        act: 'met',
+        seconds: 35,
+        facts: { ...facts, date: '5 September 2015', home: 'Town', away: 'City' },
+        duel: {
+          pick: { name: 'Ned Newman', team: 'City', minutes: 63, figures },
+          target: {
+            name: 'Holder',
+            team: 'Town',
+            minutes: 98,
+            figures: { ...figures, rating: 6.5 },
+          },
+        },
+      },
+      script.stops[0]!,
+    ],
+  };
+  const rows = () => within(card()).getAllByTestId('duel-row');
+
+  it('asks who had the better game, then shows the figures and the verdict', async () => {
+    const user = userEvent.setup();
+    act(() => startDemo(met));
+    render(<Page />);
+    expect(card()).toHaveClass('demo-stage');
+    expect(within(card()).queryByRole('button', { name: S.next })).not.toBeInTheDocument();
+    expect(card()).not.toHaveTextContent('7.00');
+    fireEvent.keyDown(button(S.close), { key: 'ArrowRight' });
+    expect(getDemo()?.index).toBe(0);
+
+    const [picked, other] = within(within(card()).getByRole('group')).getAllByRole('button');
+    expect(picked).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(getDemo()?.better).toBe('pick');
+    expect(picked).toHaveAttribute('aria-pressed', 'true');
+    expect(rows()).toHaveLength(6);
+    expect(rows()[0]).toHaveAccessibleName('Match rating: Ned Newman 7.00, Holder 6.50');
+    expect(rows()[3]).toHaveAccessibleName('Pass accuracy: Ned Newman 81%, Holder 81%');
+    expect(card()).toHaveTextContent(S.met.verdict(true, 'Ned Newman', '7.00', '6.50'));
+    expect(card()).toHaveTextContent(S.met.longer('Holder', 98, 63));
+    expect(card()).toHaveTextContent(S.stop({ id: 'met', facts }).explore!);
+    expect(button(S.lookAround)).toBeInTheDocument();
+
+    // The first answer stands.
+    await user.click(other!);
+    expect(getDemo()?.better).toBe('pick');
+    await user.click(button(S.next));
+    expect(getDemo()?.index).toBe(1);
+  });
+
+  it('says when the ratings are level', () => {
+    const level = structuredClone(met);
+    level.stops[0]!.duel!.target.figures.rating = 7.001;
+    act(() => startDemo(level));
+    act(() => callBetter('target'));
+    render(<Page />);
+    expect(card()).toHaveTextContent(S.met.level('7.00'));
   });
 });
 

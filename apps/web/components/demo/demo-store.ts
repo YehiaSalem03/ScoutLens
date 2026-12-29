@@ -6,7 +6,7 @@
  * This module is in every page's first load, so it stays small.
  */
 import { useSyncExternalStore } from 'react';
-import { isRoute, stopPaths, type DemoScript, type DemoStop } from './types';
+import { isRoute, stopPaths, type DemoScript, type DemoStop, type DuelSide } from './types';
 
 export const DEMO_KEY = 'scoutlens-demo';
 
@@ -18,6 +18,8 @@ export interface DemoState {
   pick?: 'A' | 'B' | 'C';
   guess?: number;
   choice?: string;
+  /** Who the visitor said had the better game, the day the two met. */
+  better?: DuelSide;
   /** How many of the shortlist's filters are on. */
   sifted?: number;
   /** Put away while the visitor looks around: only the pill that brings it back is shown. */
@@ -117,6 +119,11 @@ export function pickPlayer(key: NonNullable<DemoState['pick']>): void {
 /** The visitor's xG, in whole per cent; the first answer stands. */
 export function setGuess(guess: number): void {
   if (state && state.guess === undefined) publish({ ...state, guess });
+}
+
+/** The visitor's call on who played better; like the guess, the first answer stands. */
+export function callBetter(better: DuelSide): void {
+  if (state && !state.better) publish({ ...state, better });
 }
 
 /** The rest of what a running demo remembers. */

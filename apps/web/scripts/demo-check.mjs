@@ -42,6 +42,7 @@ const WALKS = [
   ]),
   { pick: 'A', size: desktop(1366), theme: 'light', shoot: true },
   { pick: 'A', size: PHONE, theme: 'light', shoot: true },
+  { pick: 'A', size: desktop(1920), theme: 'light', shoot: true },
   ...[1280, 1440, 1920].map((w) => ({ pick: 'A', size: desktop(w), theme: 'dark', shoot: true })),
 ];
 
@@ -116,6 +117,48 @@ function covered(page, value, share = 1) {
     },
     [value, share],
   );
+}
+
+/** A stop that is all in the card shows all of itself. */
+async function whole(card, what, name, fail) {
+  const hidden = await card.evaluate((el) => el.scrollHeight - el.clientHeight);
+  if (hidden > 0) fail(`${name}: ${what} scrolls by ${hidden}px`);
+}
+
+/** The day they met: called by keyboard, then the rows, the verdict and the match behind the card. */
+async function headToHead({ page, card, button, name, phone, fail, marked }) {
+  const pressed = (what) => page.screenshot({ path: join(shots, `${name}-4c-met-${what}.png`) });
+  await card.locator('[data-call]').first().waitFor();
+  if (await button('Next').count()) fail(`${name}: the day they met can be skipped uncalled`);
+  await whole(card, 'the head to head', name, fail);
+  await pressed('before');
+  await card.locator('[data-call="pick"]').press('Enter');
+  const verdict = card.getByRole('status').locator('span');
+  await verdict.waitFor();
+  // The rows come in one after another.
+  await page.waitForTimeout(2200);
+  await still(page);
+  const rows = await card
+    .getByTestId('duel-row')
+    .evaluateAll((all) => all.map((row) => row.getAttribute('aria-label')));
+  console.log(`${name}: ${rows.join('; ')}`);
+  console.log(
+    `${name}: ${await card
+      .getByRole('status')
+      .filter({ hasText: /rating/ })
+      .innerText()}`,
+  );
+  if (rows.length !== 6 || rows.some((row) => /undefined|NaN|null/.test(row)))
+    fail(`${name}: the head to head lacks figures`);
+  await whole(card, 'the head to head, called', name, fail);
+  await pressed('after');
+  // A phone's page is under the card, which must not need the page scrolled.
+  if (phone && (await card.boundingBox()).y < 0) fail(`${name}: the head to head is off screen`);
+  await button('Look around').click();
+  await page.locator('[data-demo-pill]').waitFor();
+  await marked('kickoff').waitFor({ timeout: 30_000 });
+  await page.getByRole('button', { name: /Back to the demo/ }).click();
+  await card.getByText('Your call').waitFor();
 }
 
 /** What each of the three became, as full time tells it. */
@@ -305,6 +348,7 @@ async function walk(browser, web, { pick, size, theme, shoot }, fail) {
     await button('Lock it in').click();
     await card.getByTestId('guess-result').waitFor();
     await shot('2-answer');
+    if (shoot && sounds.size !== 2) fail(`${name}: ${sounds.size} of 2 sounds loaded`);
     await button('Next').click();
 
     await at('shortlist');
@@ -359,23 +403,7 @@ async function walk(browser, web, { pick, size, theme, shoot }, fail) {
     await button('Next').click();
 
     await at('met');
-    await page.locator('.demo-label').waitFor();
-    await clear('watch-match', 'before the replay');
-    await shot('4c-met');
-    await button('Do it for me').click();
-    await page.getByTestId('live-pitch').waitFor();
-    const playing = Date.now();
-    await still(page);
-    await clear('replay-live [role="img"]', 'while the replay runs', 0.9);
-    await shot('4d-replay');
-    await page.getByTestId('goal-moment').waitFor({ state: 'attached', timeout: 30_000 });
-    const scored = Date.now() - playing;
-    console.log(`${name}: the replay's goal comes after ${scored}ms`);
-    if (scored > 20_000) fail(`${name}: the replay's goal comes after ${scored}ms`);
-    if (shoot) await page.screenshot({ path: join(shots, `${name}-4e-goal.png`) });
-    await card.getByText('The match plays on').first().waitFor({ timeout: 40_000 });
-    await shot('4f-watched');
-    if (shoot && sounds.size !== 2) fail(`${name}: ${sounds.size} of 2 sounds loaded`);
+    await headToHead({ page, card, button, name, phone, fail, marked });
     await button('Next').click();
 
     await at('desk');

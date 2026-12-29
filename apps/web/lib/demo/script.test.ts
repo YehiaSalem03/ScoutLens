@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
   fetchMatchMoments: vi.fn(),
   fetchMeta: vi.fn(),
   fetchMatch: vi.fn(),
+  fetchMatchStats: vi.fn(),
   fetchPlayerSearch: vi.fn(),
 }));
 vi.mock('@/lib/api', () => api);
@@ -103,6 +104,18 @@ beforeEach(() => {
     const meeting = Object.values(MEETINGS).find((m) => m.match === match);
     return Promise.resolve(meeting ? { moments: [{ id: meeting.goal, goal: true }] } : moments);
   });
+  api.fetchMatchStats.mockResolvedValue({
+    players: [PLAYERS.kante, ...newcomers.map(([id]) => id)].map((player_id) => ({
+      player_id,
+      minutes: player_id === PLAYERS.kante ? 93.6 : 63,
+      rating: player_id === PLAYERS.kante ? 6.4 : 7.25,
+      tackles_interceptions: 5,
+      aerials_won: 2,
+      pass_pct: 87.6,
+      progressive_passes: 4,
+      counterpressures: 3,
+    })),
+  });
   api.fetchMeta.mockResolvedValue({
     competitions: [
       { comp_season: COMP, matches_ingested: 40 },
@@ -169,12 +182,32 @@ describe('buildScript', () => {
     expect(await stop('pick')).toBeDefined();
   });
 
-  it('opens the day they met shortly before a goal, with both followed', async () => {
+  it('sets the two against each other on the day they met', async () => {
     const { match, goal } = MEETINGS[PLAYERS.coquelin]!;
     expect(await stop('met')).toMatchObject({
+      act: 'met',
+      // Behind the card, the match ready to play from shortly before a goal.
       href: `/matches/${match}/replay?follow=${PLAYERS.kante},${PLAYERS.coquelin}&speed=5&at=${goal - RUN_UP}`,
       facts: { date: '5 September 2015', home: 'Town', away: 'City', homeScore: 2, awayScore: 1 },
+      duel: {
+        pick: {
+          name: 'Cal Cole',
+          team: 'City',
+          minutes: 63,
+          figures: {
+            rating: 7.25,
+            defensive: 5,
+            headers: 2,
+            passPct: 88,
+            progressive: 4,
+            counterpressures: 3,
+          },
+        },
+        target: { name: 'Holder', team: 'Town', minutes: 94 },
+      },
     });
+    api.fetchMatchStats.mockResolvedValue({ players: [] });
+    expect(await stop('met')).toBeUndefined();
     api.fetchMatch.mockResolvedValue(null);
     expect(await stop('met')).toBeUndefined();
   });

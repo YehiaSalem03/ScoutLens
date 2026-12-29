@@ -3,16 +3,14 @@
  * at most, and every figure and name comes from the script's facts. What Home needs before the
  * demo is asked for is in lib/strings.ts.
  */
-import { ordinal } from '@scoutlens/shared';
-import type { DemoFacts, DemoRoute, DemoStop } from '@/components/demo/types';
+import { ordinal, shortName } from '@scoutlens/shared';
+import type { DemoFacts, DemoRoute, DemoStop, DuelFigure } from '@/components/demo/types';
 
 export interface StopWords {
   title: string;
   body: string;
   /** In place of the body once the button has done its work. */
   after?: string;
-  /** In place of the body while what the button started is still going. */
-  during?: string;
   /** What else the page holds, once the stop's button has done its work. */
   explore?: string;
   /** Shown while the stop's page is on its way. */
@@ -62,10 +60,8 @@ const stops: Record<string, (f: DemoFacts) => StopWords> = {
   }),
   met: (f) => ({
     title: 'The day he met Kanté',
-    body: `${f.date}: ${f.home} ${f.homeScore}-${f.awayScore} ${f.away}, and ${f.pick} and ${f.name} both started. Press play to watch from just before a goal, with both of them followed.`,
-    during: `A goal is on its way. Watch the ball: ${f.pick} and ${f.name} are both on the pitch.`,
-    after: `That was ${f.pick} and ${f.name} on the same pitch. The match plays on if you want to stay.`,
-    explore: 'Scroll down to see both players’ figures so far, or drag the match clock.',
+    body: `${shortName({ name: String(f.pick) })} and ${f.name} both started this one. Who had the better game?`,
+    explore: 'The whole match is behind this card: watch it, or scroll to the full-time figures.',
     opening: 'Opening the match',
   }),
   desk: (f) => ({
@@ -143,6 +139,27 @@ export const demoStrings = {
   stalled: 'This page has not loaded. Go on to the next stop, or close the demo.',
   stalledLast: 'This page has not loaded. Close the demo and try the page again.',
   sound: 'Stadium sound',
+  met: {
+    group: 'Who had the better game?',
+    call: 'Your call',
+    minutes: (n: number) => `${n} minutes`,
+    figures: 'Their figures in this match',
+    rows: {
+      rating: 'Match rating',
+      defensive: 'Tackles and interceptions won',
+      headers: 'Aerial duels won',
+      passPct: 'Pass accuracy',
+      progressive: 'Progressive passes',
+      counterpressures: 'Counterpressures',
+    } satisfies Record<DuelFigure, string>,
+    row: (label: string, first: string, a: string, second: string, b: string) =>
+      `${label}: ${first} ${a}, ${second} ${b}`,
+    verdict: (right: boolean, better: string, rating: string, other: string) =>
+      `${right ? 'You called it' : 'The rating disagrees'}. ${better} had the better game: a match rating of ${rating} to ${other}.`,
+    level: (rating: string) => `Nothing between them: both have a match rating of ${rating}.`,
+    longer: (name: string, more: number, fewer: number) =>
+      `Counts favour whoever played longer: here ${name}, ${more} minutes to ${fewer}.`,
+  },
   guess: {
     label: 'Your xG guess',
     value: (n: number) => `${n}%`,

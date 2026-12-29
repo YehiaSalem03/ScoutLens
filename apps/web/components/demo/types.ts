@@ -9,7 +9,7 @@ export interface DemoStop {
   href: string;
   /** The `data-demo` value of what the stop is about. */
   target: string;
-  act: 'read' | 'press' | 'guess' | 'shortlist' | 'pick' | 'finish';
+  act: 'read' | 'press' | 'guess' | 'shortlist' | 'pick' | 'met' | 'finish';
   /** The `data-demo` value of the button to press. */
   press?: string;
   /** What to press first while the target is not on screen, such as a tab. */
@@ -22,11 +22,32 @@ export interface DemoStop {
   keep?: string;
   /** The buttons only change what is shown, so going back to the stop presses them again. */
   tabs?: boolean;
-  /** The press starts something in place (`shows`), and the stop is done after this many seconds. */
-  lasts?: number;
   seconds: number;
   facts: DemoFacts;
+  /** The two the visitor judges between, on the stop about the day they met. */
+  duel?: Record<DuelSide, Dueller>;
   optional?: boolean;
+}
+
+/** The one picked, and the man he is to replace. */
+export type DuelSide = 'pick' | 'target';
+
+/** The figures of one match, in the order they are shown. */
+export const DUEL_FIGURES = [
+  'rating',
+  'defensive',
+  'headers',
+  'passPct',
+  'progressive',
+  'counterpressures',
+] as const;
+export type DuelFigure = (typeof DUEL_FIGURES)[number];
+
+export interface Dueller {
+  name: string;
+  team: string;
+  minutes: number;
+  figures: Record<DuelFigure, number>;
 }
 
 export interface DemoCandidate {
