@@ -33,7 +33,7 @@ import {
   type DemoState,
 } from './demo-store';
 import { DemoSpotlight } from './DemoSpotlight';
-import { FullTime } from './FullTime';
+import { FullTime, shownCandidate } from './FullTime';
 import { GhostCursor } from './GhostCursor';
 import { GuessResult, GuessSlider } from './GuessPanel';
 import { bringIntoView, focusHeading, marked, resetCard } from './page-elements';
@@ -266,7 +266,12 @@ export function DemoCard({ demo }: { demo: DemoState }) {
     };
   }, []);
 
-  const words = S.stop(stop);
+  const viewed = stop.act === 'finish' ? shownCandidate(demo) : undefined;
+  const words = S.stop(
+    viewed && viewed.key !== demo.pick
+      ? { id: stop.id, facts: { ...stop.facts, pick: viewed.name, whatIf: 1 } }
+      : stop,
+  );
   const route = S.routes[script.route];
   const progress = S.progress(index + 1, stops.length);
   const title = phase === 'ready' ? words.title : words.opening;
@@ -291,9 +296,9 @@ export function DemoCard({ demo }: { demo: DemoState }) {
         : phase === 'stalled'
           ? S.skipStalled
           : S.next;
-  // One yellow button at a time: while the page's button glows, this one is quiet. Pressed but
-  // still at work, going on is allowed, not urged.
-  const urged = !helping && (!hasButton || isDone || phase === 'stalled');
+  // One yellow button at a time: while the page's button glows, this one is quiet, as it is at full
+  // time, where writing to us is the one. Pressed but still at work, going on is allowed, not urged.
+  const urged = !helping && stop.act !== 'finish' && (!hasButton || isDone || phase === 'stalled');
   const real = stop.facts['real'] as RealLifeId | undefined;
   const xg = Number(stop.facts['xg']);
 
@@ -353,7 +358,7 @@ export function DemoCard({ demo }: { demo: DemoState }) {
         ownTitle
         ownDescription
         variant="corner"
-        className={stage ? 'demo-stage' : ''}
+        className={stage ? `demo-stage ${stop.act === 'finish' ? 'demo-full' : ''}` : ''}
         initialFocus={nextRef}
         // What is on top closes first: the pitch's goal card, or a dialog opened over this one,
         // which for a moment may not be listening yet.
@@ -438,7 +443,7 @@ export function DemoCard({ demo }: { demo: DemoState }) {
               </p>
               <p>{S.timeLeft(stops.slice(index).reduce((sum, s) => sum + s.seconds, 0))}</p>
             </div>
-            <div className="ml-auto flex gap-2">
+            <div className="ml-auto flex flex-wrap justify-end gap-2">
               {index > 0 && (
                 <Button ref={backRef} onClick={() => move(index - 1)} className="min-h-11">
                   {S.back}

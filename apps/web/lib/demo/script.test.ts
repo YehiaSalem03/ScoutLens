@@ -65,6 +65,7 @@ beforeEach(() => {
           text: 'Wins the ball (90th percentile, likely 80 to 95). Runs (70th).',
         },
         { id: 'worry', text: 'Rarely shoots (3rd percentile).' },
+        { id: 'certainty', text: 'Fair. 900 minutes is enough for a rank.' },
       ],
     },
   });
@@ -72,7 +73,6 @@ beforeEach(() => {
     results: newcomers.map(([player_id, name, score]) => ({ player_id, name, score })),
   });
   api.fetchMatchMoments.mockResolvedValue(moments);
-});
   api.fetchMeta.mockResolvedValue({
     competitions: [
       { comp_season: COMP, matches_ingested: 40 },
@@ -80,6 +80,7 @@ beforeEach(() => {
     ],
     age_coverage: { players: 123 },
   });
+});
 
 describe('buildScript', () => {
   const ids = ['target', 'move', 'pick', 'compare', 'desk', 'report', 'finish'];
@@ -113,7 +114,11 @@ describe('buildScript', () => {
       ['C', 'Kit Kerr'],
     ]);
     const second = script!.candidates![1]!;
-    expect(second.verdict).toEqual({ likes: 'Wins the ball.', warns: 'Rarely shoots.' });
+    expect(second.verdict).toEqual({
+      likes: 'Wins the ball.',
+      warns: 'Rarely shoots.',
+      sure: 'Fair. 900 minutes is enough for a rank.',
+    });
     expect(second.figures.map((f) => f.value)).toEqual([
       '50%',
       '71',
@@ -130,10 +135,12 @@ describe('buildScript', () => {
     });
   });
 
-  it('names the closest match at full time when someone else was picked', async () => {
+  it('says how much the season holds, and goes without when it cannot be read', async () => {
+    expect((await buildScript('scout'))?.season).toEqual({ matches: 40, players: 123 });
+    api.fetchMeta.mockRejectedValue(new Error('down'));
     const script = await buildScript('scout');
-    const closest = script!.candidates!.map((c) => c.stops.at(-1)!.facts['closest']);
-    expect(closest).toEqual([undefined, 'Ned Newman', 'Ned Newman']);
+    expect(script?.season).toBeUndefined();
+    expect(script?.stops).toHaveLength(ids.length);
   });
 
   it('drops the move when the match has no replay, and picks on the profile', async () => {

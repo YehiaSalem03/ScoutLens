@@ -721,6 +721,13 @@ table {
     width: min(46rem, calc(100vw - 1.5rem));
     max-height: calc(100dvh - 5rem);
   }
+  /* Full time in two columns, with as little scrolling as the screen allows. */
+  @media (min-width: 64rem) {
+    .sl-corner.demo-stage.demo-full {
+      width: min(64rem, calc(100vw - 1.5rem));
+      max-height: calc(100dvh - 0.5rem);
+    }
+  }
   @media (max-width: 39.99rem) {
     .sl-corner.demo-stage {
       inset: auto 0.75rem 0.75rem;

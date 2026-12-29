@@ -102,7 +102,6 @@ async function candidate(
   key: DemoCandidate['key'],
   row: SimilarRow,
   target: string,
-  closest: SimilarRow,
 ): Promise<DemoCandidate | null> {
   const id = row.player_id;
   const [header, dashboard, report] = await Promise.all([
@@ -114,7 +113,9 @@ async function candidate(
   const line = (part: string) => claim(report?.summary.points.find((p) => p.id === part)?.text);
   const likes = line('stands_out');
   const warns = line('worry');
-  if (!header?.team_name || !rating || !likes || !warns) return null;
+  // Whole: how sure the data is does not survive being cut at its first sentence.
+  const sure = report?.summary.points.find((p) => p.id === 'certainty')?.text;
+  if (!header?.team_name || !rating || !likes || !warns || !sure) return null;
 
   const name = displayName(header);
   const similarity = Math.round(row.score * 100);
@@ -168,8 +169,7 @@ async function candidate(
       target: 'player',
       act: 'finish',
       seconds: 35,
-      // Full time tells what happened to the closest match, whoever was picked.
-      facts: id === closest.player_id ? facts : { ...facts, closest: displayName(closest) },
+      facts,
     },
   ];
   return {
@@ -178,7 +178,7 @@ async function candidate(
     name,
     team: header.team_name,
     figures,
-    verdict: { likes, warns },
+    verdict: { likes, warns, sure },
     stops,
   };
 }
@@ -196,9 +196,8 @@ async function scout(): Promise<DemoScript | null> {
   const name = shortName(header);
   const rows = CANDIDATES.map((c) => similar.results.find((r) => r.player_id === c.playerId));
   if (rows.some((row) => !row)) return null;
-  const closest = rows.reduce((best, row) => (row!.score > best!.score ? row : best))!;
   const candidates = (
-    await Promise.all(CANDIDATES.map((c, i) => candidate(c.key, rows[i]!, name, closest)))
+    await Promise.all(CANDIDATES.map((c, i) => candidate(c.key, rows[i]!, name)))
   ).filter((c): c is DemoCandidate => c !== null);
   if (candidates.length !== CANDIDATES.length) return null;
 
@@ -231,8 +230,8 @@ async function scout(): Promise<DemoScript | null> {
   return {
     route: 'scout',
     stops: stops.filter((s): s is DemoStop => s !== null),
-    ...(season ? { season } : {}),
     candidates,
+    ...(season ? { season } : {}),
     ...(site ? { site } : {}),
   };
 }

@@ -48,7 +48,7 @@ describe('demo store', () => {
         name: key,
         team: 'Town',
         figures: [],
-        verdict: { likes: '', warns: '' },
+        verdict: { likes: '', warns: '', sure: '' },
         stops: key === 'B' ? [after] : [],
       })),
     };

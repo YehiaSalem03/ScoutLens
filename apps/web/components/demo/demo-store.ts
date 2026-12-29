@@ -18,6 +18,8 @@ export interface DemoState {
   pick?: 'A' | 'B' | 'C';
   guess?: number;
   choice?: string;
+  /** Whose full time is shown, when it is not the pick's: "What if you had picked". */
+  viewing?: 'A' | 'B' | 'C';
 }
 
 let state: DemoState | null = null;
@@ -33,14 +35,15 @@ function save(next: DemoState | null): void {
 }
 
 /** Only links into this site: the value goes to the router. */
+const isLink = (value: unknown) => typeof value === 'string' && /^\/(?![/\\])/.test(value);
+
 function isStop(value: unknown): boolean {
   const s = value as Partial<DemoStop> | null;
   return (
     !!s &&
     typeof s.id === 'string' &&
     typeof s.target === 'string' &&
-    typeof s.href === 'string' &&
-    /^\/(?![/\\])/.test(s.href) &&
+    isLink(s.href) &&
     typeof s.seconds === 'number' &&
     typeof s.facts === 'object' &&
     s.facts !== null
@@ -107,6 +110,11 @@ export function pickPlayer(key: NonNullable<DemoState['pick']>): void {
 /** The visitor's xG, in whole per cent; the first answer stands. */
 export function setGuess(guess: number): void {
   if (state && state.guess === undefined) publish({ ...state, guess });
+}
+
+/** The rest of what a running demo remembers. */
+export function updateDemo(patch: Pick<Partial<DemoState>, 'viewing'>): void {
+  if (state) publish({ ...state, ...patch });
 }
 
 export function closeDemo(): void {

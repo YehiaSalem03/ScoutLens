@@ -53,9 +53,7 @@ const stops: Record<string, (f: DemoFacts) => StopWords> = {
   }),
   finish: (f) => ({
     title: 'Full time',
-    body: f.closest
-      ? `You signed ${f.pick}. The closest match to ${f.name} was ${f.closest}, and here is what happened to him.`
-      : `You signed ${f.pick}. Here is what happened next.`,
+    body: f.whatIf ? `If you had signed ${f.pick}.` : `You signed ${f.pick}.`,
     opening: 'Opening the result',
   }),
 };
@@ -138,14 +136,27 @@ export const demoStrings = {
     notOurs: 'Not from ScoutLens data',
     source: (name: string) => `Source: ${name}`,
     youAgreed: 'Everton saw what you saw.',
+    told: 'What ScoutLens told you about him',
+    likes: 'It likes',
+    warns: 'It warns',
+    sure: 'How sure',
+    noInjuries: 'ScoutLens cannot see injuries.',
+    passed: 'The ones you passed on',
+    whatIf: (name: string) => `What if you had picked ${name}?`,
+    yourPick: (name: string) => `Back to your pick, ${name}`,
     card: 'Your result card',
     save: 'Save card',
     copy: 'Copy link',
     share: 'Share',
     linkedIn: 'Post on LinkedIn',
-    feedback: 'Work in football? Tell me what is missing.',
+    contact: 'Work in football, or just crazy about it?',
+    warmly:
+      'If you work in the game, I’d love to hear what would help you. If you’re a football-mad fan like me, I want your ideas too: what’s missing, what’s wrong, what you’d use.',
+    whatsapp: 'Message me on WhatsApp',
+    message: (job: string) =>
+      `Hi Yehia, I tried the ${job} demo on ScoutLens. Here’s what I think: `,
     builtBy: 'Built by Yehia Salem',
-    portfolio: 'yehiasalem03.github.io',
+    portfolio: 'My portfolio',
     another: 'Try another job',
     explore: 'Explore ScoutLens',
   },

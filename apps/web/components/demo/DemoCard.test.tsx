@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PLAYERS } from '@/lib/demo/cast';
 import { REAL_LIFE } from '@/lib/demo/real-life';
 import { demoStrings as S } from '@/lib/strings-demo';
 import { DemoCard, STALL_MS } from './DemoCard';
@@ -116,11 +117,11 @@ function Page({ missing }: { missing?: string }) {
 /** The made-up pick: two players and the one stop that follows each. */
 const candidate = (key: 'A' | 'B', name: string): DemoCandidate => ({
   key,
-  playerId: key === 'A' ? 2 : 3,
+  playerId: key === 'A' ? PLAYERS.gueye : PLAYERS.kirchhoff,
   name,
   team: `${name} Town`,
   figures: [{ label: 'Rating', value: key === 'A' ? '71' : '72' }],
-  verdict: { likes: `${name} likes.`, warns: `${name} warns.` },
+  verdict: { likes: `${name} likes.`, warns: `${name} warns.`, sure: `${name} sure.` },
   stops: [
     {
       id: 'finish',
@@ -423,6 +424,30 @@ describe('the blind pick and full time', () => {
     expect(within(card()).queryByRole('link', { name: S.full.linkedIn })).not.toBeInTheDocument();
     fireEvent.click(button(S.full.explore));
     expect(getDemo()).toBeNull();
+  });
+
+  it('turns full time to another of the three, card and links with it', async () => {
+    const user = userEvent.setup();
+    act(() => startDemo(picking));
+    act(() => pickPlayer('A'));
+    act(() => goTo(1));
+    render(<Page />);
+    expect(card()).toHaveTextContent(S.full.youAgreed);
+    expect(card()).toHaveTextContent('Ann sure.');
+    expect(card()).toHaveTextContent(REAL_LIFE.kirchhoffKnee.text);
+    expect(card()).not.toHaveTextContent(S.full.noInjuries);
+
+    await user.click(button(S.full.whatIf('Bea')));
+    expect(card()).toHaveTextContent('If you had signed Bea.');
+    expect(card()).toHaveTextContent('Bea warns.');
+    expect(card()).toHaveTextContent(S.full.noInjuries);
+    expect(card()).not.toHaveTextContent(S.full.youAgreed);
+    expect(within(card()).getByRole('img')).toHaveAttribute('src', '/demo/card?route=scout&pick=B');
+    const write = within(card()).getByRole('link', { name: S.full.whatsapp });
+    expect(write.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=.*Scout/);
+
+    await user.click(button(S.full.yourPick('Ann')));
+    expect(card()).toHaveTextContent('You signed Ann.');
   });
 
   it('goes back to the question for another job', () => {

@@ -112,6 +112,72 @@ function covered(page, value, share = 1) {
   );
 }
 
+/** What each of the three became, as full time tells it. */
+const AFTER = {
+  A: { short: 'Gueye', fact: 'Everton signed Idrissa Gueye' },
+  B: { short: 'Coquelin', fact: 'Valencia signed Francis Coquelin' },
+  C: { short: 'Kirchhoff', fact: 'ruled out for 12 weeks' },
+};
+
+/** Full time about one of the three: his story, what was said of him and the two passed on. */
+async function about(card, key, pick, name, fail) {
+  const text = await card.innerText();
+  const lead = key === pick ? 'You signed' : 'If you had signed';
+  if (!new RegExp(`${lead} [^\\n]*${AFTER[key].short}`).test(text))
+    fail(`${name}: full time does not lead with ${lead} ${AFTER[key].short}`);
+  for (const other of Object.keys(AFTER))
+    if (!text.includes(AFTER[other].fact)) fail(`${name}: full time lacks ${AFTER[other].fact}`);
+  const told = await card.getByTestId('told').innerText();
+  for (const label of ['It likes', 'It warns', 'How sure'])
+    if (!told.includes(label)) fail(`${name}: full time lacks "${label}"`);
+  if ((await card.getByTestId('passed').locator('li').count()) !== 2)
+    fail(`${name}: two players were passed on`);
+  if (text.includes('ScoutLens cannot see injuries') !== (key === 'C'))
+    fail(`${name}: the injury line belongs to Kirchhoff alone`);
+  const write = card.getByRole('link', { name: 'Message me on WhatsApp' });
+  const href = await write.getAttribute('href');
+  if (!href?.startsWith('https://wa.me/') || !decodeURIComponent(href).includes('Scout demo'))
+    fail(`${name}: the WhatsApp link does not name the route`);
+}
+
+async function loaded(page) {
+  await page.waitForFunction(() => {
+    const img = document.querySelector('[data-variant="corner"] img');
+    return img?.complete && img.naturalWidth === 1200;
+  });
+}
+
+async function fullTime({ page, card, button, name, pick, size, phone, shoot, fail }) {
+  const image = card.getByRole('img');
+  await image.scrollIntoViewIfNeeded();
+  await loaded(page);
+  await card.evaluate((el) => el.scrollTo(0, 0));
+  await still(page);
+  await about(card, pick, pick, name, fail);
+  if (!phone) {
+    const hidden = await card.evaluate((el) => el.scrollHeight - el.clientHeight);
+    console.log(`${name}: full time scrolls by ${hidden}px`);
+    if (size.width === 1366 && hidden > 160) fail(`${name}: full time scrolls by ${hidden}px`);
+  }
+  if (shoot) {
+    await page.screenshot({ path: join(shots, `${name}-7-full-time.png`) });
+    await card.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await page.screenshot({ path: join(shots, `${name}-7-full-time-end.png`) });
+  }
+  const other = pick === 'C' ? 'A' : 'C';
+  await button(`What if you had picked ${AFTER[other].short}?`).click();
+  await card.getByText(/If you had signed/).waitFor();
+  await loaded(page);
+  await still(page);
+  await about(card, other, pick, name, fail);
+  if (!(await image.getAttribute('src')).includes(`pick=${other}`))
+    fail(`${name}: what if does not turn the result card`);
+  if (shoot) await page.screenshot({ path: join(shots, `${name}-7-what-if.png`) });
+  await button(`Back to your pick, ${AFTER[pick].short}`).click();
+  await card.getByText(/You signed/).waitFor();
+  await loaded(page);
+}
+
 async function walk(browser, web, { pick, size, theme, shoot }, fail) {
   const phone = size.width < 640;
   const name = `${phone ? 'phone' : size.width}-${theme}-${pick}`;
@@ -232,17 +298,7 @@ async function walk(browser, web, { pick, size, theme, shoot }, fail) {
 
     await at('finish');
     const image = card.getByRole('img');
-    await image.scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => {
-      const img = document.querySelector('[data-variant="corner"] img');
-      return img?.complete && img.naturalWidth === 1200;
-    });
-    await card.evaluate((el) => el.scrollTo(0, 0));
-    await shot('7-full-time');
-    if (shoot) {
-      await card.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-      await page.screenshot({ path: join(shots, `${name}-7-full-time-end.png`) });
-    }
+    await fullTime({ page, card, button, name, pick, size, phone, shoot, fail });
     const src = await image.getAttribute('src');
     await page.goto(`${web}${src.replace('/card?', '/result?')}`);
     await page.getByRole('link', { name: 'Try it yourself' }).waitFor();
@@ -258,7 +314,7 @@ async function walk(browser, web, { pick, size, theme, shoot }, fail) {
 }
 
 /** The opening card, which an automated browser is only shown when the address asks. */
-async function question(browser, web, size, theme) {
+async function question(browser, web, size, theme, fail) {
   const context = await browser.newContext({ viewport: size });
   await context.addInitScript((value) => {
     window.localStorage.setItem('scoutlens-theme', value);
@@ -270,6 +326,30 @@ async function question(browser, web, size, theme) {
   await page.waitForTimeout(2500);
   const name = size.width < 640 ? 'phone' : size.width;
   await page.screenshot({ path: join(shots, `${name}-${theme}-0-question.png`) });
+  if (size.width >= 640) {
+    const hidden = await dialog.evaluate((el) => el.scrollHeight - el.clientHeight);
+    if (hidden > 0) fail(`${name}: the opening card scrolls by ${hidden}px`);
+  }
+  await context.close();
+}
+
+/** A visitor's first load: the pitch plays, the card follows, and saying no plays it again. */
+async function firstVisit(browser, web, fail) {
+  const context = await browser.newContext({ viewport: desktop(1366), colorScheme: 'dark' });
+  await context.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
+  });
+  const page = await context.newPage();
+  await page.goto(`${web}/?nosplash`);
+  const started = Date.now();
+  await page.waitForTimeout(2000);
+  if (await page.getByRole('dialog').count()) fail('first visit: the card opens over the season');
+  await page.screenshot({ path: join(shots, '1366-dark-0-kane-fast.png') });
+  await page.getByRole('dialog').waitFor({ timeout: 15_000 });
+  console.log(`first visit: the card opened after ${Date.now() - started}ms`);
+  await page.getByRole('button', { name: 'No thanks, I’ll look around myself' }).click();
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: join(shots, '1366-dark-0-kane-again.png') });
   await context.close();
 }
 
@@ -304,27 +384,3 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log('The demo walks through with every pick.');
-  if (size.width >= 640) {
-    const hidden = await dialog.evaluate((el) => el.scrollHeight - el.clientHeight);
-    if (hidden > 0) fail(`${name}: the opening card scrolls by ${hidden}px`);
-  }
-  await context.close();
-}
-
-/** A visitor's first load: the pitch plays, the card follows, and saying no plays it again. */
-async function firstVisit(browser, web, fail) {
-  const context = await browser.newContext({ viewport: desktop(1366), colorScheme: 'dark' });
-  await context.addInitScript(() => {
-    Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
-  });
-  const page = await context.newPage();
-  await page.goto(`${web}/?nosplash`);
-  const started = Date.now();
-  await page.waitForTimeout(2000);
-  if (await page.getByRole('dialog').count()) fail('first visit: the card opens over the season');
-  await page.screenshot({ path: join(shots, '1366-dark-0-kane-fast.png') });
-  await page.getByRole('dialog').waitFor({ timeout: 15_000 });
-  console.log(`first visit: the card opened after ${Date.now() - started}ms`);
-  await page.getByRole('button', { name: 'No thanks, I’ll look around myself' }).click();
-  await page.waitForTimeout(3000);
-  await page.screenshot({ path: join(shots, '1366-dark-0-kane-again.png') });

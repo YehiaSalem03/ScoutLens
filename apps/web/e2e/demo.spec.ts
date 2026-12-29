@@ -133,7 +133,7 @@ async function madeUpScript(request: APIRequestContext): Promise<DemoScript> {
     name: `Newcomer ${key}`,
     team: `Town ${key}`,
     figures: [{ label: 'Rating', value: `7${i}` }],
-    verdict: { likes: 'Wins the ball.', warns: 'Rarely shoots.' },
+    verdict: { likes: 'Wins the ball.', warns: 'Rarely shoots.', sure: 'Good.' },
     stops: after,
   }));
   return { route: 'scout', stops: [...before, ...after], candidates };
@@ -242,8 +242,15 @@ async function walk(page: Page) {
   await button(page, S.next).click();
 
   await atStop(page, 7);
+  await expect(card(page)).toContainText('You signed Newman.');
   await expect(card(page)).toContainText(S.full.notOurs);
   await expect(card(page).getByRole('link', { name: S.full.save })).toBeVisible();
+  await expect(card(page).getByRole('link', { name: S.full.whatsapp })).toHaveAttribute(
+    'target',
+    '_blank',
+  );
+  await button(page, S.full.whatIf('B')).click();
+  await expect(card(page)).toContainText('If you had signed Newcomer B.');
   await button(page, S.full.explore).click();
   await expect(card(page)).toHaveCount(0);
   await expect(page.locator('.demo-dim')).toHaveCount(0);
@@ -264,7 +271,8 @@ test.describe('the opening question', () => {
       Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
     });
     await page.goto('/?nosplash');
-    await expect(question(page)).toBeVisible();
+    // The live pitch plays its season first.
+    await expect(question(page)).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: S.question.dismiss }).click();
     await expect(question(page)).toHaveCount(0);
     await page
@@ -277,7 +285,6 @@ test.describe('the opening question', () => {
     await page.waitForLoadState('networkidle');
     await expect(question(page)).toHaveCount(0);
     await page.reload();
-    // The live pitch plays its season first.
     await expect(question(page)).toBeVisible({ timeout: 15_000 });
   });
 
@@ -299,7 +306,7 @@ test.describe('the opening question', () => {
     await expect(question(page)).toHaveCount(0);
 
     await (await hydrated(startButton(page))).click();
-    await expect(question(page)).toBeVisible({ timeout: 15_000 });
+    await expect(question(page)).toBeVisible();
     await page.mouse.click(5, 5);
     await expect(question(page)).toHaveCount(0);
   });

@@ -31,7 +31,7 @@ export interface DemoCandidate {
   name: string;
   team: string;
   figures: { label: string; value: string }[];
-  verdict: { likes: string; warns: string };
+  verdict: { likes: string; warns: string; sure: string };
   /** The stops after the pick, about this player. */
   stops: DemoStop[];
 }
