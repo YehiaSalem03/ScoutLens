@@ -3,9 +3,9 @@
  *   node apps/web/scripts/demo-check.mjs            every route
  *   node apps/web/scripts/demo-check.mjs analyst    one route
  *
- * Every pick, on a desktop and a phone, plus the first pick at other desktop widths. It fails on a
- * stop that does not come, on the card lying over what a stop is about, on a console error and on any
- * call to an AI provider: both providers are pointed at a trap here, with dummy keys. Screenshots go
+ * Every pick, on a desktop and on phones 390 and 360 px wide, plus the first pick at other desktop
+ * widths. It fails on a stop that does not come, on the card lying over what a stop is about or over
+ * the button to press, on a console error and on any call to an AI provider: both providers are pointed at a trap here, with dummy keys. Screenshots go
  * to .plan/shots, which is not committed. It builds the web app first.
  */
 import { chromium } from '@playwright/test';
@@ -58,6 +58,7 @@ const TITLES = {
   champions: 'Full time',
 };
 const PHONE = { width: 390, height: 844 };
+const SMALL_PHONE = { width: 360, height: 740 };
 const desktop = (width) => ({ width, height: width === 1920 ? 1080 : width === 1440 ? 900 : 768 });
 /**
  * A scout picks a player; an analyst marks the man and takes the plan of the same letter; a fan
@@ -67,6 +68,7 @@ const WALKS = [
   ...['A', 'B', 'C'].flatMap((pick) => [
     { pick, size: desktop(1366), theme: 'dark', shoot: pick === 'A' },
     { pick, size: PHONE, theme: 'dark', shoot: pick === 'A' },
+    { pick, size: SMALL_PHONE, theme: 'dark', shoot: pick === 'A' },
   ]),
   { pick: 'A', size: desktop(1366), theme: 'light', shoot: true },
   { pick: 'A', size: PHONE, theme: 'light', shoot: true },
@@ -297,7 +299,8 @@ async function wander(page, web, stop, { card, button, name, phone, fail, shot }
 async function open(browser, web, route, { pick, size, theme, shoot }, fail) {
   const phone = size.width < 640;
   const prefix = route === 'scout' ? '' : `${route}-`;
-  const name = `${prefix}${phone ? 'phone' : size.width}-${theme}-${pick}`;
+  const screen = !phone ? size.width : size.width === PHONE.width ? 'phone' : `phone${size.width}`;
+  const name = `${prefix}${screen}-${theme}-${pick}`;
   const context = await browser.newContext({
     viewport: size,
     hasTouch: phone,
@@ -333,12 +336,32 @@ async function open(browser, web, route, { pick, size, theme, shoot }, fail) {
     if (area !== 0) fail(`${name}: ${when}: the card covers ${value} (${area})`);
   };
 
+  /** Asks the card to press the page's button, which must be on screen and clear of the card. */
+  const doIt = async () => {
+    await page.locator('.demo-label').waitFor({ timeout: 30_000 });
+    await still(page);
+    const { area, off } = await page.evaluate(() => {
+      const ring = document.querySelector('.demo-ring').getBoundingClientRect();
+      const own = document.querySelector('[data-variant="corner"]').getBoundingClientRect();
+      const w = Math.max(0, Math.min(ring.right, own.right) - Math.max(ring.left, own.left));
+      const h = Math.max(0, Math.min(ring.bottom, own.bottom) - Math.max(ring.top, own.top));
+      return {
+        area: Math.round(w * h),
+        off: ring.top < 0 || ring.left < 0 || ring.right > innerWidth || ring.bottom > innerHeight,
+      };
+    });
+    const stop = await card.locator('h2').innerText();
+    if (area > 0) fail(`${name}: ${stop}: the card covers the button to press (${area})`);
+    if (off) fail(`${name}: ${stop}: the button to press is off screen`);
+    await button('Do it for me').click();
+  };
+
   /** Asks the card to press Play, and watches the move to its goal. */
   const playMove = async (shots_) => {
     await page.locator('.demo-label').waitFor();
     await clear('play-move', 'before the move');
     await shot(shots_);
-    await button('Do it for me').click();
+    await doIt();
     await page.getByTestId('moment-position').filter({ hasText: 'Step 1' }).waitFor();
     const started = Date.now();
     if (phone) {
@@ -358,7 +381,7 @@ async function open(browser, web, route, { pick, size, theme, shoot }, fail) {
     return took;
   };
 
-  const tools = { page, card, button, marked, shot, at, clear, playMove, sounds };
+  const tools = { page, card, button, marked, shot, at, clear, doIt, playMove, sounds };
   return { ...tools, context, name, size, phone, pick, shoot, web, fail };
 }
 
@@ -377,7 +400,7 @@ async function attempt(kit, steps) {
 }
 
 async function scoutWalk(kit) {
-  const { page, card, button, marked, shot, at, clear, playMove, sounds } = kit;
+  const { page, card, button, marked, shot, at, clear, doIt, playMove, sounds } = kit;
   const { name, size, phone, pick, shoot, web, fail } = kit;
   await page.goto(`${web}/?demo=scout`);
   await at('target');
@@ -391,7 +414,7 @@ async function scoutWalk(kit) {
   await at('where');
   await page.locator('.demo-label').waitFor();
   await shot('1b-where');
-  await button('Do it for me').click();
+  await doIt();
   await page.locator('#content [data-demo="pitch-maps"][data-demo-done]').waitFor();
   await still(page);
   await page.waitForTimeout(800);
@@ -449,7 +472,7 @@ async function scoutWalk(kit) {
   // its button.
   await clear(row, 'similar list', 0.9);
   await clear(row.replace('similar-', 'compare-'), 'before Compare');
-  await button('Do it for me').click();
+  await doIt();
   await page.waitForURL(/\/compare/);
   await marked('compare')
     .getByText(/Progressive\s*passes/)
@@ -473,7 +496,7 @@ async function scoutWalk(kit) {
   await at('desk');
   await page.locator('.demo-label').waitFor();
   await clear('ask-weakest', 'before asking');
-  await button('Do it for me').click();
+  await doIt();
   await page.getByTestId('ask-answer').waitFor({ timeout: 30_000 });
   await clear('ask-answer', 'after asking');
   await shot('5-desk');
@@ -481,11 +504,12 @@ async function scoutWalk(kit) {
 
   await at('report');
   await page.locator('.demo-label').waitFor();
-  await button('Do it for me').click();
+  await doIt();
   await page.waitForURL(/\/report/, { timeout: 30_000 });
   await page.getByTestId('report').waitFor();
   // The sheet's head and its summary: who, what stands out and what to worry about.
-  await clear('report-sheet', 'the report', 0.2);
+  // On the small phone a long name takes three lines of the sheet's head, and the screen is short.
+  await clear('report-sheet', 'the report', size.width < PHONE.width ? 0.15 : 0.2);
   await shot('6-report');
   await button('Next').click();
 
@@ -528,7 +552,7 @@ async function aboutPlan(card, key, pick, name, fail) {
 }
 
 async function analystWalk(kit) {
-  const { page, card, button, marked, shot, at, clear, playMove, sounds } = kit;
+  const { page, card, button, marked, shot, at, clear, doIt, playMove, sounds } = kit;
   const { name, phone, pick, shoot, web, fail } = kit;
   const answer = () => page.locator('#content [data-demo-xpts]').first();
 
@@ -604,7 +628,7 @@ async function analystWalk(kit) {
   await still(page);
   await clear('corner-filter', 'before Corners');
   await shot('6-corners');
-  await button('Do it for me').click();
+  await doIt();
   await page.locator('#content [data-demo="set-pieces-map"][data-demo-done]').waitFor();
   await page.waitForTimeout(1200);
   await clear('set-piece-against', 'the shots they gave up', phone ? 0.6 : 1);
@@ -720,7 +744,7 @@ async function aboutSide(card, id, choice, name, fail) {
 }
 
 async function fanWalk(kit) {
-  const { page, card, button, marked, shot, at, clear, playMove, sounds } = kit;
+  const { page, card, button, marked, shot, at, clear, doIt, playMove, sounds } = kit;
   const { name, phone, pick, shoot, web, fail } = kit;
   const choice = FAN[pick];
   const unskippable = async (what) => {
@@ -789,7 +813,7 @@ async function fanWalk(kit) {
   await page.locator('.demo-label').waitFor();
   await clear('pitch-tab', 'before Pitch maps');
   await shot('5-mahrez');
-  await button('Do it for me').click();
+  await doIt();
   await marked('pitch-maps').locator('[role="img"]').first().waitFor();
   await page.waitForTimeout(1500);
   // The map is as wide as the page and taller than the room over the card: every goal is in its
@@ -893,7 +917,8 @@ async function question(browser, web, size, theme, fail) {
   const dialog = page.getByRole('dialog');
   await dialog.waitFor({ timeout: 30_000 });
   await page.waitForTimeout(2500);
-  const name = size.width < 640 ? 'phone' : size.width;
+  const name =
+    size.width >= 640 ? size.width : size.width === PHONE.width ? 'phone' : `phone${size.width}`;
   const jobs = await dialog.getByRole('button', { name: /^(Scout|Analyst|Fan)/ }).count();
   if (jobs !== ROUTES.length) fail(`${name}: the opening card offers ${jobs} jobs`);
   await page.screenshot({ path: join(shots, `${name}-${theme}-0-question.png`) });
@@ -936,7 +961,7 @@ try {
     async ({ web }) => {
       const browser = await chromium.launch();
       try {
-        for (const size of [desktop(1366), PHONE])
+        for (const size of [desktop(1366), PHONE, SMALL_PHONE])
           for (const theme of ['dark', 'light']) await question(browser, web, size, theme, fail);
         await firstVisit(browser, web, fail);
         const only = process.env.DEMO_WALKS;

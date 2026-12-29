@@ -756,6 +756,21 @@ table {
       width: auto;
     }
   }
+  /* A small, short phone: the card closes up, and what only places the stop makes way. */
+  @media (max-width: 39.99rem) and (max-height: 48rem) {
+    .demo-card {
+      padding: 0.75rem;
+    }
+    .demo-card > :not(:last-child) {
+      margin-block-end: 0.5rem;
+    }
+    .demo-aside {
+      display: none;
+    }
+    .demo-card h2 {
+      font-size: var(--text-base);
+    }
+  }
   .demo-flip {
     perspective: 60rem;
   }

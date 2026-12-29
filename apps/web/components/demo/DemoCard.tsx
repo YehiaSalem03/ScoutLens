@@ -557,11 +557,11 @@ function OpenCard({ demo }: { demo: DemoState }) {
           ref={inside}
           onKeyDown={onKeyDown}
           onClickCapture={unlockSound}
-          className="space-y-3 p-4"
+          className="demo-card space-y-3 p-4"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 pt-1">
-              <p className={cn('text-sm text-chalk-2', compact && 'max-sm:hidden')}>
+              <p className={cn('demo-aside text-sm text-chalk-2', compact && 'max-sm:hidden')}>
                 {route.name}: {route.title}
               </p>
               <DialogTitle
@@ -615,7 +615,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
             </p>
           )}
           {explores && !below && words.explore && (
-            <p className="text-sm text-chalk-2">{words.explore}</p>
+            <p className="demo-aside text-sm text-chalk-2">{words.explore}</p>
           )}
           {stop.act === 'shortlist' && (
             <ShortlistPanel facts={stop.facts} sifted={sifted} onSift={sift} />
@@ -717,7 +717,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
             />
           )}
           {explores && below && words.explore && (
-            <p className="text-sm text-chalk-2">{words.explore}</p>
+            <p className="demo-aside text-sm text-chalk-2">{words.explore}</p>
           )}
           {over && <FullTime demo={demo} />}
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -727,7 +727,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'relative flex items-center gap-1.5',
+                    'demo-aside relative flex items-center gap-1.5',
                     canLook && 'sm:hidden',
                     over && 'hidden',
                   )}
@@ -747,7 +747,9 @@ function OpenCard({ demo }: { demo: DemoState }) {
                 {over && <span>{S.full.builtBy}</span>}
               </p>
               {!over && (
-                <p>{S.timeLeft(stops.slice(index).reduce((sum, s) => sum + s.seconds, 0))}</p>
+                <p className="demo-aside">
+                  {S.timeLeft(stops.slice(index).reduce((sum, s) => sum + s.seconds, 0))}
+                </p>
               )}
             </div>
             {/* Full time has three ways on, which share a phone's width. */}
@@ -801,10 +803,10 @@ function OpenCard({ demo }: { demo: DemoState }) {
           to={ghost.to}
           onEnd={(clicked) => {
             if (clicked && ghost.to === opener) onward.current = key;
-            setGhost(null);
-          }}
             // A tab the cursor pressed takes focus into the page, and a link pressed there drops it.
             if (clicked && held.current) nextRef.current?.focus({ preventScroll: true });
+            setGhost(null);
+          }}
         />
       )}
     </>

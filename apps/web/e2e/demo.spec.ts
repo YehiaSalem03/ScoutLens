@@ -965,33 +965,36 @@ test.describe('looking around', () => {
   });
 });
 
-test.describe('on a phone (375 px, touch)', () => {
-  test.use({ viewport: { width: 375, height: 740 }, hasTouch: true });
+for (const width of [360, 390])
+  test.describe(`on a phone (${width} px, touch)`, () => {
+    test.use({ viewport: { width, height: 740 }, hasTouch: true });
 
-  /** No sideways scroll, the card on screen and clear of the button to press. */
-  async function fits(page: Page, press?: string) {
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
-    ).toBeLessThanOrEqual(0);
-    // The card grows in as it slides: measure it only once that is over.
-    await card(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-    await expect
-      .poll(async () => {
-        const box = (await card(page).boundingBox())!;
-        return box.x >= 0 && box.y >= 0 && box.x + box.width <= 375 && box.y + box.height <= 740;
-      })
-      .toBe(true);
-    for (const control of await card(page).getByRole('button').all())
-      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    if (!press) return;
-    await expect
-      .poll(async () => {
-        const a = (await page.locator(`#content [data-demo="${press}"]`).boundingBox())!;
-        const b = (await card(page).boundingBox())!;
-        return b.y - (a.y + a.height);
-      })
-      .toBeGreaterThanOrEqual(0);
-  }
+    /** No sideways scroll, the card on screen and clear of the button to press. */
+    async function fits(page: Page, press?: string) {
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      ).toBeLessThanOrEqual(0);
+      // The card grows in as it slides: measure it only once that is over.
+      await card(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+      await expect
+        .poll(async () => {
+          const box = (await card(page).boundingBox())!;
+          return (
+            box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= 740
+          );
+        })
+        .toBe(true);
+      for (const control of await card(page).getByRole('button').all())
+        expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      if (!press) return;
+      await expect
+        .poll(async () => {
+          const a = (await page.locator(`#content [data-demo="${press}"]`).boundingBox())!;
+          const b = (await card(page).boundingBox())!;
+          return b.y - (a.y + a.height);
+        })
+        .toBeGreaterThanOrEqual(0);
+    }
 
     test('the card never covers the button to press', async ({ page }) => {
       const arrow = async () => {
