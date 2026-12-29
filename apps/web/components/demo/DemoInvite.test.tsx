@@ -29,6 +29,7 @@ async function visit(url: string) {
   vi.resetModules();
   const { DemoInvite } = await import('./DemoInvite');
   const store = await import('./demo-store');
+  const pitch = await import('@/components/home/hero/playback-store');
   const view = render(
     <StrictMode>
       <DemoInvite />
@@ -36,7 +37,13 @@ async function visit(url: string) {
   );
   return {
     store,
+    pitch,
     view,
+    /** The live pitch's last mark, once the visit has set it playing. */
+    land: async () => {
+      await settle();
+      act(() => pitch.seasonLanded());
+    },
     again: () =>
       view.rerender(
         <StrictMode>
@@ -75,21 +82,53 @@ describe('DemoInvite', () => {
   it('asks a fresh visit, after the splash, and offers only what can be built', async () => {
     html().remove('splash-skip');
     const fetched = serve([script]);
-    await visit('/');
+    const { pitch, land } = await visit('/');
     await settle();
     expect(fetched).not.toHaveBeenCalled();
     act(() => finishSplash());
+    await settle();
+    // The season plays fast, with nothing over it.
+    expect(pitch.seasonSpeed()).toBe(3);
+    expect(question()).not.toBeInTheDocument();
+    await land();
     await waitFor(() => expect(question()).toBeInTheDocument());
     expect(screen.getByRole('button', { name: /^Scout/ })).toHaveFocus();
     expect(screen.queryByRole('button', { name: /^(Analyst|Fan)/ })).not.toBeInTheDocument();
   });
 
-  it('closes on Escape and on Not now, and asks again from the button', async () => {
+  it('stops waiting for a pitch that is slow or not there', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await visit('/');
+    await act(() => vi.advanceTimersByTimeAsync(4000));
+    expect(question()).not.toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(2500));
+    await waitFor(() => expect(question()).toBeInTheDocument());
+    vi.useRealTimers();
+  });
+
+  it('does not open over someone typing', async () => {
+    const box = document.body.appendChild(document.createElement('input'));
+    const { land } = await visit('/');
+    await settle();
+    box.focus();
+    await land();
+    await settle();
+    expect(question()).not.toBeInTheDocument();
+    box.remove();
+  });
+
+  it('closes on Escape and on the way out, playing the season again, and asks again', async () => {
     const user = userEvent.setup();
-    const { store } = await visit('/');
+    const { store, pitch, land } = await visit('/');
+    await land();
     await waitFor(() => expect(question()).toBeInTheDocument());
     await user.keyboard('{Escape}');
     expect(question()).not.toBeInTheDocument();
+    // From the start, at the usual speed.
+    const again = vi.fn();
+    pitch.onSeasonLanded(again);
+    expect(again).not.toHaveBeenCalled();
+    expect(pitch.seasonSpeed()).toBe(1);
     await user.click(screen.getByRole('button', { name: strings.demo.start }));
     await waitFor(() => expect(question()).toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: S.question.dismiss }));
@@ -99,7 +138,8 @@ describe('DemoInvite', () => {
 
   it('starts the chosen route', async () => {
     const user = userEvent.setup();
-    const { store } = await visit('/');
+    const { store, land } = await visit('/');
+    await land();
     await waitFor(() => expect(question()).toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: /^Scout/ }));
     expect(store.getDemo()).toMatchObject({ script, index: 0 });
@@ -144,7 +184,8 @@ describe('DemoInvite', () => {
   it('says nothing on a visit with no routes, but answers a request', async () => {
     const user = userEvent.setup();
     serve([]);
-    await visit('/');
+    const { land } = await visit('/');
+    await land();
     await settle();
     expect(question()).not.toBeInTheDocument();
     expect(notifyInfo).not.toHaveBeenCalled();

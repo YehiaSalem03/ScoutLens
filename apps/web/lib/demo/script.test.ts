@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PLAYERS } from './cast';
+import { COMP, PLAYERS } from './cast';
 import { buildScript, publicSite } from './script';
 
 const api = vi.hoisted(() => ({
@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({
   fetchPlayerReport: vi.fn(),
   fetchSimilar: vi.fn(),
   fetchMatchMoments: vi.fn(),
+  fetchMeta: vi.fn(),
 }));
 vi.mock('@/lib/api', () => api);
 
@@ -72,6 +73,13 @@ beforeEach(() => {
   });
   api.fetchMatchMoments.mockResolvedValue(moments);
 });
+  api.fetchMeta.mockResolvedValue({
+    competitions: [
+      { comp_season: COMP, matches_ingested: 40 },
+      { comp_season: '9_9', matches_ingested: 5 },
+    ],
+    age_coverage: { players: 123 },
+  });
 
 describe('buildScript', () => {
   const ids = ['target', 'move', 'pick', 'compare', 'desk', 'report', 'finish'];

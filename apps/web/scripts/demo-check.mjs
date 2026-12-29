@@ -265,7 +265,8 @@ async function question(browser, web, size, theme) {
   }, theme);
   const page = await context.newPage();
   await page.goto(`${web}/?ask=1&nosplash`);
-  await page.getByRole('dialog').waitFor({ timeout: 30_000 });
+  const dialog = page.getByRole('dialog');
+  await dialog.waitFor({ timeout: 30_000 });
   await page.waitForTimeout(2500);
   const name = size.width < 640 ? 'phone' : size.width;
   await page.screenshot({ path: join(shots, `${name}-${theme}-0-question.png`) });
@@ -281,7 +282,8 @@ try {
       const browser = await chromium.launch();
       try {
         for (const size of [desktop(1366), PHONE])
-          for (const theme of ['dark', 'light']) await question(browser, web, size, theme);
+          for (const theme of ['dark', 'light']) await question(browser, web, size, theme, fail);
+        await firstVisit(browser, web, fail);
         const only = process.env.DEMO_WALKS;
         const walks = only ? WALKS.slice(0, Number(only)) : WALKS;
         // Three at a time: the walks share nothing but the servers.
@@ -302,3 +304,27 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log('The demo walks through with every pick.');
+  if (size.width >= 640) {
+    const hidden = await dialog.evaluate((el) => el.scrollHeight - el.clientHeight);
+    if (hidden > 0) fail(`${name}: the opening card scrolls by ${hidden}px`);
+  }
+  await context.close();
+}
+
+/** A visitor's first load: the pitch plays, the card follows, and saying no plays it again. */
+async function firstVisit(browser, web, fail) {
+  const context = await browser.newContext({ viewport: desktop(1366), colorScheme: 'dark' });
+  await context.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
+  });
+  const page = await context.newPage();
+  await page.goto(`${web}/?nosplash`);
+  const started = Date.now();
+  await page.waitForTimeout(2000);
+  if (await page.getByRole('dialog').count()) fail('first visit: the card opens over the season');
+  await page.screenshot({ path: join(shots, '1366-dark-0-kane-fast.png') });
+  await page.getByRole('dialog').waitFor({ timeout: 15_000 });
+  console.log(`first visit: the card opened after ${Date.now() - started}ms`);
+  await page.getByRole('button', { name: 'No thanks, I’ll look around myself' }).click();
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: join(shots, '1366-dark-0-kane-again.png') });

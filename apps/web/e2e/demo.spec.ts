@@ -277,7 +277,8 @@ test.describe('the opening question', () => {
     await page.waitForLoadState('networkidle');
     await expect(question(page)).toHaveCount(0);
     await page.reload();
-    await expect(question(page)).toBeVisible();
+    // The live pitch plays its season first.
+    await expect(question(page)).toBeVisible({ timeout: 15_000 });
   });
 
   test('waits for the splash, keeps focus inside and closes on Escape or a click outside', async ({
@@ -298,7 +299,7 @@ test.describe('the opening question', () => {
     await expect(question(page)).toHaveCount(0);
 
     await (await hydrated(startButton(page))).click();
-    await expect(question(page)).toBeVisible();
+    await expect(question(page)).toBeVisible({ timeout: 15_000 });
     await page.mouse.click(5, 5);
     await expect(question(page)).toHaveCount(0);
   });

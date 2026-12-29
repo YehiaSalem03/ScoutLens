@@ -1,13 +1,14 @@
 'use client';
 
 /**
- * Home's way into the demo. A fresh visit is asked whether to try it, as is `?ask=1`; the button
- * asks again, and `?demo=scout` starts a route without asking. The question's own code and words
- * arrive only when it is first needed.
+ * Home's way into the demo. A fresh visit is asked whether to try it, once the live pitch has
+ * played its season; `?ask=1` and the button ask at once, and `?demo=scout` starts a route without
+ * asking. The question's own code and words arrive only when it is first needed.
  */
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onSplashDone } from '@/components/brand/splash';
+import { playSeason } from '@/components/home/hero/playback-store';
 import { notifyInfo } from '@/components/layout/toasts';
 import { onDemand, useOnDemand } from '@/components/search/CommandPaletteLoader';
 import { Button } from '@/components/ui/Button';
@@ -18,6 +19,9 @@ import { isRoute } from './types';
 const loadModule = onDemand(() => import('./DemoQuestion'));
 const loadQuestion = () => loadModule().then((m) => m.DemoQuestion);
 
+/** How fast the season plays ahead of the question. */
+const PREVIEW_SPEED = 3;
+
 /** `visit`: asked on arriving, so it says nothing when there is no demo to offer. */
 type Asking = 'visit' | 'request' | null;
 
@@ -26,7 +30,12 @@ export function DemoInvite() {
   const asked = params?.get('ask') === '1';
   const route = params?.get('demo') ?? null;
   const [asking, setAsking] = useState<Asking>(null);
-  const request = useCallback(() => setAsking('request'), []);
+  /** A visit's question is still to come. */
+  const due = useRef(false);
+  const request = useCallback(() => {
+    due.current = false;
+    setAsking('request');
+  }, []);
   const close = useCallback(() => setAsking(null), []);
   const onOpenChange = useCallback((open: boolean) => !open && close(), [close]);
   const Question = useOnDemand(asking !== null, onOpenChange, loadQuestion);
@@ -52,12 +61,20 @@ export function DemoInvite() {
             .catch(() => notifyInfo(strings.demo.cannotStart));
         } else if (asked) request();
         // Automated browsers are not asked, as they see no splash either.
-        else if (visit && !navigator.webdriver && !getDemo()) setAsking('visit');
+        else if (visit && !navigator.webdriver && !getDemo()) {
+          playSeason(PREVIEW_SPEED);
+          due.current = true;
+          void loadModule()
+            .then((m) => m.afterSeason(() => due.current && setAsking('visit')))
+            .catch(() => {});
+        }
       }, 0);
     });
     return () => {
       off();
       clearTimeout(timer);
+      // Gone from Home, or asked another way: the visit's question is off.
+      due.current = false;
     };
   }, [asked, route, request]);
 

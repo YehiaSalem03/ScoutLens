@@ -699,6 +699,10 @@ table {
     right: auto;
     left: 0.75rem;
   }
+  /* The opening question has room for its introduction beside the jobs. */
+  .sl-center.demo-question {
+    max-width: 52rem;
+  }
   /* The opening question lets the live pitch show through. */
   body:has(> .demo-question) > .sl-overlay {
     background: rgb(0 0 0 / 0.4);

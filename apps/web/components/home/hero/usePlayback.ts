@@ -3,6 +3,7 @@
 /** The timing of the hero's playback: when it starts and how many marks have landed. */
 import { useEffect, useState } from 'react';
 import { onSplashDone } from '@/components/brand/splash';
+import { seasonLanded, seasonSpeed, useTake } from './playback-store';
 
 /** Seconds into the playback: passes begin, then shots. The lines draw from zero. */
 const PASS_AT = 0.6;
@@ -50,25 +51,29 @@ export function usePlayback(shots: number, passes: number, run: boolean, instant
     shots: instant ? shots : 0,
     passes: instant ? passes : 0,
   }));
+  const take = useTake();
   useEffect(() => {
     if (instant) {
       setLanded({ shots, passes });
+      seasonLanded();
       return;
     }
     if (!run) return;
     const shotStep = Math.min(STEP_CAP, SHOT_WINDOW / Math.max(shots, 1));
     const passStep = Math.min(STEP_CAP, PASS_WINDOW / Math.max(passes, 1));
+    const speed = seasonSpeed();
     const t0 = performance.now();
     let raf = 0;
     const tick = (now: number) => {
-      const t = (now - t0) / 1000;
+      const t = ((now - t0) / 1000) * speed;
       const s = clamp(Math.floor((t - SHOT_AT) / shotStep) + 1, 0, shots);
       const p = clamp(Math.floor((t - PASS_AT) / passStep) + 1, 0, passes);
       setLanded((prev) => (prev.shots === s && prev.passes === p ? prev : { shots: s, passes: p }));
       if (s < shots || p < passes) raf = requestAnimationFrame(tick);
+      else seasonLanded();
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [shots, passes, run, instant]);
+  }, [shots, passes, run, instant, take]);
   return landed;
 }

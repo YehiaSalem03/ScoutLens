@@ -8,6 +8,7 @@ import type { Card } from '@scoutlens/shared';
 import type { DemoCandidate, DemoRoute, DemoScript, DemoStop } from '@/components/demo/types';
 import {
   fetchMatchMoments,
+  fetchMeta,
   fetchPlayerDashboard,
   fetchPlayerHeader,
   fetchPlayerReport,
@@ -61,6 +62,13 @@ function holding(cards: readonly Card[]) {
 function claim(text: string | undefined): string | null {
   const first = text?.split(/ \(|\. |\.$/)[0]?.trim();
   return first ? `${first}.` : null;
+}
+
+/** The matches and players of the demo's season. */
+async function seasonSize(): Promise<DemoScript['season']> {
+  const meta = await fetchMeta();
+  const matches = meta.competitions.find((c) => c.comp_season === COMP)?.matches_ingested;
+  return matches ? { matches, players: meta.age_coverage.players } : undefined;
 }
 
 /** The interception that became a goal; null when the match or its replay is not there. */
@@ -176,11 +184,12 @@ async function candidate(
 }
 
 async function scout(): Promise<DemoScript | null> {
-  const [header, dashboard, similar, move] = await Promise.all([
+  const [header, dashboard, similar, move, season] = await Promise.all([
     fetchPlayerHeader(PLAYERS.kante, COMP),
     fetchPlayerDashboard(PLAYERS.kante, COMP),
     fetchSimilar(PLAYERS.kante, { comp: COMP }),
     moveStop().catch(() => null),
+    seasonSize().catch(() => undefined),
   ]);
   const rating = holding(dashboard.charts);
   if (!header || !rating) return null;
@@ -222,6 +231,7 @@ async function scout(): Promise<DemoScript | null> {
   return {
     route: 'scout',
     stops: stops.filter((s): s is DemoStop => s !== null),
+    ...(season ? { season } : {}),
     candidates,
     ...(site ? { site } : {}),
   };

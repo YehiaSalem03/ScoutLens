@@ -1,17 +1,19 @@
 'use client';
 
 /**
- * The opening question: which job to try. Only routes the server can build are offered, so it
- * appears once that is known, and not at all when there are none.
+ * The opening card: what the site is, why this season, and which job to try. Only routes the server
+ * can build are offered, so it appears once that is known, and not at all when there are none.
  */
 import { ArrowRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { playSeason, onSeasonLanded } from '@/components/home/hero/playback-store';
 import { notifyInfo } from '@/components/layout/toasts';
 import { MagnetDrop } from '@/components/motion/MagnetDrop';
 import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/Dialog';
 import { strings } from '@/lib/strings';
 import { demoStrings as S } from '@/lib/strings-demo';
-import { isScript, startDemo } from './demo-store';
+import { getDemo, isScript, startDemo } from './demo-store';
+import { prefersReducedMotion } from './page-elements';
 import { DEMO_ROUTES, type DemoRoute, type DemoScript } from './types';
 
 /** Null when the route cannot be built, or the server did not say. */
@@ -24,6 +26,45 @@ export async function fetchScript(route: DemoRoute): Promise<DemoScript | null> 
   } catch {
     return null;
   }
+}
+
+const fetchScripts = () =>
+  Promise.all(DEMO_ROUTES.map(fetchScript)).then((all) =>
+    all.filter((s): s is DemoScript => s !== null),
+  );
+
+/** Asked for while the pitch was still playing, so the card opens as the last mark lands. */
+let early: Promise<DemoScript[]> | null = null;
+
+/** The longest a visit waits for the pitch, when it is slow or not there. */
+export const PREVIEW_LIMIT_MS = 6000;
+
+/** Typing, reading another dialog, already in a demo or gone elsewhere: not to be interrupted. */
+function busy(): boolean {
+  return (
+    window.location.pathname !== '/' ||
+    getDemo() !== null ||
+    document.querySelector('[data-scoutlens-modal]') !== null ||
+    !!document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')
+  );
+}
+
+/** Calls `open` once the season on the live pitch has played out, unless the visitor is busy. */
+export function afterSeason(open: () => void): void {
+  const scripts = (early = fetchScripts());
+  let over = false;
+  const go = () => {
+    if (over) return;
+    over = true;
+    clearTimeout(limit);
+    void scripts.then(() => {
+      if (!busy()) open();
+    });
+  };
+  const limit = setTimeout(go, PREVIEW_LIMIT_MS);
+  // With reduced motion nothing plays, so there is nothing to wait for.
+  if (prefersReducedMotion()) go();
+  else onSeasonLanded(go);
 }
 
 /** Each job's magnet. */
@@ -52,9 +93,8 @@ export function DemoQuestion({ quiet, onClose }: { quiet: boolean; onClose: () =
 
   useEffect(() => {
     let wanted = true;
-    void Promise.all(DEMO_ROUTES.map(fetchScript)).then((all) => {
+    void (early ?? fetchScripts()).then((built) => {
       if (!wanted) return;
-      const built = all.filter((s): s is DemoScript => s !== null);
       if (built.length > 0) return setScripts(built);
       if (!quiet) notifyInfo(strings.demo.cannotStart);
       onClose();
@@ -67,67 +107,89 @@ export function DemoQuestion({ quiet, onClose }: { quiet: boolean; onClose: () =
 
   if (!scripts) return null;
   const Q = S.question;
+  // Looking around instead: the season plays again, this time at its own pace.
+  function dismiss(): void {
+    early = null;
+    onClose();
+    playSeason();
+  }
   return (
     <Dialog
       open
-      onOpenChange={(open) => !open && onClose()}
+      onOpenChange={(open) => !open && dismiss()}
       title={Q.title}
       ownTitle
       ownDescription
       initialFocus={first}
       className="demo-question max-h-[calc(100dvh-14vh)] overflow-y-auto"
     >
-      <div className="space-y-4 p-5 sm:p-6">
-        <div className="space-y-2">
-          <DialogTitle className="type-display text-2xl leading-tight sm:text-3xl">
-            {Q.title}
-          </DialogTitle>
-          <DialogDescription className="text-base text-chalk-2">{Q.intro}</DialogDescription>
+      <div className="grid gap-5 p-5 sm:p-6 md:grid-cols-2 md:gap-8">
+        <div className="space-y-4 md:self-center">
+          <div className="space-y-2">
+            <DialogTitle className="type-display text-2xl leading-tight sm:text-3xl">
+              {Q.title}
+            </DialogTitle>
+            <DialogDescription className="text-base text-chalk">{Q.intro}</DialogDescription>
+          </div>
+          <div className="space-y-1 border-t-2 border-line pt-3">
+            <h3 className="type-display text-base">{Q.why}</h3>
+            <p className="text-base text-chalk-2">{Q.season(scripts[0]!.season)}</p>
+          </div>
         </div>
-        <ul className="space-y-3">
-          {scripts.map((script, i) => {
-            const route = S.routes[script.route];
-            return (
-              <li key={script.route}>
-                <button
-                  ref={i === 0 ? first : undefined}
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    begin(script);
-                  }}
-                  className="group flex w-full items-center gap-4 rounded-board border-2 border-line-strong bg-slate-2 px-4 py-3 text-left sm:py-4 transition-colors duration-(--dur-1) hover:border-(--handle)"
-                >
-                  <MagnetDrop delay={0.15 + i * 0.12} className="shrink-0">
-                    <span
+        <div className="space-y-3">
+          <div>
+            <h3 className="type-display text-xl">{Q.job}</h3>
+            <p className="text-sm text-chalk-2">{Q.hands}</p>
+          </div>
+          <ul className="space-y-3">
+            {scripts.map((script, i) => {
+              const route = S.routes[script.route];
+              return (
+                <li key={script.route}>
+                  <button
+                    ref={i === 0 ? first : undefined}
+                    type="button"
+                    onClick={() => {
+                      early = null;
+                      onClose();
+                      begin(script);
+                    }}
+                    className="group flex w-full items-center gap-3 rounded-board border-2 border-line-strong bg-slate-2 px-3 py-3 text-left transition-colors duration-(--dur-1) hover:border-(--handle)"
+                  >
+                    <MagnetDrop delay={0.15 + i * 0.12} className="shrink-0">
+                      <span
+                        aria-hidden="true"
+                        className={`type-display flex size-12 items-center justify-center rounded-full text-xl shadow-magnet ${MAGNET[script.route]}`}
+                      >
+                        {route.name[0]}
+                      </span>
+                    </MagnetDrop>
+                    <span className="min-w-0 flex-1">
+                      <span className="type-display block text-xl">{route.name}</span>
+                      <span className="block text-base text-chalk">
+                        {route.line(script.stops[0]!.facts)}
+                      </span>
+                      <span className="num block text-sm text-chalk-2">
+                        {Q.minutes(script.stops.reduce((sum, s) => sum + s.seconds, 0))}
+                      </span>
+                    </span>
+                    <ArrowRight
                       aria-hidden="true"
-                      className={`type-display flex size-12 items-center justify-center rounded-full text-xl shadow-magnet ${MAGNET[script.route]}`}
-                    >
-                      {route.name[0]}
-                    </span>
-                  </MagnetDrop>
-                  <span className="min-w-0 flex-1">
-                    <span className="type-display block text-xl">{route.name}</span>
-                    <span className="block text-base text-chalk">
-                      {route.line(script.stops[0]!.facts)}
-                    </span>
-                  </span>
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="size-5 shrink-0 text-chalk-2 transition-transform duration-(--dur-1) group-hover:translate-x-1"
-                  />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <button
-          type="button"
-          onClick={onClose}
-          className="mx-auto block min-h-11 rounded-ctl px-3 text-sm text-chalk-2 underline underline-offset-4 hover:text-chalk"
-        >
-          {Q.dismiss}
-        </button>
+                      className="size-5 shrink-0 text-chalk-2 transition-transform duration-(--dur-1) group-hover:translate-x-1"
+                    />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <button
+            type="button"
+            onClick={dismiss}
+            className="mx-auto block min-h-11 rounded-ctl px-3 text-sm text-chalk-2 underline underline-offset-4 hover:text-chalk"
+          >
+            {Q.dismiss}
+          </button>
+        </div>
       </div>
     </Dialog>
   );

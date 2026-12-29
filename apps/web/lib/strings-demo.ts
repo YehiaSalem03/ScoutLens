@@ -62,9 +62,19 @@ const stops: Record<string, (f: DemoFacts) => StopWords> = {
 
 export const demoStrings = {
   question: {
-    title: 'What’s your job today?',
-    intro: 'A hands-on demo with real Premier League data from 2015/16. About 4 minutes.',
-    dismiss: 'Not now, just look around',
+    title: 'Welcome to ScoutLens',
+    intro: 'Find football players, compare them, replay matches and ask questions in plain words.',
+    why: 'Why 2015/16?',
+    season: (size?: { matches: number; players: number }) =>
+      `It is a full Premier League season that StatsBomb shares for free${
+        size
+          ? `: ${size.matches.toLocaleString('en-GB')} matches and ${size.players.toLocaleString('en-GB')} players`
+          : ''
+      }. It is the starting point, and more leagues and seasons are planned.`,
+    job: 'What’s your job today?',
+    hands: 'A hands-on demo on the real product.',
+    minutes: (seconds: number) => `About ${Math.round(seconds / 60)} min`,
+    dismiss: 'No thanks, I’ll look around myself',
   },
   routes: {
     scout: {

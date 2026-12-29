@@ -40,6 +40,8 @@ export interface DemoScript {
   route: DemoRoute;
   stops: DemoStop[];
   candidates?: DemoCandidate[];
+  /** How much the data holds, for the opening card. */
+  season?: { matches: number; players: number };
   /** The site's public address; without one nothing can be posted to another site. */
   site?: string;
 }

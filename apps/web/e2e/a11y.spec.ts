@@ -126,7 +126,7 @@ for (const scheme of THEMES) {
         route.fulfill({ json: route.request().url().endsWith('scout') ? script : null }),
       );
       await page.goto('/?ask=1&minMinutes=0');
-      const question = page.getByRole('dialog', { name: 'What’s your job today?' });
+      const question = page.getByRole('dialog', { name: 'Welcome to ScoutLens' });
       await expect(question).toBeVisible();
       // The card is measured once it has stopped fading in.
       await question.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
