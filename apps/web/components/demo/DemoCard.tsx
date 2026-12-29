@@ -5,7 +5,8 @@
  * takes the visitor from page to page, waits for each stop's `data-demo` element, lights it up and
  * keeps itself off it. On a stop with a button the visitor presses it, asks the card to, or waits
  * and has it pressed. The blind pick and full time have nothing on the page, so the card takes the
- * middle of the screen for them. The page stays usable throughout.
+ * middle of the screen for them. The page stays usable throughout, and "Look around" folds the card
+ * into a pill so the visitor can use the whole site and come back.
  */
 import { Volume2, VolumeX, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -30,6 +31,7 @@ import {
   pickPlayer,
   setGuess,
   startFromHome,
+  updateDemo,
   type DemoState,
 } from './demo-store';
 import { DemoSpotlight } from './DemoSpotlight';
@@ -48,6 +50,57 @@ export const STALL_MS = 8000;
 const SETTLE_MS = 100;
 
 export function DemoCard({ demo }: { demo: DemoState }) {
+  return demo.folded ? <DemoPill demo={demo} /> : <OpenCard demo={demo} />;
+}
+
+/** The demo put away: no dimming, no cursor, nothing but the way back and the way out. */
+function DemoPill({ demo }: { demo: DemoState }) {
+  const box = useRef<HTMLDivElement>(null);
+  useClearance(() => box.current);
+  return (
+    <div
+      ref={box}
+      data-demo-pill
+      role="region"
+      aria-label={S.pill.name}
+      className="demo-pill flex items-center gap-1 rounded-full border-2 border-(--handle) bg-slate p-1 print:hidden"
+    >
+      <button
+        type="button"
+        onClick={() => updateDemo({ folded: false })}
+        className="flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap text-chalk hover:bg-slate-2"
+      >
+        {S.pill.back}
+        <span className="num font-normal text-chalk-2">
+          {S.progress(demo.index + 1, demo.script.stops.length)}
+        </span>
+      </button>
+      <IconButton label={S.close} onClick={closeDemo} className="size-11">
+        <X aria-hidden="true" className="size-5" />
+      </IconButton>
+    </div>
+  );
+}
+
+/** The footer and the page's scrolling leave this much room, so nothing stays under the demo. */
+function useClearance(element: () => HTMLElement | null): void {
+  useEffect(() => {
+    const own = element();
+    if (!own || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement.style;
+    const observer = new ResizeObserver(() =>
+      root.setProperty('--demo-clearance', `${own.offsetHeight}px`),
+    );
+    observer.observe(own);
+    return () => {
+      observer.disconnect();
+      root.removeProperty('--demo-clearance');
+    };
+    // Once, for the element drawn with its owner.
+  }, []);
+}
+
+function OpenCard({ demo }: { demo: DemoState }) {
   const { script, index, done } = demo;
   const { stops } = script;
   const stop = stops[index]!;
@@ -100,7 +153,11 @@ export function DemoCard({ demo }: { demo: DemoState }) {
       const starting = seen.current === null;
       seen.current = pathname;
       const now = getDemo();
-      if (now) {
+      if (starting && now?.back) {
+        // Back from looking around: to the page the card was folded on.
+        updateDemo({ back: undefined });
+        if (now.back !== window.location.pathname + window.location.search) go(now.back);
+      } else if (now) {
         const list = now.script.stops;
         const current = list[now.index]!;
         if (!stopPaths(current).includes(pathname) && !requested.current.has(pathname)) {
@@ -251,20 +308,7 @@ export function DemoCard({ demo }: { demo: DemoState }) {
     // Again whenever the card or what it keeps off changes.
   }, [opener, keep, press, isDone, compact, asking, demo.guess, stage]);
 
-  // The footer and the page's scrolling leave this much room, so nothing stays under the card.
-  useEffect(() => {
-    const card = cardElement();
-    if (!card || typeof ResizeObserver === 'undefined') return;
-    const root = document.documentElement.style;
-    const observer = new ResizeObserver(() =>
-      root.setProperty('--demo-clearance', `${card.offsetHeight}px`),
-    );
-    observer.observe(card);
-    return () => {
-      observer.disconnect();
-      root.removeProperty('--demo-clearance');
-    };
-  }, []);
+  useClearance(cardElement);
 
   const viewed = stop.act === 'finish' ? shownCandidate(demo) : undefined;
   const words = S.stop(
@@ -299,8 +343,18 @@ export function DemoCard({ demo }: { demo: DemoState }) {
   // One yellow button at a time: while the page's button glows, this one is quiet, as it is at full
   // time, where writing to us is the one. Pressed but still at work, going on is allowed, not urged.
   const urged = !helping && stop.act !== 'finish' && (!hasButton || isDone || phase === 'stalled');
+  // Once the stop has been read and done, the page is worth a look of its own.
+  const canLook = !stage && phase === 'ready' && (!hasButton || isDone) && !lockIn;
   const real = stop.facts['real'] as RealLifeId | undefined;
   const xg = Number(stop.facts['xg']);
+
+  function lookAround(): void {
+    updateDemo({ folded: true, back: window.location.pathname + window.location.search });
+    // Once the pill is there to take it.
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>('[data-demo-pill] button')?.focus(),
+    );
+  }
 
   function onAction(): void {
     unlockSound();
@@ -411,6 +465,7 @@ export function DemoCard({ demo }: { demo: DemoState }) {
           {stop.act === 'guess' && demo.guess !== undefined && (
             <GuessResult guess={demo.guess} xg={xg} scorer={stop.facts['scorer']!} />
           )}
+          {canLook && words.explore && <p className="text-sm text-chalk-2">{words.explore}</p>}
           {stop.act === 'pick' && script.candidates && (
             <PickPanel
               candidates={script.candidates}
@@ -427,7 +482,11 @@ export function DemoCard({ demo }: { demo: DemoState }) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className={cn('space-y-1 text-sm text-chalk-2', compact && 'max-sm:hidden')}>
               <p className="flex items-center gap-3">
-                <span aria-hidden="true" className="relative flex items-center gap-3">
+                {/* The dots give their room to "Look around", so the card stays as short. */}
+                <span
+                  aria-hidden="true"
+                  className={cn('relative flex items-center gap-3', canLook && 'sm:hidden')}
+                >
                   <span className="absolute inset-x-0 h-0.5 bg-line-strong" />
                   {stops.map((s, i) => (
                     <span
@@ -447,6 +506,11 @@ export function DemoCard({ demo }: { demo: DemoState }) {
               {index > 0 && (
                 <Button ref={backRef} onClick={() => move(index - 1)} className="min-h-11">
                   {S.back}
+                </Button>
+              )}
+              {canLook && (
+                <Button onClick={lookAround} className="min-h-11">
+                  {S.lookAround}
                 </Button>
               )}
               {!unpicked && (

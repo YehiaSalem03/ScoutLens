@@ -11,6 +11,8 @@ export interface StopWords {
   body: string;
   /** In place of the body once the button has done its work. */
   after?: string;
+  /** What else the page holds, once the stop's button has done its work. */
+  explore?: string;
   /** Shown while the stop's page is on its way. */
   opening: string;
 }
@@ -21,11 +23,13 @@ const stops: Record<string, (f: DemoFacts) => StopWords> = {
   target: (f) => ({
     title: 'This is who you are replacing',
     body: `${f.name} is ${rank(f.interceptions)} percentile for interceptions and ${rank(f.recoveries)} for ball recoveries, among ${f.pool}. A percentile is the share of those players he does better than.`,
+    explore: 'Open Pitch maps to see where he defends.',
     opening: 'Opening the profile',
   }),
   move: (f) => ({
     title: 'Watch him win it',
     body: `${f.winner} reads a pass from ${f.loser}, and ${f.seconds} seconds later ${f.scorer} scores. Play the move, then guess the xG: how often a chance like that is scored.`,
+    explore: 'Pick another goal or chance from this match’s list, or watch the full match.',
     opening: 'Opening the match',
   }),
   pick: (f) => ({
@@ -37,18 +41,21 @@ const stops: Record<string, (f: DemoFacts) => StopWords> = {
     title: 'Head to head',
     body: `${f.pick} is ${f.similarity}% like ${f.name} in this data. Press Compare to put them on one radar, each ranked against players in his position.`,
     after: 'Both on one radar, each ranked against players in his position. Further out is better.',
+    explore: 'Scroll down for every metric side by side and both players’ shot maps.',
     opening: 'Opening the similar players',
   }),
   desk: (f) => ({
     title: 'Ask for the weakness',
     body: `Ask Scout Desk where ${f.pick} is weakest. Every figure in the answer is checked against the data.`,
     after: 'Every figure in this answer was checked against the data before you saw it.',
+    explore: 'Try the other questions, or continue in Scout Desk to ask your own.',
     opening: 'Opening the profile',
   }),
   report: (f) => ({
     title: 'One page for the manager',
     body: `Open the report on ${f.pick}: what stands out, what to worry about and how sure the data is. It prints on one A4 page.`,
     after: 'What stands out, what to worry about and how sure the data is, on one A4 page.',
+    explore: 'Scroll down for the figures behind each line, or save it as a PDF from the top.',
     opening: 'Opening the profile',
   }),
   finish: (f) => ({
@@ -102,6 +109,8 @@ export const demoStrings = {
   skipStalled: 'Next stop',
   finish: 'Finish',
   close: 'Close the demo',
+  lookAround: 'Look around',
+  pill: { name: 'Demo put away', back: 'Back to the demo' },
   progress: (stop: number, of: number) => `${stop} of ${of}`,
   timeLeft: (seconds: number) =>
     seconds < 60 ? 'Under a minute left' : `About ${Math.round(seconds / 60)} min left`,

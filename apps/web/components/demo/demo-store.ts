@@ -18,6 +18,10 @@ export interface DemoState {
   pick?: 'A' | 'B' | 'C';
   guess?: number;
   choice?: string;
+  /** Put away while the visitor looks around: only the pill that brings it back is shown. */
+  folded?: boolean;
+  /** Where it was put away, until the card is back and has gone there. */
+  back?: string;
   /** Whose full time is shown, when it is not the pick's: "What if you had picked". */
   viewing?: 'A' | 'B' | 'C';
 }
@@ -68,6 +72,7 @@ function read(): DemoState | null {
   try {
     const saved = JSON.parse(window.sessionStorage.getItem(DEMO_KEY) ?? 'null') as DemoState | null;
     if (!saved || !isScript(saved.script) || !saved.script.stops[saved.index]) return null;
+    if (saved.back !== undefined && !isLink(saved.back)) return null;
     return Array.isArray(saved.done) ? saved : null;
   } catch {
     return null;
@@ -113,7 +118,7 @@ export function setGuess(guess: number): void {
 }
 
 /** The rest of what a running demo remembers. */
-export function updateDemo(patch: Pick<Partial<DemoState>, 'viewing'>): void {
+export function updateDemo(patch: Pick<Partial<DemoState>, 'folded' | 'back' | 'viewing'>): void {
   if (state) publish({ ...state, ...patch });
 }
 
@@ -121,11 +126,16 @@ export function closeDemo(): void {
   publish(null);
 }
 
-/** Carries a saved demo on after a reload, but only on a page its stop is about. */
+/**
+ * Carries a saved demo on after a reload: on a page its stop is about, or anywhere when it was put
+ * away to look around.
+ */
 export function resumeDemo(pathname: string): void {
   if (state) return;
   const saved = read();
-  if (saved && stopPaths(saved.script.stops[saved.index]!).includes(pathname)) publish(saved);
+  const here =
+    saved?.folded || stopPaths(saved?.script.stops[saved.index] ?? { href: '' }).includes(pathname);
+  if (saved && here) publish(saved);
   else save(null);
 }
 

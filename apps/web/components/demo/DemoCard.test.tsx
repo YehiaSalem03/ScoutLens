@@ -461,6 +461,47 @@ describe('the blind pick and full time', () => {
   });
 });
 
+describe('looking around', () => {
+  const pill = () => screen.getByRole('region', { name: S.pill.name });
+
+  it('is offered once the stop is done, folds to a pill and comes back to its page', async () => {
+    const user = userEvent.setup();
+    const view = atPlay();
+    expect(screen.queryByRole('button', { name: S.lookAround })).not.toBeInTheDocument();
+    fireEvent.click(button(S.back));
+    view.again();
+    expect(card()).toHaveTextContent(S.stop({ id: 'target', facts }).explore!);
+    window.history.replaceState(null, '', '/players/1');
+
+    await user.click(button(S.lookAround));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.querySelector('.demo-dim')).toBeNull();
+    expect(mark()).toBeUndefined();
+    expect(pill()).toHaveTextContent(S.progress(1, script.stops.length));
+
+    // Any page will do, and the demo stays.
+    window.history.replaceState(null, '', '/teams');
+    nav.path = '/teams';
+    view.again();
+    expect(getDemo()).toMatchObject({ folded: true, index: 0 });
+
+    nav.push.mockClear();
+    await user.click(within(pill()).getByRole('button', { name: new RegExp(S.pill.back) }));
+    view.again();
+    expect(nav.push).toHaveBeenCalledWith('/players/1');
+    expect(card()).toHaveTextContent(S.stop({ id: 'target', facts }).title);
+    expect(getDemo()?.back).toBeUndefined();
+  });
+
+  it('can be closed from the pill', async () => {
+    const user = userEvent.setup();
+    open();
+    await user.click(button(S.lookAround));
+    await user.click(within(pill()).getByRole('button', { name: S.close }));
+    expect(getDemo()).toBeNull();
+  });
+});
+
 describe('demo words', () => {
   const stops = ['target', 'move', 'pick', 'compare', 'desk', 'report', 'finish'].map((id) =>
     S.stop({ id, facts }),

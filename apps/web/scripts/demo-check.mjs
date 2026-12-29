@@ -178,6 +178,36 @@ async function fullTime({ page, card, button, name, pick, size, phone, shoot, fa
   await loaded(page);
 }
 
+/** Folds the demo, goes to another page, and comes back to the stop. */
+async function wander(page, web, stop, { card, button, name, phone, fail, shot }) {
+  const from = page.url();
+  await button('Look around').click();
+  const pill = page.locator('[data-demo-pill]');
+  await pill.waitFor();
+  if ((await card.count()) || (await page.locator('.demo-dim, .demo-ring').count()))
+    fail(`${name}: looking around leaves the card or the dimming`);
+  await page.goto(`${web}/teams`);
+  await pill.waitFor();
+  await page.getByTestId('team-row').first().waitFor();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await shot('4b-wandered');
+  if (phone) {
+    // Scrolled to the end, the page's last words clear the pill.
+    const clearOf = await page.evaluate(() => {
+      const last = document.querySelector('#content ~ footer').lastElementChild;
+      const low = Math.max(
+        ...[...last.querySelectorAll('*')].map((e) => e.getBoundingClientRect().bottom),
+      );
+      return document.querySelector('[data-demo-pill]').getBoundingClientRect().top - low;
+    });
+    if (clearOf < 0) fail(`${name}: the pill covers the page's foot (${Math.round(clearOf)}px)`);
+  }
+  await pill.getByRole('button', { name: /Back to the demo/ }).click();
+  await page.waitForURL(from);
+  await card.waitFor();
+  console.log(`${name}: looked around at ${stop}`);
+}
+
 async function walk(browser, web, { pick, size, theme, shoot }, fail) {
   const phone = size.width < 640;
   const name = `${phone ? 'phone' : size.width}-${theme}-${pick}`;
@@ -275,6 +305,8 @@ async function walk(browser, web, { pick, size, theme, shoot }, fail) {
     const radar = await covered(page, 'compare');
     if (radar.top > size.height / 2) fail(`${name}: the radar is below the screen (${radar.top})`);
     await shot('4-compare');
+    await wander(page, web, 'compare', { card, button, name, phone, fail, shot });
+    await at('compare');
     await button('Next').click();
 
     await at('desk');

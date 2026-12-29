@@ -699,6 +699,14 @@ table {
     right: auto;
     left: 0.75rem;
   }
+  .demo-pill {
+    position: fixed;
+    bottom: 0.75rem;
+    left: 50%;
+    z-index: 35;
+    translate: -50% 0;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.4);
+  }
   /* The opening question has room for its introduction beside the jobs. */
   .sl-center.demo-question {
     max-width: 52rem;
@@ -768,10 +776,10 @@ table {
   .sl-corner[data-state='open'] {
     animation: sl-dock-in var(--dur-2) var(--ease-out);
   }
-  html:has([data-variant='corner']) {
+  html:has([data-variant='corner'], [data-demo-pill]) {
     scroll-padding-bottom: calc(var(--demo-clearance, 18rem) + 1.5rem);
   }
-  html:has([data-variant='corner']) #content ~ footer {
+  html:has([data-variant='corner'], [data-demo-pill]) #content ~ footer {
     padding-bottom: calc(var(--demo-clearance, 18rem) + 1.5rem);
   }
 }

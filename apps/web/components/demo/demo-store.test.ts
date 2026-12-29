@@ -100,6 +100,15 @@ describe('demo store', () => {
     expect(saved()).toBeNull();
   });
 
+  it('carries on anywhere when it was put away to look around', async () => {
+    const first = await reload();
+    first.startDemo(script);
+    first.updateDemo({ folded: true, back: '/players/8' });
+    const elsewhere = await reload();
+    elsewhere.resumeDemo('/teams');
+    expect(elsewhere.getDemo()).toMatchObject({ folded: true, back: '/players/8', index: 0 });
+  });
+
   const [stop] = script.stops;
   it.each([
     'not json',
@@ -112,6 +121,7 @@ describe('demo store', () => {
       index: 0,
       done: [],
     }),
+    JSON.stringify({ script, index: 0, done: [], back: '//evil.example' }),
   ])('ignores a stored value it cannot trust: %s', async (value) => {
     window.sessionStorage.setItem(KEY, value);
     const store = await reload();

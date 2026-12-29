@@ -226,6 +226,7 @@ async function walk(page: Page) {
   await expect.poll(() => path(page)).toBe('/compare');
   // Nothing is left to point at, so nothing is dimmed.
   await expect(page.locator('.demo-dim')).toHaveCount(0);
+  await expect(card(page)).toContainText(words(4).explore!);
   await button(page, S.next).click();
 
   await atStop(page, 5);
@@ -412,6 +413,37 @@ test.describe('the stops', () => {
     await expect(card(page)).toContainText(S.stalled, { timeout: 12_000 });
     await button(page, S.skipStalled).click();
     await atStop(page, 3);
+  });
+});
+
+test.describe('looking around', () => {
+  const pill = (page: Page) => page.getByRole('region', { name: S.pill.name });
+
+  test('folds the demo to a pill that survives other pages and a reload', async ({ page }) => {
+    await open(page);
+    const start = path(page);
+    await button(page, S.lookAround).click();
+    await expect(card(page)).toHaveCount(0);
+    await expect(page.locator('.demo-dim')).toHaveCount(0);
+    await expect(pill(page)).toContainText(S.progress(1, script.stops.length));
+
+    await page
+      .getByRole('navigation', { name: 'Primary' })
+      .getByRole('link', { name: 'Teams' })
+      .click();
+    await expect(page).toHaveURL(/\/teams/);
+    await expect(pill(page)).toBeVisible();
+    await page.reload();
+    await expect(pill(page)).toBeVisible();
+
+    await (await hydrated(pill(page).getByRole('button', { name: S.pill.back }))).click();
+    await atStop(page, 1);
+    expect(path(page)).toBe(start);
+    await button(page, S.lookAround).click();
+    await pill(page).getByRole('button', { name: S.close }).click();
+    await expect(pill(page)).toHaveCount(0);
+    await page.reload();
+    await expect(card(page)).toHaveCount(0);
   });
 });
 
