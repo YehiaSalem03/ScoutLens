@@ -74,7 +74,11 @@ export function PitchTabs({
       : ({ state: 'loading' } as const);
 
   return (
-    <div className="space-y-3">
+    <div
+      className="space-y-3"
+      data-demo="pitch-maps"
+      data-demo-done={active === 'defensive' && query.data ? '' : undefined}
+    >
       <div
         role="tablist"
         aria-label={strings.profile.pitchTabsLabel}
@@ -88,6 +92,7 @@ export function PitchTabs({
             role="tab"
             type="button"
             aria-selected={kind === active}
+            {...(kind === 'defensive' ? { 'data-demo': 'defensive-tab' } : {})}
             aria-controls="pitch-panel"
             tabIndex={kind === active ? 0 : -1}
             onClick={() => select(kind)}

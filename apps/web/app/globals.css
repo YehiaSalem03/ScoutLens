@@ -764,6 +764,21 @@ table {
   .demo-face-back {
     transform: rotateY(180deg);
   }
+  /* The shortlist's board: a dot ruled out drops off it, the four left come to the middle. */
+  .demo-dot {
+    transition:
+      transform 500ms var(--ease-out),
+      opacity 400ms ease-in;
+  }
+  .demo-dot[data-gone] {
+    opacity: 0;
+  }
+  .demo-dot circle {
+    transition: r 500ms var(--ease-out);
+  }
+  .demo-magnet {
+    filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.45));
+  }
   html[data-demo-hide-xg] [data-demo-xg] {
     visibility: hidden;
   }
@@ -787,7 +802,9 @@ table {
   .demo-ring {
     animation: none;
   }
-  .demo-flip-inner {
+  .demo-flip-inner,
+  .demo-dot,
+  .demo-dot circle {
     transition: none;
   }
 }

@@ -11,6 +11,8 @@ export interface StopWords {
   body: string;
   /** In place of the body once the button has done its work. */
   after?: string;
+  /** In place of the body while what the button started is still going. */
+  during?: string;
   /** What else the page holds, once the stop's button has done its work. */
   explore?: string;
   /** Shown while the stop's page is on its way. */
@@ -26,11 +28,25 @@ const stops: Record<string, (f: DemoFacts) => StopWords> = {
     explore: 'Open Pitch maps to see where he defends.',
     opening: 'Opening the profile',
   }),
+  where: (f) => ({
+    title: 'See where he wins it',
+    body: `Open Pitch maps, then Defensive actions, to see where on the pitch ${f.name} wins the ball.`,
+    after: `Every mark is one of ${f.name}’s defensive actions this season. Look how much of the pitch they cover.`,
+    explore: 'Try the other maps: his shots, touches, passes and the chances he created.',
+    opening: 'Opening the profile',
+  }),
   move: (f) => ({
     title: 'Watch him win it',
     body: `${f.winner} reads a pass from ${f.loser}, and ${f.seconds} seconds later ${f.scorer} scores. Play the move, then guess the xG: how often a chance like that is scored.`,
     explore: 'Pick another goal or chance from this match’s list, or watch the full match.',
     opening: 'Opening the match',
+  }),
+  shortlist: (f) => ({
+    title: 'Cut the league down',
+    body: `Every player in the league is on the board. Find the ones who can do what ${f.name} does, one filter at a time.`,
+    after: `Three midfielders are left beside ${f.name}. Their names stay covered until you have picked.`,
+    explore: 'Once you have picked, you can run this same search on Home.',
+    opening: 'Opening the board',
   }),
   pick: (f) => ({
     title: 'Blind pick',
@@ -43,6 +59,14 @@ const stops: Record<string, (f: DemoFacts) => StopWords> = {
     after: 'Both on one radar, each ranked against players in his position. Further out is better.',
     explore: 'Scroll down for every metric side by side and both players’ shot maps.',
     opening: 'Opening the similar players',
+  }),
+  met: (f) => ({
+    title: 'The day he met Kanté',
+    body: `${f.date}: ${f.home} ${f.homeScore}-${f.awayScore} ${f.away}, and ${f.pick} and ${f.name} both started. Press play to watch from just before a goal, with both of them followed.`,
+    during: `A goal is on its way. Watch the ball: ${f.pick} and ${f.name} are both on the pitch.`,
+    after: `That was ${f.pick} and ${f.name} on the same pitch. The match plays on if you want to stay.`,
+    explore: 'Scroll down to see both players’ figures so far, or drag the match clock.',
+    opening: 'Opening the match',
   }),
   desk: (f) => ({
     title: 'Ask for the weakness',
@@ -78,7 +102,8 @@ export const demoStrings = {
       }. It is the starting point, and more leagues and seasons are planned.`,
     job: 'What’s your job today?',
     hands: 'A hands-on demo on the real product.',
-    minutes: (seconds: number) => `About ${Math.round(seconds / 60)} min`,
+    /** To the half minute: a route is too long for a whole one to be near. */
+    minutes: (seconds: number) => `About ${Math.round(seconds / 30) / 2} min`,
     bestWithSound: 'Best with sound',
     dismiss: 'No thanks, I’ll look around myself',
   },
@@ -131,7 +156,18 @@ export const demoStrings = {
       return `${call} A chance like this goes in ${xg} times in 100, and ${scorer} scored it.`;
     },
   },
+  shortlist: {
+    players: 'players',
+    filters: (f: DemoFacts) => [
+      `Central midfielders, ${f.minutes}+ minutes`,
+      `${f.age} or younger`,
+      `${rank(f.percentile)} percentile or better: interceptions and recoveries`,
+    ],
+    left: (n: number) => `${n} players left`,
+    search: 'See the same search on Home',
+  },
   pick: {
+    letters: ['A', 'B', 'C'],
     player: (key: string) => `Player ${key}`,
     choose: (key: string) => `Pick ${key}`,
     likes: 'The data likes',

@@ -28,6 +28,7 @@ export function LivePanel({
     <section
       aria-labelledby="live-title"
       data-testid="live-section"
+      data-demo="replay-live"
       className="space-y-2 rounded-board border border-line bg-slate p-4 lg:col-span-2"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

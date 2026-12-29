@@ -7,15 +7,18 @@ import { displayName, ordinal, shortName } from '@scoutlens/shared';
 import type { Card } from '@scoutlens/shared';
 import type { DemoCandidate, DemoRoute, DemoScript, DemoStop } from '@/components/demo/types';
 import {
+  fetchMatch,
   fetchMatchMoments,
   fetchMeta,
   fetchPlayerDashboard,
   fetchPlayerHeader,
   fetchPlayerReport,
+  fetchPlayerSearch,
   fetchSimilar,
   type SimilarRow,
 } from '@/lib/api';
-import { CANDIDATES, COMP, HOLDING, MOMENTS, PLAYERS } from './cast';
+import { DEFAULT_SORT } from '@/lib/home-params';
+import { CANDIDATES, COMP, HOLDING, MEETINGS, MOMENTS, PLAYERS, RUN_UP, SHORTLIST } from './cast';
 
 const profile = (id: number) => `/players/${id}?comp=${COMP}`;
 
@@ -97,6 +100,86 @@ async function moveStop(): Promise<DemoStop | null> {
   };
 }
 
+/**
+ * The league cut down by three filters. Dropped unless what is left is exactly the man to replace
+ * and the three of the pick.
+ */
+async function shortlistStop(name: string): Promise<DemoStop | null> {
+  const { pos, minMinutes, ageMax, percentile } = SHORTLIST;
+  const min = SHORTLIST.metrics.map((id) => `${id}:${percentile}`).join(',');
+  // Only the counts and who is left are read, so any order does.
+  const base = { comp: COMP, sort: DEFAULT_SORT, dir: 'desc', page: 1 } as const;
+  const mids = { ...base, pos, minMinutes };
+  const young = { ...mids, ageMax };
+  const [all, central, under, left] = await Promise.all([
+    fetchPlayerSearch({ ...base, minMinutes: 0, pageSize: 1 }),
+    fetchPlayerSearch({ ...mids, pageSize: 1 }),
+    fetchPlayerSearch({ ...young, pageSize: 1 }),
+    fetchPlayerSearch({ ...young, min, pageSize: 20 }),
+  ]);
+  const wanted: number[] = [PLAYERS.kante, ...CANDIDATES.map((c) => c.playerId)];
+  if (left.total !== wanted.length) return null;
+  if (!wanted.every((id) => left.items.some((row) => row.player_id === id))) return null;
+  return {
+    id: 'shortlist',
+    href: '',
+    target: 'shortlist',
+    act: 'shortlist',
+    seconds: 35,
+    facts: {
+      name,
+      total: all.total,
+      mids: central.total,
+      young: under.total,
+      left: left.total,
+      minutes: minMinutes,
+      age: ageMax,
+      percentile,
+      search: `/?comp=${COMP}&pos=${pos}&minMinutes=${minMinutes}&ageMax=${ageMax}&min=${min}`,
+    },
+    optional: true,
+  };
+}
+
+const matchDay = (date: string) =>
+  new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date));
+
+/** The day one of the three played against him; null unless both started and the goal is there. */
+async function metStop(id: number, facts: DemoStop['facts']): Promise<DemoStop | null> {
+  const meeting = MEETINGS[id];
+  if (!meeting) return null;
+  const [match, moments] = await Promise.all([
+    fetchMatch(meeting.match),
+    fetchMatchMoments(meeting.match),
+  ]);
+  if (!match?.replay_enabled || !match.match_date) return null;
+  const lineups = [...match.lineups.home, ...match.lineups.away];
+  const started = (player: number) => lineups.some((p) => p.player_id === player && p.started);
+  if (!started(id) || !started(PLAYERS.kante)) return null;
+  if (!moments?.moments.some((m) => m.id === meeting.goal && m.goal)) return null;
+  const from = Math.max(1, meeting.goal - RUN_UP);
+  return {
+    id: 'met',
+    href: `/matches/${meeting.match}/replay?follow=${PLAYERS.kante},${id}&speed=5&at=${from}`,
+    target: 'kickoff',
+    act: 'press',
+    press: 'watch-match',
+    shows: 'replay',
+    keep: 'replay-live [role="img"]',
+    lasts: 25,
+    seconds: 35,
+    facts: {
+      ...facts,
+      date: matchDay(match.match_date),
+      home: match.home.name,
+      away: match.away.name,
+      homeScore: match.home_score ?? 0,
+      awayScore: match.away_score ?? 0,
+    },
+    optional: true,
+  };
+}
+
 /** One of the blind pick's three, with the stops that follow choosing him. */
 async function candidate(
   key: DemoCandidate['key'],
@@ -128,7 +211,8 @@ async function candidate(
     { label: 'Recoveries', value: ordinal(rating.recoveries) },
     { label: 'Minutes', value: Math.round(header.minutes).toLocaleString('en-GB') },
   ];
-  const stops: DemoStop[] = [
+  const met = await metStop(id, facts).catch(() => null);
+  const stops: (DemoStop | null)[] = [
     {
       id: 'compare',
       href: `/players/${PLAYERS.kante}/similar?comp=${COMP}`,
@@ -140,6 +224,7 @@ async function candidate(
       seconds: 30,
       facts,
     },
+    met,
     {
       id: 'desk',
       href: profile(id),
@@ -179,7 +264,7 @@ async function candidate(
     team: header.team_name,
     figures,
     verdict: { likes, warns, sure },
-    stops,
+    stops: stops.filter((s): s is DemoStop => s !== null),
   };
 }
 
@@ -196,9 +281,11 @@ async function scout(): Promise<DemoScript | null> {
   const name = shortName(header);
   const rows = CANDIDATES.map((c) => similar.results.find((r) => r.player_id === c.playerId));
   if (rows.some((row) => !row)) return null;
-  const candidates = (
-    await Promise.all(CANDIDATES.map((c, i) => candidate(c.key, rows[i]!, name)))
-  ).filter((c): c is DemoCandidate => c !== null);
+  const [built, shortlist] = await Promise.all([
+    Promise.all(CANDIDATES.map((c, i) => candidate(c.key, rows[i]!, name))),
+    shortlistStop(name).catch(() => null),
+  ]);
+  const candidates = built.filter((c): c is DemoCandidate => c !== null);
   if (candidates.length !== CANDIDATES.length) return null;
 
   const target: DemoStop = {
@@ -216,16 +303,30 @@ async function scout(): Promise<DemoScript | null> {
       real: 'kanteToChelsea',
     },
   };
+  const where: DemoStop = {
+    id: 'where',
+    href: target.href,
+    target: 'pitch-maps',
+    act: 'press',
+    press: 'defensive-tab',
+    open: 'pitch-tab',
+    keep: 'pitch-maps [role="img"]',
+    tabs: true,
+    seconds: 20,
+    facts: { name },
+  };
+  // Both are all in the card, over the page before them, which names none of the three.
+  const behind = move?.href ?? target.href;
   const pick: DemoStop = {
     id: 'pick',
-    // Over the page before it, which names none of the three.
-    href: move?.href ?? target.href,
+    href: behind,
     target: 'blind-pick',
     act: 'pick',
     seconds: 40,
     facts: { name },
   };
-  const stops = [target, move, pick, ...candidates[0]!.stops];
+  const sifting = shortlist && { ...shortlist, href: behind };
+  const stops = [target, where, move, sifting, pick, ...candidates[0]!.stops];
   const site = publicSite();
   return {
     route: 'scout',

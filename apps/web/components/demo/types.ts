@@ -9,7 +9,7 @@ export interface DemoStop {
   href: string;
   /** The `data-demo` value of what the stop is about. */
   target: string;
-  act: 'read' | 'press' | 'guess' | 'pick' | 'finish';
+  act: 'read' | 'press' | 'guess' | 'shortlist' | 'pick' | 'finish';
   /** The `data-demo` value of the button to press. */
   press?: string;
   /** What to press first while the target is not on screen, such as a tab. */
@@ -20,6 +20,10 @@ export interface DemoStop {
   shows?: string;
   /** What the card must stay off, when that is only part of the target. */
   keep?: string;
+  /** The buttons only change what is shown, so going back to the stop presses them again. */
+  tabs?: boolean;
+  /** The press starts something in place (`shows`), and the stop is done after this many seconds. */
+  lasts?: number;
   seconds: number;
   facts: DemoFacts;
   optional?: boolean;

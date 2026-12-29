@@ -20,6 +20,8 @@ export interface View {
   keep: HTMLElement | null;
   /** The target says its button has done its work. */
   finished: boolean;
+  /** What the press started has taken the target's place. */
+  running: boolean;
 }
 
 const NOTHING: Omit<View, 'key'> = {
@@ -28,6 +30,7 @@ const NOTHING: Omit<View, 'key'> = {
   press: null,
   keep: null,
   finished: false,
+  running: false,
 };
 
 function lookFor(stop: DemoStop, landed: boolean): Omit<View, 'key'> {
@@ -36,12 +39,18 @@ function lookFor(stop: DemoStop, landed: boolean): Omit<View, 'key'> {
     return { ...NOTHING, target: shown, keep: shown };
   }
   const target = visible(marked(stop.target));
+  const kept = stop.keep ? visible(marked(stop.keep)) : null;
+  if (!target && stop.lasts && stop.shows) {
+    const shown = visible(marked(stop.shows));
+    if (shown) return { ...NOTHING, target: shown, keep: kept ?? shown, running: true };
+  }
   return {
     target,
     opener: !target && stop.open ? visible(marked(stop.open)) : null,
     press: target && stop.press ? visible(marked(stop.press)) : null,
-    keep: (stop.keep ? visible(marked(stop.keep)) : null) ?? target,
+    keep: kept ?? target,
     finished: target?.hasAttribute('data-demo-done') ?? false,
+    running: false,
   };
 }
 

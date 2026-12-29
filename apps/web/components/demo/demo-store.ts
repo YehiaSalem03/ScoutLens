@@ -18,6 +18,8 @@ export interface DemoState {
   pick?: 'A' | 'B' | 'C';
   guess?: number;
   choice?: string;
+  /** How many of the shortlist's filters are on. */
+  sifted?: number;
   /** Put away while the visitor looks around: only the pill that brings it back is shown. */
   folded?: boolean;
   /** Where it was put away, until the card is back and has gone there. */
@@ -118,7 +120,9 @@ export function setGuess(guess: number): void {
 }
 
 /** The rest of what a running demo remembers. */
-export function updateDemo(patch: Pick<Partial<DemoState>, 'folded' | 'back' | 'viewing'>): void {
+export function updateDemo(
+  patch: Pick<Partial<DemoState>, 'folded' | 'back' | 'viewing' | 'sifted'>,
+): void {
   if (state) publish({ ...state, ...patch });
 }
 

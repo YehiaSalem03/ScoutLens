@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { COMP, PLAYERS } from './cast';
+import { COMP, MEETINGS, MOMENTS, PLAYERS, RUN_UP } from './cast';
 import { buildScript, publicSite } from './script';
 
 const api = vi.hoisted(() => ({
@@ -9,6 +9,8 @@ const api = vi.hoisted(() => ({
   fetchSimilar: vi.fn(),
   fetchMatchMoments: vi.fn(),
   fetchMeta: vi.fn(),
+  fetchMatch: vi.fn(),
+  fetchPlayerSearch: vi.fn(),
 }));
 vi.mock('@/lib/api', () => api);
 
@@ -45,6 +47,8 @@ const newcomers = [
   [PLAYERS.kirchhoff, 'Kit Kerr', 0.6],
 ] as const;
 
+const asRow = (player_id: number) => ({ player_id });
+
 beforeEach(() => {
   api.fetchPlayerHeader.mockImplementation((id: number) =>
     Promise.resolve({
@@ -72,7 +76,33 @@ beforeEach(() => {
   api.fetchSimilar.mockResolvedValue({
     results: newcomers.map(([player_id, name, score]) => ({ player_id, name, score })),
   });
-  api.fetchMatchMoments.mockResolvedValue(moments);
+  // The league, its central midfielders, the young ones, and the four the last filter leaves.
+  api.fetchPlayerSearch.mockImplementation((q: { pos?: string; ageMax?: number; min?: string }) =>
+    Promise.resolve(
+      q.min
+        ? { total: 4, items: [PLAYERS.kante, ...newcomers.map(([id]) => id)].map(asRow) }
+        : { total: q.ageMax ? 9 : q.pos ? 20 : 300, items: [] },
+    ),
+  );
+  api.fetchMatch.mockImplementation((id: number) =>
+    Promise.resolve({
+      match_date: '2015-09-05',
+      replay_enabled: true,
+      home: { name: 'Town' },
+      away: { name: 'City' },
+      home_score: 2,
+      away_score: 1,
+      lineups: {
+        home: [{ player_id: PLAYERS.kante, started: true }],
+        away: newcomers.map(([player_id]) => ({ player_id, started: true })),
+      },
+      match_id: id,
+    }),
+  );
+  api.fetchMatchMoments.mockImplementation((match: number) => {
+    const meeting = Object.values(MEETINGS).find((m) => m.match === match);
+    return Promise.resolve(meeting ? { moments: [{ id: meeting.goal, goal: true }] } : moments);
+  });
   api.fetchMeta.mockResolvedValue({
     competitions: [
       { comp_season: COMP, matches_ingested: 40 },
@@ -83,7 +113,23 @@ beforeEach(() => {
 });
 
 describe('buildScript', () => {
-  const ids = ['target', 'move', 'pick', 'compare', 'desk', 'report', 'finish'];
+  const ids = [
+    'target',
+    'where',
+    'move',
+    'shortlist',
+    'pick',
+    'compare',
+    'met',
+    'desk',
+    'report',
+    'finish',
+  ];
+  const stop = async (id: string) => {
+    const script = await buildScript('scout');
+    // The second player's stops first: the route itself carries the first one's.
+    return [...script!.candidates![1]!.stops, ...script!.stops].find((s) => s.id === id);
+  };
 
   it('goes from the player to the move, the pick and on to full time', async () => {
     const script = await buildScript('scout');
@@ -95,15 +141,42 @@ describe('buildScript', () => {
       pool: '30 holders',
       real: 'kanteToChelsea',
     });
-    expect(script?.stops[1]).toMatchObject({ act: 'guess', press: 'play-move' });
-    expect(script?.stops[1]?.facts).toEqual({
+    expect(script?.stops[2]).toMatchObject({ act: 'guess', press: 'play-move' });
+    expect(script?.stops[2]?.facts).toEqual({
       winner: 'Winner',
       loser: 'Lee Loser',
       scorer: 'Scorer',
       seconds: 9,
       xg: 7,
     });
-    expect(script?.stops[2]?.href).toBe(script?.stops[1]?.href);
+    // The shortlist and the pick are in the card, over the move's page.
+    expect(script?.stops[3]?.href).toBe(script?.stops[2]?.href);
+    expect(script?.stops[4]?.href).toBe(script?.stops[2]?.href);
+    // About five and a half minutes.
+    expect(script?.stops.reduce((sum, s) => sum + s.seconds, 0)).toBe(330);
+  });
+
+  it('counts the league down to the four, and drops the board when others are left', async () => {
+    expect((await stop('shortlist'))?.facts).toMatchObject({
+      total: 300,
+      mids: 20,
+      young: 9,
+      left: 4,
+      search: `/?comp=${COMP}&pos=DM_CM&minMinutes=900&ageMax=26&min=interceptions:80,ball_recoveries:80`,
+    });
+    api.fetchPlayerSearch.mockResolvedValue({ total: 5, items: [] });
+    expect(await stop('shortlist')).toBeUndefined();
+    expect(await stop('pick')).toBeDefined();
+  });
+
+  it('opens the day they met shortly before a goal, with both followed', async () => {
+    const { match, goal } = MEETINGS[PLAYERS.coquelin]!;
+    expect(await stop('met')).toMatchObject({
+      href: `/matches/${match}/replay?follow=${PLAYERS.kante},${PLAYERS.coquelin}&speed=5&at=${goal - RUN_UP}`,
+      facts: { date: '5 September 2015', home: 'Town', away: 'City', homeScore: 2, awayScore: 1 },
+    });
+    api.fetchMatch.mockResolvedValue(null);
+    expect(await stop('met')).toBeUndefined();
   });
 
   it('offers three players, each with the stops about him', async () => {
@@ -127,7 +200,7 @@ describe('buildScript', () => {
       '82nd',
       '1,234',
     ]);
-    expect(second.stops.map((s) => s.id)).toEqual(ids.slice(3));
+    expect(second.stops.map((s) => s.id)).toEqual(ids.slice(5));
     expect(second.stops[0]).toMatchObject({
       press: `compare-${PLAYERS.coquelin}`,
       lands: '/compare',
@@ -144,10 +217,13 @@ describe('buildScript', () => {
   });
 
   it('drops the move when the match has no replay, and picks on the profile', async () => {
-    api.fetchMatchMoments.mockResolvedValue(null);
+    const meetings = api.fetchMatchMoments.getMockImplementation()!;
+    api.fetchMatchMoments.mockImplementation((match: number) =>
+      match === MOMENTS.interception.match ? Promise.resolve(null) : meetings(match),
+    );
     const script = await buildScript('scout');
     expect(script?.stops.map((s) => s.id)).toEqual(ids.filter((id) => id !== 'move'));
-    expect(script?.stops[1]?.href).toBe(script?.stops[0]?.href);
+    expect(script?.stops.find((s) => s.id === 'pick')?.href).toBe(script?.stops[0]?.href);
   });
 
   it.each([

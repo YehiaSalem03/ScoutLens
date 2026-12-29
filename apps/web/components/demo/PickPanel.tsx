@@ -83,10 +83,15 @@ export function PickPanel({
   candidates,
   picked,
   onPick,
+  search,
+  onSearch,
 }: {
   candidates: readonly DemoCandidate[];
   picked: DemoCandidate['key'] | undefined;
   onPick: (key: DemoCandidate['key']) => void;
+  /** The shortlist's search on Home, offered once the names are out. */
+  search?: string;
+  onSearch?: () => void;
 }) {
   const chosen = candidates.find((c) => c.key === picked);
   const face =
@@ -120,6 +125,22 @@ export function PickPanel({
         ))}
       </ul>
       <p className="text-sm text-chalk-2">{P.scale}</p>
+      {chosen && search && (
+        <p className="text-sm">
+          <a
+            href={search}
+            onClick={(e) => {
+              // A new tab is the browser's to open; here the demo steps aside first.
+              if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+              e.preventDefault();
+              onSearch?.();
+            }}
+            className="inline-flex min-h-11 items-center text-chalk underline underline-offset-4"
+          >
+            {S.shortlist.search}
+          </a>
+        </p>
+      )}
       <p role="status" className="sr-only">
         {chosen ? P.picked(chosen.name, chosen.team) : ''}
       </p>

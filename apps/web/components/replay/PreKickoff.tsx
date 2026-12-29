@@ -47,10 +47,11 @@ export function PreKickoff({
       {score}
       {moments}
       {stats}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div data-demo="kickoff" className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <Button
           variant="primary"
           onClick={onStart}
+          data-demo="watch-match"
           icon={<PlayGlyph />}
           className="motion-safe:animate-[sl-play-pulse_1.6s_ease-in-out_3]"
         >

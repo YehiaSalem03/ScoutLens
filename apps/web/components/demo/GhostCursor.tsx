@@ -6,7 +6,7 @@
  */
 import { MousePointer2 } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { prefersReducedMotion } from './page-elements';
+import { prefersReducedMotion, tap } from './page-elements';
 
 export const FLIGHT_MS = 900;
 const INTERRUPTS = ['keydown', 'pointerdown', 'wheel', 'touchstart'] as const;
@@ -52,9 +52,7 @@ export function GhostCursor({
     const timer = setTimeout(
       () => {
         off();
-        // Tabs switch on mouse down, which `click()` alone does not send.
-        to.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-        to.click();
+        tap(to);
         end.current(true);
       },
       still ? FLIGHT_MS / 2 : FLIGHT_MS,

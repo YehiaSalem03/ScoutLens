@@ -11,8 +11,20 @@ export function visible(selector: string): HTMLElement | null {
   );
 }
 
-/** The selector of a `data-demo` value in the page, never in the card. */
-export const marked = (value: string) => `#content [data-demo="${value}"]`;
+/**
+ * The selector of a `data-demo` value in the page, never in the card. What follows a space is looked
+ * for inside it, for a part of the page that cannot carry a value of its own.
+ */
+export function marked(value: string): string {
+  const [name, ...inside] = value.split(' ');
+  return [`#content [data-demo="${name}"]`, ...inside].join(' ');
+}
+
+/** A click the way a hand makes it: tabs switch on mouse down, which `click()` alone does not send. */
+export function tap(el: HTMLElement): void {
+  el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+  el.click();
+}
 
 export function focusHeading(): void {
   const heading = visible('#content h1') ?? document.getElementById('content');
@@ -29,7 +41,7 @@ const EDGE = 12;
 const PHONE = 640;
 /** The card's usual width (`sm:w-96`), and the least it can be beside what it talks about. */
 const WIDE = 384;
-const NARROW = 240;
+const NARROW = 224;
 
 interface Span {
   left: number;

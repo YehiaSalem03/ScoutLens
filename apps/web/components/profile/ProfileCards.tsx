@@ -90,7 +90,9 @@ export function ProfileCards({
           <TabsTrigger value="overview" data-demo="overview-tab">
             {T.overview}
           </TabsTrigger>
-          <TabsTrigger value="pitch">{T.pitch}</TabsTrigger>
+          <TabsTrigger value="pitch" data-demo="pitch-tab">
+            {T.pitch}
+          </TabsTrigger>
           <TabsTrigger value="similar">{T.similar}</TabsTrigger>
           <TabsTrigger value="report" data-demo="report-tab">
             {T.report}

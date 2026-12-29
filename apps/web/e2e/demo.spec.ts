@@ -57,6 +57,19 @@ async function madeUpScript(request: APIRequestContext): Promise<DemoScript> {
     scorer: 'Scorer',
     seconds: 9,
     xg: 7,
+    total: 30,
+    mids: 12,
+    young: 8,
+    left: 4,
+    minutes: 900,
+    age: 26,
+    percentile: 80,
+    search: '/?minMinutes=0',
+    date: '5 September 2015',
+    home: 'Town',
+    away: 'City',
+    homeScore: 2,
+    awayScore: 1,
   };
   const before: DemoStop[] = [
     {
@@ -65,6 +78,18 @@ async function madeUpScript(request: APIRequestContext): Promise<DemoScript> {
       target: 'player',
       act: 'read',
       seconds: 25,
+      facts,
+    },
+    {
+      id: 'where',
+      href: `/players/${id}${q}`,
+      target: 'pitch-maps',
+      act: 'press',
+      press: 'defensive-tab',
+      open: 'pitch-tab',
+      keep: 'pitch-maps [role="img"]',
+      tabs: true,
+      seconds: 20,
       facts,
     },
     {
@@ -77,8 +102,16 @@ async function madeUpScript(request: APIRequestContext): Promise<DemoScript> {
       facts,
     },
     {
-      id: 'pick',
+      id: 'shortlist',
       // Over the page before it, as the real script has it.
+      href: `/matches/${MATCH}/replay?moment=${moments[0]!.id}`,
+      target: 'shortlist',
+      act: 'shortlist',
+      seconds: 35,
+      facts,
+    },
+    {
+      id: 'pick',
       href: `/matches/${MATCH}/replay?moment=${moments[0]!.id}`,
       target: 'blind-pick',
       act: 'pick',
@@ -95,6 +128,19 @@ async function madeUpScript(request: APIRequestContext): Promise<DemoScript> {
       press: COMPARE,
       lands: '/compare',
       seconds: 30,
+      facts,
+    },
+    {
+      id: 'met',
+      href: `/matches/${MATCH}/replay?speed=5&at=2`,
+      target: 'kickoff',
+      act: 'press',
+      press: 'watch-match',
+      shows: 'replay',
+      keep: 'replay-live [role="img"]',
+      // Short here: the real one runs for longer than a test should wait.
+      lasts: 2,
+      seconds: 35,
       facts,
     },
     {
@@ -208,41 +254,85 @@ async function pick(page: Page) {
   await button(page, S.next).click();
 }
 
+/** Works the three filters: the board cannot be skipped, and ends on the four. */
+async function sift(page: Page) {
+  await expect(button(page, S.next)).toHaveCount(0);
+  const filters = card(page).locator('[data-sift]');
+  await filters.first().click();
+  // The card's own button puts on the next one.
+  await button(page, S.doIt).click();
+  await filters.nth(2).click();
+  await expect(card(page).getByTestId('shortlist-count')).toHaveText('4');
+  await expect(button(page, S.next)).toBeFocused();
+  await expect(card(page)).toContainText(words(4).explore!);
+  await button(page, S.next).click();
+}
+
+/** Opens the pitch maps and picks the defensive one. */
+async function showDefending(page: Page) {
+  await expect(lit(page)).toHaveAttribute('data-demo', 'pitch-tab');
+  await doIt(page, 'pitch-tab');
+  await expect(page.locator('#content [data-demo="pitch-maps"][data-demo-done]')).toBeVisible({
+    timeout: 20_000,
+  });
+}
+
+/** Presses play on the day they met, and waits for the stop to urge the visitor on. */
+async function watch(page: Page) {
+  await doIt(page, 'watch-match');
+  await expect(page.getByTestId('live-pitch')).toBeVisible();
+  // Nothing is dimmed while there is something to watch.
+  await expect(page.locator('.demo-dim')).toHaveCount(0);
+  await expect(card(page)).toContainText(words(7).after!, { timeout: 15_000 });
+}
+
 async function walk(page: Page) {
   await open(page);
   await expect(lit(page)).toHaveAttribute('data-demo', 'player');
   await button(page, S.next).click();
 
   await atStop(page, 2);
+  await showDefending(page);
+  await expect(card(page)).toContainText(words(2).explore!);
+  await button(page, S.next).click();
+
+  await atStop(page, 3);
   await expect(page.locator('.demo-label')).toHaveText(S.press);
   await guess(page);
   await button(page, S.next).click();
 
-  await atStop(page, 3);
+  await atStop(page, 4);
+  await sift(page);
+
+  await atStop(page, 5);
   await pick(page);
 
-  await atStop(page, 4);
+  await atStop(page, 6);
   await doIt(page, COMPARE);
   await expect.poll(() => path(page)).toBe('/compare');
   // Nothing is left to point at, so nothing is dimmed.
   await expect(page.locator('.demo-dim')).toHaveCount(0);
-  await expect(card(page)).toContainText(words(4).explore!);
+  await expect(card(page)).toContainText(words(6).explore!);
   await button(page, S.next).click();
 
-  await atStop(page, 5);
+  await atStop(page, 7);
+  await watch(page);
+  await button(page, S.next).click();
+
+  await atStop(page, 8);
   await doIt(page, 'ask-weakest');
   await expect(page.locator('#content [data-demo="ask"][data-demo-done]')).toBeVisible({
     timeout: 20_000,
   });
   await button(page, S.next).click();
 
-  await atStop(page, 6);
+  await atStop(page, 9);
   await expect(lit(page)).toHaveAttribute('data-demo', 'report-tab');
   await doIt(page, 'report-tab');
   await expect.poll(() => path(page), { timeout: 15_000 }).toMatch(/\/report$/);
   await button(page, S.next).click();
 
-  await atStop(page, 7);
+  await atStop(page, 10);
   await expect(card(page)).toContainText('You signed Newman.');
   await expect(card(page)).toContainText(S.full.notOurs);
   await expect(card(page).getByRole('link', { name: S.full.save })).toBeVisible();
@@ -300,8 +390,8 @@ test.describe('the opening question', () => {
     expect(new URL(page.url()).searchParams.has('ask')).toBe(false);
     const scout = question(page).getByRole('button', { name: /^Scout/ });
     await expect(scout).toBeFocused();
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
+    // The job, the sound switch and the way out, and round again.
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
     await expect(scout).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(question(page)).toHaveCount(0);
@@ -352,25 +442,70 @@ test.describe('the stops', () => {
     await walk(page);
   });
 
+  test('come back to a tab and to the board as they were left', async ({ page }) => {
+    await open(page);
+    await button(page, S.next).click();
+    await atStop(page, 2);
+    await showDefending(page);
+    await button(page, S.next).click();
+    await atStop(page, 3);
+    await button(page, S.back).click();
+    await atStop(page, 2);
+    // Already done: the card opens the map again by itself.
+    await expect(page.locator('#content [data-demo="pitch-maps"][data-demo-done]')).toBeVisible();
+    await button(page, S.next).click();
+    await atStop(page, 3);
+    await button(page, S.next).or(button(page, S.doIt)).focus();
+    await page.keyboard.press('ArrowRight');
+    await atStop(page, 4);
+    await card(page).locator('[data-sift="1"]').press('Enter');
+    await page.reload();
+    await atStop(page, 4);
+    await expect(card(page).locator('[data-sift][aria-pressed="true"]')).toHaveCount(1);
+    // The arrow does not skip the filters that are left.
+    await button(page, S.doIt).focus();
+    await page.keyboard.press('ArrowRight');
+    await atStop(page, 4);
+  });
+
+  test('offer the same search on Home once the names are out', async ({ page }) => {
+    await open(page);
+    for (const n of [2, 3, 4]) {
+      await button(page, S.next).or(button(page, S.doIt)).focus();
+      await page.keyboard.press('ArrowRight');
+      await atStop(page, n);
+    }
+    await sift(page);
+    await atStop(page, 5);
+    await button(page, S.pick.choose('A')).click();
+    await card(page).getByRole('link', { name: S.shortlist.search }).click();
+    await expect(page).toHaveURL(/minMinutes=0/);
+    const back = page.getByRole('region', { name: S.pill.name });
+    await back.getByRole('button', { name: S.pill.back }).click();
+    await atStop(page, 5);
+  });
+
   test('take the visitor’s own press, and Back returns to a stop already done', async ({
     page,
   }) => {
     await open(page);
-    await button(page, S.next).click();
-    await atStop(page, 2);
-    await button(page, S.next).or(button(page, S.doIt)).focus();
-    await page.keyboard.press('ArrowRight');
-    await atStop(page, 3);
+    for (const n of [2, 3, 4]) {
+      await button(page, S.next).or(button(page, S.doIt)).focus();
+      await page.keyboard.press('ArrowRight');
+      await atStop(page, n);
+    }
+    await sift(page);
+    await atStop(page, 5);
     await pick(page);
-    await atStop(page, 4);
+    await atStop(page, 6);
     await (await hydrated(page.locator(`[data-demo="${COMPARE}"]`))).click();
     await expect.poll(() => path(page)).toBe('/compare');
     await expect(button(page, S.next)).toBeVisible();
     await page.goBack();
-    await atStop(page, 4);
+    await atStop(page, 6);
     await expect(button(page, S.next)).toBeVisible();
     await page.reload();
-    await atStop(page, 4);
+    await atStop(page, 6);
   });
 
   test('press the button by themselves after a wait', async ({ page }) => {
@@ -378,6 +513,9 @@ test.describe('the stops', () => {
     await open(page);
     await button(page, S.next).click();
     await atStop(page, 2);
+    await button(page, S.doIt).focus();
+    await page.keyboard.press('ArrowRight');
+    await atStop(page, 3);
     await hydrated(page.locator('[data-demo="play-move"]'));
     // The card's own scroll restarts the wait, so time is run on until the press shows.
     await expect(async () => {
@@ -409,10 +547,13 @@ test.describe('the stops', () => {
     );
     await open(page);
     await button(page, S.next).click();
-    await expect(card(page)).toHaveAccessibleName(words(2).opening);
+    await atStop(page, 2);
+    await button(page, S.doIt).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(card(page)).toHaveAccessibleName(words(3).opening);
     await expect(card(page)).toContainText(S.stalled, { timeout: 12_000 });
     await button(page, S.skipStalled).click();
-    await atStop(page, 3);
+    await atStop(page, 4);
   });
 });
 
@@ -476,25 +617,32 @@ test.describe('on a phone (375 px, touch)', () => {
   }
 
   test('the card never covers the button to press', async ({ page }) => {
+    const arrow = async () => {
+      await button(page, S.doIt).or(button(page, S.next)).focus();
+      await page.keyboard.press('ArrowRight');
+    };
     await open(page);
     await fits(page);
     await button(page, S.next).tap();
     await atStop(page, 2);
-    await fits(page, 'play-move');
-    await button(page, S.doIt).focus();
-    await page.keyboard.press('ArrowRight');
+    await fits(page, 'pitch-tab');
+    await arrow();
     await atStop(page, 3);
+    await fits(page, 'play-move');
+    await arrow();
+    await atStop(page, 4);
+    await fits(page);
+    await sift(page);
+    await atStop(page, 5);
     await fits(page);
     await pick(page);
     for (const [n, press] of [
-      [4, COMPARE],
-      [5, 'ask-weakest'],
-      [6, 'report-tab'],
+      [6, COMPARE],
+      [7, 'watch-match'],
+      [8, 'ask-weakest'],
+      [9, 'report-tab'],
     ] as const) {
-      if (n > 4) {
-        await button(page, S.doIt).or(button(page, S.next)).focus();
-        await page.keyboard.press('ArrowRight');
-      }
+      if (n > 6) await arrow();
       await atStop(page, n);
       await fits(page, press);
     }

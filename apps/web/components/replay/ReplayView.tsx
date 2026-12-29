@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import type { MatchDetail, MatchStats } from '@/lib/api';
 import { PreKickoff } from './PreKickoff';
@@ -38,15 +39,19 @@ export function ReplayView({
   const [speed, setSpeed] = useState<ReplaySpeed>(initialSpeed);
   // A link to one moment (?from=) skips the pre-kick-off screen: the visitor came to watch that action.
   const [started, setStarted] = useState(initialFrom > 0);
+  // `?at=` opens on the board like any visit, and Play then starts at that event.
+  const at = Number(useSearchParams()?.get('at')) || 0;
   return started ? (
-    <ReplayStage
-      match={match}
-      factory={factory}
-      speed={speed}
-      onSpeed={setSpeed}
-      stats={stats}
-      startFrom={initialFrom}
-    />
+    <div data-demo="replay">
+      <ReplayStage
+        match={match}
+        factory={factory}
+        speed={speed}
+        onSpeed={setSpeed}
+        stats={stats}
+        startFrom={initialFrom || at}
+      />
+    </div>
   ) : (
     <PreKickoff
       score={score}

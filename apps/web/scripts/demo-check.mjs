@@ -23,9 +23,12 @@ if (route !== 'scout') throw new Error(`No walk for "${route}" yet: only scout.`
 
 const TITLES = {
   target: 'This is who you are replacing',
+  where: 'See where he wins it',
   move: 'Watch him win it',
+  shortlist: 'Cut the league down',
   pick: 'Blind pick',
   compare: 'Head to head',
+  met: 'The day he met Kanté',
   desk: 'Ask for the weakness',
   report: 'One page for the manager',
   finish: 'Full time',
@@ -97,7 +100,10 @@ function covered(page, value, share = 1) {
   return page.evaluate(
     ([value, share]) => {
       const card = document.querySelector('[data-variant="corner"]').getBoundingClientRect();
-      const el = [...document.querySelectorAll(`#content [data-demo="${value}"]`)].find(
+      // As the card reads it: what follows a space is looked for inside the marked element.
+      const [mark, ...inside] = value.split(' ');
+      const selector = [`#content [data-demo="${mark}"]`, ...inside].join(' ');
+      const el = [...document.querySelectorAll(selector)].find(
         (e) => e.getClientRects().length > 0,
       );
       if (!el) return { area: -1, top: 0 };
@@ -222,6 +228,8 @@ async function walk(browser, web, { pick, size, theme, shoot }, fail) {
   }, theme);
   const page = await context.newPage();
   page.on('console', (m) => m.type() === 'error' && fail(`${name}: console: ${m.text()}`));
+  const sounds = new Set();
+  page.on('response', (r) => r.url().includes('/sounds/') && r.ok() && sounds.add(r.url()));
   page.on('request', (r) => r.url().endsWith('/api/ai/narrate') && fail(`${name}: a card summary`));
   page.on('pageerror', (e) => fail(`${name}: page error: ${e.message}`));
 
@@ -249,7 +257,20 @@ async function walk(browser, web, { pick, size, theme, shoot }, fail) {
     await at('target');
     await marked('rating-stats').waitFor();
     await clear('rating-stats', 'profile', 0.4);
+    // One walk a screen size has the sound on: it must load and play without a complaint.
+    if (shoot) await button('Stadium sound').click();
     await shot('1-profile');
+    await button('Next').click();
+
+    await at('where');
+    await page.locator('.demo-label').waitFor();
+    await shot('1b-where');
+    await button('Do it for me').click();
+    await page.locator('#content [data-demo="pitch-maps"][data-demo-done]').waitFor();
+    await still(page);
+    await page.waitForTimeout(800);
+    await clear('pitch-maps [role="img"]', 'the defensive map', 0.9);
+    await shot('1c-defending');
     await button('Next').click();
 
     await at('move');
@@ -258,12 +279,21 @@ async function walk(browser, web, { pick, size, theme, shoot }, fail) {
     await shot('2-move');
     await button('Do it for me').click();
     await page.getByTestId('moment-position').filter({ hasText: 'Step 1' }).waitFor();
+    const started = Date.now();
     if (phone) {
       await still(page);
       const pitch = await covered(page, 'moment-pitch');
       if (pitch.top < 56) fail(`${name}: the goal is off screen while the move plays`);
-      await shot('2-playing');
     }
+    if (shoot) {
+      await page.getByTestId('moment-position').filter({ hasText: 'Step 2' }).waitFor();
+      await page.waitForTimeout(1200);
+      await page.screenshot({ path: join(shots, `${name}-2-playing.png`) });
+    }
+    await page.locator('#content [data-demo="moment"][data-demo-goal]').waitFor();
+    const took = Date.now() - started;
+    console.log(`${name}: the ball is in after ${took}ms`);
+    if (took < 4000 || took > 9000) fail(`${name}: the goal comes after ${took}ms`);
     await page.locator('#content [data-demo="moment"][data-demo-done]').waitFor();
     const slider = card.getByRole('slider');
     await slider.waitFor();
@@ -275,6 +305,25 @@ async function walk(browser, web, { pick, size, theme, shoot }, fail) {
     await button('Lock it in').click();
     await card.getByTestId('guess-result').waitFor();
     await shot('2-answer');
+    await button('Next').click();
+
+    await at('shortlist');
+    await shot('3a-board');
+    for (const n of [1, 2, 3]) {
+      await card.locator(`[data-sift="${n}"]`).click();
+      await page.waitForTimeout(n === 1 ? 300 : 1200);
+      if (n === 1) {
+        await shot('3b-sweeping');
+        await page.waitForTimeout(900);
+      }
+    }
+    if ((await card.getByTestId('shortlist-count').innerText()) !== '4')
+      fail(`${name}: the board does not end on four`);
+    if (!phone) {
+      const hidden = await card.evaluate((el) => el.scrollHeight - el.clientHeight);
+      if (hidden > 0) fail(`${name}: the board scrolls by ${hidden}px`);
+    }
+    await shot('3c-four');
     await button('Next').click();
 
     await at('pick');
@@ -307,6 +356,26 @@ async function walk(browser, web, { pick, size, theme, shoot }, fail) {
     await shot('4-compare');
     await wander(page, web, 'compare', { card, button, name, phone, fail, shot });
     await at('compare');
+    await button('Next').click();
+
+    await at('met');
+    await page.locator('.demo-label').waitFor();
+    await clear('watch-match', 'before the replay');
+    await shot('4c-met');
+    await button('Do it for me').click();
+    await page.getByTestId('live-pitch').waitFor();
+    const playing = Date.now();
+    await still(page);
+    await clear('replay-live [role="img"]', 'while the replay runs', 0.9);
+    await shot('4d-replay');
+    await page.getByTestId('goal-moment').waitFor({ state: 'attached', timeout: 30_000 });
+    const scored = Date.now() - playing;
+    console.log(`${name}: the replay's goal comes after ${scored}ms`);
+    if (scored > 20_000) fail(`${name}: the replay's goal comes after ${scored}ms`);
+    if (shoot) await page.screenshot({ path: join(shots, `${name}-4e-goal.png`) });
+    await card.getByText('The match plays on').first().waitFor({ timeout: 40_000 });
+    await shot('4f-watched');
+    if (shoot && sounds.size !== 2) fail(`${name}: ${sounds.size} of 2 sounds loaded`);
     await button('Next').click();
 
     await at('desk');

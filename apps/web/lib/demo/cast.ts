@@ -17,6 +17,25 @@ export const CANDIDATES = [
   { key: 'C', playerId: PLAYERS.kirchhoff },
 ] as const;
 
+/** The match each of the three played against Kanté, and a goal scored while both were on. */
+export const MEETINGS: Record<number, { match: number; goal: number }> = {
+  [PLAYERS.gueye]: { match: 3754250, goal: 2793 },
+  [PLAYERS.coquelin]: { match: 3754261, goal: 1804 },
+  [PLAYERS.kirchhoff]: { match: 3754152, goal: 2320 },
+};
+
+/** How many events before that goal its replay starts: about twelve seconds of watching at 5x. */
+export const RUN_UP = 50;
+
+/** The shortlist's three filters, as Home's search takes them. */
+export const SHORTLIST = {
+  pos: 'DM_CM',
+  minMinutes: 900,
+  ageMax: 26,
+  percentile: 80,
+  metrics: ['interceptions', 'ball_recoveries'],
+} as const;
+
 /** The midfield rating a replacement is judged by: all three are read as holding midfielders. */
 export const HOLDING = 'MID6';
 
