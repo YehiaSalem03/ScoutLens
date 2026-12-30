@@ -47,7 +47,7 @@ export function TopBar({ meta }: { meta: Meta | null }) {
     >
       <MobileNav meta={meta} />
       {/* On the narrowest phones the glass stands for the name; the menu still shows both. */}
-      <Wordmark className="@max-[21rem]:[&_.sl-word]:hidden" />
+      <Wordmark className="@max-[21rem]:[&_.sl-word]:sr-only" />
       <div className="ml-4 hidden @min-[72rem]:block">
         <NavLinks />
       </div>
