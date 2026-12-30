@@ -827,6 +827,10 @@ table {
   .demo-board-score > span {
     display: inline-block;
   }
+  .demo-board-score > i {
+    font-style: normal;
+    opacity: 0.6;
+  }
   .demo-board-clock {
     min-width: 4.5rem;
     background: #23332d;
@@ -859,6 +863,7 @@ table {
     --magnet-ink: #10201a;
     --magnet-yellow-ink: #10201a;
     --marker: #f2c94c;
+    --handle: #f2c94c;
     --marker-hover: #e0b93b;
     --marker-ink: #1a1400;
     position: fixed;

@@ -5,7 +5,7 @@
  * it, and paper in Leicester's colours when the ball goes in. The pitch is the page's own, lifted
  * by an attribute and CSS. The score and the clock are read off the move's story.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { demoStrings as S } from '@/lib/strings-demo';
 import { prefersReducedMotion } from './page-elements';
 
@@ -156,12 +156,12 @@ export function Matchday({ story }: { story: HTMLElement }) {
           <span>{board.home}</span>
           <span aria-hidden="true" className="demo-board-score num">
             {(['home', 'away'] as const).map((side) => (
-              <span
-                key={`${side}-${goals(side)}`}
-                data-scored={board.side === side ? '' : undefined}
-              >
-                {goals(side)}
-              </span>
+              <Fragment key={side}>
+                {side === 'away' && <i>-</i>}
+                <span key={goals(side)} data-scored={board.side === side ? '' : undefined}>
+                  {goals(side)}
+                </span>
+              </Fragment>
             ))}
           </span>
           <span>{board.away}</span>
