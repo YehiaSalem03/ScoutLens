@@ -9,6 +9,7 @@ import {
   fetchLeagueTable,
   fetchPlayerDashboard,
   fetchPlayerSearch,
+  fetchTeamHeader,
   type PlayerSearchRow,
   type SearchParams,
 } from '@/lib/api';
@@ -29,6 +30,8 @@ export interface ClubCard {
   over: number;
   /** 1 = furthest above. */
   overRank: number;
+  /** Who scored most for the club, and how many. */
+  scorer?: { playerId: number; name: string; goals: number };
   /** Only centre-backs and midfielders have a position rating. */
   best?: {
     playerId: number;
@@ -147,13 +150,19 @@ async function hardest(teamId: number): Promise<ClubCard['goal']> {
   };
 }
 
+async function topScorer(teamId: number): Promise<ClubCard['scorer']> {
+  const top = (await fetchTeamHeader(teamId, COMP))?.glance.top_scorer;
+  return top ? { playerId: top.player_id, name: displayName(top), goals: top.value } : undefined;
+}
+
 /** Null when the id is not a club of the league. */
 export async function clubCard(teamId: number): Promise<ClubCard | null> {
   const table = await fetchLeagueTable(COMP);
   const row = table?.rows.find((r) => r.team_id === teamId);
   if (!table || !row) return null;
-  const [found, goal] = await Promise.all([
+  const [found, scorer, goal] = await Promise.all([
     players(teamId).catch(() => ({})),
+    topScorer(teamId).catch(() => undefined),
     hardest(teamId).catch(() => undefined),
   ]);
   const above = (r: typeof row) => r.pts - r.xpts;
@@ -165,6 +174,7 @@ export async function clubCard(teamId: number): Promise<ClubCard | null> {
     points: row.pts,
     over: row.pts - Math.round(row.xpts),
     overRank: 1 + table.rows.filter((r) => above(r) > above(row)).length,
+    ...(scorer ? { scorer } : {}),
     ...found,
     ...(goal ? { goal } : {}),
   };

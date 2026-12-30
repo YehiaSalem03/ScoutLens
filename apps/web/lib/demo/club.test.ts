@@ -6,6 +6,7 @@ const api = vi.hoisted(() => ({
   fetchPlayerSearch: vi.fn(),
   fetchPlayerDashboard: vi.fn(),
   fetchHardestGoal: vi.fn(),
+  fetchTeamHeader: vi.fn(),
   fetchMeta: vi.fn(),
 }));
 vi.mock('@/lib/api', () => api);
@@ -78,6 +79,9 @@ beforeEach(() => {
     ),
   );
   api.fetchHardestGoal.mockResolvedValue(goal);
+  api.fetchTeamHeader.mockResolvedValue({
+    glance: { top_scorer: { player_id: 13, name: 'Cy Quick', nickname: null, value: 19 } },
+  });
 });
 
 describe('clubCard', () => {
@@ -90,6 +94,7 @@ describe('clubCard', () => {
       points: 70,
       over: 15,
       overRank: 1,
+      scorer: { playerId: 13, name: 'Cy Quick', goals: 19 },
       best: { playerId: 10, name: 'Al Able', score: 71, rank: 4, pool: '30 holders' },
       quickest: { playerId: 13, name: 'Cy Quick', percentile: 97, pool: '50 strikers' },
       goal: {
@@ -118,6 +123,8 @@ describe('clubCard', () => {
     expect(card).toMatchObject({ name: 'Rovers', over: -10, overRank: 3 });
     const none = await clubCard(2);
     for (const key of ['best', 'quickest', 'goal']) expect(none).not.toHaveProperty(key);
+    api.fetchTeamHeader.mockRejectedValue(new Error('down'));
+    expect(await clubCard(2)).not.toHaveProperty('scorer');
   });
 
   it('has no link to the goal when replays are off', async () => {
