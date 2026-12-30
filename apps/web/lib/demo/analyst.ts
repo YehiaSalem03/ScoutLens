@@ -4,7 +4,7 @@
  */
 import { shortName } from '@scoutlens/shared';
 import type { Card, Dashboard } from '@scoutlens/shared';
-import type { DemoMark, DemoPlan, DemoScript, DemoStop } from '@/components/demo/types';
+import type { DemoFacts, DemoMark, DemoPlan, DemoScript, DemoStop } from '@/components/demo/types';
 import {
   fetchCompare,
   fetchMatch,
@@ -156,13 +156,27 @@ async function marks(header: TeamHeader, figures: Figures): Promise<DemoMark[]> 
   );
 }
 
-function plans(figures: Figures): DemoPlan[] {
+/** Vardy's goal from United's own corner: what sending men up for one can cost. */
+async function brokeFromCorner(): Promise<DemoFacts> {
+  const at = MOMENTS.vardyAgainstUnited;
+  const [match, moments] = await Promise.all([fetchMatch(at.match), fetchMatchMoments(at.match)]);
+  const moment = moments?.moments.find((m) => m.id === at.moment && m.goal);
+  if (!match || !moment?.player) return {};
+  const home = match.home.team_id === moment.team_id;
+  return {
+    breaker: shortName({ name: moment.player.name }),
+    breakSeconds: Math.round(moment.seconds),
+    breakFrom: home ? match.away.name : match.home.name,
+  };
+}
+
+function plans(figures: Figures, broke: DemoFacts): DemoPlan[] {
   const { of, tilt, directness, pressing, backs, ga, xga, rank, lo, hi, shots, goals, faced } =
     figures;
   const facts = {
     press: { of, tilt, directness, pressing },
     backs: { backs, ga, xga },
-    corners: { of, rank, lo, hi, shots, goals, faced },
+    corners: { of, rank, lo, hi, shots, goals, faced, ...broke },
   };
   return PLAN_KEYS.map(({ key, id }) => ({
     key,
@@ -248,10 +262,11 @@ export async function analyst(): Promise<DemoScript | null> {
   ]);
   const figures = header && teamFigures(header, dashboard);
   if (!header || !figures) return null;
-  const [three, weapon, proof] = await Promise.all([
+  const [three, weapon, proof, broke] = await Promise.all([
     marks(header, figures),
     goalStop('weapon', 35).catch(() => null),
     goalStop('proof', 25).catch(() => null),
+    brokeFromCorner().catch(() => ({})),
   ]);
   const how = await howStop(proof).catch(() => null);
 
@@ -316,7 +331,7 @@ export async function analyst(): Promise<DemoScript | null> {
     route: 'analyst',
     stops: stops.filter((s): s is DemoStop => s !== null),
     marks: three,
-    plans: plans(figures),
+    plans: plans(figures, broke),
     ...(season ? { season } : {}),
     ...(site ? { site } : {}),
   };

@@ -286,7 +286,10 @@ const plans: Record<PlanId, PlanWords> = {
     short: 'Corners',
     idea: 'Make them defend set pieces.',
     likes: (f) => `They came ${rank(f.rank)} of ${f.of} at stopping chances from corners.`,
-    warns: (f) => `The place is not certain: likely ${rank(f.lo)} to ${rank(f.hi)}.`,
+    warns: (f) =>
+      f.breaker
+        ? `Leave men back: ${f.breaker} scored ${f.breakSeconds} seconds after a ${f.breakFrom} corner.`
+        : `Chances are not goals: only ${f.goals} of those ${f.shots} shots went in.`,
     verdict: 'The strongest of the three',
     numbers: (f) => [
       { value: rank(f.rank), label: 'at stopping chances from corners' },

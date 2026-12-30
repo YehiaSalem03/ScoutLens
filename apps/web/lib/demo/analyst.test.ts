@@ -179,6 +179,19 @@ describe('the analyst’s route', () => {
     expect(script!.plans![1]!.facts).toEqual({ backs: 40, ga: 30, xga: 41.2 });
   });
 
+  it('warns that a corner can be broken from, or how few went in when that goal is missing', async () => {
+    const warning = async () => S.plans.corners.warns((await build())!.plans![2]!.facts);
+    expect(await warning()).toMatch(/^Leave men back: .+ scored \d+ seconds after a \w+ corner\.$/);
+    const { match } = MOMENTS.vardyAgainstUnited;
+    const moments = api.fetchMatchMoments.getMockImplementation()!;
+    api.fetchMatchMoments.mockImplementation((id: number) =>
+      id === match ? Promise.reject(new Error('down')) : moments(id),
+    );
+    expect(await warning()).toMatch(
+      /^Chances are not goals: only \d+ of those \d+ shots went in\.$/,
+    );
+  });
+
   it('has words for every stop and plan, with no figure missing', async () => {
     const script = await build();
     const said = [
