@@ -28,7 +28,7 @@ export function ResultImage({ r, logo }: { r: Result; logo: string }) {
           flexDirection: 'column',
           justifyContent: 'center',
           width: '100%',
-          gap: 40,
+          gap: r.large ? 26 : 40,
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -43,7 +43,13 @@ export function ResultImage({ r, logo }: { r: Result; logo: string }) {
                 background: MAGNET[r.query.route],
               }}
             />
-            <div style={{ display: 'flex', fontSize: nameSize(r.name, 76), fontWeight: 800 }}>
+            <div
+              style={{
+                display: 'flex',
+                fontSize: nameSize(r.name, r.large ? 120 : 76),
+                fontWeight: 800,
+              }}
+            >
               {r.name}
             </div>
           </div>

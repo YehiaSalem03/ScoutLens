@@ -1,23 +1,16 @@
 /**
- * The fan's route: the title season in its best moments, and whether it was skill or luck. Every
- * figure is read from the API, and the route is only offered while the data still has both sides
- * of that argument.
+ * The fan's route: the title season in its best moments, the race, the season played again, the
+ * visitor's own club and whether it was skill or luck. Every figure is read from the API, and the
+ * route is only offered while the data still has both sides of that argument.
  */
 import { shortName } from '@scoutlens/shared';
 import type { Card, Dashboard } from '@scoutlens/shared';
-import type {
-  DemoRun,
-  DemoScript,
-  DemoSpell,
-  DemoStop,
-  DemoStriker,
-  TeamFigure,
-} from '@/components/demo/types';
+import type { DemoScript, DemoStop, DemoStriker } from '@/components/demo/types';
 import {
   fetchMatch,
   fetchMatches,
   fetchMatchMoments,
-  fetchMatchStats,
+  fetchMatchOutcomes,
   fetchPlayerDashboard,
   fetchPlayerHeader,
   fetchPlayerSearch,
@@ -25,22 +18,13 @@ import {
   fetchTeamHeader,
   type MatchSummary,
 } from '@/lib/api';
-import { COMP, LEICESTER, MOMENTS, PLAYERS, SPELLS, STRIKERS } from './cast';
-import { matchDay, publicSite, seasonSize, side } from './common';
+import { COMP, LEICESTER, MOMENTS, PLAYERS, STRIKERS } from './cast';
+import { matchDay, publicSite, seasonSize } from './common';
+import { raceChoices, titleRace } from './race';
+import { FIRST_SEED, packSeason, playSeasons } from './seasons';
 
 const overview = `/teams/${LEICESTER}?comp=${COMP}&tab=overview`;
 const profile = `/players/${PLAYERS.mahrez}?comp=${COMP}`;
-/** The rows of the night at City: how much of the ball, and what each did with it. */
-const NIGHT_ROWS: readonly TeamFigure[] = [
-  'possession',
-  'passes',
-  'shots',
-  'xg',
-  'big',
-  'defensive',
-];
-/** Matches in a spell of the season. */
-const SPELL = 5;
 
 type Row = Record<string, unknown>;
 
@@ -154,85 +138,12 @@ async function strikers() {
   return fair && vardy.label ? { list: all.map((s) => s.striker), ...vardy } : null;
 }
 
-const played = (m: MatchSummary) => m.home_score !== null && m.away_score !== null;
-
-/** One side's points and goals from a match it played. */
-function taken(m: MatchSummary, teamId: number) {
-  const home = m.home.team_id === teamId;
-  const [scored, conceded] = home ? [m.home_score!, m.away_score!] : [m.away_score!, m.home_score!];
-  return { points: scored > conceded ? 3 : scored === conceded ? 1 : 0, scored, conceded };
-}
-
-const month = (date: string) =>
-  new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' }).format(new Date(date));
-
-/** Where two sides stood before a day's matches: points, then goal difference, then goals. */
-function places(matches: readonly MatchSummary[], day: string, teams: readonly number[]) {
-  const table = new Map<number, [number, number, number]>();
-  for (const m of matches.filter((x) => played(x) && x.match_date! < day)) {
-    for (const id of [m.home.team_id, m.away.team_id]) {
-      const { points, scored, conceded } = taken(m, id);
-      const [p, d, f] = table.get(id) ?? [0, 0, 0];
-      table.set(id, [p + points, d + scored - conceded, f + scored]);
-    }
-  }
-  const order = [...table].sort(([, a], [, b]) => b[0] - a[0] || b[1] - a[1] || b[2] - a[2]);
-  const found = teams.map((id) => order.findIndex(([team]) => team === id) + 1);
-  return found.every((place) => place > 0) ? found : null;
-}
-
-/**
- * The season five matches at a time. Null unless one of the spells on offer beat the others, and
- * no five matches of the season were better.
- */
-export function seasonRun(matches: readonly MatchSummary[]): DemoRun | null {
-  const ours = matches
-    .filter(
-      (m) =>
-        played(m) &&
-        m.match_date !== null &&
-        (m.home.team_id === LEICESTER || m.away.team_id === LEICESTER),
-    )
-    .sort((a, b) => a.match_date!.localeCompare(b.match_date!));
-  const spells: DemoSpell[] = [];
-  for (let i = 0; i < ours.length; i += SPELL) {
-    const five = ours.slice(i, i + SPELL).map((m) => taken(m, LEICESTER));
-    spells.push({
-      from: i + 1,
-      to: i + five.length,
-      points: five.reduce((sum, m) => sum + m.points, 0),
-      conceded: five.reduce((sum, m) => sum + m.conceded, 0),
-    });
-  }
-  const offered = SPELLS.map((from) => spells.find((s) => s.from === from && s.to === from + 4));
-  if (offered.some((s) => !s)) return null;
-  const [best, next] = [...(offered as DemoSpell[])].sort((a, b) => b.points - a.points);
-  if (best!.points === next!.points) return null;
-  if (spells.some((s) => s.points > best!.points)) return null;
-  const choices = (offered as DemoSpell[]).map(({ from, to }) => {
-    const [first, last] = [ours[from - 1]!.match_date!, ours[to - 1]!.match_date!].map(month);
-    return { from, months: first === last ? first! : `${first} to ${last}` };
-  });
-  return { spells, choices, best: best!.from };
-}
-
-/** The words for the spell that turned it: what it brought, and what came before and after. */
-function spellFacts(run: DemoRun) {
-  const at = run.spells.findIndex((s) => s.from === run.best);
-  const best = run.spells[at]!;
-  const before = run.spells[at - 1];
-  const full = run.spells.filter((s) => s.to - s.from === SPELL - 1);
-  const same = full.find(
-    (s) => s !== best && s.points === best.points && s.conceded === best.conceded,
-  );
-  return {
-    from: best.from,
-    to: best.to,
-    points: best.points,
-    conceded: best.conceded,
-    ...(before && full.every((s) => s.points >= before.points) ? { flat: 1 } : {}),
-    ...(same ? { sameFrom: same.from, sameTo: same.to } : {}),
-  };
+/** The season played once from the fixed seed, or null when a match lacks its chances. */
+async function replayed(matches: readonly MatchSummary[]) {
+  const seasons = packSeason(await fetchMatchOutcomes(COMP), matches);
+  const ours =
+    seasons && playSeasons(seasons, FIRST_SEED).clubs.find((c) => c.teamId === LEICESTER);
+  return seasons && ours ? { seasons, titles: ours.titles } : null;
 }
 
 export async function fan(): Promise<DemoScript | null> {
@@ -245,7 +156,7 @@ export async function fan(): Promise<DemoScript | null> {
   const figures = header && seasonFigures(header.name, dashboard);
   if (!figures) return null;
 
-  const [record, four, volley, mahrez, night] = await Promise.all([
+  const [record, four, volley, mahrez, again] = await Promise.all([
     goal(MOMENTS.vardyAgainstUnited).catch(() => null),
     strikers().catch(() => null),
     goal(MOMENTS.vardyVolley).catch(() => null),
@@ -265,10 +176,10 @@ export async function fan(): Promise<DemoScript | null> {
         return row && typeof npxg === 'number' ? { name: shortName(row), goals, npxg } : null;
       })
       .catch(() => null),
-    goal(MOMENTS.mahrezAtCity).catch(() => null),
+    replayed(matches).catch(() => null),
   ]);
-  const stats = night ? await fetchMatchStats(MOMENTS.mahrezAtCity.match).catch(() => null) : null;
-  const run = seasonRun(matches);
+  const found = titleRace(matches);
+  const race = found && raceChoices(found) ? found : null;
 
   const vote: DemoStop = {
     id: 'vote',
@@ -303,7 +214,7 @@ export async function fan(): Promise<DemoScript | null> {
           href: volley.href,
           ...watch,
           act: 'guess',
-          seconds: 45,
+          seconds: 40,
           facts: {
             ...volley.facts,
             xg: Math.round(volley.xg * 100),
@@ -328,48 +239,16 @@ export async function fan(): Promise<DemoScript | null> {
           optional: true,
         }
       : null;
-  const stood =
-    night?.day && night.opponent
-      ? places(matches, night.day, [LEICESTER, night.opponent.team_id])
-      : null;
-  const nightStop: DemoStop | null = night && {
-    id: 'night',
-    href: night.href,
-    ...watch,
-    act: 'press',
-    tells: true,
-    seconds: 30,
-    facts: { ...night.facts, ...(stood ? { place: stood[0]!, theirs: stood[1]! } : {}) },
-  };
-
-  let city: DemoStop | null = null;
-  if (night && stats) {
-    const { home, away, homeScore, awayScore, date } = night.facts;
-    const left = side(home, stats.teams.home);
-    const right = side(away, stats.teams.away);
-    const theirs = home === figures.team ? right : left;
-    if (left && right && theirs && homeScore !== awayScore) {
-      city = {
-        id: 'city',
-        href: night.href,
-        target: 'head-to-head',
-        act: 'met',
-        seconds: 40,
-        teams: { pick: left, target: right },
-        rows: NIGHT_ROWS,
-        facts: {
-          loser: theirs.name,
-          share: theirs.figures.possession,
-          home,
-          away,
-          homeScore,
-          awayScore,
-          date,
-        },
-        optional: true,
-      };
-    }
-  }
+  /** A stop that is all in the card, over the team's page. */
+  const staged = (id: string, target: string, act: DemoStop['act'], seconds: number): DemoStop => ({
+    id,
+    href: overview,
+    target,
+    act,
+    seconds,
+    facts: {},
+    optional: true,
+  });
 
   const stops: (DemoStop | null)[] = [
     vote,
@@ -377,32 +256,29 @@ export async function fan(): Promise<DemoScript | null> {
     fastest,
     volleyStop,
     mahrezStop,
-    nightStop,
-    city,
-    run && {
-      id: 'run',
-      href: overview,
-      target: 'run',
-      act: 'spell',
-      seconds: 35,
-      facts: spellFacts(run),
-      optional: true,
-    },
+    race && staged('race', 'title-race', 'race', 45),
     {
       id: 'season-ask',
       href: overview,
       target: 'ask',
       act: 'ask',
-      seconds: 30,
+      seconds: 25,
       facts: { teamId: LEICESTER },
     },
+    again && staged('seasons', 'seasons', 'seasons', 45),
+    again && staged('club', 'club', 'club', 35),
     {
       id: 'champions',
       href: overview,
       target: 'team-season',
       act: 'finish',
       seconds: 35,
-      facts: { ...figures, ...(volleyStop ? { xg: volleyStop.facts['xg']! } : {}) },
+      facts: {
+        ...figures,
+        ...(volleyStop ? { xg: volleyStop.facts['xg']! } : {}),
+        ...(race ? { topForGood: race.topForGood } : {}),
+        ...(again ? { titles: again.titles } : {}),
+      },
     },
   ];
   const site = publicSite();
@@ -410,7 +286,8 @@ export async function fan(): Promise<DemoScript | null> {
     route: 'fan',
     stops: stops.filter((s): s is DemoStop => s !== null),
     ...(four ? { strikers: four.list } : {}),
-    ...(run ? { run } : {}),
+    ...(race ? { race } : {}),
+    ...(again ? { seasons: again.seasons } : {}),
     ...(season ? { season } : {}),
     ...(site ? { site } : {}),
   };

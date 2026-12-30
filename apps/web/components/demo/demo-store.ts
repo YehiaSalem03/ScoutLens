@@ -29,8 +29,14 @@ export interface DemoState {
   vote?: ChoiceKey;
   /** The striker the fan said was quickest; the first answer stands. */
   quick?: number;
-  /** The spell the fan said turned the season, by its first match; the first answer stands. */
-  spell?: number;
+  /** The match the fan said Leicester went top for good after; the first answer stands. */
+  race?: number;
+  /** The fan's guess at Leicester's titles in the season played 1,000 times; it stands. */
+  titles?: number;
+  /** How many times the thousand seasons have been played: each is a new draw. */
+  draws?: number;
+  /** The fan's own club. */
+  club?: number;
   /** How many of the shortlist's filters are on. */
   sifted?: number;
   /** Put away while the visitor looks around: only the pill that brings it back is shown. */
@@ -83,7 +89,8 @@ export function isScript(value: unknown): value is DemoScript {
     (s.marks === undefined || Array.isArray(s.marks)) &&
     (s.plans === undefined || Array.isArray(s.plans)) &&
     (s.strikers === undefined || Array.isArray(s.strikers)) &&
-    (s.run === undefined || (Array.isArray(s.run.spells) && Array.isArray(s.run.choices)))
+    (s.race === undefined || Array.isArray(s.race.clubs)) &&
+    (s.seasons === undefined || Array.isArray(s.seasons.games))
   );
 }
 

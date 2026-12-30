@@ -51,10 +51,10 @@ const TITLES = {
   fastest: 'Who was quickest?',
   volley: 'The volley',
   mahrez: 'Mahrez beat his chances',
-  night: 'Mahrez at Manchester City',
-  city: 'How did they do that?',
-  run: 'When did it turn?',
+  race: 'The title race',
   'season-ask': 'Ask about the season',
+  seasons: 'Play it 1,000 times',
+  club: 'And your club?',
   champions: 'Full time',
 };
 const PHONE = { width: 390, height: 844 };
@@ -62,7 +62,7 @@ const SMALL_PHONE = { width: 360, height: 740 };
 const desktop = (width) => ({ width, height: width === 1920 ? 1080 : width === 1440 ? 900 : 768 });
 /**
  * A scout picks a player; an analyst marks the man and takes the plan of the same letter; a fan
- * votes, names a striker and picks a spell by the same letter.
+ * votes, names a striker, answers the race, guesses the titles and picks a club by the same letter.
  */
 const WALKS = [
   ...['A', 'B', 'C'].flatMap((pick) => [
@@ -707,18 +707,21 @@ async function analystWalk(kit) {
   await shot('11-shared');
 }
 
-/** What each pick is for a fan: the vote, the striker and the spell. */
+/**
+ * What each pick is for a fan: the vote, the striker, the match of the race, the titles guess and
+ * the club by its id; C supports none of them.
+ */
 const FAN = {
-  A: { vote: 'skill', quick: 'A', spell: 16 },
-  B: { vote: 'luck', quick: 'C', spell: 21 },
-  C: { vote: 'skill', quick: 'D', spell: 26 },
+  A: { vote: 'skill', quick: 'A', race: 23, titles: 100, club: 1 },
+  B: { vote: 'luck', quick: 'C', race: 28, titles: 500, club: 22 },
+  C: { vote: 'skill', quick: 'D', race: 33, titles: 900 },
 };
 const SIDES = {
   skill: { label: 'Skill', verdict: 'The case for skill', key: 'A' },
   luck: { label: 'Luck', verdict: 'The case for luck', key: 'B' },
 };
 
-/** Full time turned to one side: switch and story agree, and the card keeps the vote. */
+/** Full time turned to one side: switch and story agree, and the card keeps the answers. */
 async function aboutSide(card, id, choice, name, fail) {
   const { label, verdict } = SIDES[id];
   const tab = await card.getByRole('tab', { selected: true }).innerText();
@@ -727,15 +730,18 @@ async function aboutSide(card, id, choice, name, fail) {
     fail(`${name}: "your vote" is on the wrong side`);
   const story = card.getByRole('tabpanel').getByTestId(`story-${SIDES[id].key}`);
   const text = await story.innerText();
-  const parts = [verdict, 'Still open', 'Your quickest striker', 'Your volley guess'];
-  if (id === 'luck') parts.push('Not from ScoutLens data', '44');
+  const parts = [verdict, 'Still open'];
+  if (id === 'luck') parts.push('Not from ScoutLens data', '44', 'played 1,000 times');
   for (const part of parts)
     if (!text.includes(part)) fail(`${name}: ${label}'s story lacks "${part}"`);
   if (/undefined|NaN|null/.test(text)) fail(`${name}: ${label}'s story lacks figures`);
   const src = await card.getByRole('img').getAttribute('src');
-  const vote = SIDES[choice.vote].key;
-  if (!src.includes(`route=fan&pick=${vote}&quick=${choice.quick}&guess=30`))
-    fail(`${name}: the result card does not carry the vote (${src})`);
+  const query =
+    `route=fan&pick=${SIDES[choice.vote].key}&quick=${choice.quick}&guess=30` +
+    `&race=${choice.race}&titles=${choice.titles}${choice.club ? `&club=${choice.club}` : ''}`;
+  if (!src.endsWith(query)) fail(`${name}: the result card does not carry the answers (${src})`);
+  if (!(await card.getByRole('button', { name: 'Challenge a friend' }).count()))
+    fail(`${name}: there is no friend to challenge`);
   const href = await card
     .getByRole('link', { name: 'Message me on WhatsApp' })
     .getAttribute('href');
@@ -750,14 +756,25 @@ async function fanWalk(kit) {
   const unskippable = async (what) => {
     if (await button('Next').count()) fail(`${name}: ${what} can be skipped unanswered`);
   };
+  const fits = async (what) => {
+    const over = await card.evaluate((el) => el.scrollWidth - el.clientWidth);
+    if (over > 0) fail(`${name}: ${what} is ${over}px wider than its card`);
+  };
   const stageShot = async (step) => {
+    await fits(step);
     if (!phone) await whole(card, step, name, fail);
     await shot(step);
     if (phone && shoot) {
       await card.evaluate((el) => el.scrollTo(0, el.scrollHeight));
       await page.screenshot({ path: join(shots, `${name}-${step}-end.png`) });
+      await card.evaluate((el) => el.scrollTo(0, 0));
     }
   };
+  const moving = async (step) => {
+    if (shoot) await page.screenshot({ path: join(shots, `${name}-${step}.png`) });
+  };
+  const score = async (when) =>
+    console.log(`${name}: ${when}: ${await card.getByTestId('score').innerText()}`);
 
   await page.goto(`${web}/?demo=fan`);
   await at('vote');
@@ -779,11 +796,12 @@ async function fanWalk(kit) {
   await button('Next').click();
 
   await at('fastest');
-  await unskippable('the race');
+  await unskippable('the race of strikers');
+  await score('before the first question');
   await stageShot('3-race-before');
   await card.locator(`[data-quick="${choice.quick}"]`).press('Enter');
   await page.waitForTimeout(700);
-  if (shoot) await page.screenshot({ path: join(shots, `${name}-3-racing.png`) });
+  await moving('3-racing');
   await page.waitForTimeout(1800);
   console.log(
     `${name}: ${(
@@ -791,6 +809,7 @@ async function fanWalk(kit) {
     ).join('; ')}`,
   );
   console.log(`${name}: ${await card.getByRole('status').filter({ hasText: 'runs' }).innerText()}`);
+  await score('after the strikers');
   await stageShot('3-race-after');
   await button('Next').click();
 
@@ -806,6 +825,7 @@ async function fanWalk(kit) {
   await button('Lock it in').click();
   await card.getByTestId('odds').waitFor();
   console.log(`${name}: ${await card.getByTestId('odds').innerText()}`);
+  await score('after the volley');
   await shot('4-volley-answer');
   await button('Next').click();
 
@@ -822,57 +842,95 @@ async function fanWalk(kit) {
   await shot('5-shot-map');
   await button('Next').click();
 
-  await at('night');
-  console.log(`${name}: ${await card.locator('p').nth(1).innerText()}`);
-  await playMove('6-night');
-  await clear('moment-pitch', 'after the move', 0.5);
-  await shot('6-night-played');
-  await button('Next').click();
-
-  await at('city');
-  await card.locator('[data-call]').first().waitFor();
-  await unskippable('the night at City');
-  await stageShot('7-city-before');
-  await card.locator('[data-call="target"]').press('Enter');
-  const verdict = card.getByRole('status').locator('span');
-  await verdict.waitFor();
-  await page.waitForTimeout(2200);
-  console.log(`${name}: ${await verdict.innerText()}`);
-  const figures = await card
-    .getByTestId('duel-row')
-    .evaluateAll((all) => all.map((row) => row.getAttribute('aria-label')));
-  console.log(`${name}: ${figures.join('; ')}`);
-  if (figures.length !== 6 || figures.some((row) => /undefined|NaN|null/.test(row)))
-    fail(`${name}: the match lacks figures`);
-  await stageShot('7-city-after');
-  await button('Next').click();
-
-  await at('run');
-  await unskippable('the season');
-  await stageShot('8-run-before');
-  await card.locator(`[data-spell="${choice.spell}"]`).click();
-  await page.waitForTimeout(2600);
-  const spells = await card
-    .getByTestId('spell-row')
-    .evaluateAll((all) => all.map((row) => row.getAttribute('aria-label')));
-  console.log(`${name}: ${spells.join('; ')}`);
-  if (spells.length !== 8) fail(`${name}: the season is not all there`);
+  await card.getByRole('heading', { name: TITLES.race, exact: true }).waitFor({ timeout: 30_000 });
+  await unskippable('the title race');
+  await page.waitForTimeout(2000);
+  await moving('6-title-running');
+  await card.getByRole('status').filter({ hasText: 'lead after match' }).waitFor();
   console.log(
-    `${name}: ${await card.getByRole('status').filter({ hasText: 'brought' }).innerText()}`,
+    `${name}: ${await card.getByRole('status').filter({ hasText: 'lead after' }).innerText()}`,
   );
-  await stageShot('8-run-after');
+  await unskippable('the title race, stopped');
+  await stageShot('6-title-halfway');
+  await card.locator(`[data-race="${choice.race}"]`).press('Enter');
+  await page.locator('.demo-race[data-flash]').waitFor();
+  await page.waitForTimeout(400);
+  await moving('6-title-flash');
+  const verdict = card.getByRole('status').filter({ hasText: 'top for good' });
+  await verdict.waitFor({ timeout: 20_000 });
+  console.log(`${name}: ${await verdict.innerText()}`);
+  console.log(
+    `${name}: ${(
+      await card
+        .getByTestId('race-lane')
+        .evaluateAll((all) => all.map((lane) => lane.getAttribute('aria-label')))
+    ).join('; ')}`,
+  );
+  await score('after the title race');
+  await stageShot('6-title-end');
   await button('Next').click();
 
   await at('season-ask');
-  await shot('9-ask');
+  await shot('7-ask');
   await card.locator('[data-ask]').click();
   await card.getByTestId('demo-answer').waitFor({ timeout: 30_000 });
   await still(page);
   console.log(`${name}: ${(await card.getByTestId('demo-answer').innerText()).split('\n')[0]}`);
-  await shot('9-answer');
+  await shot('7-answer');
   await button('Next').click();
 
+  await at('seasons');
+  await unskippable('the thousand seasons');
+  await card.getByRole('slider').fill(String(choice.titles));
+  await stageShot('8-seasons-before');
+  await card.locator('[data-play]').click();
+  await page.waitForTimeout(2500);
+  await moving('8-seasons-filling');
+  await button('Next').waitFor({ timeout: 20_000 });
+  await still(page);
+  const most = await card
+    .getByTestId('seasons-club')
+    .evaluateAll((all) => all.map((row) => row.textContent));
+  console.log(`${name}: ${most.join('; ')}`);
+  console.log(
+    `${name}: ${await card.getByRole('status').filter({ hasText: 'In this run' }).innerText()}`,
+  );
+  await score('after the thousand seasons');
+  await stageShot('8-seasons-after');
+  if (shoot) {
+    await card.locator('[data-play]').click();
+    const again = card.getByRole('status').filter({ hasText: 'keeps the first' });
+    await again.waitFor({ timeout: 20_000 });
+    console.log(`${name}: ${await again.innerText()}`);
+  }
+  await button('Next').click();
+
+  await at('club');
+  await unskippable('the club');
+  await stageShot('9-clubs');
+  if (!choice.club) await card.locator('[data-skip]').click();
+  else {
+    if (phone) await card.locator('[data-club-select]').selectOption(String(choice.club));
+    else await card.locator(`[data-club="${choice.club}"]`).click();
+    const turned = card.getByTestId('club-card');
+    await turned.waitFor({ timeout: 30_000 });
+    await still(page);
+    console.log(`${name}: ${(await turned.innerText()).replaceAll('\n', ' | ')}`);
+    await stageShot('9-club');
+    if (shoot) {
+      await turned.getByRole('button', { name: 'Watch the goal' }).click();
+      await page.locator('[data-demo-pill]').waitFor();
+      await marked('moment-pitch').waitFor({ timeout: 30_000 });
+      await shot('9-club-goal');
+      await page.getByRole('button', { name: /Back to the demo/ }).click();
+      await turned.waitFor({ timeout: 30_000 });
+    }
+    await button('Next').click();
+  }
+
   await at('champions');
+  const total = await card.getByTestId('final-score').innerText();
+  console.log(`${name}: ${total.replaceAll('\n', ' ')}`);
   const heights = new Set();
   const other = choice.vote === 'skill' ? 'luck' : 'skill';
   // The voted side last, so what is left is what was voted.
@@ -883,6 +941,7 @@ async function fanWalk(kit) {
     await card.evaluate((el) => el.scrollTo(0, 0));
     await still(page);
     await aboutSide(card, id, choice, name, fail);
+    await fits(`full time about ${id}`);
     const [hidden, height] = await card.evaluate((el) => [
       el.scrollHeight - el.clientHeight,
       el.scrollHeight,
@@ -903,6 +962,10 @@ async function fanWalk(kit) {
   await page.goto(`${web}${src.replace('/card?', '/result?')}`);
   await page.getByRole('link', { name: 'Try it yourself' }).waitFor();
   await page.waitForFunction(() => document.querySelector('#content img')?.naturalWidth === 1200);
+  const heading = await page.locator('#content h1').innerText();
+  // The server works the score out again from the answers: it must come to the same.
+  if (!heading.includes(total.match(/\d+ out of 10/)[0]))
+    fail(`${name}: the shared page says "${heading}", full time said "${total.split('\n')[0]}"`);
   await shot('11-shared');
 }
 

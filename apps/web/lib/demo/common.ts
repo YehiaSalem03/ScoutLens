@@ -37,10 +37,8 @@ export function side(name: string, stats: MatchStats['teams']['home']): DuelTeam
     reds: stats.red_cards,
     figures: {
       possession: Math.round(possession),
-      passes: stats.passes,
       shots,
       xg,
-      big: stats.big_chances,
       corners,
       passPct: Math.round(passPct),
       defensive: stats.tackles_interceptions,

@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import type { DemoScript, DemoStop } from '../components/demo/types';
 import { strings } from '../lib/strings';
+import { FIRST_SEED, playSeasons } from '../lib/demo/seasons';
 import { demoStrings as S } from '../lib/strings-demo';
 import { hydrated } from './hydration';
 
@@ -705,10 +706,8 @@ function analystScript(): DemoScript {
     reds: 0,
     figures: {
       possession: 50,
-      passes: 400,
       shots: 10,
       xg,
-      big: 2,
       corners: 4,
       passPct: 70,
       defensive: 21,
@@ -839,8 +838,43 @@ test.describe('the analyst’s stops', () => {
   });
 });
 
+/** Leicester's id in the data, which the lanes and the seasons pick out. */
+const OURS = 22;
+const RIVALS = [901, 902, 903, 904];
+
+/** Town trail City until match 23, then lead to the end. */
+function madeUpRace(): DemoScript['race'] {
+  const names = ['Town', 'City', 'Rovers', 'United', 'Athletic'];
+  const points = (i: number, m: number) =>
+    i === 0
+      ? Math.min(2 * m, m + 22) + (m >= 23 ? m - 22 : 0)
+      : (2 - 0.2 * i) * m + (i === 1 ? 1 : 0);
+  const clubs = names.map((name, i) => ({
+    teamId: i === 0 ? OURS : RIVALS[i - 1]!,
+    name,
+    points: Array.from({ length: 38 }, (_, m) => Math.round(points(i, m + 1))),
+    places: Array.from({ length: 38 }, (_, m) =>
+      i === 0 ? (m + 1 >= 23 ? 1 : 2) : i === 1 ? (m + 1 >= 23 ? 2 : 1) : i + 1,
+    ),
+  }));
+  return { clubs, topForGood: 23 };
+}
+
+/** Two clubs a match, each home and away, the first the stronger at home. */
+function madeUpSeason(): DemoScript['seasons'] {
+  const ids = [OURS, ...RIVALS];
+  const games: number[] = [];
+  ids.forEach((_, home) =>
+    ids.forEach((_, away) => {
+      if (home !== away) games.push(home, away, 450, 300);
+    }),
+  );
+  return { ids, names: ['Town', 'City', 'Rovers', 'United', 'Athletic'], games };
+}
+
 /** The fan's stops in the card over the fixture's own team, with made-up figures. */
 function fanScript(): DemoScript {
+  const seasons = madeUpSeason()!;
   const facts = {
     team: 'Town',
     points: 70,
@@ -854,6 +888,8 @@ function fanScript(): DemoScript {
     tilt: 17,
     saved: 9,
     xg: 8,
+    topForGood: 23,
+    titles: playSeasons(seasons, FIRST_SEED).clubs.find((c) => c.teamId === OURS)!.titles,
   };
   const href = '/teams/901?tab=overview';
   const at = (id: string, act: DemoScript['stops'][number]['act'], target = id) => ({
@@ -869,10 +905,9 @@ function fanScript(): DemoScript {
     stops: [
       at('vote', 'vote'),
       at('fastest', 'quick', 'quickest'),
-      {
-        ...at('run', 'spell'),
-        facts: { from: 11, to: 15, points: 13, conceded: 2, flat: 1 },
-      },
+      at('race', 'race', 'title-race'),
+      at('seasons', 'seasons'),
+      at('club', 'club'),
       at('champions', 'finish', 'team-season'),
     ],
     strikers: (['A', 'B', 'C', 'D'] as const).map((key, i) => ({
@@ -882,54 +917,106 @@ function fanScript(): DemoScript {
       percentile: [40, 30, 98, 10][i]!,
       runs: 50,
     })),
-    run: {
-      best: 11,
-      spells: [1, 6, 11].map((from, i) => ({
-        from,
-        to: from + 4,
-        points: [8, 10, 13][i]!,
-        conceded: [7, 4, 2][i]!,
-      })),
-      choices: [1, 6, 11].map((from) => ({ from, months: 'August' })),
-    },
+    race: madeUpRace()!,
+    seasons,
   };
 }
 
 test.describe('the fan’s stops', () => {
-  test('walk from the vote to both sides', async ({ page }) => {
+  test('walk from the vote to the score', async ({ page }) => {
+    test.setTimeout(90_000);
     const fan = fanScript();
     await serve(page, [fan]);
+    await page.route('**/demo/club*', (route) =>
+      route.fulfill({
+        json: {
+          teamId: 902,
+          name: 'Rovers',
+          place: 3,
+          of: 5,
+          points: 60,
+          over: -4,
+          overRank: 4,
+          scorer: { playerId: 1, name: 'Sam Scorer', goals: 19 },
+          goal: {
+            scorer: 'Sam Scorer',
+            opponent: 'City',
+            xg: 0.03,
+            date: '6 February 2016',
+            href: '/teams/901?tab=overview',
+          },
+        },
+      }),
+    );
     await page.goto('/?demo=fan');
 
     await expect(card(page)).toHaveAccessibleName(S.stop(fan.stops[0]!).title, {
       timeout: 15_000,
     });
     await expect(button(page, S.next)).toHaveCount(0);
+    await expect(card(page).getByTestId('score')).toHaveCount(0);
     await card(page).locator('[data-vote="luck"]').click();
     await button(page, S.next).click();
 
     await expect(card(page).locator('[data-quick]')).toHaveCount(4);
+    await expect(card(page).getByTestId('score')).toHaveText(S.score.chip(0));
     await expect(button(page, S.next)).toHaveCount(0);
     await noViolations(page);
-    await card(page).locator('[data-quick="A"]').press('Enter');
-    await expect(card(page).getByRole('status').filter({ hasText: 'Striker C' })).toBeVisible();
+    await card(page).locator('[data-quick="C"]').press('Enter');
+    await expect(card(page).getByTestId('score')).toHaveText(S.score.chip(2));
     await noViolations(page);
     await button(page, S.next).click();
 
-    await expect(card(page).getByTestId('spell-row')).toHaveCount(0);
-    await card(page).locator('[data-spell="6"]').click();
-    await expect(card(page).getByTestId('spell-row')).toHaveCount(3);
+    // The race stops halfway; the answers take focus and then a press.
+    await expect(card(page).locator('[data-race="23"]')).toBeFocused();
+    await expect(card(page)).toContainText(S.race.halfway(20, 'City'), { timeout: 15_000 });
+    await expect(button(page, S.next)).toHaveCount(0);
+    await noViolations(page);
+    await page.keyboard.press('Enter');
+    await expect(card(page)).toContainText(S.race.verdict(true, 23, 3).split(' Champions')[0]!, {
+      timeout: 20_000,
+    });
+    await expect(button(page, S.next)).toBeFocused();
+    await expect(card(page).getByTestId('score')).toHaveText(S.score.chip(4));
+    await noViolations(page);
+    await button(page, S.next).click();
+
+    await expect(card(page).getByRole('slider')).toBeFocused();
+    await noViolations(page);
+    await card(page).locator('[data-play]').click();
+    await expect(button(page, S.next)).toBeFocused({ timeout: 20_000 });
+    await expect(card(page).getByTestId('seasons-club')).toHaveCount(5);
+    const titles = fan.stops.at(-1)!.facts['titles'] as number;
+    await expect(card(page).getByTestId('seasons-count')).toHaveText(String(titles));
+    await expect(card(page)).toContainText(S.seasons.result(titles, 500));
+    await noViolations(page);
+    await card(page).locator('[data-play]').click();
+    await expect(card(page)).toContainText(`Your score keeps the first, ${titles}.`, {
+      timeout: 20_000,
+    });
+    await button(page, S.next).click();
+
+    await expect(card(page).locator('[data-club]')).toHaveCount(5);
+    await expect(button(page, S.next)).toHaveCount(0);
+    await noViolations(page);
+    await card(page).locator('[data-club="902"]').click();
+    await expect(card(page).getByTestId('club-card')).toContainText('Sam Scorer, 19 goals');
+    await noViolations(page);
     await button(page, S.next).click();
 
     await expect(card(page).getByRole('tab')).toHaveCount(2);
     await expect(card(page).getByRole('tab', { selected: true })).toContainText(S.sides.luck.name);
-    await expect(card(page).getByRole('tabpanel')).toContainText(S.full.quickest('Striker A'));
+    await expect(card(page).getByTestId('final-score')).toContainText('out of 10');
     await card(page)
       .getByRole('tab', { name: new RegExp(S.sides.skill.name) })
       .click();
     await expect(card(page).getByRole('tabpanel')).toContainText(S.sides.skill.verdict);
-    // The card carries the vote, whichever side is being read.
-    await expect(card(page).getByRole('img')).toHaveAttribute('src', /route=fan&pick=B&quick=A$/);
+    await expect(card(page).getByRole('button', { name: S.score.challenge })).toBeVisible();
+    // The card carries the vote and the answers, whichever side is being read.
+    await expect(card(page).getByRole('img')).toHaveAttribute(
+      'src',
+      /route=fan&pick=B&quick=C&race=23&titles=500&club=902$/,
+    );
     await noViolations(page);
   });
 });
@@ -1038,6 +1125,9 @@ test.describe('a shared result', () => {
     for (const query of [
       '',
       'route=fan&pick=C',
+      'route=fan&pick=A&race=39',
+      'route=fan&pick=A&titles=1001',
+      'route=scout&pick=A&club=22',
       'route=scout&pick=Z',
       'route=scout&pick=A&guess=1.5',
     ])

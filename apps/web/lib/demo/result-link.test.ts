@@ -18,8 +18,29 @@ describe('a result in a link', () => {
     expect(resultQuery(read(query)!)).toBe(query);
   });
 
+  it('carries the fan’s answers and club', () => {
+    const query = 'route=fan&pick=A&quick=C&guess=30&race=23&titles=0&club=22';
+    expect(read(query)).toEqual({
+      route: 'fan',
+      pick: 'A',
+      quick: 'C',
+      guess: 30,
+      race: 23,
+      titles: 0,
+      club: 22,
+    });
+    expect(resultQuery(read(query)!)).toBe(query);
+  });
+
   it.each([
     '',
+    'route=fan&pick=A&race=0',
+    'route=fan&pick=A&race=39',
+    'route=fan&pick=A&titles=1001',
+    'route=fan&pick=A&titles=01',
+    'route=fan&pick=A&club=abc',
+    'route=scout&pick=A&race=23',
+    'route=analyst&pick=A&club=22',
     'route=analyst&pick=A&mark=D',
     'route=scout&pick=A&mark=A',
     'route=scout',

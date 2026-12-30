@@ -12,6 +12,7 @@ import { PORTFOLIO, whatsappLink } from '@/lib/contact';
 import { PLAYERS } from '@/lib/demo/cast';
 import { AFTERWARDS, NEXT_SEASON } from '@/lib/demo/real-life';
 import { resultQuery } from '@/lib/demo/result-link';
+import { fanAnswers, fanPoints, MOST } from '@/lib/demo/score';
 import { copyLink } from '@/lib/share';
 import { demoStrings as S } from '@/lib/strings-demo';
 import { updateDemo } from './demo-actions';
@@ -189,11 +190,8 @@ function PlanStory({ plan, man }: { plan: DemoPlan; man: DemoMark | undefined })
 
 /** One side of the argument: its evidence, and what it leaves open. */
 function SideStory({ side, demo }: { side: (typeof SIDES)[number]; demo: DemoState }) {
-  const { script, quick, guess } = demo;
-  const stop = script.stops[script.stops.length - 1]!;
+  const stop = demo.script.stops.at(-1)!;
   const words = S.sides[side.id];
-  const quickest = script.strikers?.find((s) => s.playerId === quick);
-  const xg = stop.facts['xg'];
   return (
     <div className="space-y-3">
       <h3 className="type-display text-2xl">{words.verdict}</h3>
@@ -206,14 +204,6 @@ function SideStory({ side, demo }: { side: (typeof SIDES)[number]; demo: DemoSta
           <SourceLink source={NEXT_SEASON.source}>{NEXT_SEASON.source.name}</SourceLink>
         </p>
       )}
-      <p className="text-base font-semibold text-chalk">
-        {[
-          quickest && F.quickest(quickest.name),
-          guess !== undefined && typeof xg === 'number' && F.volley(guess, xg),
-        ]
-          .filter(Boolean)
-          .join(' ')}
-      </p>
     </div>
   );
 }
@@ -257,13 +247,49 @@ function Story({ candidate, picked }: { candidate: DemoCandidate; picked: boolea
   );
 }
 
+/** The fan's answers as the quiz scores them. */
+function fanResult({ script, quick, guess, race, titles }: DemoState) {
+  const striker = script.strikers?.find((s) => s.playerId === quick)?.key;
+  const points = fanPoints(fanAnswers(script, { striker, volley: guess, race, titles }));
+  return { striker, points, score: Object.values(points).reduce((sum, p) => sum + p, 0) };
+}
+
+/** The quiz's score, loud, and where each of its points came from. */
+function Score({ demo }: { demo: DemoState }) {
+  const { points, score } = fanResult(demo);
+  const W = S.score;
+  return (
+    <div
+      data-testid="final-score"
+      className="flex flex-col gap-x-6 gap-y-1 lg:flex-row lg:items-center"
+    >
+      <p className="type-display num text-3xl leading-none whitespace-nowrap text-chalk sm:text-5xl">
+        {W.large(score)}
+      </p>
+      <div className="min-w-0">
+        <p className="text-base text-chalk">{W.line(score)}</p>
+        <dl className="flex flex-wrap gap-x-4 text-sm">
+          {(Object.keys(MOST) as (keyof typeof MOST)[]).map((id) => (
+            <div key={id} className="flex gap-1">
+              <dt className="text-chalk-2">{W.parts[id]}</dt>
+              <dd className="num font-semibold text-chalk">{W.part(points[id], MOST[id])}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  );
+}
+
 /** What the switch turns between, and the result card of the one in front. */
 function about(demo: DemoState) {
   const { script, pick, guess } = demo;
   const guessed = guess === undefined ? {} : { guess };
   if (script.route === 'fan') {
     const vote = SIDES.find((s) => s.key === demo.vote) ?? SIDES[0];
-    const quickest = script.strikers?.find((s) => s.playerId === demo.quick);
+    const { striker, score } = fanResult(demo);
+    const { race, titles, club } = demo;
+    const at = script.seasons?.ids.indexOf(club ?? -1) ?? -1;
     return {
       route: 'fan' as const,
       shown: shownSide(demo).key,
@@ -276,14 +302,22 @@ function about(demo: DemoState) {
         bare: true,
         story: <SideStory side={side} demo={demo} />,
       })),
-      // The card carries their own vote, whichever side the switch is on.
+      // The card carries their own vote, whichever side the switch is on, and their answers, from
+      // which the score is worked out again.
       query: resultQuery({
         route: 'fan',
         pick: vote.key,
-        ...(quickest ? { quick: quickest.key } : {}),
+        ...(striker ? { quick: striker } : {}),
         ...guessed,
+        ...(race === undefined ? {} : { race }),
+        ...(titles === undefined ? {} : { titles }),
+        ...(club === undefined ? {} : { club }),
       }),
-      alt: S.result.fan.alt(S.sides[vote.id].name, quickest?.name, guess),
+      alt: S.result.fan.altScore(
+        score,
+        S.sides[vote.id].name,
+        at < 0 ? undefined : script.seasons!.names[at],
+      ),
     };
   }
   if (script.route === 'analyst') {
@@ -344,6 +378,7 @@ export function FullTime({ demo }: { demo: DemoState }) {
 
   return (
     <div className="space-y-4">
+      {route === 'fan' && <Score demo={demo} />}
       <Switch
         options={options}
         shown={shown}
@@ -393,7 +428,7 @@ export function FullTime({ demo }: { demo: DemoState }) {
               {F.save}
             </a>
             <Button size="sm" className={action} onClick={() => void copyLink(link())}>
-              {F.copy}
+              {route === 'fan' ? S.score.challenge : F.copy}
             </Button>
             {canShare && (
               <Button

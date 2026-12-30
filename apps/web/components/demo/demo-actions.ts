@@ -48,15 +48,24 @@ export function pickQuickest(quick: number): void {
   if (state && state.quick === undefined) publish({ ...state, quick });
 }
 
-/** The spell that turned the season, said before the season shows. */
-export function pickSpell(spell: number): void {
+/** When Leicester went top for good, said before the race runs on. */
+export function answerRace(race: number): void {
   const state = getDemo();
-  if (state && state.spell === undefined) publish({ ...state, spell });
+  if (state && state.race === undefined) publish({ ...state, race });
+}
+
+/** Another thousand seasons. The first guess at Leicester's titles stands. */
+export function playAgain(titles: number): void {
+  const state = getDemo();
+  if (state) publish({ ...state, titles: state.titles ?? titles, draws: (state.draws ?? 0) + 1 });
 }
 
 /** The rest of what a running demo remembers. */
 export function updateDemo(
-  patch: Pick<Partial<DemoState>, 'folded' | 'back' | 'viewing' | 'sifted' | 'mark' | 'vote'>,
+  patch: Pick<
+    Partial<DemoState>,
+    'folded' | 'back' | 'viewing' | 'sifted' | 'mark' | 'vote' | 'club'
+  >,
 ): void {
   const state = getDemo();
   if (state) publish({ ...state, ...patch });

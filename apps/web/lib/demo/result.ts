@@ -3,6 +3,8 @@ import { shortName } from '@scoutlens/shared';
 import { SIDES, type DemoScript } from '@/components/demo/types';
 import { demoStrings as S } from '@/lib/strings-demo';
 import type { ResultQuery } from './result-link';
+import { raceChoices } from './race';
+import { fanAnswers, fanScore } from './score';
 import { buildScript } from './script';
 
 interface Figure {
@@ -21,6 +23,8 @@ export interface Result {
   name: string;
   sub: string;
   figures: Figure[];
+  /** The name is a score, drawn as the loudest thing on the card. */
+  large?: boolean;
   /** The visitor's guess set against the answer, when there is one. */
   guess?: Figure;
   shared: string;
@@ -71,25 +75,61 @@ function analyst(script: DemoScript, { pick, mark, guess }: ResultQuery): Said |
   };
 }
 
-function fan(script: DemoScript, { pick, quick, guess }: ResultQuery): Said | null {
+/**
+ * The quiz's score, worked out again from the answers: a link never carries it. Null when the link
+ * names a club or an answer the data does not offer.
+ */
+function fan(script: DemoScript, query: ResultQuery): Said | null {
+  const { pick, quick, guess, race, titles, club } = query;
   const side = SIDES.find((s) => s.key === pick);
   const facts = script.stops.find((s) => s.id === 'champions')?.facts;
   if (!side || !facts) return null;
+  if (race !== undefined && !(script.race && raceChoices(script.race)?.includes(race))) return null;
+  const at = script.seasons?.ids.indexOf(club ?? -1) ?? -1;
+  if (club !== undefined && at < 0) return null;
+
   const R = S.result.fan;
   const words = S.sides[side.id];
   const striker = script.strikers?.find((s) => s.key === quick);
   const xg = facts['xg'];
+  const team = String(facts['team']);
+  const mine = club === undefined ? undefined : script.seasons!.names[at]!;
+  const volley =
+    guess !== undefined && typeof xg === 'number'
+      ? { label: R.guess(xg), value: `${guess}%` }
+      : undefined;
+  // A link from before the quiz had its score carries neither of these.
+  if (race === undefined && titles === undefined) {
+    return {
+      heading: R.heading,
+      name: words.name,
+      sub: striker ? R.quickest(striker.name) : '',
+      figures: words.numbers(facts),
+      ...(volley ? { guess: volley } : {}),
+      shared: R.shared(S.routes.fan.name, words.name),
+      description: R.description(team),
+      alt: R.alt(words.name, striker?.name, guess),
+    };
+  }
+  const score = fanScore(fanAnswers(script, { striker: quick, volley: guess, race, titles }));
   return {
-    heading: R.heading,
-    name: words.name,
-    sub: striker ? R.quickest(striker.name) : '',
-    figures: words.numbers(facts),
-    ...(guess !== undefined && typeof xg === 'number'
-      ? { guess: { label: R.guess(xg), value: `${guess}%` } }
-      : {}),
-    shared: R.shared(S.routes.fan.name, words.name),
-    description: R.description(String(facts['team'])),
-    alt: R.alt(words.name, striker?.name, guess),
+    heading: R.scoreHeading,
+    name: S.score.large(score),
+    large: true,
+    sub: R.voted(words.name, mine),
+    figures: [
+      ...(striker ? [{ label: R.striker, value: striker.name }] : []),
+      ...(volley ? [volley] : []),
+      ...(race === undefined
+        ? []
+        : [{ label: R.race(Number(facts['topForGood'])), value: R.raceValue(race) }]),
+      ...(titles === undefined
+        ? []
+        : [{ label: R.titles(Number(facts['titles'])), value: String(titles) }]),
+    ],
+    shared: R.sharedScore(S.routes.fan.name, score),
+    description: R.description(team),
+    alt: R.altScore(score, words.name, mine),
   };
 }
 

@@ -92,3 +92,12 @@ export function titleRace(matches: readonly MatchSummary[]): TitleRace | null {
     topForGood: led.lastIndexOf(false) + 2,
   };
 }
+
+/** How many matches later the two wrong answers are. */
+const LATER = [0, 5, 10] as const;
+
+/** The three answers on offer: the true one and two later; null when the season ends first. */
+export function raceChoices({ clubs, topForGood }: TitleRace): number[] | null {
+  const choices = LATER.map((later) => topForGood + later);
+  return choices.at(-1)! <= clubs[0]!.points.length ? choices : null;
+}

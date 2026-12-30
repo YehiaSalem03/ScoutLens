@@ -172,6 +172,51 @@ export function playRunUp(ms: number): (fade?: number) => void {
   };
 }
 
+/** A crowd murmuring under a count, rising for a moment when something happens. */
+export function playMurmur(): { lift: () => void; stop: (fade?: number) => void } {
+  const ctx = ready();
+  if (!ctx) return { lift: () => {}, stop: () => {} };
+  const level = ctx.createGain();
+  let source: AudioBufferSourceNode;
+  let base: number;
+  let from: AudioNode;
+  if (loaded.build) {
+    source = ctx.createBufferSource();
+    source.buffer = loaded.build;
+    source.loopEnd = MURMUR;
+    from = source;
+    base = 0.35;
+  } else {
+    source = noise(ctx, MURMUR);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 600;
+    filter.Q.value = 0.8;
+    from = source.connect(filter);
+    base = 0.08;
+  }
+  source.loop = true;
+  level.gain.value = base;
+  from.connect(level).connect(ctx.destination);
+  source.start(ctx.currentTime);
+  return {
+    lift: () => {
+      const now = ctx.currentTime;
+      level.gain.cancelScheduledValues(now);
+      level.gain.setValueAtTime(level.gain.value, now);
+      level.gain.linearRampToValueAtTime(base * 2.5, now + 0.1);
+      level.gain.linearRampToValueAtTime(base, now + 0.7);
+    },
+    stop: (fade = 0.3) => {
+      const now = ctx.currentTime;
+      level.gain.cancelScheduledValues(now);
+      level.gain.setValueAtTime(level.gain.value, now);
+      level.gain.linearRampToValueAtTime(0.0001, now + fade);
+      source.stop(now + fade);
+    },
+  };
+}
+
 /** The roar of a goal. */
 export function roar(): void {
   const ctx = ready();

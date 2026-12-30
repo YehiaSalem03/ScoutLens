@@ -117,7 +117,7 @@ export function menDuel(duel: Both<Dueller>): DuelView {
 
 const H = S.how;
 
-/** The rows of a match unless a stop asks for others. */
+/** The rows of a match. */
 const MATCH_ROWS: readonly TeamFigure[] = [
   'possession',
   'shots',
@@ -149,14 +149,14 @@ function chancesVerdict(duel: Both<DuelTeam>, called: DuelSide): string {
 }
 
 /** One match, team against team: expected goals settle who had the better chances. */
-export function teamDuel(duel: Both<DuelTeam>, rows = MATCH_ROWS): DuelView {
+export function teamDuel(duel: Both<DuelTeam>): DuelView {
   return {
     group: H.group,
     figures: H.figures,
     choose: H.choose,
     call: H.call,
     sides: { pick: { name: duel.pick.name }, target: { name: duel.target.name } },
-    rows: rows.map((figure) =>
+    rows: MATCH_ROWS.map((figure) =>
       row(
         figure,
         H.rows[figure],

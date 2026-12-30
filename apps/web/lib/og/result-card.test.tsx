@@ -31,6 +31,12 @@ describe('the result card', () => {
     expect(html).toContain('data:image/png;base64,AAAA');
   });
 
+  it('draws a score larger than a name', () => {
+    const html = draw({ ...result, name: S.score.large(7), large: true });
+    expect(html).toContain('7 out of 10');
+    expect(html).toContain('font-size:120px');
+  });
+
   it('leaves the guess off when there was none', () => {
     const unguessed = { ...result };
     delete unguessed.guess;

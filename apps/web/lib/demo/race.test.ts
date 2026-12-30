@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchSummary } from '@/lib/api';
 import { LEICESTER } from './cast';
-import { titleRace } from './race';
+import { raceChoices, titleRace } from './race';
 
 const RIVAL = 1;
 const OTHERS = [2, 3, 4, 5];
@@ -61,5 +61,13 @@ describe('titleRace', () => {
   it('is null for a short season, or clubs with different numbers of matches', () => {
     expect(titleRace([])).toBeNull();
     expect(titleRace(matches().slice(1))).toBeNull();
+  });
+});
+
+describe('raceChoices', () => {
+  it('offers the true match and two later, or nothing once the season would end first', () => {
+    const race = titleRace(matches())!;
+    expect(raceChoices(race)).toBeNull();
+    expect(raceChoices({ ...race, topForGood: 16 })).toEqual([16, 21, 26]);
   });
 });

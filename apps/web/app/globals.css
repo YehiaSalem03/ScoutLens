@@ -749,6 +749,13 @@ table {
       max-height: calc(100dvh - 0.5rem);
     }
   }
+  /* The title race and the thousand seasons want the width. */
+  @media (min-width: 64rem) {
+    .sl-corner.demo-stage.demo-wide {
+      width: min(56rem, calc(100vw - 1.5rem));
+      max-height: calc(100dvh - 0.5rem);
+    }
+  }
   @media (max-width: 39.99rem) {
     .sl-corner.demo-stage {
       inset: auto 0.75rem 0.75rem;
@@ -825,6 +832,35 @@ table {
   .demo-race-end {
     animation: demo-appear 250ms ease-in var(--took) both;
   }
+  /* The title race: lanes slide past each other, magnets run along them, and the match that
+     settled it flashes once. */
+  .demo-lane {
+    transition: transform 280ms var(--ease-out);
+  }
+  .demo-lane-magnet,
+  .demo-lane-trail {
+    transition:
+      left 280ms linear,
+      width 280ms linear;
+  }
+  .demo-race[data-flash] {
+    animation: demo-flash 1.4s ease-out;
+  }
+  /* The thousand seasons: each dot lands in its turn. */
+  .demo-season-dot {
+    animation: demo-appear 120ms ease-in both;
+  }
+  /* The club's card turns over. */
+  .demo-turn {
+    animation: demo-turn 500ms var(--ease-out);
+  }
+  /* Points landing on the score. */
+  .demo-bump {
+    animation: demo-bump 500ms var(--ease-out);
+  }
+  .demo-plus {
+    animation: demo-rise 1.8s ease-out both;
+  }
   /* The heading focus lands on when a pointer closes the demo. */
   [data-demo-quiet]:focus-visible {
     outline: none;
@@ -854,12 +890,20 @@ table {
   .demo-duel-bar,
   .demo-duel-late,
   .demo-race-bar,
-  .demo-race-end {
+  .demo-race-end,
+  .demo-race[data-flash],
+  .demo-season-dot,
+  .demo-turn,
+  .demo-bump,
+  .demo-plus {
     animation: none;
   }
   .demo-flip-inner,
   .demo-dot,
-  .demo-dot circle {
+  .demo-dot circle,
+  .demo-lane,
+  .demo-lane-magnet,
+  .demo-lane-trail {
     transition: none;
   }
 }
@@ -871,6 +915,40 @@ table {
 @keyframes demo-appear {
   from {
     opacity: 0;
+  }
+}
+@keyframes demo-flash {
+  15%,
+  60% {
+    border-color: var(--magnet-yellow);
+    box-shadow: 0 0 24px 4px var(--magnet-yellow);
+  }
+}
+@keyframes demo-turn {
+  from {
+    opacity: 0;
+    transform: perspective(60rem) rotateY(70deg);
+  }
+}
+@keyframes demo-bump {
+  40% {
+    scale: 1.25;
+    border-color: var(--magnet-yellow);
+  }
+}
+@keyframes demo-rise {
+  0% {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+  15%,
+  75% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -0.5rem;
   }
 }
 @keyframes demo-pulse {

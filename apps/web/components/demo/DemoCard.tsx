@@ -5,8 +5,8 @@
  * takes the visitor from page to page, waits for each stop's `data-demo` element, lights it up and
  * keeps itself off it. On a stop with a button the visitor presses it, asks the card to, or waits
  * and has it pressed. The shortlist, the pick, the man to mark, the plans, a head to head, the
- * question for Scout Desk and full time are all in the card, which takes the middle of the screen
- * for them. The page stays usable throughout, and "Look around" folds the card into a pill so the
+ * fan's questions and seasons, the question for Scout Desk and full time are all in the card, which
+ * takes the middle of the screen for them. The page stays usable throughout, and "Look around" folds the card into a pill so the
  * visitor can use the whole site and come back.
  */
 import { CHAT_PAGE_STARTERS } from '@scoutlens/shared';
@@ -24,21 +24,24 @@ import { Button, IconButton } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/Dialog';
 import type { RealLifeId } from '@/lib/demo/real-life';
+import { fanAnswers, fanScore, type FanPicks } from '@/lib/demo/score';
 import { playSound, roar, setSound, soundOn, unlockSound } from '@/lib/demo/sound';
 import { demoStrings as S } from '@/lib/strings-demo';
 import {
+  answerRace,
   callBetter,
   choosePlan,
   goTo,
   markDone,
   pickPlayer,
   pickQuickest,
-  pickSpell,
+  playAgain,
   setGuess,
   updateDemo,
 } from './demo-actions';
 import { closeDemo, getDemo, startFromHome, type DemoState } from './demo-store';
 import { AskPanel } from './AskPanel';
+import { ClubPanel } from './ClubPanel';
 import { DemoSpotlight } from './DemoSpotlight';
 import { FullTime, shownCandidate, shownPlan, shownSide } from './FullTime';
 import { GhostCursor } from './GhostCursor';
@@ -49,9 +52,11 @@ import { bringIntoView, focusHeading, marked, onPage, resetCard, tap } from './p
 import { PickPanel } from './PickPanel';
 import { PlanPanel } from './PlanPanel';
 import { QuickPanel } from './QuickPanel';
+import { RacePanel } from './RacePanel';
 import { RealLife } from './RealLife';
+import { ScoreBadge } from './ScoreBadge';
+import { SeasonsPanel } from './SeasonsPanel';
 import { ShortlistPanel } from './ShortlistPanel';
-import { SpellPanel } from './SpellPanel';
 import { pathOf, stopPaths, type DemoFacts, type DemoStop } from './types';
 import { useMoveSound } from './useMoveSound';
 import { useIdle, useStopView } from './useStop';
@@ -70,10 +75,29 @@ const STAGES: ReadonlySet<DemoStop['act']> = new Set([
   'met',
   'vote',
   'quick',
-  'spell',
+  'race',
+  'seasons',
+  'club',
   'ask',
   'finish',
 ]);
+
+/** Which answer each of the fan's scored stops takes. */
+const SCORED = { fastest: 'striker', volley: 'volley', race: 'race', seasons: 'titles' } as const;
+
+/**
+ * The score so far, from the first question on; null before it. An answer's points wait until its
+ * own stop has finished showing whether it was right.
+ */
+function runningScore({ script, index, done, quick, guess, race, titles }: DemoState) {
+  const from = script.stops.findIndex((s) => s.id in SCORED);
+  if (from < 0 || index < from) return null;
+  const striker = script.strikers?.find((s) => s.playerId === quick)?.key;
+  const picks: FanPicks = { striker, volley: guess, race, titles };
+  const { id } = script.stops[index]!;
+  if (id in SCORED && !done.includes(id)) delete picks[SCORED[id as keyof typeof SCORED]];
+  return fanScore(fanAnswers(script, picks));
+}
 
 export function DemoCard({ demo }: { demo: DemoState }) {
   return demo.folded ? <DemoPill demo={demo} /> : <OpenCard demo={demo} />;
@@ -156,11 +180,19 @@ function OpenCard({ demo }: { demo: DemoState }) {
     (stop.act === 'plan' && !demo.plan) ||
     (stop.act === 'vote' && !demo.vote) ||
     (stop.act === 'quick' && demo.quick === undefined) ||
-    (stop.act === 'spell' && demo.spell === undefined) ||
+    // The race and the thousand seasons have to be seen to their end.
+    ((stop.act === 'race' || stop.act === 'seasons') && !done.includes(stop.id)) ||
+    (stop.act === 'club' && demo.club === undefined) ||
     (stop.act === 'ask' && !asked);
   /** A choice made in the card has been made, so what follows from it can be said. */
   const answered =
-    stage && !unanswered && ['mark', 'plan', 'vote', 'quick', 'spell', 'ask'].includes(stop.act);
+    stage &&
+    !unanswered &&
+    ['mark', 'plan', 'vote', 'quick', 'race', 'seasons', 'club', 'ask'].includes(stop.act);
+  /** A show the answer has set off, which wants the room before it is over. */
+  const running =
+    (stop.act === 'race' && demo.race !== undefined) || (stop.act === 'seasons' && !!demo.draws);
+  const score = script.route === 'fan' ? runningScore(demo) : null;
   const sifted = demo.sifted ?? 0;
   const unsifted = stop.act === 'shortlist' && sifted < 3;
 
@@ -187,10 +219,15 @@ function OpenCard({ demo }: { demo: DemoState }) {
   }
 
   function move(to: number): void {
-    const next = stops[to];
     // The shortlist is worked through and a question answered before going on; nothing after the
     // pick is even known until someone is picked.
-    if (!next || (to > index && (unanswered || unsifted))) return;
+    if (to > index && (unanswered || unsifted)) return;
+    travel(to);
+  }
+
+  function travel(to: number): void {
+    const next = stops[to];
+    if (!next) return;
     select(to);
     if (onPage(next.href, pathname) && requested.current.size === 0) return;
     go(next.href);
@@ -324,7 +361,8 @@ function OpenCard({ demo }: { demo: DemoState }) {
     playing ||
     (stop.act === 'press' && isDone && !stop.tells) ||
     (stop.act === 'met' && !uncalled) ||
-    answered;
+    answered ||
+    running;
   const hidden = stop.slider ? 'data-demo-hide-xpts' : 'data-demo-hide-xg';
   useEffect(() => {
     if (!guessing) return;
@@ -442,7 +480,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
   const explores = canLook || (stop.act === 'shortlist' && !unsifted);
   const search = stops.find((s) => s.act === 'shortlist')?.facts['search'] as string | undefined;
   const real = stop.facts['real'] as RealLifeId | undefined;
-  const duel = stop.duel ? menDuel(stop.duel) : stop.teams ? teamDuel(stop.teams, stop.rows) : null;
+  const duel = stop.duel ? menDuel(stop.duel) : stop.teams ? teamDuel(stop.teams) : null;
   /** After a choice made in the card: the button just pressed is done with, so go on to Next. */
   const focusNext = () => requestAnimationFrame(() => nextRef.current?.focus());
 
@@ -453,10 +491,10 @@ function OpenCard({ demo }: { demo: DemoState }) {
   }
   const setSifted = (n: number) => updateDemo({ sifted: n });
 
-  /** The same search on Home, with the demo put away so that the link does not end it. */
-  function seeSearch(): void {
+  /** A page a card links to, with the demo put away so that the link does not end it. */
+  function seePage(href: string): void {
     lookAround();
-    router.push(search!);
+    router.push(href);
   }
 
   function lookAround(): void {
@@ -504,7 +542,10 @@ function OpenCard({ demo }: { demo: DemoState }) {
   function hand(selector: string): void {
     const at = document.activeElement;
     if (at === document.body || cardElement()?.contains(at))
-      inside.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+      [...(inside.current?.querySelectorAll<HTMLElement>(selector) ?? [])]
+        // A choice can be drawn twice, one of them for a phone: the one on screen takes it.
+        .find((el) => el.getClientRects().length > 0)
+        ?.focus({ preventScroll: true });
   }
   // A question has no Next: focus goes to its first answer.
   useEffect(() => {
@@ -543,7 +584,11 @@ function OpenCard({ demo }: { demo: DemoState }) {
         ownTitle
         ownDescription
         variant="corner"
-        className={stage ? `demo-stage ${stop.act === 'finish' ? 'demo-full' : ''}` : ''}
+        className={cn(
+          stage && 'demo-stage',
+          stop.act === 'finish' && 'demo-full',
+          (stop.act === 'race' || stop.act === 'seasons') && 'demo-wide',
+        )}
         initialFocus={nextRef}
         // What is on top closes first: the pitch's goal card, or a dialog opened over this one,
         // which for a moment may not be listening yet.
@@ -571,7 +616,8 @@ function OpenCard({ demo }: { demo: DemoState }) {
                 {title}
               </DialogTitle>
             </div>
-            <div className="flex shrink-0">
+            <div className="flex shrink-0 items-center">
+              {score !== null && !over && <ScoreBadge score={score} />}
               <IconButton
                 label={S.sound}
                 aria-pressed={sound}
@@ -624,7 +670,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
             <PickPanel
               candidates={script.candidates}
               picked={demo.pick}
-              {...(search ? { search, onSearch: seeSearch } : {})}
+              {...(search ? { search, onSearch: () => seePage(search) } : {})}
               onPick={(key) => {
                 playSound('turn');
                 pickPlayer(key);
@@ -690,18 +736,55 @@ function OpenCard({ demo }: { demo: DemoState }) {
                 pickQuickest(id);
                 focusNext();
               }}
+              onLanded={() => markDone(stop.id)}
             />
           )}
-          {stop.act === 'spell' && script.run && (
-            <SpellPanel
-              run={script.run}
-              facts={stop.facts}
-              picked={demo.spell}
-              onPick={(from) => {
+          {stop.act === 'race' && script.race && (
+            <RacePanel
+              key={key}
+              race={script.race}
+              picked={demo.race}
+              landed={done.includes(stop.id)}
+              onPick={(match) => {
                 playSound('turn');
-                pickSpell(from);
+                answerRace(match);
+              }}
+              onLanded={() => {
+                markDone(stop.id);
                 focusNext();
               }}
+            />
+          )}
+          {stop.act === 'seasons' && script.seasons && (
+            <SeasonsPanel
+              key={key}
+              seasons={script.seasons}
+              guess={demo.titles}
+              draws={demo.draws}
+              first={Number(stops.at(-1)!.facts['titles'])}
+              landed={done.includes(stop.id)}
+              onPlay={(guess) => {
+                playSound('turn');
+                playAgain(guess);
+              }}
+              onLanded={() => {
+                if (getDemo()?.done.includes(stop.id)) return;
+                markDone(stop.id);
+                focusNext();
+              }}
+            />
+          )}
+          {stop.act === 'club' && script.seasons && (
+            <ClubPanel
+              seasons={script.seasons}
+              picked={demo.club}
+              onPick={(club) => {
+                playSound('turn');
+                updateDemo({ club });
+                if (club !== undefined) focusNext();
+              }}
+              onSkip={() => travel(index + 1)}
+              onWatch={seePage}
             />
           )}
           {stop.act === 'ask' && (

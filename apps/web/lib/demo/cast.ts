@@ -63,9 +63,6 @@ export const STRIKERS = [
   { key: 'D', playerId: 3538, called: 'Rooney' },
 ] as const;
 
-/** The five-match spells the fan chooses between, by their first match. */
-export const SPELLS = [16, 21, 26] as const;
-
 /** Moments of a match, as `/matches/<match>/replay?moment=<moment>` shows them. */
 export const MOMENTS = {
   /** Kanté intercepts van Dijk and Vardy scores. */

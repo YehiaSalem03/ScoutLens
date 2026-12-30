@@ -13,7 +13,20 @@ export interface ResultQuery {
   quick?: 'A' | 'B' | 'C' | 'D';
   /** An xG in whole per cent, or the analyst's points, 1 to 99; absent without a guess. */
   guess?: number;
+  /** The match the fan said Leicester went top for good after. */
+  race?: number;
+  /** The fan's guess at Leicester's titles in 1,000 seasons. */
+  titles?: number;
+  /** The fan's own club. */
+  club?: number;
 }
+
+/** The fan's own keys, with the values each can take; the data checks them again. */
+const FAN_NUMBERS = {
+  race: /^([1-9]|[12]\d|3[0-8])$/,
+  titles: /^(0|[1-9]\d{0,2}|1000)$/,
+  club: /^[1-9]\d{0,8}$/,
+} as const;
 
 type Params = URLSearchParams | Record<string, string | string[] | undefined>;
 
@@ -43,21 +56,41 @@ export function readResult(params: Params): ResultQuery | null {
   if (mark !== undefined && (route !== 'analyst' || !isChoice(mark))) return null;
   if (quick !== undefined && (route !== 'fan' || !isStriker(quick))) return null;
   if (guess !== undefined && !/^[1-9]\d?$/.test(guess)) return null;
+  const numbers: Partial<Record<keyof typeof FAN_NUMBERS, number>> = {};
+  for (const key of ['race', 'titles', 'club'] as const) {
+    const value = given.get(key);
+    if (value === undefined) continue;
+    if (route !== 'fan' || !FAN_NUMBERS[key].test(value)) return null;
+    numbers[key] = Number(value);
+  }
   return {
     route,
     pick,
     ...(isChoice(mark) ? { mark } : {}),
     ...(isStriker(quick) ? { quick } : {}),
     ...(guess === undefined ? {} : { guess: Number(guess) }),
+    ...numbers,
   };
 }
 
-export function resultQuery({ route, pick, mark, quick, guess }: ResultQuery): string {
+export function resultQuery({
+  route,
+  pick,
+  mark,
+  quick,
+  guess,
+  race,
+  titles,
+  club,
+}: ResultQuery): string {
   return new URLSearchParams({
     route,
     pick,
     ...(mark === undefined ? {} : { mark }),
     ...(quick === undefined ? {} : { quick }),
     ...(guess === undefined ? {} : { guess: String(guess) }),
+    ...(race === undefined ? {} : { race: String(race) }),
+    ...(titles === undefined ? {} : { titles: String(titles) }),
+    ...(club === undefined ? {} : { club: String(club) }),
   }).toString();
 }

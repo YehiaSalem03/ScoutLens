@@ -161,64 +161,58 @@ const stops: Record<string, (f: DemoFacts) => StopWords> = {
   }),
   vote: (f) => ({
     title: 'Skill or luck?',
-    body: `${f.team} won the title with ${f.points} points, from chances worth ${f.xpts}: what a side would usually take from them, called expected points. Was it skill, or luck?`,
-    after: 'Noted. Nothing is settled yet: at full time you hear both sides.',
+    body: `${f.team} won with ${f.points} points. Their chances were usually worth ${f.xpts}. Skill, or luck?`,
+    after: 'Noted. At full time you hear both sides.',
     opening: 'Opening the champions',
   }),
   record: (f) => ({
     title: 'Eleven games running',
     body: `${f.first} to ${f.scorer}: ${f.metres} m in ${f.seconds} seconds, with ${passWord(f.passes)}. Play the move.`,
-    after: `${f.metres} m in ${f.seconds} seconds after a ${f.opponent} corner: ${f.first} caught it, and they were away.`,
+    after: `It started with a ${f.opponent} corner: ${f.first} caught it, and they were away.`,
     explore: anotherMoment,
     opening: 'Opening the match',
   }),
   fastest: () => ({
     title: 'Who was quickest?',
-    body: 'Four famous strikers: who was quickest when running with the ball? Pick one, then watch all four race.',
+    body: 'Four famous strikers. Who was quickest running with the ball? Pick one.',
     opening: 'Opening the race',
   }),
   volley: (f) => ({
     title: 'The volley',
-    body: `${f.scorer} against ${f.opponent}, from ${f.passer}’s pass. Play it, then guess the xG: how often a chance like that is scored.`,
+    body: `${f.scorer} against ${f.opponent}, from ${f.passer}’s pass. Play it, then guess the xG: how often that’s scored.`,
     explore: anotherMoment,
     opening: 'Opening the match',
   }),
   mahrez: (f) => ({
     title: `${f.name} beat his chances`,
-    body: `${f.name} scored ${f.goals} goals without penalties, from chances worth ${f.npxg}. Press Pitch maps to see where he shot from.`,
-    after:
-      'His shot map: a bigger mark is a better chance. Look how small some of the ones that went in are.',
+    body: `${f.name} scored ${f.goals} goals without penalties, from chances worth ${f.npxg}. Press Pitch maps.`,
+    after: 'A bigger mark is a better chance. Look how small some of his goals are.',
     explore:
       'Try the other maps: his passes, the chances he created and where he touched the ball.',
     opening: 'Opening his profile',
   }),
-  night: (f) => ({
-    title: `${f.scorer} at ${f.opponent}`,
-    body: f.place
-      ? `${f.date}: Leicester were ${rank(f.place)} that morning, ${f.opponent} ${rank(f.theirs)}. Play the move.`
-      : `${f.date}, away at ${f.opponent}. Play the move.`,
-    after: `It finished ${f.home} ${f.homeScore}-${f.awayScore} ${f.away}. Next, the whole match.`,
-    explore: anotherMoment,
-    opening: 'Opening the match',
-  }),
-  city: (f) => ({
-    title: 'How did they do that?',
-    body: `${f.loser} had ${f.share}% of the passes. Who had the better chances?`,
-    explore:
-      'The match is behind this card: watch another moment, or scroll to what else it holds.',
-    opening: 'Opening the match',
-  }),
-  run: () => ({
-    title: 'When did it turn?',
-    body: 'One of these five-match spells turned a good season into a title. Pick it, then the whole season shows.',
-    opening: 'Opening the season',
+  race: () => ({
+    title: 'The title race',
+    body: 'The top five, match by match. Leicester are the yellow one.',
+    opening: 'Opening the title race',
   }),
   'season-ask': () => ({
     title: 'Ask about the season',
-    body: 'Scout Desk answers questions about the page you are on. Ask it this one, and every figure comes checked against the data.',
+    body: 'Ask Scout Desk about the season. It checks every figure against the data.',
     after: 'Every figure in this answer was checked against the data before you saw it.',
     explore: 'The speech bubble at the top of the page opens Scout Desk for your own questions.',
     opening: 'Opening their page',
+  }),
+  seasons: () => ({
+    title: 'Play it 1,000 times',
+    body: 'Every match drawn again from the chances both sides made. How many titles do Leicester win?',
+    after: 'Every match drawn again from the chances both sides made.',
+    opening: 'Opening the season',
+  }),
+  club: () => ({
+    title: 'And your club?',
+    body: 'Pick yours and turn over its season.',
+    opening: 'Opening the clubs',
   }),
   champions: (f) => ({
     title: 'Full time',
@@ -329,7 +323,9 @@ const sides: Record<SideId, SideWords> = {
     verdict: 'The case for luck',
     numbers: (f) => [
       { value: `+${f.over}`, label: 'points more than their chances were worth' },
-      { value: rank(f.xptsRank), label: 'on expected points' },
+      f.titles === undefined
+        ? { value: rank(f.xptsRank), label: 'on expected points' }
+        : { value: String(f.titles), label: 'titles when the season is played 1,000 times' },
       {
         value: String(NEXT_SEASON.points),
         label: `points the next season, ${ordinal(NEXT_SEASON.place)}. Not from ScoutLens data`,
@@ -373,7 +369,7 @@ export const demoStrings = {
     fan: {
       name: 'Fan',
       title: 'Relive the title',
-      line: () => 'Relive the title in its best goals.',
+      line: () => 'Relive the title, then play the season 1,000 times.',
     },
   } satisfies Record<DemoRoute, { name: string; title: string; line: (f: DemoFacts) => string }>,
   stop: (stop: Pick<DemoStop, 'id' | 'facts'>): StopWords =>
@@ -483,10 +479,8 @@ export const demoStrings = {
     figures: 'Both teams’ figures in this match',
     rows: {
       possession: strings.replay.fullTime.rows.possession,
-      passes: strings.replay.fullTime.rows.passes,
       shots: strings.replay.fullTime.rows.shots,
       xg: strings.replay.fullTime.rows.xg,
-      big: strings.replay.fullTime.rows.bigChances,
       corners: strings.replay.fullTime.rows.corners,
       passPct: strings.replay.fullTime.rows.passPct,
       defensive: strings.replay.fullTime.rows.defensive,
@@ -512,17 +506,78 @@ export const demoStrings = {
     scale:
       'Percentile: the share of strikers he was quicker than. Running with the ball only, not top speed or runs without it.',
   },
-  spell: {
-    group: 'Which spell turned it?',
-    choice: (from: number) => `Matches ${from}-${from + 4}`,
-    season: 'The season, five matches at a time',
-    matches: (from: number, to: number) => `${from}-${to}`,
-    points: (n: number) => `${n} points`,
-    conceded: (n: number) => `${n} let in`,
-    row: (from: number, to: number, points: number, conceded: number) =>
-      `Matches ${from} to ${to}: ${points} points, ${conceded} goals conceded`,
-    verdict: (right: boolean, f: DemoFacts) =>
-      `${right ? 'You got it' : 'Not that one'}. Matches ${f.from}-${f.to} brought ${f.points} points and only ${f.conceded} goals conceded${f.flat ? ', straight after a flat spell' : ''}.${f.sameFrom ? ` Matches ${f.sameFrom}-${f.sameTo} did the same again.` : ''}`,
+  race: {
+    lanes: 'The top five, match by match',
+    counter: (n: number) => `Match ${n}`,
+    lane: (place: number, name: string, points: number) => `${place}. ${name}, ${points} points`,
+    question: 'When do Leicester go top for good?',
+    watching: 'Watch who is on top.',
+    answer: 'top for good',
+    halfway: (match: number, leader: string) => `${leader} lead after match ${match}.`,
+    choice: (match: number) => `Match ${match}`,
+    running: 'And on they go.',
+    verdict: (right: boolean, match: number, gap: number) =>
+      `${right ? 'You got it' : 'Not that one'}: top for good after match ${match}. Champions by ${gap} points.`,
+  },
+  seasons: {
+    label: 'Leicester titles, out of 1,000',
+    value: (n: number) => n.toLocaleString('en-GB'),
+    play: 'Play it 1,000 times',
+    playing: 'Playing',
+    again: 'Play another 1,000',
+    count: 'Leicester titles',
+    of: (n: number) => `of ${n.toLocaleString('en-GB')} seasons`,
+    board: 'One dot is one season. The big yellow ones are Leicester titles.',
+    most: 'Most titles in this run',
+    result: (titles: number, guess: number) =>
+      `In this run Leicester win ${titles}. You said ${guess}.`,
+    another: (titles: number, first: number) =>
+      `This run: ${titles}. Your score keeps the first, ${first}.`,
+  },
+  club: {
+    group: 'Pick your club',
+    none: 'I don’t support any of these',
+    loading: 'Opening their season',
+    failed: 'That club could not be loaded. Pick another, or go on.',
+    another: 'Pick another club',
+    place: (place: number, points: number) => `${ordinal(place)}, ${points} points`,
+    titles: (n: number) => `Champions in ${n} of the same 1,000 seasons`,
+    over: (n: number, rank: number, of: number) =>
+      n === 0
+        ? 'The points their chances were worth'
+        : `${Math.abs(n)} ${Math.abs(n) === 1 ? 'point' : 'points'} ${n > 0 ? 'more' : 'fewer'} than their chances were worth, ${ordinal(rank)} of ${of} on that`,
+    scorer: 'Top scorer',
+    goals: (name: string, n: number) => `${name}, ${n} goals`,
+    best: (pool: string) =>
+      /midfield/.test(pool) ? 'Best rated midfielder' : 'Best rated centre-back',
+    ranked: (name: string, rank: number, pool: string) => `${name}, ${ordinal(rank)} of ${pool}`,
+    quickest: 'Quickest with the ball',
+    standing: (name: string, standing: string) => `${name}, ${standing}`,
+    hardest: 'Hardest goal',
+    goal: (scorer: string, opponent: string, xg: number) =>
+      `${scorer} against ${opponent}, xG ${xg}%`,
+    watch: 'Watch the goal',
+  },
+  score: {
+    chip: (n: number) => `Score ${n}`,
+    plus: (n: number) => `+${n}`,
+    said: (added: number, total: number) =>
+      `${added} ${added === 1 ? 'point' : 'points'}. Score ${total} out of 10.`,
+    large: (n: number) => `${n} out of 10`,
+    line: (n: number) =>
+      n <= 3
+        ? 'Nobody saw this season coming.'
+        : n <= 6
+          ? 'A good eye for a strange season.'
+          : 'Superb. You read that season well.',
+    parts: {
+      fastest: 'Quickest',
+      volley: 'Volley',
+      race: 'Title race',
+      seasons: '1,000 seasons',
+    },
+    part: (got: number, of: number) => `${got} of ${of}`,
+    challenge: 'Challenge a friend',
   },
   sides,
   /** The odds of a chance, under the answer of the guess. */
@@ -578,8 +633,6 @@ export const demoStrings = {
     bothSides: 'Hear both sides',
     yourVoteTag: 'your vote',
     against: 'Still open',
-    quickest: (name: string) => `Your quickest striker: ${name}.`,
-    volley: (guess: number, xg: number) => `Your volley guess: ${guess}%. The xG was ${xg}%.`,
     youAgreed: 'Everton saw what you saw.',
     told: 'What ScoutLens told you',
     likes: 'It likes',
@@ -613,13 +666,23 @@ export const demoStrings = {
     tryIt: 'Try it yourself',
     fan: {
       heading: 'Skill or luck? My vote',
+      scoreHeading: 'My title quiz score',
+      voted: (vote: string, club?: string) =>
+        `Skill or luck? I voted ${vote.toLowerCase()}.${club ? ` My club is ${club}.` : ''}`,
       quickest: (name: string) => `Quickest striker: I said ${name}`,
+      striker: 'My quickest striker',
       guess: (xg: number) => `My guess on the volley (xG ${xg}%)`,
+      raceValue: (match: number) => `Match ${match}`,
+      race: (match: number) => `My top-for-good call (it was ${match})`,
+      titles: (n: number) => `My guess at titles in 1,000 (this run: ${n})`,
       shared: (job: string, vote: string) => `${job}’s vote: ${vote}`,
+      sharedScore: (job: string, score: number) => `${job}’s score: ${score} out of 10`,
       description: (team: string) =>
-        `Was ${team}’s title skill or luck? A vote with real Premier League data from 2015/16.`,
+        `Was ${team}’s title skill or luck? A quiz with real Premier League data from 2015/16.`,
       alt: (vote: string, quickest?: string, guess?: number) =>
         `Result card: voted ${vote}${quickest ? `, quickest striker ${quickest}` : ''}${guess === undefined ? '' : `, guessed an xG of ${guess}%`}.`,
+      altScore: (score: number, vote: string, club?: string) =>
+        `Result card: ${score} out of 10, voted ${vote}${club ? `, supports ${club}` : ''}.`,
     },
     plan: {
       heading: (team: string) => `My plan to beat ${team}`,

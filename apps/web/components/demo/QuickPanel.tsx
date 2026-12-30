@@ -4,11 +4,12 @@
  * only, never a speed.
  */
 import { ordinal } from '@scoutlens/shared';
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { cn } from '@/components/ui/cn';
 import { initialsOf } from '@/components/ui/MagnetToken';
 import { quicknessWords } from '@/lib/charts/standing';
 import { demoStrings as S } from '@/lib/strings-demo';
+import { prefersReducedMotion } from './page-elements';
 import type { DemoFacts, DemoStriker } from './types';
 
 const Q = S.quick;
@@ -20,16 +21,29 @@ export function QuickPanel({
   facts,
   picked,
   onPick,
+  onLanded,
 }: {
   strikers: readonly DemoStriker[];
   facts: DemoFacts;
   picked: number | undefined;
   onPick: (playerId: number) => void;
+  /** The bars are all in, so the point can land. */
+  onLanded: () => void;
 }) {
   const best = strikers.reduce((a, b) => (b.percentile > a.percentile ? b : a));
   const turned = picked !== undefined;
   const took = (s: DemoStriker) =>
     ({ '--took': `${Math.round(s.percentile * MS)}ms` }) as CSSProperties;
+  const done = useRef(onLanded);
+  done.current = onLanded;
+  useEffect(() => {
+    if (!turned) return;
+    const timer = setTimeout(
+      () => done.current(),
+      prefersReducedMotion() ? 0 : best.percentile * MS,
+    );
+    return () => clearTimeout(timer);
+  }, [turned, best.percentile]);
   return (
     <div className="space-y-2">
       <ul aria-label={Q.group} className="space-y-2">

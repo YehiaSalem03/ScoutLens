@@ -27,11 +27,14 @@ export function GuessSlider({
   onChange,
   range,
   words,
+  answer,
 }: {
   value: number;
   onChange: (value: number) => void;
   range: GuessRange;
-  words: GuessWords;
+  words: Pick<GuessWords, 'label' | 'value'>;
+  /** The slider is the stop's first answer, so focus starts on it. */
+  answer?: boolean;
 }) {
   return (
     <label className="block space-y-1">
@@ -45,6 +48,8 @@ export function GuessSlider({
         type="range"
         min={range.min}
         max={range.max}
+        step={range.step}
+        {...(answer ? { 'data-answer': true } : {})}
         value={value}
         aria-valuetext={words.value(value)}
         onChange={(e) => onChange(Number(e.target.value))}
