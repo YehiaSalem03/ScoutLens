@@ -69,7 +69,7 @@ export function RacePanel({
         setMatch(at);
         if (answered && at === race.topForGood) {
           crowd.lift();
-          roar();
+          roar('goal-goool');
         }
         wait();
       }, ms);

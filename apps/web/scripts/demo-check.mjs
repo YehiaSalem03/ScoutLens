@@ -435,7 +435,7 @@ async function scoutWalk(kit) {
   await button('Lock it in').click();
   await card.getByTestId('guess-result').waitFor();
   await shot('2-answer');
-  if (shoot && sounds.size !== 2) fail(`${name}: ${sounds.size} of 2 sounds loaded`);
+  if (shoot && sounds.size !== 7) fail(`${name}: ${sounds.size} of 7 sounds loaded`);
   await button('Next').click();
 
   await at('shortlist');
@@ -589,7 +589,7 @@ async function analystWalk(kit) {
   await playMove('3-weapon');
   await clear('moment-pitch', 'after the move', 0.5);
   await shot('3-played');
-  if (shoot && sounds.size !== 2) fail(`${name}: ${sounds.size} of 2 sounds loaded`);
+  if (shoot && sounds.size !== 7) fail(`${name}: ${sounds.size} of 7 sounds loaded`);
   await button('Next').click();
 
   await at('mark');
@@ -801,7 +801,7 @@ async function fanWalk(kit) {
   await playMove('2-record');
   await matchNight('after the record goal');
   await shot('2-record-played');
-  if (shoot && sounds.size !== 2) fail(`${name}: ${sounds.size} of 2 sounds loaded`);
+  if (shoot && sounds.size !== 7) fail(`${name}: ${sounds.size} of 7 sounds loaded`);
   await wander(page, web, 'record', { card, button, name, phone, fail, shot });
   await at('record');
   await button('Next').click();

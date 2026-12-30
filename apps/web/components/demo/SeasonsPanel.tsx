@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { LEICESTER } from '@/lib/demo/cast';
 import { FIRST_SEED, playSeasons, type PackedSeason } from '@/lib/demo/seasons';
-import { playMurmur } from '@/lib/demo/sound';
+import { playMurmur, roar } from '@/lib/demo/sound';
 import { demoStrings as S } from '@/lib/strings-demo';
 import { GuessSlider } from './GuessPanel';
 import { prefersReducedMotion } from './page-elements';
@@ -95,7 +95,7 @@ export function SeasonsPanel({
       done.current();
     };
     if (prefersReducedMotion()) return finish();
-    const crowd = playMurmur();
+    const crowd = playMurmur('build-rise');
     const begun = performance.now();
     let at = 0;
     let titles = 0;
@@ -108,7 +108,10 @@ export function SeasonsPanel({
         setShown(titles);
       }
       if (reached < SEASONS) frame = requestAnimationFrame(step);
-      else finish();
+      else {
+        roar('goal-applause');
+        finish();
+      }
     });
     return () => {
       cancelAnimationFrame(frame);

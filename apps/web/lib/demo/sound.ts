@@ -1,30 +1,35 @@
 /**
- * The demo's stadium sounds. The crowd under a move and the roar of its goal are two recordings in
- * public/sounds (credited in docs/DATA_LICENCES.md); the kick, the card turn and a stand-in crowd are
- * made in the browser from arithmetic. Off until the visitor turns it on, the audio starts only from
- * a click, and the recordings are fetched only once it is on.
+ * The demo's stadium sounds. The crowds under a move and the cheers at its goal are recordings in
+ * public/sounds (credited in docs/DATA_LICENCES.md), and take turns so that no two goals running
+ * sound the same; the kick, the card turn and a stand-in crowd are made in the browser from
+ * arithmetic. Off until the visitor turns it on, the audio starts only from a click, and the
+ * recordings are fetched only once it is on.
  */
 export const SOUND_KEY = 'scoutlens-demo-sound';
 export type DemoSound = 'kick' | 'crowd' | 'turn';
 
 let context: AudioContext | null = null;
 
-export const RECORDINGS = { build: '/sounds/build.mp3', goal: '/sounds/goal.mp3' } as const;
-type Recording = keyof typeof RECORDINGS;
+/** In the order they take turns. */
+const CHEERS = ['goal', 'goal-erupt', 'goal-goool', 'goal-applause'] as const;
+export type Cheer = (typeof CHEERS)[number];
+const RUN_UPS = ['build', 'build-rise', 'build-swell'] as const;
+type RunUp = (typeof RUN_UPS)[number];
+type Recording = Cheer | RunUp;
 const loaded: Partial<Record<Recording, AudioBuffer>> = {};
 const asked = new Set<Recording>();
 
-/** How far into the run-up recording its shout peaks, in seconds. */
-const SHOUT_AT = 8.4;
-/** The quiet start of it, repeated under a move longer than the run-up. */
+/** How far into each run-up its shout peaks, in seconds. */
+const SHOUT_AT: Record<RunUp, number> = { build: 8.4, 'build-rise': 7.5, 'build-swell': 7.2 };
+/** The quiet start of a run-up, repeated under a move longer than it. */
 const MURMUR = 4;
 
 /** Ahead of the move, so the roar is never late. One that cannot load leaves the made crowd. */
 function fetchRecordings(ctx: AudioContext): void {
-  for (const name of Object.keys(RECORDINGS) as Recording[]) {
+  for (const name of [...RUN_UPS, ...CHEERS]) {
     if (asked.has(name)) continue;
     asked.add(name);
-    void fetch(RECORDINGS[name])
+    void fetch(`/sounds/${name}.mp3`)
       .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject()))
       .then((bytes) => ctx.decodeAudioData(bytes))
       .then((buffer) => {
@@ -139,6 +144,26 @@ function recording(ctx: AudioContext, buffer: AudioBuffer, when: number, offset 
   return { source, level };
 }
 
+/** Whose turn it is among the recordings that have loaded, passing over the one heard last. */
+function turns<Name extends Recording>(order: readonly Name[]) {
+  let turn = -1;
+  let last: Name | undefined;
+  return (asked?: Name): AudioBuffer | undefined => {
+    let name = asked && loaded[asked] ? asked : undefined;
+    for (let i = 0; !name && i < order.length; i += 1) {
+      turn = (turn + 1) % order.length;
+      const next = order[turn]!;
+      if (loaded[next] && next !== last) name = next;
+    }
+    // With only one loaded, it is that one again.
+    name ??= last;
+    last = name;
+    return name && loaded[name];
+  };
+}
+const nextRunUp = turns(RUN_UPS);
+const nextCheer = turns(CHEERS);
+
 /**
  * The crowd under a move whose shot is struck in `ms`: the run-up is entered part-way, so that its
  * shout meets the shot. Returns how to stop it, over the given seconds.
@@ -149,16 +174,17 @@ export function playRunUp(ms: number): (fade?: number) => void {
   const at = ctx.currentTime;
   const seconds = ms / 1000;
   const parts: ReturnType<typeof recording>[] = [];
-  if (loaded.build) {
-    const early = seconds - SHOUT_AT;
+  const runUp = nextRunUp();
+  if (runUp) {
+    const early = seconds - SHOUT_AT[RUN_UPS.find((name) => loaded[name] === runUp)!];
     if (early > 0) {
-      const murmur = recording(ctx, loaded.build, at);
+      const murmur = recording(ctx, runUp, at);
       murmur.source.loop = true;
       murmur.source.loopEnd = MURMUR;
       murmur.source.stop(at + early);
       parts.push(murmur);
     }
-    parts.push(recording(ctx, loaded.build, at + Math.max(0, early), Math.max(0, -early)));
+    parts.push(recording(ctx, runUp, at + Math.max(0, early), Math.max(0, -early)));
   } else {
     air(ctx, { seconds: seconds + 0.5, from: 400, to: 1000, q: 0.8, gain: 0.16, peak: 0.9 });
   }
@@ -173,19 +199,24 @@ export function playRunUp(ms: number): (fade?: number) => void {
 }
 
 /** A crowd murmuring under a count, rising for a moment when something happens. */
-export function playMurmur(): { lift: () => void; stop: (fade?: number) => void } {
+export function playMurmur(crowd: 'build' | 'build-rise' = 'build'): {
+  lift: () => void;
+  stop: (fade?: number) => void;
+} {
   const ctx = ready();
   if (!ctx) return { lift: () => {}, stop: () => {} };
+  const buffer = loaded[crowd];
   const level = ctx.createGain();
   let source: AudioBufferSourceNode;
   let base: number;
   let from: AudioNode;
-  if (loaded.build) {
+  if (buffer) {
     source = ctx.createBufferSource();
-    source.buffer = loaded.build;
+    source.buffer = buffer;
     source.loopEnd = MURMUR;
     from = source;
-    base = 0.35;
+    // The second crowd was recorded further off.
+    base = crowd === 'build' ? 0.35 : 0.5;
   } else {
     source = noise(ctx, MURMUR);
     const filter = ctx.createBiquadFilter();
@@ -217,10 +248,20 @@ export function playMurmur(): { lift: () => void; stop: (fade?: number) => void 
   };
 }
 
-/** The roar of a goal. */
-export function roar(): void {
+let cheering: ReturnType<typeof recording> | null = null;
+
+/** The crowd at a goal: the next cheer in turn, or the one a moment asks for. */
+export function roar(cheer?: Cheer): void {
   const ctx = ready();
   if (!ctx) return;
-  if (loaded.goal) recording(ctx, loaded.goal, ctx.currentTime);
-  else SOUNDS.crowd(ctx);
+  const buffer = nextCheer(cheer);
+  if (!buffer) return SOUNDS.crowd(ctx);
+  // Two cheers at once are only noise: the one before makes way.
+  if (cheering) {
+    const { source, level } = cheering;
+    level.gain.setValueAtTime(level.gain.value, ctx.currentTime);
+    level.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.4);
+    source.stop(ctx.currentTime + 0.4);
+  }
+  cheering = recording(ctx, buffer, ctx.currentTime);
 }

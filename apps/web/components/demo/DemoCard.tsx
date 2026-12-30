@@ -519,7 +519,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
     } else if (helping) help();
     else if (lockIn) {
       setGuess(slider);
-      if (stop.facts['odds'] !== undefined) roar();
+      if (stop.facts['odds'] !== undefined) roar('goal-applause');
     } else if (last) finish(!byKeyboard);
     else move(index + 1);
   }

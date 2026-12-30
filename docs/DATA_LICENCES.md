@@ -87,16 +87,21 @@ per theme.
 
 ## Crowd sounds
 
-The demo plays two excerpts of field recordings by blaukreuz on freesound.org, both published
-under Creative Commons 0 (no conditions, credit not required):
+The demo plays excerpts of field recordings from freesound.org, all published under Creative
+Commons 0 (no conditions, credit not required; read on each recording's page):
 
 | File in `apps/web/public/sounds` | Recording | Use |
 |---|---|---|
-| `goal.mp3` | "Goal!" (https://freesound.org/s/189821) | The roar as a goal goes in |
-| `build.mp3` | "Chance" (https://freesound.org/s/189823) | The crowd rising under a move |
+| `goal.mp3` | "Goal!" by blaukreuz (https://freesound.org/s/189821) | A cheer as a goal goes in |
+| `goal-erupt.mp3` | "19 Football Crowd - Reaction To Goal" by D.jones (https://freesound.org/s/528799) | The same |
+| `goal-goool.mp3` | "Crowd screaming GOAL during the soccer game Mexico-Holland" by felix.blume (https://freesound.org/s/241630) | The same, and Leicester going top for good |
+| `goal-applause.mp3` | "Crowd Cheer" by FoolBoyMedia (https://freesound.org/s/397434) | The same, a guess answered and the 1,000 seasons played |
+| `build.mp3`, `build-swell.mp3` | "Chance" by blaukreuz (https://freesound.org/s/189823) | The crowd under a move |
+| `build-rise.mp3` | "Reaction To Goal", as above | The same |
 
-Both are cut from the part of the recording before 28.0 s: the stadium music that starts there is
-not covered by the recording's licence. The other sounds are made in the browser.
+The two by blaukreuz are cut from the part before 28.0 s: the stadium music that starts there is not
+covered by the recording's licence. From "Reaction To Goal" only the first 20.5 s are used, before
+its crowd starts to sing. The other sounds are made in the browser.
 
 ## Facts the demo takes from elsewhere
 
