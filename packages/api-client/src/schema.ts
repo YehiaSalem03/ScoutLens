@@ -404,6 +404,43 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/matches/outcomes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Every match as three chances, from the chances each side made.
+     * @description The same chances the expected points rest on; not betting odds.
+     */
+    get: operations['MatchesController_outcomes'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/matches/hardest-goal': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The team's goal from the lowest xG, penalties and own goals aside. */
+    get: operations['MatchesController_hardestGoal'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/matches/{id}': {
     parameters: {
       query?: never;
@@ -1775,6 +1812,38 @@ export interface components {
       home_score: number | null;
       away_score: number | null;
     }[];
+    MatchOutcomesDto_Output: {
+      match_id: number;
+      home_team_id: number;
+      away_team_id: number;
+      /** @description 0 to 1; null when the xG model was not applied. */
+      p_home: number | null;
+      /** @description 0 to 1; null when the xG model was not applied. */
+      p_draw: number | null;
+      /** @description 0 to 1; null when the xG model was not applied. */
+      p_away: number | null;
+    }[];
+    HardestGoalDto_Output: {
+      /** @description Null when the team scored no goal with an xG, penalties and own goals aside. */
+      goal: {
+        match_id: number;
+        /** @description The goal's event idx, as the match moments number it. */
+        moment_id: number;
+        /** @description ISO date, YYYY-MM-DD. */
+        match_date: string;
+        minute: number;
+        xg: number;
+        player: {
+          player_id: number;
+          name: string;
+        };
+        opponent: {
+          team_id: number;
+          name: string;
+        };
+        replay_enabled: boolean;
+      } | null;
+    };
     MatchDetailDto_Output: {
       match_id: number;
       comp_season: string;
@@ -3042,6 +3111,51 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['MatchListDto_Output'];
+        };
+      };
+    };
+  };
+  MatchesController_outcomes: {
+    parameters: {
+      query?: {
+        /** @description Competition-season id; defaults to the one with most matches. */
+        comp?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MatchOutcomesDto_Output'];
+        };
+      };
+    };
+  };
+  MatchesController_hardestGoal: {
+    parameters: {
+      query: {
+        /** @description Competition-season id; defaults to the one with most matches. */
+        comp?: string;
+        team: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['HardestGoalDto_Output'];
         };
       };
     };

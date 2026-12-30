@@ -75,6 +75,76 @@ describe('match_week', () => {
   });
 });
 
+describe('GET /matches/outcomes', () => {
+  interface Outcome {
+    match_id: number;
+    home_team_id: number;
+    away_team_id: number;
+    p_home: number;
+    p_draw: number;
+    p_away: number;
+  }
+
+  it('gives every match its two sides and three chances that add to one', async () => {
+    const res = await get('/matches/outcomes?comp=9001_1').expect(200);
+    const rows = res.body as Outcome[];
+    expect(rows.map((r) => r.match_id)).toEqual([9000001, 9000002]);
+    expect([rows[0]!.home_team_id, rows[0]!.away_team_id]).toEqual([901, 902]);
+    for (const r of rows) {
+      expect(r.p_home + r.p_draw + r.p_away).toBeCloseTo(1, 6);
+      expect(Math.min(r.p_home, r.p_draw, r.p_away)).toBeGreaterThanOrEqual(0);
+    }
+    expect(res.headers['cache-control']).toContain('public');
+  });
+
+  it('404s for an unknown competition-season', async () => {
+    await get('/matches/outcomes?comp=nope').expect(404);
+  });
+});
+
+describe('GET /matches/hardest-goal', () => {
+  interface Goal {
+    match_id: number;
+    moment_id: number;
+    xg: number;
+    player: { player_id: number };
+    opponent: { team_id: number };
+  }
+
+  it('gives the goal from the lowest xG, numbered as the moments number it', async () => {
+    const { goal } = (await get('/matches/hardest-goal?comp=9001_1&team=901').expect(200)).body as {
+      goal: Goal;
+    };
+    const scored: { match: number; id: number; xg: number }[] = [];
+    for (const match of [9000001, 9000002]) {
+      const { moments } = (await get(`/matches/${match}/moments`).expect(200)).body as {
+        moments: {
+          id: number;
+          team_id: number;
+          goal: boolean;
+          own_goal: boolean;
+          origin: string;
+          xg: number | null;
+        }[];
+      };
+      for (const m of moments)
+        if (m.team_id === 901 && m.goal && !m.own_goal && m.origin !== 'penalty' && m.xg !== null)
+          scored.push({ match, id: m.id, xg: m.xg });
+    }
+    const [hardest] = scored.sort((a, b) => a.xg - b.xg);
+    expect([goal.match_id, goal.moment_id]).toEqual([hardest!.match, hardest!.id]);
+    expect(goal.xg).toBeCloseTo(hardest!.xg, 6);
+    expect(goal.opponent.team_id).toBe(902);
+  });
+
+  it('is null for a team with no goal, and needs a team', async () => {
+    expect((await get('/matches/hardest-goal?comp=9001_1&team=123').expect(200)).body).toEqual({
+      goal: null,
+    });
+    await get('/matches/hardest-goal?comp=9001_1').expect(400);
+  });
+});
+
 describe('GET /matches/:id/stats', () => {
   it('returns every contract field for both teams, matching the score and the cards', async () => {
     const { teams } = (await get(`/matches/${MATCH}/stats`).expect(200)).body as Stats;

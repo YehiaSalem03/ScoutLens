@@ -36,6 +36,8 @@ export type LineupSlot = SquadLineup['slots'][number];
 export type MatchSummary = components['schemas']['MatchListDto_Output'][number];
 export type MatchDetail = components['schemas']['MatchDetailDto_Output'];
 export type MatchStats = components['schemas']['MatchStatsDto_Output'];
+export type MatchOutcome = components['schemas']['MatchOutcomesDto_Output'][number];
+export type HardestGoal = NonNullable<components['schemas']['HardestGoalDto_Output']['goal']>;
 export type MatchPlayerStats = MatchStats['players'][number];
 export type MatchMoments = components['schemas']['MatchMomentsDto_Output'];
 export type Moment = MatchMoments['moments'][number];
@@ -323,6 +325,26 @@ export async function fetchMatches(comp?: string): Promise<MatchSummary[]> {
   });
   if (!data) throw new ApiError(JSON.stringify(error), response.status);
   return data;
+}
+
+/** Every match of a competition-season as the chances of a home win, a draw and an away win. */
+export async function fetchMatchOutcomes(comp?: string): Promise<MatchOutcome[]> {
+  const { data, error, response } = await client().GET('/matches/outcomes', {
+    params: { query: comp ? { comp } : {} },
+    cache: 'no-store',
+  });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data;
+}
+
+/** A team's goal from the lowest xG, penalties and own goals aside; null when it has none. */
+export async function fetchHardestGoal(team: number, comp?: string): Promise<HardestGoal | null> {
+  const { data, error, response } = await client().GET('/matches/hardest-goal', {
+    params: { query: { team, ...(comp ? { comp } : {}) } },
+    cache: 'no-store',
+  });
+  if (!data) throw new ApiError(JSON.stringify(error), response.status);
+  return data.goal;
 }
 
 /** One match with lineups and substitutions; null when the id is unknown (404). */

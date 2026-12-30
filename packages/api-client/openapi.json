@@ -1133,6 +1133,82 @@
         "tags": ["matches"]
       }
     },
+    "/matches/outcomes": {
+      "get": {
+        "description": "The same chances the expected points rest on; not betting odds.",
+        "operationId": "MatchesController_outcomes",
+        "parameters": [
+          {
+            "name": "comp",
+            "required": false,
+            "in": "query",
+            "description": "Competition-season id; defaults to the one with most matches.",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 40,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchOutcomesDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every match as three chances, from the chances each side made.",
+        "tags": ["matches"]
+      }
+    },
+    "/matches/hardest-goal": {
+      "get": {
+        "operationId": "MatchesController_hardestGoal",
+        "parameters": [
+          {
+            "name": "comp",
+            "required": false,
+            "in": "query",
+            "description": "Competition-season id; defaults to the one with most matches.",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 40,
+              "type": "string"
+            }
+          },
+          {
+            "name": "team",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maximum": 9007199254740991,
+              "exclusiveMinimum": true,
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HardestGoalDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The team's goal from the lowest xG, penalties and own goals aside.",
+        "tags": ["matches"]
+      }
+    },
     "/matches/{id}": {
       "get": {
         "operationId": "MatchesController_detail",
@@ -5707,6 +5783,127 @@
           ],
           "additionalProperties": false
         }
+      },
+      "MatchOutcomesDto_Output": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "match_id": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "home_team_id": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "away_team_id": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "p_home": {
+              "description": "0 to 1; null when the xG model was not applied.",
+              "type": "number",
+              "nullable": true
+            },
+            "p_draw": {
+              "description": "0 to 1; null when the xG model was not applied.",
+              "type": "number",
+              "nullable": true
+            },
+            "p_away": {
+              "description": "0 to 1; null when the xG model was not applied.",
+              "type": "number",
+              "nullable": true
+            }
+          },
+          "required": ["match_id", "home_team_id", "away_team_id", "p_home", "p_draw", "p_away"],
+          "additionalProperties": false
+        }
+      },
+      "HardestGoalDto_Output": {
+        "type": "object",
+        "properties": {
+          "goal": {
+            "type": "object",
+            "properties": {
+              "match_id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "moment_id": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "The goal's event idx, as the match moments number it."
+              },
+              "match_date": {
+                "type": "string",
+                "description": "ISO date, YYYY-MM-DD."
+              },
+              "minute": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "xg": {
+                "type": "number"
+              },
+              "player": {
+                "type": "object",
+                "properties": {
+                  "player_id": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": ["player_id", "name"],
+                "additionalProperties": false
+              },
+              "opponent": {
+                "type": "object",
+                "properties": {
+                  "team_id": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": ["team_id", "name"],
+                "additionalProperties": false
+              },
+              "replay_enabled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "match_id",
+              "moment_id",
+              "match_date",
+              "minute",
+              "xg",
+              "player",
+              "opponent",
+              "replay_enabled"
+            ],
+            "additionalProperties": false,
+            "description": "Null when the team scored no goal with an xG, penalties and own goals aside.",
+            "nullable": true
+          }
+        },
+        "required": ["goal"],
+        "additionalProperties": false
       },
       "MatchDetailDto_Output": {
         "type": "object",

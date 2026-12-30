@@ -10,7 +10,13 @@ import { formationLabel } from '@scoutlens/shared';
 import { APP_CONFIG } from '../config/config.module';
 import type { Env } from '../config/env';
 import { DuckDbService, type Db } from '../data/duckdb.service';
-import type { MatchDetail, MatchStats, MatchSummary } from './matches.schemas';
+import type {
+  HardestGoal,
+  MatchDetail,
+  MatchOutcome,
+  MatchStats,
+  MatchSummary,
+} from './matches.schemas';
 import { buildMatchStats } from './match-stats';
 
 /** A picker, not an export (no bulk endpoints, ADR 0007); a league season is 380 matches. */
@@ -69,6 +75,72 @@ export class MatchesService {
         [compSeason, team ?? null, team ?? null, team ?? null],
       );
       return rows.map(toSummary);
+    });
+  }
+
+  /** A home side's chances are its `team_match` row; the away side's are the same three, turned. */
+  outcomes(comp?: string): Promise<MatchOutcome[]> {
+    return this.duck.withConnection(async (db) => {
+      const compSeason = await this.resolveComp(db, comp);
+      if (!compSeason) return [];
+      return db.all<MatchOutcome>(
+        `SELECT m.match_id, m.home_team_id, m.away_team_id,
+           tm.p_win AS p_home, tm.p_draw AS p_draw, tm.p_loss AS p_away
+         FROM matches m
+         LEFT JOIN team_match tm ON tm.match_id = m.match_id AND tm.team_id = m.home_team_id
+         WHERE m.comp_season = ?
+         ORDER BY m.match_id LIMIT ${MAX_MATCHES}`,
+        [compSeason],
+      );
+    });
+  }
+
+  /**
+   * One query over the shots, because reading every match's moments to find it takes seconds. A
+   * moment's id is its goal's event idx, so the answer links straight to the replay.
+   */
+  hardestGoal(teamId: number, comp?: string): Promise<HardestGoal> {
+    return this.duck.withConnection(async (db) => {
+      const compSeason = await this.resolveComp(db, comp);
+      if (!compSeason) return { goal: null };
+      const [row] = await db.all<
+        SummaryRow & {
+          moment_id: number;
+          minute: number;
+          xg: number;
+          player_id: number;
+          player_name: string | null;
+        }
+      >(
+        `WITH goal AS (
+           SELECT s.match_id, e.idx::INTEGER AS moment_id, s.minute::INTEGER AS minute, s.xg,
+             s.player_id, coalesce(nullif(trim(p.nickname), ''), p.name) AS player_name
+           FROM shots s
+           JOIN events e ON e.event_id = s.event_id
+           LEFT JOIN players p ON p.player_id = s.player_id
+           WHERE s.team_id = ? AND s.is_goal AND s.xg IS NOT NULL AND e.period <= 4
+             AND NOT coalesce(s.is_penalty, FALSE)
+         )
+         SELECT x.*, goal.moment_id, goal.minute, goal.xg, goal.player_id, goal.player_name
+         FROM (${SUMMARY_SQL} WHERE m.comp_season = ?) x
+         JOIN goal ON goal.match_id = x.match_id
+         ORDER BY goal.xg, x.match_date, goal.moment_id LIMIT 1`,
+        [teamId, compSeason],
+      );
+      if (!row) return { goal: null };
+      const match = toSummary(row);
+      return {
+        goal: {
+          match_id: row.match_id,
+          moment_id: row.moment_id,
+          match_date: row.match_date,
+          minute: row.minute,
+          xg: row.xg,
+          player: { player_id: row.player_id, name: row.player_name ?? `Player ${row.player_id}` },
+          opponent: match.home.team_id === teamId ? match.away : match.home,
+          replay_enabled: this.env.REPLAY_ENABLED,
+        },
+      };
     });
   }
 

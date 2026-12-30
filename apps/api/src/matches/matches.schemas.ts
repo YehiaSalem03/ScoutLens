@@ -39,6 +39,45 @@ export const matchSummarySchema = z.object({
 export const matchListSchema = z.array(matchSummarySchema);
 export class MatchListDto extends createZodDto(matchListSchema) {}
 
+export const matchOutcomesQuerySchema = matchListQuerySchema.pick({ comp: true });
+export class MatchOutcomesQueryDto extends createZodDto(matchOutcomesQuerySchema) {}
+
+const chance = z.number().nullable().describe('0 to 1; null when the xG model was not applied.');
+
+export const matchOutcomesSchema = z.array(
+  z.object({
+    match_id: z.number().int(),
+    home_team_id: z.number().int(),
+    away_team_id: z.number().int(),
+    p_home: chance,
+    p_draw: chance,
+    p_away: chance,
+  }),
+);
+export class MatchOutcomesDto extends createZodDto(matchOutcomesSchema) {}
+
+export const hardestGoalQuerySchema = matchOutcomesQuerySchema.extend({
+  team: z.coerce.number().int().positive(),
+});
+export class HardestGoalQueryDto extends createZodDto(hardestGoalQuerySchema) {}
+
+export const hardestGoalSchema = z.object({
+  goal: z
+    .object({
+      match_id: z.number().int(),
+      moment_id: z.number().int().describe("The goal's event idx, as the match moments number it."),
+      match_date: z.string().describe('ISO date, YYYY-MM-DD.'),
+      minute: z.number().int(),
+      xg: z.number(),
+      player: z.object({ player_id: z.number().int(), name: z.string() }),
+      opponent: teamRefSchema,
+      replay_enabled: z.boolean(),
+    })
+    .nullable()
+    .describe('Null when the team scored no goal with an xG, penalties and own goals aside.'),
+});
+export class HardestGoalDto extends createZodDto(hardestGoalSchema) {}
+
 const lineupPlayerSchema = z.object({
   player_id: z.number().int(),
   name: z.string(),
@@ -162,4 +201,6 @@ export type TeamMatchStats = z.infer<typeof teamMatchStatsSchema>;
 export type PlayerMatchStats = z.infer<typeof playerMatchStatsSchema>;
 export type MatchStats = z.infer<typeof matchStatsSchema>;
 export type MatchSummary = z.infer<typeof matchSummarySchema>;
+export type MatchOutcome = z.infer<typeof matchOutcomesSchema>[number];
+export type HardestGoal = z.infer<typeof hardestGoalSchema>;
 export type MatchDetail = z.infer<typeof matchDetailSchema>;
