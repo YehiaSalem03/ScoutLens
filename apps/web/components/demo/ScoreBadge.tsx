@@ -28,7 +28,7 @@ export function ScoreBadge({ score }: { score: number }) {
       {added > 0 && (
         <span
           aria-hidden="true"
-          className="demo-plus num type-display absolute -top-2 -right-1 rounded-full bg-magnet-yellow px-1.5 text-sm text-magnet-yellow-ink"
+          className="demo-plus num type-display absolute inset-x-0 bottom-full mx-auto w-fit rounded-full bg-magnet-yellow px-1.5 text-sm text-magnet-yellow-ink"
         >
           {S.score.plus(added)}
         </span>

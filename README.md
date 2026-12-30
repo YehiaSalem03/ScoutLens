@@ -55,7 +55,10 @@ guesses and blind choices along the way.
 | ------- | ----------------------------------------------------------------------- | ------------------ |
 | Scout   | Find the next Kanté: watch him win the ball, then pick from three blind | `/?demo=scout`     |
 | Analyst | Beat the champions: choose who to mark and where to hurt Leicester      | `/?demo=analyst`   |
-| Fan     | Relive the title: its best goals, and whether it was skill or luck      | `/?demo=fan`       |
+| Fan     | Relive the title as a quiz out of 10, then say: skill or luck?          | `/?demo=fan`       |
+
+The Fan demo plays two of the season's goals like a match night, with the pitch full screen under a
+scoreboard, replays the season 1,000 times and turns over your own club's card.
 
 Every step can be left to look around the site and picked up again. Stadium sound is off until
 switched on, and each demo ends with a result card to save or share. It needs the real season: on

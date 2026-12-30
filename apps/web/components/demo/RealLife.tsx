@@ -18,7 +18,7 @@ export function SourceLink({ source, children }: { source: Source; children: str
 export function RealLife({ id }: { id: RealLifeId }) {
   const { text, source } = REAL_LIFE[id];
   return (
-    <div className="space-y-1 rounded-ctl border border-dashed border-line-strong px-3 py-2">
+    <div className="demo-fact space-y-1 rounded-ctl border border-dashed border-line-strong px-3 py-2">
       <p className="text-sm font-semibold text-chalk-2">{S.full.notOurs}</p>
       <p className="text-base text-chalk">
         {text} <SourceLink source={source}>{S.full.source(source.name)}</SourceLink>

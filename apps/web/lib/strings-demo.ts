@@ -33,8 +33,6 @@ const rank = (n: string | number | undefined) => ordinal(Number(n));
 
 const anotherMoment =
   'Pick another goal or chance from this match’s list, or watch the full match.';
-const passWord = (n: string | number | undefined) =>
-  Number(n) === 1 ? 'one pass' : `${['no', 'one', 'two', 'three'][Number(n)] ?? n} passes`;
 
 const stops: Record<string, (f: DemoFacts) => StopWords> = {
   target: (f) => ({
@@ -161,45 +159,45 @@ const stops: Record<string, (f: DemoFacts) => StopWords> = {
   }),
   vote: (f) => ({
     title: 'Skill or luck?',
-    body: `${f.team} won with ${f.points} points. Their chances were usually worth ${f.xpts}. Skill, or luck?`,
-    after: 'Noted. At full time you hear both sides.',
+    body: `${f.team} won with ${f.points} points. Chances like theirs usually bring ${f.xpts}. Skill, or luck?`,
+    after: 'Both sides at full time.',
     opening: 'Opening the champions',
   }),
   record: (f) => ({
     title: 'Eleven games running',
-    body: `${f.first} to ${f.scorer}: ${f.metres} m in ${f.seconds} seconds, with ${passWord(f.passes)}. Play the move.`,
-    after: `It started with a ${f.opponent} corner: ${f.first} caught it, and they were away.`,
+    body: `${f.first} to ${f.scorer}, ${f.seconds} seconds. Play it.`,
+    after: `${f.first} caught a ${f.opponent} corner, and they were away.`,
     explore: anotherMoment,
     opening: 'Opening the match',
   }),
   fastest: () => ({
     title: 'Who was quickest?',
-    body: 'Four famous strikers. Who was quickest running with the ball? Pick one.',
+    body: 'Who was quickest running with the ball?',
     opening: 'Opening the race',
   }),
   volley: (f) => ({
     title: 'The volley',
-    body: `${f.scorer} against ${f.opponent}, from ${f.passer}’s pass. Play it, then guess the xG: how often that’s scored.`,
+    body: `${f.passer} to ${f.scorer}. Play it, then guess the xG: how often that’s scored.`,
     explore: anotherMoment,
     opening: 'Opening the match',
   }),
   mahrez: (f) => ({
     title: `${f.name} beat his chances`,
-    body: `${f.name} scored ${f.goals} goals without penalties, from chances worth ${f.npxg}. Press Pitch maps.`,
-    after: 'A bigger mark is a better chance. Look how small some of his goals are.',
+    body: `${f.goals} goals from chances worth ${f.npxg}, penalties aside. Press Pitch maps.`,
+    after: 'Bigger mark, better chance. Some of his goals are tiny.',
     explore:
       'Try the other maps: his passes, the chances he created and where he touched the ball.',
     opening: 'Opening his profile',
   }),
   race: () => ({
     title: 'The title race',
-    body: 'The top five, match by match. Leicester are the yellow one.',
+    body: 'Leicester are the yellow one.',
     opening: 'Opening the title race',
   }),
   'season-ask': () => ({
     title: 'Ask about the season',
-    body: 'Ask Scout Desk about the season. It checks every figure against the data.',
-    after: 'Every figure in this answer was checked against the data before you saw it.',
+    body: 'Ask Scout Desk about their season.',
+    after: 'Every figure was checked against the data.',
     explore: 'The speech bubble at the top of the page opens Scout Desk for your own questions.',
     opening: 'Opening their page',
   }),
@@ -211,7 +209,7 @@ const stops: Record<string, (f: DemoFacts) => StopWords> = {
   }),
   club: () => ({
     title: 'And your club?',
-    body: 'Pick yours and turn over its season.',
+    body: 'Pick yours.',
     opening: 'Opening the clubs',
   }),
   champions: (f) => ({
@@ -490,6 +488,10 @@ export const demoStrings = {
     closer: (right: boolean, better: string, a: string, b: string) =>
       `${right ? 'You called it' : 'Not so'}. ${better} had the better chances: ${a} expected goals to ${b}, the goals a side would usually score from its shots.`,
     tenMen: (name: string) => `${name} had a player sent off.`,
+  },
+  board: {
+    name: 'Scoreboard',
+    score: (home: string, h: number, a: number, away: string) => `${home} ${h}, ${away} ${a}`,
   },
   vote: {
     group: 'Skill or luck?',

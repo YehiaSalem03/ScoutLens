@@ -111,7 +111,8 @@ function PositionList({ moment, comp }: { moment: Moment; comp: string }) {
  *
  * The beats of a played move are marked on the root for whoever wants to follow it with sound:
  * `data-demo-playing` (ms until the shot is struck), `data-demo-kick` (a count of passes and shots
- * struck) and `data-demo-goal` (the ball is in).
+ * struck) and `data-demo-goal` (the ball is in). `data-demo-board` is what a scoreboard would need
+ * for a goal, and `data-demo-stage` what there is to watch: the pitch and its buttons.
  */
 export function MomentStory({
   moment,
@@ -228,6 +229,17 @@ export function MomentStory({
     label: summary,
   };
   const atShot = step === total;
+  // A goal's `score_after` counts it, and its clock is the shot's: the move began `seconds` before.
+  const board = moment.goal
+    ? JSON.stringify({
+        home: teamNames.home,
+        away: teamNames.away,
+        side: moment.side,
+        score: moment.score_after,
+        at: moment.minute * 60 + moment.second,
+        took: Math.round(moment.seconds),
+      })
+    : undefined;
 
   return (
     <div
@@ -237,6 +249,7 @@ export function MomentStory({
       data-demo-playing={playing ? Math.round(toShot) : undefined}
       data-demo-kick={kicks || undefined}
       data-demo-goal={scored && (playing || played) ? '' : undefined}
+      data-demo-board={board}
       className="min-w-0 space-y-3"
     >
       <div className="space-y-1">
@@ -275,33 +288,39 @@ export function MomentStory({
         </p>
       </div>
 
-      <div data-demo="moment-pitch" className="max-w-sm sm:max-w-3xl">
-        <MomentPitch {...pitch} orientation="vertical" className="pt-4 sm:hidden" />
-        <MomentPitch {...pitch} orientation="horizontal" className="hidden pr-6 sm:block" />
-      </div>
+      <div data-demo-stage="" className="space-y-3">
+        <div data-demo="moment-pitch" className="max-w-sm sm:max-w-3xl">
+          <MomentPitch {...pitch} orientation="vertical" className="pt-4 sm:hidden" />
+          <MomentPitch {...pitch} orientation="horizontal" className="hidden pr-6 sm:block" />
+        </div>
 
-      <div role="group" aria-label={M.controlsLabel} className="flex flex-wrap items-center gap-2">
-        {/* aria-disabled, not disabled: a button that reaches the end keeps the keyboard focus. */}
-        <Button
-          onClick={() => move(step === null ? total : step - 1)}
-          aria-disabled={step === 1}
-          className="aria-disabled:opacity-60"
+        <div
+          role="group"
+          aria-label={M.controlsLabel}
+          className="flex flex-wrap items-center gap-2"
         >
-          {M.previous}
-        </Button>
-        <Button variant="primary" onClick={togglePlay} data-demo="play-move">
-          {playing ? M.pause : M.play}
-        </Button>
-        <Button
-          onClick={() => move(step === null ? 1 : step + 1)}
-          aria-disabled={step === total}
-          className="aria-disabled:opacity-60"
-        >
-          {M.next}
-        </Button>
-        <span data-testid="moment-position" className="num text-sm text-chalk-2">
-          {M.position(step, total)}
-        </span>
+          {/* aria-disabled, not disabled: a button that reaches the end keeps the keyboard focus. */}
+          <Button
+            onClick={() => move(step === null ? total : step - 1)}
+            aria-disabled={step === 1}
+            className="aria-disabled:opacity-60"
+          >
+            {M.previous}
+          </Button>
+          <Button variant="primary" onClick={togglePlay} data-demo="play-move">
+            {playing ? M.pause : M.play}
+          </Button>
+          <Button
+            onClick={() => move(step === null ? 1 : step + 1)}
+            aria-disabled={step === total}
+            className="aria-disabled:opacity-60"
+          >
+            {M.next}
+          </Button>
+          <span data-testid="moment-position" className="num text-sm text-chalk-2">
+            {M.position(step, total)}
+          </span>
+        </div>
       </div>
       <p aria-live="polite" data-testid="moment-announcement" className="sr-only">
         {announcement}

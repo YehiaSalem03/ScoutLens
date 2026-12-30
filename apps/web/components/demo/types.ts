@@ -51,6 +51,8 @@ export interface DemoStop {
   /** A guess asked for outright; a stop without one asks for the move's xG once it has played. */
   slider?: GuessRange;
   optional?: boolean;
+  /** The move is the event: its pitch takes the screen, under a scoreboard. */
+  matchday?: boolean;
   /** What the card says once it is done is the point of it, so a phone keeps the words up. */
   tells?: boolean;
 }

@@ -246,6 +246,19 @@ async function noViolations(page: Page) {
         .map((a) => a.finished.catch(() => {})),
     ),
   );
+  // What fades in as it scrolls into view is no animation until it begins: wait for it to settle.
+  await page.waitForFunction(
+    () => {
+      const now = [...document.querySelectorAll('[data-reveal]')]
+        .map((el) => getComputedStyle(el).opacity)
+        .join();
+      const seen = document.body.dataset['faded'];
+      document.body.dataset['faded'] = now;
+      return seen === now;
+    },
+    undefined,
+    { polling: 300 },
+  );
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
@@ -1019,6 +1032,85 @@ test.describe('the fan’s stops', () => {
     );
     await noViolations(page);
   });
+  for (const { width, reducedMotion } of [
+    { width: 1280, reducedMotion: 'no-preference' },
+    { width: 360, reducedMotion: 'reduce' },
+  ] as const) {
+    test(`give a goal the screen and hand the pitch back, ${width} px`, async ({
+      page,
+      request,
+    }) => {
+      await page.setViewportSize({ width, height: 740 });
+      await page.emulateMedia({ reducedMotion });
+      const { moments } = await read<{
+        moments: { id: number; goal: boolean; score_after: { home: number; away: number } }[];
+      }>(request, `/matches/${MATCH}/moments`);
+      const goal = moments.find((m) => m.goal)!;
+      const href = `/matches/${MATCH}/replay?moment=${goal.id}`;
+      const facts = { first: 'Keeper', scorer: 'Scorer', seconds: 9, opponent: 'City' };
+      const stops: DemoStop[] = [
+        {
+          id: 'record',
+          href,
+          target: 'moment',
+          press: 'play-move',
+          keep: 'moment-pitch',
+          act: 'press',
+          matchday: true,
+          seconds: 40,
+          facts,
+        },
+        { ...fanScript().stops.at(-1)!, id: 'champions' },
+      ];
+      await serve(page, [{ route: 'fan', stops }]);
+      await page.goto('/?demo=fan');
+
+      const board = page.getByTestId('matchday-board');
+      const lifted = page.locator('html[data-demo-matchday]');
+      const stage = page.locator('#content [data-demo-stage]');
+      const play = page.locator('#content [data-demo="play-move"]');
+      const goals = async () => {
+        const [, home, away] = /(\d+), .* (\d+)$/.exec(
+          await board.getByRole('status').innerText(),
+        )!;
+        return Number(home) + Number(away);
+      };
+      await expect(board).toBeVisible({ timeout: 15_000 });
+      await expect(stage).toHaveCSS('position', 'fixed');
+      const all = goal.score_after.home + goal.score_after.away;
+      expect(await goals()).toBe(all - 1);
+      // Over the card, on screen and still the page's own button.
+      await expect(play).toBeInViewport({ ratio: 1 });
+      const [under, over] = [(await card(page).boundingBox())!, (await play.boundingBox())!];
+      expect(under.y).toBeGreaterThanOrEqual(over.y + over.height);
+      await noViolations(page);
+
+      await expect(button(page, S.doIt)).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(board).toHaveAttribute('data-goal', '', { timeout: 20_000 });
+      expect(await goals()).toBe(all);
+      const paper = page.getByTestId('matchday-paper');
+      await expect(paper).toHaveCount(reducedMotion === 'reduce' ? 0 : 1);
+      await expect(paper).toHaveCount(0);
+      await expect(button(page, S.next)).toBeFocused();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      ).toBeLessThanOrEqual(0);
+      await noViolations(page);
+
+      await button(page, S.lookAround).click();
+      await expect(lifted).toHaveCount(0);
+      await expect(stage).toHaveCSS('position', 'static');
+      await page.getByRole('button', { name: new RegExp(S.pill.back) }).click();
+      await expect(lifted).toHaveCount(1);
+      await page.reload();
+      await expect(lifted).toHaveCount(1, { timeout: 15_000 });
+      await button(page, S.close).click();
+      await expect(lifted).toHaveCount(0);
+      await expect(board).toHaveCount(0);
+      await expect(stage).toHaveCSS('position', 'static');
+    });
+  }
 });
 
 test.describe('looking around', () => {

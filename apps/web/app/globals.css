@@ -763,6 +763,237 @@ table {
       width: auto;
     }
   }
+  /* Matchday: the move's own pitch and its buttons are lifted over a floodlit night, under a
+     scoreboard, and the card is a strip under them. Attributes and CSS only, so it all goes back
+     where it was. The night has its own colours, the same on both themes. */
+  .demo-stadium {
+    position: fixed;
+    inset: 0;
+    z-index: 33;
+    background: #060d0a;
+  }
+  .demo-lamps {
+    position: absolute;
+    top: 1.25rem;
+    display: grid;
+    grid-template-columns: repeat(4, 0.5rem);
+    gap: 0.375rem;
+  }
+  .demo-lamps > span {
+    height: 0.5rem;
+    border-radius: 999px;
+    background: #fdfdf4;
+    box-shadow: 0 0 14px 4px rgb(226 238 255 / 0.55);
+  }
+  .demo-lamps:first-child {
+    left: 1.5rem;
+  }
+  .demo-lamps:last-child {
+    right: 1.5rem;
+  }
+  .demo-board {
+    position: fixed;
+    top: 0.75rem;
+    left: 50%;
+    z-index: 34;
+    translate: -50% 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    align-items: stretch;
+    width: min(40rem, calc(100vw - 1.5rem));
+    min-height: 3.25rem;
+    overflow: hidden;
+    border: 2px solid #3a4e46;
+    border-radius: var(--radius-ctl);
+    background: #101c18;
+    color: #f4f6f3;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  .demo-board > * {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem 0.5rem;
+    text-align: center;
+  }
+  .demo-board-score {
+    gap: 0.375rem;
+    background: #f4f6f3;
+    color: #10201a;
+    font-size: 1.75rem;
+    font-weight: 900;
+  }
+  .demo-board-score > span {
+    display: inline-block;
+  }
+  .demo-board-clock {
+    min-width: 4.5rem;
+    background: #23332d;
+  }
+  .demo-board[data-goal] {
+    animation: demo-goal-flash 0.7s ease-out 2;
+  }
+  .demo-board[data-goal] [data-scored] {
+    animation: demo-turn 500ms var(--ease-out);
+  }
+  .demo-paper {
+    position: fixed;
+    inset: 0;
+    z-index: 36;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  html[data-demo-matchday] [data-demo-stage] {
+    --board: #101c18;
+    --slate: #1c2a25;
+    --slate-2: #1e3b2c;
+    --chalk: #e9eee8;
+    --chalk-2: #a8b6ae;
+    --line-strong: #6e8379;
+    --magnet-red: #e95a57;
+    --magnet-blue: #4d8ff5;
+    --magnet-yellow: #be941c;
+    --magnet-neutral: #a8b6ae;
+    --magnet-ink: #10201a;
+    --magnet-yellow-ink: #10201a;
+    --marker: #f2c94c;
+    --marker-hover: #e0b93b;
+    --marker-ink: #1a1400;
+    position: fixed;
+    inset: 4.75rem 0.75rem calc(var(--demo-clearance, 12rem) + 1.25rem);
+    z-index: 34;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--chalk);
+  }
+  html[data-demo-matchday] [data-demo-stage] > * {
+    margin: 0;
+  }
+  html[data-demo-matchday] [data-demo-stage] > [role='group'] {
+    justify-content: center;
+  }
+  /* Watched once, Play gives its yellow to the card's Next. */
+  html[data-demo-matchday] [data-demo-done] [data-demo='play-move'] {
+    --marker: var(--slate);
+    --marker-hover: var(--slate-2);
+    --marker-ink: var(--chalk);
+    border: 1px solid var(--line-strong);
+  }
+  html[data-demo-matchday] [data-demo='moment-pitch'] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    container-type: size;
+  }
+  /* As wide as the room allows either way round: upright on a phone, then lengthways. The extra
+     is the padding the net is drawn in. */
+  html[data-demo-matchday] [data-demo='moment-pitch'] > :first-child {
+    flex: none;
+    width: min(100cqw, (100cqh - 1rem) * 2 / 3);
+    max-width: none;
+  }
+  html[data-demo-matchday] [data-demo='moment-pitch'] > :last-child {
+    flex: none;
+    width: min(100cqw, 100cqh * 1.5 + 1.5rem);
+    max-width: none;
+  }
+  html[data-demo-matchday] [data-demo='moment-pitch'] svg {
+    box-shadow: 0 0 70px 8px rgb(226 238 255 / 0.14);
+  }
+  @media (min-width: 40rem) and (min-height: 34.01rem) {
+    .sl-corner.demo-strip {
+      right: auto;
+      left: 50%;
+      translate: -50% 0;
+      width: min(60rem, calc(100vw - 1.5rem));
+    }
+    .demo-strip .demo-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 1.5rem;
+      row-gap: 0.375rem;
+      padding: 0.75rem 1rem;
+    }
+    .demo-strip .demo-card > * {
+      grid-column: 1;
+      margin: 0;
+    }
+    .demo-strip .demo-head {
+      display: contents;
+    }
+    .demo-strip .demo-head > :first-child {
+      grid-area: 1 / 1;
+      padding: 0;
+      align-self: center;
+    }
+    .demo-strip .demo-tools {
+      grid-area: 1 / 2;
+      justify-self: end;
+    }
+    .demo-strip .demo-foot {
+      grid-area: 2 / 2 / span 5;
+      align-self: end;
+      justify-content: flex-end;
+    }
+    .demo-strip [data-testid='odds'] {
+      text-align: left;
+    }
+  }
+  .demo-strip [data-testid='odds'] {
+    font-size: var(--text-lg);
+  }
+  /* A short window, such as a phone on its side: under the pitch there is no room, so the card
+     stands beside it. */
+  @media (min-width: 40rem) and (max-height: 34rem) {
+    .sl-corner.demo-strip {
+      width: 18rem;
+    }
+    .demo-board {
+      top: 0.5rem;
+      left: calc(50% - 9.375rem);
+      width: min(40rem, 100vw - 20.25rem);
+    }
+    html[data-demo-matchday] [data-demo-stage] {
+      inset: 4rem 19.5rem 0.75rem 0.75rem;
+    }
+  }
+  /* Less to read: what only places the stop makes way. */
+  .demo-strip .demo-aside {
+    display: none;
+  }
+  @media (max-width: 39.99rem) {
+    .demo-lamps {
+      display: none;
+    }
+    .demo-board {
+      font-size: var(--text-sm);
+    }
+    .demo-board-clock {
+      min-width: 3.5rem;
+    }
+    /* The outside fact closes up, and gives its lines to the pitch. */
+    .demo-strip .demo-fact {
+      padding: 0.25rem 0.5rem;
+    }
+    .demo-strip .demo-fact p {
+      font-size: var(--text-sm);
+    }
+    html[data-demo-matchday] [data-demo-stage] > [role='group'] {
+      gap: 0.25rem;
+    }
+    html[data-demo-matchday] [data-demo-stage] > [role='group'] > button {
+      padding-inline: 0.625rem;
+    }
+  }
   /* A small, short phone: the card closes up, and what only places the stop makes way. */
   @media (max-width: 39.99rem) and (max-height: 48rem) {
     .demo-card {
@@ -895,7 +1126,9 @@ table {
   .demo-season-dot,
   .demo-turn,
   .demo-bump,
-  .demo-plus {
+  .demo-plus,
+  .demo-board[data-goal],
+  .demo-board[data-goal] [data-scored] {
     animation: none;
   }
   .demo-flip-inner,
@@ -905,6 +1138,13 @@ table {
   .demo-lane-magnet,
   .demo-lane-trail {
     transition: none;
+  }
+}
+/* Two flashes, under three a second. */
+@keyframes demo-goal-flash {
+  35% {
+    border-color: #fdfdf4;
+    box-shadow: 0 0 36px 10px rgb(253 253 244 / 0.75);
   }
 }
 @keyframes demo-grow {

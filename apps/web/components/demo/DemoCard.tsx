@@ -48,6 +48,7 @@ import { GhostCursor } from './GhostCursor';
 import { GuessResult, GuessSlider, XG_WORDS } from './GuessPanel';
 import { HeadToHead, menDuel, teamDuel } from './HeadToHead';
 import { MarkPanel } from './MarkPanel';
+import { Matchday } from './Matchday';
 import { bringIntoView, focusHeading, marked, onPage, resetCard, tap } from './page-elements';
 import { PickPanel } from './PickPanel';
 import { PlanPanel } from './PlanPanel';
@@ -278,6 +279,8 @@ function OpenCard({ demo }: { demo: DemoState }) {
     return () => clearTimeout(timer);
   }, [key]);
   const { view, forget } = useStopView(stop, key, here, landed);
+  /** The move's pitch has the screen, and the card is a strip under it. */
+  const matchday = stop.matchday && here ? (view?.target ?? null) : null;
   // Once the guess is in, what the page then shows as the answer is what there is to look at.
   const answer = demo.guess === undefined ? null : (view?.answer ?? null);
   const target = answer ?? view?.target ?? null;
@@ -360,6 +363,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
   const compact =
     playing ||
     (stop.act === 'press' && isDone && !stop.tells) ||
+    (matchday !== null && isDone) ||
     (stop.act === 'met' && !uncalled) ||
     answered ||
     running;
@@ -393,7 +397,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
 
   useEffect(() => {
     const shown = opener ?? keep;
-    if (stage || !shown) {
+    if (stage || matchday || !shown) {
       resetCard(cardElement());
       return;
     }
@@ -421,7 +425,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
       cancelAnimationFrame(frame);
     };
     // Again whenever the card or what it keeps off changes.
-  }, [opener, keep, press, isDone, compact, asking, demo.guess, stage]);
+  }, [opener, keep, press, isDone, compact, asking, demo.guess, stage, matchday]);
 
   useClearance(cardElement);
 
@@ -586,6 +590,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
         variant="corner"
         className={cn(
           stage && 'demo-stage',
+          matchday && 'demo-strip',
           stop.act === 'finish' && 'demo-full',
           (stop.act === 'race' || stop.act === 'seasons') && 'demo-wide',
         )}
@@ -604,7 +609,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
           onClickCapture={unlockSound}
           className="demo-card space-y-3 p-4"
         >
-          <div className="flex items-start justify-between gap-2">
+          <div className="demo-head flex items-start justify-between gap-2">
             <div className="min-w-0 pt-1">
               <p className={cn('demo-aside text-sm text-chalk-2', compact && 'max-sm:hidden')}>
                 {route.name}: {route.title}
@@ -616,7 +621,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
                 {title}
               </DialogTitle>
             </div>
-            <div className="flex shrink-0 items-center">
+            <div className="demo-tools flex shrink-0 items-center">
               {score !== null && !over && <ScoreBadge score={score} />}
               <IconButton
                 label={S.sound}
@@ -803,7 +808,7 @@ function OpenCard({ demo }: { demo: DemoState }) {
             <p className="demo-aside text-sm text-chalk-2">{words.explore}</p>
           )}
           {over && <FullTime demo={demo} />}
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="demo-foot flex flex-wrap items-center justify-between gap-3">
             <div className={cn('space-y-1 text-sm text-chalk-2', compact && 'max-sm:hidden')}>
               <p className="flex items-center gap-3">
                 {/* The dots give their room to "Look around", so the card stays as short. */}
@@ -875,11 +880,12 @@ function OpenCard({ demo }: { demo: DemoState }) {
         </div>
       </Dialog>
       <DemoSpotlight
-        target={stage ? null : (target ?? opener)}
+        target={stage || matchday ? null : (target ?? opener)}
         press={toPress}
         label={opener && stop.open !== stop.press ? S.open : S.press}
         stage={stage}
       />
+      {matchday && <Matchday key={key} story={matchday} />}
       {ghost && flying && (
         <GhostCursor
           from={nextRef.current}

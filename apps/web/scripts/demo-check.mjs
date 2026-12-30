@@ -776,6 +776,17 @@ async function fanWalk(kit) {
   const score = async (when) =>
     console.log(`${name}: ${when}: ${await card.getByTestId('score').innerText()}`);
 
+  /** A goal watched as at the ground: the scoreboard has turned over, and fits its screen. */
+  const matchNight = async (when) => {
+    const board = page.getByTestId('matchday-board');
+    console.log(`${name}: ${when}: ${await board.getByRole('status').innerText()}`);
+    const off = await board.evaluate(
+      (el) => el.getBoundingClientRect().right > innerWidth || el.scrollWidth > el.clientWidth,
+    );
+    if (off) fail(`${name}: ${when}: the scoreboard does not fit`);
+    await clear('moment-pitch', when);
+  };
+
   await page.goto(`${web}/?demo=fan`);
   await at('vote');
   await unskippable('the vote');
@@ -788,7 +799,7 @@ async function fanWalk(kit) {
 
   await at('record');
   await playMove('2-record');
-  await clear('moment-pitch', 'after the move', 0.5);
+  await matchNight('after the record goal');
   await shot('2-record-played');
   if (shoot && sounds.size !== 2) fail(`${name}: ${sounds.size} of 2 sounds loaded`);
   await wander(page, web, 'record', { card, button, name, phone, fail, shot });
@@ -796,6 +807,8 @@ async function fanWalk(kit) {
   await button('Next').click();
 
   await at('fastest');
+  if (await page.locator('html[data-demo-matchday]').count())
+    fail(`${name}: the pitch still has the screen after its stop`);
   await unskippable('the race of strikers');
   await score('before the first question');
   await stageShot('3-race-before');
@@ -819,7 +832,7 @@ async function fanWalk(kit) {
   await slider.waitFor();
   if (await page.locator('#content [data-demo-xg]').first().isVisible())
     fail(`${name}: the xG shows before the guess`);
-  await clear('moment-pitch', 'after the move', 0.5);
+  await matchNight('after the volley');
   await shot('4-volley-played');
   await slider.fill('30');
   await button('Lock it in').click();

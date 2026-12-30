@@ -140,8 +140,13 @@ Home offers three jobs (Scout, Analyst, Fan), each a list of stops over the real
 - **The pages do not know about it.** They mark elements with `data-demo` and say a button's work
   is done with `data-demo-done`. The card looks for those, lights them, keeps itself off them and
   can press them for the visitor.
-- **A result link** carries only the job, the choices and the guess. `/demo/card` draws the image
-  from the data again, and `/demo/result` is the page a shared link opens.
+- **The Fan job** is a quiz. Two of its stops are a goal watched full screen: the page's own move
+  pitch is lifted by an attribute and CSS, under a scoreboard read off the move, and goes back when
+  the stop is left. Its season is replayed 1,000 times in the browser from the chances in every
+  match (`lib/demo/seasons.ts`).
+- **A result link** carries only the job, the choices and the guesses. `/demo/card` draws the image
+  from the data again, works out any score itself, and `/demo/result` is the page a shared link
+  opens.
 
 The browser tests walk each job with a made-up script, by pointer and by keyboard. The real stops
 are walked by `node apps/web/scripts/demo-check.mjs`, which needs the real data and is run by hand.

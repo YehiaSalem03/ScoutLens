@@ -194,6 +194,7 @@ export async function fan(): Promise<DemoScript | null> {
     href: record.href,
     ...watch,
     act: 'press',
+    matchday: true,
     seconds: 40,
     facts: { ...record.facts, real: 'vardyRecord' },
   };
@@ -214,6 +215,7 @@ export async function fan(): Promise<DemoScript | null> {
           href: volley.href,
           ...watch,
           act: 'guess',
+          matchday: true,
           seconds: 40,
           facts: {
             ...volley.facts,
